@@ -171,7 +171,7 @@
     const cur = doc.dataset.theme || "light";
     const nextTheme = cur === "dark" ? "light" : "dark";
     doc.dataset.theme = nextTheme;
-    try { localStorage.setItem("ak-theme", nextTheme); } catch (e) {}
+    try { localStorage.setItem("ak-theme-2", nextTheme); } catch (e) {}
     dispatchEvent(new CustomEvent("ak:theme", { detail: nextTheme }));
   });
 
