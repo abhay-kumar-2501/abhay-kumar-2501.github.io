@@ -75,7 +75,7 @@
     ];
 
     let W = 0, H = 0, dpr = 1, col = {};
-    let drawT = reduce ? 1 : 0, t0 = 0, started = reduce;
+    let drawT = reduce ? 1 : 0, t0 = 0, started = reduce, drawDur = 2200;
     let visible = true, raf = 0;
     let active = -1, pinned = false, engaged = false, hideTimer = 0;
     const fine = matchMedia("(hover: hover) and (pointer: fine)");
@@ -84,11 +84,14 @@
       col = { ink: AK.css("--ink"), ink3: AK.css("--ink-3"), rule: AK.css("--rule"), accent: AK.css("--accent"), paper: AK.css("--paper") };
     };
     // On phones the text stacks, so the line lives in the gap between the contact row and the figures.
-    const above = hero.querySelector(".hero-contact") || hero.querySelector(".hero-lede"), foot = hero.querySelector(".hero-foot");
+    // The lowest visible block of the hero text (the hook is hidden on phones).
+    const aboveEls = [".hero-hook-wrap", ".hero-contact", ".hero-lede"].map((q) => hero.querySelector(q)).filter(Boolean);
+    const foot = hero.querySelector(".hero-foot");
     const figs = hero.querySelector(".hero-figs");
     let band = null;
     const measure = () => {
       band = null;
+      const above = aboveEls.find((el) => el.offsetParent);
       if (W >= 700 || !above || !foot) return;
       const top = above.offsetTop + above.offsetHeight + 64, bot = foot.offsetTop - 24;
       if (bot - top > 90) band = { top, bot };
@@ -331,7 +334,7 @@
 
     const loop = (now) => {
       raf = 0;
-      if (started && drawT < 1) drawT = clamp((now - t0) / 2200);
+      if (started && drawT < 1) drawT = clamp((now - t0) / drawDur);
       render(now);
       if (visible && !reduce) raf = requestAnimationFrame(loop);
     };
@@ -344,14 +347,85 @@
     if (fine.addEventListener) fine.addEventListener("change", () => { setCue(); layout(); });
 
     readCols(); resize();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { resize(); kick(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!introOn) resize(); kick(); });
+
+    /* ----- Trajectory reveal: once per session, on a direct arrival at the top of the page.
+       Two paper veils meet along the line, leaving a thin seam; the line draws in the seam,
+       then the veils part (transform only) to uncover the cover. Any input skips it.
+       Name, lede and links sit above the veils (CSS), so they read from the first frame. ----- */
+    let introOn = false;
+    const intro = (() => {
+      let ok = false;
+      try {
+        ok = !reduce && !doc.classList.contains("is-entering") && !sessionStorage.getItem("ak-intro") && scrollY < innerHeight * 0.4;
+        sessionStorage.setItem("ak-intro", "1");
+      } catch (e) { ok = false; }
+      if (!ok || !W || !H) return null;
+      introOn = true;
+      drawDur = 1000;
+      hero.classList.add("is-intro");
+      // Name, lede and links don't wait for the reveal observer: they rise on the first frame.
+      const legible = () => hero.querySelectorAll(".hero-main [data-reveal], .hero-main .split").forEach((el) => el.classList.add("in"));
+      requestAnimationFrame(legible); setTimeout(legible, 120);
+      const b = box(), g = 5, pts = [];
+      for (let i = 0; i < N; i++) pts.push([px(b, i), py(b, S[i])]);
+      const tipY = pts[N - 1][1];
+      const edge = (dy) => pts.slice().reverse().map(([x, y]) => `${x.toFixed(1)}px ${(y + dy).toFixed(1)}px`).join(", ");
+      const veil = (cls, clip) => {
+        const v = document.createElement("div");
+        v.className = "hero-veil " + cls;
+        v.setAttribute("aria-hidden", "true");
+        v.style.clipPath = `polygon(${clip})`;
+        hero.insertBefore(v, layer);
+        return v;
+      };
+      const vt = veil("hero-veil--top", `0px 0px, ${W}px 0px, ${W}px ${(tipY - g).toFixed(1)}px, ${edge(-g)}, 0px ${(pts[0][1] - g).toFixed(1)}px`);
+      const vb = veil("hero-veil--bot", `0px ${H}px, ${W}px ${H}px, ${W}px ${(tipY + g).toFixed(1)}px, ${edge(g)}, 0px ${(pts[0][1] + g).toFixed(1)}px`);
+      const timers = [];
+      const evs = ["pointerdown", "keydown", "wheel", "touchstart"];
+      let done = false;
+      const end = () => {
+        vt.remove(); vb.remove();
+        hero.classList.remove("is-intro");
+        introOn = false;
+        resize(); kick();
+      };
+      const open = (dur) => {
+        hero.style.setProperty("--veil-dur", dur + "ms");
+        vt.classList.add("is-open"); vb.classList.add("is-open");
+        timers.push(setTimeout(end, dur + 80));
+      };
+      const skip = () => {
+        if (done) return;
+        done = true;
+        timers.forEach(clearTimeout);
+        evs.forEach((t) => removeEventListener(t, skip, true));
+        removeEventListener("resize", skip);
+        forceDrawn(); kick();
+        open(240);
+      };
+      evs.forEach((t) => addEventListener(t, skip, { capture: true, passive: true }));
+      addEventListener("resize", skip);
+      timers.push(setTimeout(() => { started = true; t0 = performance.now(); kick(); }, 80));
+      timers.push(setTimeout(() => {
+        if (done) return;
+        done = true;
+        evs.forEach((t) => removeEventListener(t, skip, true));
+        removeEventListener("resize", skip);
+        open(700);
+      }, 80 + drawDur * 0.8));
+      return true;
+    })();
+
     if (reduce) {
       forceDrawn();
       render(0);
-    } else {
+    } else if (!intro) {
       // Wait for the page curtain (if arriving from another page) before drawing.
       const delay = doc.classList.contains("is-entering") ? 900 : 250;
       setTimeout(() => { started = true; t0 = performance.now(); }, delay);
+      kick();
+    } else {
       kick();
     }
 
@@ -402,6 +476,7 @@
     const sts = [...th.querySelectorAll(".thesis-st")];
     const countN = $(".thesis-count-n");
     const ticks = [...th.querySelectorAll(".thesis-ticks i")];
+    const cta = $(".thesis-cta");
 
     const pos = (el, p) => { el.style.left = p[0] / 10 + "%"; el.style.top = p[1] / 4 + "%"; };
     const at = (pts, x) => {
@@ -451,6 +526,7 @@
       });
       countN.textContent = "0" + (cur + 1);
       ticks.forEach((t, i) => t.style.setProperty("--f", clamp(k - i).toFixed(3)));
+      if (cta) cta.classList.toggle("is-on", p > 0.72);   // once statement III ("…even when it says I was wrong") has landed
     };
 
     if (reduce) {

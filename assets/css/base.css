@@ -5,19 +5,20 @@
    ========================================================= */
 
 :root {
-  --paper: #f4f1e9;
-  --paper-2: #ebe7dc;
-  --ink: #111318;
-  --ink-2: #474b55;
-  --ink-3: #62666f;
-  --rule: #d6d0c2;
-  --accent: #0b3d91;      /* banker's navy */
-  --accent-soft: #0b3d9114;
-  --up: #1d7a4c;
-  --down: #b23a2e;
-  --curtain: #0b1424;
+  --paper: #fbf8f1;
+  --paper-2: #f3eee1;
+  --ink: #14182b;
+  --ink-2: #414860;
+  --ink-3: #5f667c;
+  --rule: #e2dbc9;
+  --accent: #1f4fe0;      /* Prospectus blue */
+  --accent-soft: #1f4fe014;
+  --accent-2: #c43d16;    /* warm coral: highlights / large text only */
+  --up: #0f7a55;
+  --down: #c2362b;
+  --curtain: #14182b;
   /* Agent cursors (home § 01 "How I build"); --agent-on is the text colour on their name tags. */
-  --agent-1: #2b59c3; --agent-2: #0f766e; --agent-3: #6d4fc2; --agent-4: #b4531a; --agent-5: #1d7a4c; --agent-on: #ffffff;
+  --agent-1: #1f4fe0; --agent-2: #0f766e; --agent-3: #6d3fc0; --agent-4: #b4440f; --agent-5: #a3246b; --agent-on: #ffffff;
 
   --serif: "Fraunces", "Times New Roman", Georgia, serif;
   --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
@@ -31,19 +32,12 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #0c0e12; --paper-2: #14171d; --ink: #ece8de; --ink-2: #b4b0a6; --ink-3: #9a968d;
-    --rule: #2a2d34; --accent: #8fb0ff; --accent-soft: #8fb0ff1a; --up: #4cc38a; --down: #ef6b5e;
-    --curtain: #e9e4d6; color-scheme: dark;
-    --agent-1: #8fb0ff; --agent-2: #5cc8b8; --agent-3: #b9a2f7; --agent-4: #f0a06a; --agent-5: #4cc38a; --agent-on: #0c0e12;
-  }
-}
+/* Light is the default for everyone; dark is opt-in via the toggle (data-theme="dark"). */
 :root[data-theme="dark"] {
-  --paper: #0c0e12; --paper-2: #14171d; --ink: #ece8de; --ink-2: #b4b0a6; --ink-3: #9a968d;
-  --rule: #2a2d34; --accent: #8fb0ff; --accent-soft: #8fb0ff1a; --up: #4cc38a; --down: #ef6b5e;
-  --curtain: #e9e4d6; color-scheme: dark;
-  --agent-1: #8fb0ff; --agent-2: #5cc8b8; --agent-3: #b9a2f7; --agent-4: #f0a06a; --agent-5: #4cc38a; --agent-on: #0c0e12;
+  --paper: #141b34; --paper-2: #1c2546; --ink: #f4f0e6; --ink-2: #c5c9da; --ink-3: #a0a6bf;
+  --rule: #303a62; --accent: #93adff; --accent-soft: #93adff1a; --accent-2: #ff9b78; --up: #5fd3a2; --down: #ff8e80;
+  --curtain: #f4f0e6; color-scheme: dark;
+  --agent-1: #93adff; --agent-2: #5fd3a2; --agent-3: #c3a6ff; --agent-4: #ff9b78; --agent-5: #e8c45a; --agent-on: #141b34;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

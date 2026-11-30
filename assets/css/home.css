@@ -109,10 +109,10 @@
 
 /* ---------- 2. Ticker ---------- */
 .ticker { background: var(--paper); position: relative; z-index: 2; }
-.ticker-track > span { display: inline-flex; align-items: baseline; gap: .5em; }
+.ticker-track > span, .ticker-track > a { display: inline-flex; align-items: baseline; gap: .5em; }
 
 /* ---------- 3. Thesis scene ---------- */
-.thesis { height: 230vh; position: relative; }
+.thesis { height: 170vh; position: relative; }
 .thesis-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; }
 .thesis-head { display: flex; justify-content: space-between; padding-top: calc(var(--header-h) + 20px); padding-bottom: 12px; }
 .thesis-head > .label:first-of-type { display: inline-flex; }
@@ -152,7 +152,7 @@
 .thesis.is-static .thesis-foot { position: absolute; bottom: 0; left: 0; right: 0; margin: 0 auto; }
 
 @media (max-width: 700px) {
-  .thesis { height: 180vh; }
+  .thesis { height: 160vh; }
   .thesis-st { font-size: clamp(36px, 10.5vw, 48px); }
   .thesis-chart { bottom: 9vh; height: 32vh; }
   .th-tag { font-size: 12px; }
@@ -320,3 +320,46 @@ html:not(.js) .off-path, .off-strip.is-drawn .off-path { stroke-dashoffset: 0; }
   .off-strip { grid-template-columns: 1fr; gap: 18px; }
   .off-art { max-width: 300px; }
 }
+
+/* ---------- 7. Routes into the work (hero link, hook, ticker, thesis) ---------- */
+.hero-contact .hero-work { color: var(--accent); }
+.hero-contact .hero-work .arr { display: inline-block; margin-left: .3em; transition: transform .35s var(--ease); }
+.hero-contact .hero-work:hover .arr { transform: translateX(4px); }
+.hero-hook-wrap { margin: clamp(10px, 1.6vh, 16px) 0 0; max-width: 46ch; }
+.hero-hook { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px 8px 12px; border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  font-size: 15px; line-height: 1.45; color: var(--ink-2); text-shadow: 0 0 12px var(--paper), 0 0 3px var(--paper); }
+.hero-hook-k { color: var(--accent); }
+.hero-hook b { font-weight: 500; font-family: var(--mono); font-size: .93em; letter-spacing: -.01em; }
+.hero-hook .arr { display: inline-block; color: var(--ink); transition: transform .35s var(--ease); }
+.hero-hook:hover .hero-hook-t { color: var(--ink); }
+.hero-hook:hover .arr { transform: translateX(4px); color: var(--accent); }
+/* Phones: the cover has no room for the hook without crowding the line, so it moves just under the ticker. */
+.hook-strip { display: none; }
+@media (max-width: 700px) {
+  .hero-hook-wrap { display: none; }
+  .hook-strip { display: block; margin: 0; padding-top: 16px; }
+  .hook-strip .hero-hook { font-size: 14px; padding: 6px 0 6px 10px; text-shadow: none; }
+}
+.ticker-link { color: inherit; }
+.ticker-more { color: var(--accent); font-size: 12px; letter-spacing: .04em; }
+.ticker-link:hover b { color: var(--accent); }
+.thesis-cta { font-size: 15px; font-weight: 500; color: var(--accent); opacity: 0; visibility: hidden; transition: opacity .4s var(--ease), visibility 0s linear .4s; }
+.thesis-cta .arr { display: inline-block; transition: transform .35s var(--ease); }
+.thesis-cta:hover { color: var(--ink); }
+.thesis-cta:hover .arr { transform: translateX(4px); }
+.thesis-cta.is-on, .thesis.is-static .thesis-cta, html:not(.js) .thesis-cta { opacity: 1; visibility: visible; transition: opacity .4s var(--ease), visibility 0s; }
+
+/* ---------- 8. Trajectory reveal (first visit per session) ----------
+   Two paper veils meet along the drawn line, leaving a thin seam where the line draws.
+   Then they part (transform only) to uncover the rest of the cover. Name, lede and links sit above the veils. */
+.hero-veil { position: absolute; inset: 0; z-index: 2; background: var(--paper); pointer-events: none; will-change: transform; }
+.hero-veil.is-open { transition: transform var(--veil-dur, .7s) var(--ease-io); }
+.hero-veil--top.is-open { transform: translate3d(0, -101%, 0); }
+.hero-veil--bot.is-open { transform: translate3d(0, 101%, 0); }
+.hero.is-intro .hero-inner { z-index: auto; }
+/* Flex items take z-index without becoming positioned, so offsetTop-based layout in home.js is unchanged. */
+.hero.is-intro .hero-top, .hero.is-intro .hero-foot { z-index: 1; }
+.hero.is-intro .hero-main { z-index: 3; }
+.hero.is-intro .hero-main [data-reveal] { transition-delay: 0s; transition-duration: .45s; }
+.hero.is-intro .hero-name .w > span { transition-delay: calc(var(--i) * 20ms); transition-duration: .5s; }

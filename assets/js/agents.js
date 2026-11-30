@@ -344,7 +344,6 @@
     } else addEventListener("resize", () => draw());
     const retheme = () => { readColors(); if (!raf) draw(); };
     addEventListener("ak:theme", () => requestAnimationFrame(retheme));
-    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => requestAnimationFrame(retheme));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!raf) draw(); });
 
     syncGap();

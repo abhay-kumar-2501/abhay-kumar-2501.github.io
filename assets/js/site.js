@@ -168,7 +168,7 @@
     menuBtn.textContent = open ? "Close" : "Menu";
   });
   header.querySelector(".theme-toggle").addEventListener("click", () => {
-    const cur = doc.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const cur = doc.dataset.theme || "light";
     const nextTheme = cur === "dark" ? "light" : "dark";
     doc.dataset.theme = nextTheme;
     try { localStorage.setItem("ak-theme", nextTheme); } catch (e) {}

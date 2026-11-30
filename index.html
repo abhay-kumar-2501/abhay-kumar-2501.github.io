@@ -11,13 +11,13 @@
 <meta property="og:url" content="https://abhay-kumar-2501.github.io/">
 <meta property="og:image" content="https://abhay-kumar-2501.github.io/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f4f1e9">
+<meta name="theme-color" content="#fbf8f1">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('ak-theme');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=8">
-<link rel="stylesheet" href="assets/css/home.css?v=10">
+<link rel="stylesheet" href="assets/css/base.css?v=9">
+<link rel="stylesheet" href="assets/css/home.css?v=11">
 <link rel="stylesheet" href="assets/css/agentic.css?v=1">
 </head>
 <body data-page="home" data-root="" >
@@ -36,7 +36,10 @@
         <h1 class="display hero-name" id="hero-name" data-split style="--d:.25s">Abhay Kumar</h1>
         <p class="lede hero-lede" data-reveal style="--d:.7s">Finance and economics student building models — <em>and the discipline to doubt them.</em></p>
         <p class="hero-contact" data-reveal style="--d:.8s">
-          <a class="link-u" data-ak="resume" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener">Résumé <span aria-hidden="true">↗</span></a><span class="sep" aria-hidden="true">·</span><a class="link-u" data-ak="email" href="mailto:codeabhay3@gmail.com" data-no-curtain>Email</a><span class="sep" aria-hidden="true">·</span><a class="link-u" data-ak="linkedin" href="https://www.linkedin.com/in/abhay-kumar-2501/" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="link-u hero-work" href="work/index.html">See the work <span class="arr" aria-hidden="true">→</span></a><span class="sep" aria-hidden="true">·</span><a class="link-u" data-ak="resume" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener">Résumé <span aria-hidden="true">↗</span></a><span class="sep" aria-hidden="true">·</span><a class="link-u" data-ak="email" href="mailto:codeabhay3@gmail.com" data-no-curtain>Email</a><span class="sep" aria-hidden="true">·</span><a class="link-u" data-ak="linkedin" href="https://www.linkedin.com/in/abhay-kumar-2501/" target="_blank" rel="noopener">LinkedIn</a>
+        </p>
+        <p class="hero-hook-wrap" data-reveal style="--d:.95s">
+          <a class="hero-hook" href="work/sentiment.html"><span class="label hero-hook-k">Case 02.1</span><span class="hero-hook-t">My news-sentiment strategy returned <b class="down">−12.95%</b> while buy-and-hold made <b class="up">+47.09%</b>. Here’s what I learned <span class="arr" aria-hidden="true">→</span></span></a>
         </p>
       </div>
 
@@ -79,7 +82,7 @@
       <span><b>AK.GPA</b> 3.99 <span class="up">▲</span></span>
       <span><b>DEAN’S LIST</b> 4/4</span>
       <span><b>NEWS STORIES</b> · 6.5M</span>
-      <span><b>SENTIMENT vs BUY&amp;HOLD</b> · <span class="down">−12.95%</span> / <span class="up">+47.09%</span></span>
+      <a class="ticker-link" href="work/sentiment.html" tabindex="-1"><b>SENTIMENT vs BUY&amp;HOLD</b> · <span class="down">−12.95%</span> / <span class="up">+47.09%</span> <span class="ticker-more">READ →</span></a>
       <span><b>AI AGENTS</b> · 4 · 20+ TRIALS</span>
       <span><b>SHIFTS / WK</b> 200+</span>
       <span><b>STAFF / SHIFT</b> 40+</span>
@@ -90,6 +93,10 @@
       <span><b>B.S. FIN + B.S. ECON</b> · ’28</span>
     </div>
   </div>
+  <!-- Phones only: the same hook as on the cover (hidden there under 700px). -->
+  <p class="hook-strip wrap">
+    <a class="hero-hook" href="work/sentiment.html"><span class="label hero-hook-k">Case 02.1</span><span class="hero-hook-t">My news-sentiment strategy returned <b class="down">−12.95%</b> while buy-and-hold made <b class="up">+47.09%</b>. Here’s what I learned <span class="arr" aria-hidden="true">→</span></span></a>
+  </p>
 
   <!-- ============ 3. The Thesis (sticky scroll scene) ============ -->
   <section class="thesis" id="thesis" data-scene aria-labelledby="thesis-title">
@@ -132,6 +139,7 @@
 
       <div class="wrap thesis-foot">
         <div class="thesis-ticks" aria-hidden="true"><i></i><i></i><i></i></div>
+        <a class="thesis-cta link-u" href="work/sentiment.html">Read the case study <span class="arr" aria-hidden="true">→</span></a>
         <span class="note">Illustrative<sup>†</sup></span>
       </div>
     </div>
@@ -441,7 +449,7 @@
 
 </main>
 <script src="assets/js/site.js?v=8" defer></script>
-<script src="assets/js/home.js?v=7" defer></script>
+<script src="assets/js/home.js?v=8" defer></script>
 <script src="assets/js/agentic.js?v=1" defer></script>
 </body>
 </html>
