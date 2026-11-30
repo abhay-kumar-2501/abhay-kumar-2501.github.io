@@ -1,0 +1,38 @@
+/* Live-demo dialog: a browser frame around the app */
+html.live-lock { overflow: hidden; }
+.live { width: 92vw; height: 86vh; max-width: 1600px; max-height: none; padding: 0; border: 1px solid var(--ink); border-radius: 14px;
+  background: var(--paper-2); color: var(--ink); display: none; flex-direction: column; overflow: hidden;
+  box-shadow: 0 40px 120px -40px color-mix(in srgb, var(--ink) 60%, transparent); }
+.live[open] { display: flex; animation: live-in .35s var(--ease); }
+.live::backdrop { background: rgba(0, 0, 0, .45); background: color-mix(in srgb, var(--curtain) 62%, transparent); backdrop-filter: blur(3px); }
+@keyframes live-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+.live-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--rule); background: var(--paper-3); }
+.live-dots { display: inline-flex; gap: 6px; padding: 0 4px; }
+.live-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+.live-title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 17px; white-space: nowrap; }
+.live-url { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--paper-2); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.live-url svg { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--ink-3); stroke-width: 1.2; }
+.live-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 10px;
+  border-radius: 999px; font-size: 14px; color: var(--ink); transition: background .25s; white-space: nowrap; }
+.live-btn:hover { background: var(--accent-soft); }
+.live-open { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.live-reload span { font-size: 18px; line-height: 1; }
+.live-note { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); background: var(--accent-soft); }
+.live-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.live-view { position: relative; flex: 1; min-height: 0; background: var(--paper-2); }
+.live-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--paper-2); }
+.live-loading { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: var(--paper); font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.live-view.is-loading .live-loading { display: flex; }
+.live-spin { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--rule); border-top-color: var(--accent); animation: live-spin .9s linear infinite; }
+@keyframes live-spin { to { transform: rotate(360deg); } }
+@media (max-width: 700px) {
+  .live { width: 100vw; height: 100vh; height: 100dvh; max-width: none; border: 0; border-radius: 0; margin: 0; }
+  .live-dots, .live-title { display: none; }
+  .live-bar { gap: 6px; padding: 8px; }
+  .live-open { font-size: 0; padding: 0 8px; }
+  .live-open span { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .live[open] { animation: none; } .live-spin { animation-duration: 2.4s !important; animation-iteration-count: infinite !important; } }

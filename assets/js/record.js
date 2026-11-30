@@ -11,6 +11,35 @@
   // Résumé path comes from the shared runtime so it stays in sync.
   if (AK && AK.RESUME) document.querySelectorAll("[data-resume]").forEach((a) => (a.href = AK.RESUME));
 
+  /* ---------- Peek / Site links on selected entries (JS-inserted; no dead buttons without JS) ---------- */
+  const SITES = {
+    "r-thon": { name: "Penn State THON", url: "https://thon.org/", peek: true },
+    "r-agents": { name: "Smeal College of Business", url: "https://smeal.psu.edu/", peek: true },
+    "r-dining": { name: "Penn State Auxiliary & Business Services", url: "https://liveon.psu.edu/university-park/dining" },
+    "r-leap": { name: "Learning Edge Academic Program", url: "https://success.psu.edu/leap" },
+  };
+  Object.entries(SITES).forEach(([id, s]) => {
+    const org = document.querySelector(`#${id} .entry-org`);
+    if (!org) return;
+    let el;
+    if (s.peek && AK && AK.openLive) {
+      el = document.createElement("button");
+      el.type = "button";
+      el.setAttribute("aria-haspopup", "dialog");
+      el.setAttribute("aria-label", `Peek at ${s.name} site`);
+      el.addEventListener("click", () => AK.openLive({ title: s.name, url: s.url, openUrl: s.url, opener: el }));
+      el.innerHTML = `Peek <span aria-hidden="true">↗</span>`;
+    } else if (!s.peek) {
+      el = document.createElement("a");
+      el.href = s.url; el.target = "_blank"; el.rel = "noopener";
+      el.setAttribute("aria-label", `${s.name} site (opens in a new tab)`);
+      el.innerHTML = `Site <span aria-hidden="true">↗</span>`;
+    } else return;
+    el.className = "entry-site";
+    el.dataset.noCurtain = "";
+    org.append(" ", el);
+  });
+
   const tl = document.querySelector(".tl");
   if (!tl) return;
   const body = tl.querySelector(".tl-body");

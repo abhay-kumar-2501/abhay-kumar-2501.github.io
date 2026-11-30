@@ -135,7 +135,7 @@
     els[k].classList.add("is-active");
     cDate.textContent = m.date; cRole.textContent = m.role; cOrg.textContent = m.org; cNote.textContent = m.note;
     cLink.href = m.href;
-    cLink.setAttribute("aria-label", `Read more on ${m.dest}`);
+    cLink.setAttribute("aria-label", `Read more in ${m.dest}`);
     card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
     placeCard(k, wasOpen);
     card.classList.add("is-open");

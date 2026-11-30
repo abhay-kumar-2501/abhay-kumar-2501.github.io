@@ -109,6 +109,9 @@
 .entry-cat { font-family: var(--sans); font-weight: 500; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 .entry-main { grid-area: main; border-top: 1px solid var(--rule); padding-top: 16px; }
 .entry-org { margin: 0 0 4px; font-size: 14px; color: var(--ink-3); }
+.entry-site { display: inline-block; margin-left: 8px; padding: 0 0 1px; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--ink-3); border-bottom: 1px solid var(--rule); transition: color .25s var(--ease), border-color .25s var(--ease); }
+.entry-site:hover, .entry-site:focus-visible { color: var(--accent); border-color: var(--accent); }
 .entry .h3 { margin: 0; }
 .entry-pts { margin: 14px 0 0; padding: 0; list-style: none; color: var(--ink-2); max-width: 60ch; font-size: 16px; }
 .entry-pts li { position: relative; padding-left: 18px; margin-top: 6px; }
