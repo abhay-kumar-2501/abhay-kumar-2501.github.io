@@ -148,7 +148,7 @@
     const label = btn.querySelector(".mail-copy-t");
     btn.addEventListener("click", async () => {
       const ok = await copyText(EMAIL);
-      say(ok ? `Copied ${EMAIL}` : "Couldn't copy. Select the address instead.");
+      say(ok ? `Copied ${EMAIL}` : "Couldn’t copy. Select the address instead.");
       if (!ok) return;
       btn.classList.add("is-done");
       label.textContent = "Copied";

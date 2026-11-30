@@ -453,7 +453,7 @@
         <a class="live-btn live-open" target="_blank" rel="noopener" data-no-curtain>Open in new tab <span aria-hidden="true">↗</span></a>
         <button type="button" class="live-btn live-close" aria-label="Close the live demo" autofocus><span aria-hidden="true">✕</span></button>
       </div>
-      <p class="live-note" hidden>Streamlit apps can take ~30s to wake up — or <a class="live-note-a" target="_blank" rel="noopener" data-no-curtain>open in a new tab</a>.</p>
+      <p class="live-note" hidden>Streamlit apps can take ~30s to wake up. If it stalls, <a class="live-note-a" target="_blank" rel="noopener" data-no-curtain>open it in a new tab</a>.</p>
       <div class="live-view">
         <div class="live-loading" role="status"><span class="live-spin" aria-hidden="true"></span><span class="live-loading-t"></span></div>
       </div>`;

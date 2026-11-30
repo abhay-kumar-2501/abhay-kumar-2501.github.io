@@ -42,7 +42,9 @@
 @keyframes cue { 0% { transform: translateY(-100%); } 100% { transform: translateY(260%); } }
 
 @media (max-width: 700px) {
-  .hero { min-height: 600px; }
+  .hero { min-height: 600px; height: auto; }
+  .hero-inner { height: auto; min-height: 100svh; }
+  .hero-main { margin-bottom: 250px; }  /* reserve a band for the trajectory line under the contact row */
   .hero-main { margin-top: clamp(24px, 6vh, 56px); }
   .hero-name { font-size: clamp(64px, 19vw, 96px); }
   .hero-name .w { display: block; width: max-content; }
@@ -327,7 +329,7 @@ html:not(.js) .off-path, .off-strip.is-drawn .off-path { stroke-dashoffset: 0; }
 .hero-contact .hero-work:hover .arr { transform: translateX(4px); }
 .hero-hook-wrap { margin: clamp(10px, 1.6vh, 16px) 0 0; max-width: 46ch; }
 .hero-hook { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px 8px 12px; border-left: 2px solid var(--accent);
-  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  background: var(--paper); box-shadow: 0 0 0 1px var(--rule), 0 6px 18px -12px color-mix(in srgb, var(--ink) 40%, transparent);
   font-size: 15px; line-height: 1.45; color: var(--ink-2); text-shadow: 0 0 12px var(--paper), 0 0 3px var(--paper); }
 .hero-hook-k { color: var(--accent); }
 .hero-hook b { font-weight: 500; font-family: var(--mono); font-size: .93em; letter-spacing: -.01em; }

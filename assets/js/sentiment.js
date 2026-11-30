@@ -315,7 +315,7 @@
   // Relative coefficients (largest = market_sentiment = −1). Signs exact.
   // Overwritten from sentiment.json when it loads; kept here so the figure works offline.
   const FEATS = [
-    ["market_sentiment", -1.0, "Tone of market news", "Positive market news is already priced in. The model leans contrarian: the brighter the market coverage, the weaker the next day it expects."],
+    ["market_sentiment", -1.0, "Tone of market news", "Positive market news is already priced in. The model leans contrarian: the brighter the coverage, the weaker the next day it expects."],
     ["prob_pos_minus_neg", -0.27, "Probability positive minus negative", "The same contrarian lean, read from how confidently stories score positive versus negative."],
     ["fed_sentiment", 0.22, "Tone of Fed coverage", "Coverage of the Federal Reserve carries marginal information: the one kept topic whose tone leans the same way as the next day’s return."],
     ["std_sentiment", -0.19, "Disagreement across stories", "Polarized news days carry an uncertainty discount: when stories disagree, the model expects less."],
@@ -401,7 +401,7 @@
       zEl.textContent = "9"; zL.textContent = "Set to zero";
     } else {
       mode.textContent = val < FIT
-        ? "Conceptual illustration — not a fitted result. More Ridge shrinks weights and spreads them; nothing reaches zero. Faded bars; the grey ones have no estimated sign. Dashed outlines are our fit."
+        ? "Conceptual illustration — not a fitted result. More Ridge shrinks weights and spreads them; nothing reaches zero. The bars are faded; the gray ones have no estimated sign. Dashed outlines are our fit."
         : "Conceptual illustration — not a fitted result. Pure LASSO would push the weakest remaining weights to zero.";
       nzEl.textContent = "—"; nzL.textContent = "Not fitted here";
       zEl.textContent = "—"; zL.textContent = "Concept only";

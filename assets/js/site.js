@@ -21,7 +21,7 @@
     { id: "about",  n: "04", label: "About",  title: "About & Contact", href: "about.html",      sub: "Who I am, and how to ask me anything" },
   ];
   const CASES = [
-    { id: "sentiment", n: "02.1", title: "Reading the News", href: "work/sentiment.html", sub: "Does sentiment predict the S&P 500? I tested it, and it lost." },
+    { id: "sentiment", n: "02.1", title: "Reading the News", href: "work/sentiment.html", sub: "Does sentiment predict the S&P 500? We tested it, and it lost." },
     { id: "agents",    n: "02.2", title: "Agents at Market", href: "work/agents.html",    sub: "Can AI agents stand in for people in an experiment?" },
   ];
   const RESUME = root + "assets/docs/Abhay_Kumar_Resume.pdf";
