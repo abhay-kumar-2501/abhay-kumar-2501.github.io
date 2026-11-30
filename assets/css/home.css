@@ -224,7 +224,7 @@
 .work-prev .sect-head .aside { color: var(--ink); }
 @media (max-width: 860px) { .cases { grid-template-columns: 1fr; } }
 
-/* Shipped strip (home § 02) */
+/* Shipped strip (home § 03) */
 .ship-strip { margin-top: clamp(28px, 3.4vw, 44px); }
 .ship-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 .ship-sub { font-size: 14px; color: var(--ink-3); }

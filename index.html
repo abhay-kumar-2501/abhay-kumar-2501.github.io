@@ -16,8 +16,9 @@
 <script>document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('ak-theme');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=7">
-<link rel="stylesheet" href="assets/css/home.css?v=9">
+<link rel="stylesheet" href="assets/css/base.css?v=8">
+<link rel="stylesheet" href="assets/css/home.css?v=10">
+<link rel="stylesheet" href="assets/css/agentic.css?v=1">
 </head>
 <body data-page="home" data-root="" >
 <main id="main">
@@ -136,11 +137,112 @@
     </div>
   </section>
 
-  <!-- ============ 4. Highlights ============ -->
+  <!-- ============ 4. How I build (sticky scroll scene: agents assemble a card) ============ -->
+  <section class="build" id="build" data-scene aria-labelledby="build-title">
+    <div class="build-sticky">
+      <div class="wrap build-head">
+        <span class="label"><span class="accent">§ 01</span>&nbsp;&nbsp;How I build</span>
+        <span class="label build-count" aria-hidden="true"><span class="build-count-n">00</span> / 06</span>
+      </div>
+
+      <div class="wrap build-stage">
+        <div class="build-copy">
+          <h2 class="h2 build-title" id="build-title"><span class="sr-only">How I build: </span>Five agents, <em>one page.</em></h2>
+          <p class="build-lede">Research, data, model, design, ship &mdash; the order every tool I&rsquo;ve shipped follows. Scroll to watch five agents run it on a single page.</p>
+          <ol class="build-steps">
+            <li style="--c: var(--agent-4)"><span class="bs-n figure">01</span><span class="bs-t">Lay out the page</span><span class="bs-a">design</span></li>
+            <li style="--c: var(--agent-1)"><span class="bs-n figure">02</span><span class="bs-t">Write the headline</span><span class="bs-a">research</span></li>
+            <li style="--c: var(--agent-2)"><span class="bs-n figure">03</span><span class="bs-t">Plot the evidence</span><span class="bs-a">data</span></li>
+            <li style="--c: var(--agent-3)"><span class="bs-n figure">04</span><span class="bs-t">Tie out the figures</span><span class="bs-a">model</span></li>
+            <li style="--c: var(--agent-4)"><span class="bs-n figure">05</span><span class="bs-t">Apply the type system</span><span class="bs-a">design</span></li>
+            <li style="--c: var(--agent-5)"><span class="bs-n figure">06</span><span class="bs-t">Link it and go live</span><span class="bs-a">ship</span></li>
+          </ol>
+        </div>
+
+        <div class="build-demo">
+          <div class="bw">
+            <div class="bw-bar" aria-hidden="true">
+              <span class="bw-dots"><i></i><i></i><i></i></span>
+              <span class="bw-url">abhay-kumar-2501.github.io/work</span>
+              <span class="bw-peers"><i style="--c: var(--agent-1)">Re</i><i style="--c: var(--agent-2)">Da</i><i style="--c: var(--agent-3)">Mo</i><i style="--c: var(--agent-4)">De</i><i style="--c: var(--agent-5)">Sh</i></span>
+            </div>
+            <div class="bw-fit">
+              <div class="bw-canvas">
+                <article class="mk" aria-label="Summary card: Abhay Kumar's work">
+                  <div class="mk-box mk-nav" data-box="nav">
+                    <span class="mk-wf" aria-hidden="true"></span><span class="mk-skin" aria-hidden="true"></span>
+                    <div class="mk-in mk-fade">
+                      <span class="mk-brand"><span class="mk-mark" aria-hidden="true">AK</span>Abhay Kumar</span>
+                      <span class="mk-meta">
+                        <span class="label">Selected work · 2026</span>
+                        <span class="mk-status" aria-hidden="true"><span class="mk-st mk-st--draft">Draft</span><span class="mk-st mk-st--live">Live</span></span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="mk-box mk-head" data-box="head">
+                    <span class="mk-wf" aria-hidden="true"></span>
+                    <h3 class="mk-h"><span class="sr-only">Research, models and five shipped tools.</span><span class="mk-type" aria-hidden="true" data-em-from="3">Research, models and five shipped tools.</span><i class="mk-caret" aria-hidden="true"><i></i></i></h3>
+                    <p class="mk-sub mk-fade">B.S. Finance + B.S. Economics · Penn State · Class of ’28</p>
+                  </div>
+
+                  <figure class="mk-box mk-chart" data-box="chart">
+                    <span class="mk-wf" aria-hidden="true"></span><span class="mk-skin" aria-hidden="true"></span>
+                    <figcaption class="mk-ch-top mk-fade">
+                      <span class="label">News sentiment · holdout 2024–26</span>
+                      <span class="mk-legend" aria-hidden="true"><span><i></i>Buy &amp; hold</span><span><i class="acc"></i>Strategy</span></span>
+                    </figcaption>
+                    <div class="mk-plot">
+                      <svg viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
+                        <defs><clipPath id="mk-clip"><rect x="-2" y="-20" width="404" height="180"/></clipPath></defs>
+                        <g class="mk-grid mk-fade"><line x1="0" x2="400" y1="10" y2="10"/><line x1="0" x2="400" y1="50" y2="50"/><line x1="0" x2="400" y1="90" y2="90"/><line x1="0" x2="400" y1="130" y2="130"/></g>
+                        <line class="mk-base mk-fade" x1="0" x2="400" y1="70" y2="70"/>
+                        <g clip-path="url(#mk-clip)">
+                          <path class="mk-l mk-l--wire" data-s="bh"/><path class="mk-l mk-l--wire" data-s="st"/>
+                          <path class="mk-l mk-l--bh" data-s="bh"/><path class="mk-l mk-l--st" data-s="st"/>
+                        </g>
+                      </svg>
+                      <i class="mk-dot" aria-hidden="true"></i><i class="mk-dot mk-dot--st" aria-hidden="true"></i>
+                      <span class="mk-end mk-end--bh mk-fade">+47.09%</span>
+                      <span class="mk-end mk-end--st mk-fade">−12.95%</span>
+                    </div>
+                    <p class="sr-only">Over 522 unseen trading days, buy-and-hold returned +47.09%; the news-sentiment strategy returned −12.95%.</p>
+                  </figure>
+
+                  <div class="mk-box mk-kpis" data-box="kpis">
+                    <span class="mk-wf" aria-hidden="true"></span>
+                    <dl class="mk-kgrid">
+                      <div class="mk-k mk-fade"><dt class="mk-kl">News stories</dt><dd class="mk-kn"><span class="mk-kv" aria-hidden="true" data-to="6.5" data-dec="1" data-suf="M">6.5M</span><span class="sr-only">6.5 million</span></dd><dd class="mk-ks">read by the model</dd></div>
+                      <div class="mk-k mk-fade"><dt class="mk-kl">AI agents</dt><dd class="mk-kn"><span class="mk-kv" aria-hidden="true" data-to="4">4</span><span class="sr-only">4</span></dd><dd class="mk-ks">in one market</dd></div>
+                      <div class="mk-k mk-fade"><dt class="mk-kl">Shipped tools</dt><dd class="mk-kn"><span class="mk-kv" aria-hidden="true" data-to="5">5</span><span class="sr-only">5</span></dd><dd class="mk-ks">live online</dd></div>
+                      <div class="mk-k mk-fade"><dt class="mk-kl">GPA</dt><dd class="mk-kn"><span class="mk-kv" aria-hidden="true" data-to="3.99" data-dec="2">3.99</span><span class="sr-only">3.99</span></dd><dd class="mk-ks">of 4.00</dd></div>
+                    </dl>
+                  </div>
+
+                  <div class="mk-box mk-act" data-box="act">
+                    <span class="mk-wf" aria-hidden="true"></span>
+                    <div class="mk-btns">
+                      <a class="mk-btn mk-btn--solid mk-fade" href="work/index.html"><span class="mk-btn-skin" aria-hidden="true"></span><span class="mk-btn-wf" aria-hidden="true"></span><span class="mk-btn-tw" aria-hidden="true">See the work →</span><span class="mk-btn-t">See the work <span class="arr" aria-hidden="true">→</span></span></a>
+                      <a class="mk-btn mk-fade" href="work/agents.html"><span class="mk-btn-skin" aria-hidden="true"></span><span class="mk-btn-wf" aria-hidden="true"></span><span class="mk-btn-t">Agents at Market</span></a>
+                    </div>
+                    <p class="mk-ships mk-fade"><span class="label">Shipped</span>MERIDIAN · VERITAS · Tie-Out · Lookthrough · Riverbank</p>
+                  </div>
+                </article>
+              </div>
+              <div class="ag-layer" aria-hidden="true"></div>
+            </div>
+          </div>
+          <p class="build-cap"><span class="build-cap-dot" aria-hidden="true"></span><span class="build-cap-t" aria-hidden="true">Five agents on standby. Scroll to start the build.</span><span class="sr-only build-cap-live" aria-live="polite"></span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Highlights ============ -->
   <section class="section figs" aria-labelledby="figs-title">
     <div class="wrap">
       <div class="sect-head" data-reveal="fade">
-        <span class="num">§ 01</span><h2 class="title" id="figs-title">Highlights of the year</h2><span class="fill"></span><span class="aside">In figures</span>
+        <span class="num">§ 02</span><h2 class="title" id="figs-title">Highlights of the year</h2><span class="fill"></span><span class="aside">In figures</span>
       </div>
 
       <div class="figs-grid">
@@ -190,11 +292,11 @@
     </div>
   </section>
 
-  <!-- ============ 5. Selected work preview ============ -->
+  <!-- ============ 6. Selected work preview ============ -->
   <section class="section work-prev" aria-labelledby="work-title">
     <div class="wrap">
       <div class="sect-head" data-reveal="fade">
-        <span class="num">§ 02</span><h2 class="title" id="work-title">Selected work</h2><span class="fill"></span>
+        <span class="num">§ 03</span><h2 class="title" id="work-title">Selected work</h2><span class="fill"></span>
         <a class="aside link-u" href="work/index.html">All work →</a>
       </div>
 
@@ -252,7 +354,7 @@
     </div>
   </section>
 
-  <!-- ============ 6. Off the clock (teaser) ============ -->
+  <!-- ============ 7. Off the clock (teaser) ============ -->
   <section class="off" aria-labelledby="off-title">
     <div class="wrap">
       <a class="off-strip" href="about.html#off-the-clock" data-reveal data-observe>
@@ -275,11 +377,11 @@
     </div>
   </section>
 
-  <!-- ============ 7. Contents ============ -->
+  <!-- ============ 8. Contents ============ -->
   <section class="section contents" aria-labelledby="toc-title">
     <div class="wrap">
       <div class="sect-head" data-reveal="fade">
-        <span class="num">§ 03</span><h2 class="title" id="toc-title">Contents</h2><span class="fill"></span><span class="aside">Read in order</span>
+        <span class="num">§ 04</span><h2 class="title" id="toc-title">Contents</h2><span class="fill"></span><span class="aside">Read in order</span>
       </div>
 
       <ol class="toc">
@@ -340,5 +442,6 @@
 </main>
 <script src="assets/js/site.js?v=8" defer></script>
 <script src="assets/js/home.js?v=7" defer></script>
+<script src="assets/js/agentic.js?v=1" defer></script>
 </body>
 </html>
