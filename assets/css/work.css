@@ -116,6 +116,7 @@
 /* "Shipped" */
 .wi-ship { padding-top: clamp(72px, 10vw, 140px); }
 .wi-ship-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 601px) { .wi-ship-grid > .wi-card:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (max-width: 600px) { .wi-ship-grid { grid-template-columns: 1fr; } }
 .wi-stat { font-family: var(--mono); font-size: 13px; color: var(--ink); line-height: 1.5; border-top: 1px solid var(--rule); padding-top: 12px; }
 .wi-card p.wi-stat { color: var(--ink); font-size: 13px; }
