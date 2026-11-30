@@ -16,7 +16,7 @@
   // Reading order of the site. "Next chapter" links follow this sequence.
   const PAGES = [
     { id: "home",   n: "01", label: "Index",  title: "Index",           href: "index.html",      sub: "Where it starts" },
-    { id: "work",   n: "02", label: "Work",   title: "Selected Work",   href: "work/index.html", sub: "Research, models and what they taught me" },
+    { id: "work",   n: "02", label: "Work",   title: "Selected Work",   href: "work/index.html", sub: "Research, models and the tools I’ve shipped" },
     { id: "record", n: "03", label: "Record", title: "The Record",      href: "record.html",     sub: "Experience, leadership and service, in order" },
     { id: "about",  n: "04", label: "About",  title: "About & Contact", href: "about.html",      sub: "The person behind the numbers" },
   ];
