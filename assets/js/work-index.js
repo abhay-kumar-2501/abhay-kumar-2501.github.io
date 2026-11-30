@@ -295,7 +295,7 @@
         const d = j - pos, a = d * step;
         const x = R * Math.sin(a), z = R * (Math.cos(a) - 1);
         c.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${a.toFixed(4)}rad)`;
-        c.style.setProperty("--o", (1 - Math.min(1, Math.abs(d)) * 0.45).toFixed(3));
+        c.style.setProperty("--o", (1 - Math.min(1, Math.abs(d)) * 0).toFixed(3));
         c.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
         c.classList.toggle("is-front", Math.abs(d) < 0.5);
       });
@@ -336,8 +336,12 @@
       idx = clamp(idx, 0, Math.max(0, vis.length - 1));
       if (mode === "shelf") {
         const W = shipGrid.clientWidth;
-        cw = clamp(W * 0.4, 320, 430); gap = 28;
-        R = Math.max(1700, W * 1.9);
+        // All five readable at once: narrower cards, spacing set so the span fits the shelf (slight overlap, centre card on top).
+        const n = Math.max(2, vis.length);
+        cw = clamp(W * 0.24, 280, 400);
+        const span = Math.max(0.68 * cw, Math.min(cw + 28, (W - cw) / (n - 1)));
+        gap = span - cw;
+        R = Math.max(3600, W * 3.4);
         step = pitch() / R;
         shipGrid.style.setProperty("--shelf-w", cw.toFixed(0) + "px");
         // Equal-height cards: measure the tallest at this width.

@@ -198,18 +198,28 @@
     requestAnimationFrame(step);
   };
 
+  const pending = new Set();
+  const reveal = (el) => {
+    if (!pending.has(el)) return;
+    pending.delete(el);
+    el.classList.add("in");
+    if (el.dataset.count !== undefined) countUp(el);
+    el.dispatchEvent(new CustomEvent("ak:in"));
+    io.unobserve(el);
+  };
   const io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => {
-      if (!en.isIntersecting) return;
-      const el = en.target;
-      el.classList.add("in");
-      if (el.dataset.count !== undefined) countUp(el);
-      el.dispatchEvent(new CustomEvent("ak:in"));
-      io.unobserve(el);
-    });
+    entries.forEach((en) => { if (en.isIntersecting) reveal(en.target); });
   }, { rootMargin: "0px 0px -12% 0px", threshold: 0.01 });
-  const observe = (scope = document) => scope.querySelectorAll("[data-reveal], .split, [data-count], [data-observe]").forEach((el) => io.observe(el));
+  const observe = (scope = document) => scope.querySelectorAll("[data-reveal], .split, [data-count], [data-observe]").forEach((el) => { pending.add(el); io.observe(el); });
   observe();
+  // Safety net: if the observer or rAF stalls (background tab, hidden pane), anything at or above the
+  // viewport becomes visible after 2.5s, and from then on a plain timer-driven scroll check keeps up.
+  const sweep = () => pending.forEach((el) => { if (el.getBoundingClientRect().top < innerHeight) reveal(el); });
+  let sweepT = 0;
+  setTimeout(() => {
+    sweep();
+    addEventListener("scroll", () => { clearTimeout(sweepT); sweepT = setTimeout(sweep, 400); }, { passive: true });
+  }, 2500);
 
   /* ---------- Scroll scenes ----------
      <section data-scene style="height:300vh"><div class="sticky">…</div></section>

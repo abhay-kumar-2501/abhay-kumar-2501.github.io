@@ -51,7 +51,7 @@ body.cs-agents .ag-play-intro { display: grid; grid-template-columns: repeat(12,
 body.cs-agents .ag-play-intro .h3 { grid-column: 1 / span 6; max-width: 26ch; }
 body.cs-agents .ag-play-intro .body { grid-column: 8 / span 5; margin: 0; }
 
-body.cs-agents .ag-play { margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); overflow: hidden; }
+body.cs-agents .ag-play { margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); overflow: hidden; }
 body.cs-agents .ag-stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border-bottom: 1px solid var(--rule); }
 body.cs-agents .ag-net-wrap { position: relative; aspect-ratio: 1 / 1; max-height: 520px; border-right: 1px solid var(--rule);
   background-image: radial-gradient(circle, var(--rule) 1px, transparent 1.2px); background-size: 22px 22px; background-position: 11px 11px; }
@@ -106,7 +106,7 @@ body.cs-agents .ag-seg input:checked + label { background: var(--ink); color: va
 body.cs-agents .ag-seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
 body.cs-agents .ag-rules-desc { max-width: 30ch; }
 
-body.cs-agents .ag-play figcaption.ag-note { display: block; margin: 0; padding: 12px 24px; border-top: 1px solid var(--rule); background: var(--paper-2); font-size: 12px; color: var(--ink-3); }
+body.cs-agents .ag-play figcaption.ag-note { display: block; margin: 0; padding: 12px 24px; border-top: 1px solid var(--rule); background: var(--paper-3); font-size: 12px; color: var(--ink-3); }
 
 /* "Try it" chip — sits with the controls, leaves after the first interaction */
 body.cs-agents .ag-try { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 0 4px; padding: 4px 12px 4px 4px; border: 1px solid var(--accent);
@@ -137,7 +137,7 @@ body.cs-agents .ag-try.is-gone { opacity: 0; transform: translateX(-6px); pointe
 }
 
 /* ---------- Sticky scene: Iteration ---------- */
-body.cs-agents .ag-iter { height: 300vh; position: relative; border-top: 1px solid var(--rule); background: var(--paper-2); }
+body.cs-agents .ag-iter { height: 300vh; position: relative; border-top: 1px solid var(--rule); background: var(--paper-3); }
 body.cs-agents .ag-iter-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 body.cs-agents .ag-iter-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
 body.cs-agents .ag-iter-head { margin-bottom: 28px; }
@@ -163,7 +163,7 @@ body.cs-agents .ag-counter.is-final > .label:first-child { display: none; }
 
 body.cs-agents .ag-stack-col { display: flex; flex-direction: column; align-items: center; gap: 28px; }
 body.cs-agents .ag-stack { position: relative; width: min(100%, 420px); height: 300px; margin-top: 36px; }
-body.cs-agents .ag-card { position: absolute; inset: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper);
+body.cs-agents .ag-card { position: absolute; inset: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2);
   padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; will-change: transform, opacity;
   box-shadow: 0 1px 0 var(--rule), 0 18px 40px -28px color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 50% 100%; }
 body.cs-agents .ag-card-top { display: flex; justify-content: space-between; align-items: baseline; }

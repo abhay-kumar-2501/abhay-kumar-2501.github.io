@@ -54,7 +54,7 @@
 /* ---------- Off the clock ---------- */
 .ab-off { padding: 0 0 clamp(80px, 10vw, 140px); scroll-margin-top: calc(var(--header-h) + 24px); }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(12px, 1.6vw, 20px); }
-.tile { grid-column: span 2; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); overflow: hidden; display: flex; flex-direction: column;
+.tile { grid-column: span 2; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); overflow: hidden; display: flex; flex-direction: column;
   cursor: default; transition: border-color .4s var(--ease), transform .6s var(--ease), box-shadow .6s var(--ease); outline-offset: 4px; }
 .tile:nth-child(4), .tile:nth-child(5) { grid-column: span 3; }
 .tile:hover, .tile:focus-visible, .tile.is-on { border-color: var(--ink); }

@@ -1,5 +1,5 @@
 /* =========================================================
-   Home § 01 — How I build.
+   Home § 04 — How I build.
    Five agent cursors (research, data, model, design, ship)
    assemble a summary card inside a browser frame. Everything
    is a pure function of the scene's scroll progress p (0 → 1),
@@ -38,6 +38,7 @@
   const LIVE = [0.885, 0.9];
   const EXIT = [0.91, 0.97];
   const DONE = 0.9;   // from here the card is finished and its links are live
+  const FINISH = 0.9; // fraction of the scene's real scroll at which this timeline reaches p = 1
 
   const AG = ["", "research", "data", "model", "design", "ship"];
   const STEPS = [
@@ -125,7 +126,7 @@
   const rect = (el) => { const [x, y] = off(el); return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
   const center = (el) => { const r = rect(el); return [r.x + r.w / 2, r.y + r.h / 2]; };
 
-  const tiles = $$(".mk-k"), kvs = $$(".mk-kv"), btns = $$(".mk-btn");
+  const tiles = $$(".mk-k"), btns = $$(".mk-btn");
   const plotPx = (pt) => [(pt[0] / VW) * M.plot.w, (pt[1] / VH) * M.plot.h];
 
   function measure() {
@@ -269,11 +270,6 @@
     m[name] = s;
     el.style.setProperty(name, s);
   };
-  const fmt = (el, t) => {
-    const to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec || "0", 10);
-    const v = to * (1 - Math.pow(1 - t, 3));
-    return (dec ? v.toFixed(dec) : String(Math.round(v))) + (el.dataset.suf || "");
-  };
   const navIn = $(".mk-in"), sub = $(".mk-sub"), chTop = $(".mk-ch-top"), grid = $(".mk-grid"), base = $(".mk-base");
   const ships = $(".mk-ships");
 
@@ -303,11 +299,10 @@
     setv(endBh, "--in", smooth(0.495, 0.515, p));
     setv(endSt, "--in", smooth(0.5, 0.52, p));
 
+    // Reported figures arrive whole (fade + slide via --in); they never count up through wrong values.
     tiles.forEach((el, i) => {
       const t0 = TILE0 + TILE_DT * i;
-      setv(el, "--in", smooth(t0 - 0.012, t0, p));
-      const s = fmt(kvs[i], lin(t0, t0 + COUNT, p));
-      if (kvs[i].textContent !== s) kvs[i].textContent = s;
+      setv(el, "--in", smooth(t0 - 0.012, t0 + COUNT * 0.6, p));
     });
 
     btns.forEach((el, i) => setv(el, "--in", smooth(BTN[i][0], BTN[i][1], p)));
@@ -374,7 +369,10 @@
     update(1, true);
   } else {
     measure();
-    AK.onScene(sec, (p) => {
+    AK.onScene(sec, (raw) => {
+      // The scene is short (240vh desktop, 200vh phones), so the timeline completes at FINISH of the
+      // real scroll and the finished card holds, links live, for the last stretch before it unpins.
+      const p = clamp(raw / FINISH);
       // A big jump (anchor link, reload mid-page) snaps cursors instead of flying them across.
       if (Math.abs(p - P) > 0.15) agents.forEach((a) => (a.snap = true));
       update(p);
@@ -388,7 +386,7 @@
     sec.addEventListener("focusin", (e) => {
       if (!e.target.closest(".mk") || P >= DONE) return;
       const r = sec.getBoundingClientRect(), span = sec.offsetHeight - innerHeight;
-      if (span > 0) scrollTo({ top: scrollY + r.top + span * 0.95, behavior: "instant" });
+      if (span > 0) scrollTo({ top: scrollY + r.top + span * FINISH * 0.97, behavior: "instant" });
     });
   }
 

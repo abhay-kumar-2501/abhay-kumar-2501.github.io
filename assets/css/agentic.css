@@ -1,5 +1,5 @@
 /* =========================================================
-   Home § 01 — How I build.
+   Home § 04 — How I build.
    Five agent cursors assemble a summary card inside a browser
    frame, scrubbed by scroll (assets/js/agentic.js).
    Every colour is a token from base.css. The card's resting CSS
@@ -12,7 +12,7 @@
    ========================================================= */
 
 /* ---------- Scene frame ---------- */
-.build { height: 420vh; position: relative; }
+.build { height: 240vh; position: relative; }
 .build-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; }
 .build-head { display: flex; justify-content: space-between; padding-top: calc(var(--header-h) + 20px); padding-bottom: 12px; }
 .build-head > .label:first-of-type { display: inline-flex; }
@@ -164,7 +164,7 @@ html:not(.js) .bw-canvas { position: relative; width: auto; }
 
 /* ---------- Mobile: 400px design width, single column ---------- */
 @media (max-width: 699px) {
-  .build { height: 300vh; }
+  .build { height: 200vh; }
   .build-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 14px; }
   .build-title { font-size: clamp(28px, 8.4vw, 36px); }
   .build-lede, .build-steps { display: none; }
