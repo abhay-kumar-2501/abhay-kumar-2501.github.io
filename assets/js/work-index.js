@@ -195,9 +195,12 @@
   /* ---------- Filters ---------- */
   const chips = [...document.querySelectorAll(".wi-chip")];
   const items = [...document.querySelectorAll(".wi-item")];
-  const cards = [...document.querySelectorAll(".wi-card")];
   const emptyMain = document.getElementById("wi-empty-main");
-  const emptyAlso = document.getElementById("wi-empty-also");
+  // Each card grid is its own FLIP group with its own empty message.
+  const groups = [["wi-ship", "wi-empty-ship"], ["wi-also", "wi-empty-also"]].map(([g, e]) => {
+    const grid = document.getElementById(g);
+    return { cards: grid ? [...grid.querySelectorAll(".wi-card")] : [], empty: document.getElementById(e) };
+  }).filter((g) => g.cards.length);
   const has = (el, f) => f === "all" || el.dataset.cat.split(" ").includes(f);
 
   const apply = (f) => {
@@ -211,29 +214,31 @@
     emptyMain.hidden = items.some((it) => has(it, f));
 
     // Cards: FLIP so the survivors glide into their new slots.
-    const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
-    const leaving = cards.filter((c) => !has(c, f) && !c.hidden);
-    const entering = cards.filter((c) => has(c, f) && c.hidden);
-    const finish = () => {
-      leaving.forEach((c) => { c.hidden = true; c.classList.remove("is-out"); });
-      entering.forEach((c) => { c.hidden = false; c.classList.add("is-out"); });
-      const shown = cards.filter((c) => !c.hidden);
-      emptyAlso.hidden = shown.length > 0;
-      if (!reduce) {
-        shown.forEach((c) => {
-          const a = before.get(c), b = c.getBoundingClientRect();
-          if (!a || entering.includes(c)) return;
-          const dx = a.left - b.left, dy = a.top - b.top;
-          if (!dx && !dy) return;
-          c.style.transition = "none";
-          c.style.transform = `translate(${dx}px, ${dy}px)`;
-          requestAnimationFrame(() => { c.style.transition = ""; c.style.transform = ""; });
-        });
-      }
-      requestAnimationFrame(() => requestAnimationFrame(() => entering.forEach((c) => c.classList.remove("is-out"))));
-    };
-    if (reduce || !leaving.length) finish();
-    else { leaving.forEach((c) => c.classList.add("is-out")); setTimeout(finish, 320); }
+    groups.forEach(({ cards, empty }) => {
+      const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+      const leaving = cards.filter((c) => !has(c, f) && !c.hidden);
+      const entering = cards.filter((c) => has(c, f) && c.hidden);
+      const finish = () => {
+        leaving.forEach((c) => { c.hidden = true; c.classList.remove("is-out"); });
+        entering.forEach((c) => { c.hidden = false; c.classList.add("is-out"); });
+        const shown = cards.filter((c) => !c.hidden);
+        empty.hidden = shown.length > 0;
+        if (!reduce) {
+          shown.forEach((c) => {
+            const a = before.get(c), b = c.getBoundingClientRect();
+            if (!a || entering.includes(c)) return;
+            const dx = a.left - b.left, dy = a.top - b.top;
+            if (!dx && !dy) return;
+            c.style.transition = "none";
+            c.style.transform = `translate(${dx}px, ${dy}px)`;
+            requestAnimationFrame(() => { c.style.transition = ""; c.style.transform = ""; });
+          });
+        }
+        requestAnimationFrame(() => requestAnimationFrame(() => entering.forEach((c) => c.classList.remove("is-out"))));
+      };
+      if (reduce || !leaving.length) finish();
+      else { leaving.forEach((c) => c.classList.add("is-out")); setTimeout(finish, 320); }
+    });
   };
 
   chips.forEach((chip) => chip.addEventListener("click", () => {

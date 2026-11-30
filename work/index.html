@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Selected Work — Abhay Kumar</title>
-<meta name="description" content="Selected work by Abhay Kumar: a news-sentiment study of S&amp;P 500 returns, an AI-agent pricing simulation, and market, consulting and marketing research.">
+<meta name="description" content="Selected work by Abhay Kumar: four shipped tools (MERIDIAN, VERITAS, Tie-Out, Lookthrough), a news-sentiment study of S&amp;P 500 returns, an AI-agent pricing simulation, and market and consulting work.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Selected Work — Abhay Kumar">
-<meta property="og:description" content="Selected work by Abhay Kumar: a news-sentiment study of S&amp;P 500 returns, an AI-agent pricing simulation, and market, consulting and marketing research.">
+<meta property="og:description" content="Selected work by Abhay Kumar: four shipped tools (MERIDIAN, VERITAS, Tie-Out, Lookthrough), a news-sentiment study of S&amp;P 500 returns, an AI-agent pricing simulation, and market and consulting work.">
 <meta property="og:url" content="https://abhay-kumar-2501.github.io/work/index.html">
 <meta property="og:image" content="https://abhay-kumar-2501.github.io/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/base.css?v=7">
-<link rel="stylesheet" href="../assets/css/work.css?v=7">
+<link rel="stylesheet" href="../assets/css/work.css?v=8">
 </head>
 <body data-page="work" data-root="../" >
 <main id="main">
@@ -26,9 +26,10 @@
     <p class="eyebrow" data-reveal>02 — Selected Work</p>
     <h1 class="h1" data-split>Exhibits, with the results attached.</h1>
     <div class="wi-hero-foot">
-      <p class="lede" data-reveal style="--d:.2s">Research I've run, filed in order. Each case shows the question, the method and the answer — including when the answer was no.</p>
+      <p class="lede" data-reveal style="--d:.2s">Research I've run, filed in order. Each case shows the question, the method and the answer — including when the answer was no. Plus four tools I've built and shipped.</p>
       <ul class="wi-summary" data-reveal style="--d:.3s" aria-label="Index summary">
         <li><b class="figure" data-count="2">0</b><span class="label">Case studies</span></li>
+        <li><b class="figure" data-count="4">0</b><span class="label">Shipped</span></li>
         <li><b class="figure" data-count="3">0</b><span class="label">Also on file</span></li>
         <li><b class="figure">’25–’26</b><span class="label">Period</span></li>
       </ul>
@@ -42,10 +43,11 @@
 
     <div class="wi-filters" role="group" aria-label="Filter work by type" data-reveal>
       <span class="label">Filter</span>
-      <button class="wi-chip" data-filter="all" aria-pressed="true">All <span class="c">5</span></button>
-      <button class="wi-chip" data-filter="research" aria-pressed="false">Research <span class="c">2</span></button>
-      <button class="wi-chip" data-filter="markets" aria-pressed="false">Markets <span class="c">2</span></button>
-      <button class="wi-chip" data-filter="consulting" aria-pressed="false">Consulting <span class="c">2</span></button>
+      <button class="wi-chip" data-filter="all" aria-pressed="true">All <span class="c">9</span></button>
+      <button class="wi-chip" data-filter="tools" aria-pressed="false">Shipped <span class="c">4</span></button>
+      <button class="wi-chip" data-filter="research" aria-pressed="false">Research <span class="c">4</span></button>
+      <button class="wi-chip" data-filter="markets" aria-pressed="false">Markets <span class="c">4</span></button>
+      <button class="wi-chip" data-filter="consulting" aria-pressed="false">Consulting <span class="c">4</span></button>
     </div>
 
     <div class="wi-colhead label" aria-hidden="true">
@@ -103,25 +105,66 @@
     <p class="wi-empty" id="wi-empty-main" hidden>No case studies under this filter — see below.</p>
   </section>
 
-  <section class="wi-also wrap" aria-labelledby="also-title">
+    <section class="wi-ship wrap" id="shipped" aria-labelledby="ship-title">
     <div class="sect-head" data-reveal>
-      <span class="num">§ 02.A</span><span class="title" id="also-title">Also in the file</span><span class="sect-sub">— smaller projects, in brief</span><span class="fill"></span>
+      <span class="num">§ 02.A</span><span class="title" id="ship-title">Shipped</span><span class="sect-sub">— tools I&rsquo;ve built and put online</span><span class="fill"></span>
+    </div>
+    <ul class="wi-also-grid wi-ship-grid" id="wi-ship">
+      <li class="wi-card card" data-cat="tools consulting markets" data-reveal>
+        <div class="top"><span class="label">A.1 · Market screen</span><span class="label">Live</span></div>
+        <h3 class="h3">MERIDIAN</h3>
+        <p>A county-level market-structure screen for every US industry: 956 six-digit NAICS codes from Census County Business Patterns, read through seven lenses — size, structure, economics, growth, labor, where to play, value creation.</p>
+        <p class="wi-stat">Every number opens its formula, inputs and source; one click builds a 12-slide deck and an Excel databook.</p>
+        <div class="tags"><span class="tag">TypeScript</span><span class="tag">Census data</span><span class="tag">Static site</span></div>
+        <div class="wi-links"><a class="link-u" href="https://abhay-kumar-2501.github.io/meridian-site/" target="_blank" rel="noopener" data-no-curtain>Open MERIDIAN ↗</a></div>
+      </li>
+      <li class="wi-card card" data-cat="tools research" data-reveal style="--d:.08s">
+        <div class="top"><span class="label">A.2 · Filing screen</span><span class="label">Source</span></div>
+        <h3 class="h3">VERITAS</h3>
+        <p>Screens one SEC filer at a time: what management says in the MD&amp;A against what the numbers show — receivables, inventory, accruals, capitalization, recurring ‘one-time’ charges — plus a year-over-year footnote redline and a proxy pay check.</p>
+        <p class="wi-stat">A capped, coverage-aware 0–100 consistency score and a two-page PDF tear-sheet, every claim cited.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">SEC EDGAR</span><span class="tag">XBRL</span><span class="tag">Streamlit</span></div>
+        <div class="wi-links"><a class="link-u" href="https://github.com/abhay-kumar-2501/veritas" target="_blank" rel="noopener" data-no-curtain>Source on GitHub ↗</a><span class="note">Runs locally; hosted demo coming.</span></div>
+      </li>
+      <li class="wi-card card" data-cat="tools consulting" data-reveal style="--d:.16s">
+        <div class="top"><span class="label">A.3 · M&amp;A tool</span><span class="label">Live</span></div>
+        <h3 class="h3">Tie-Out</h3>
+        <p>Sizes the procurement savings of a merger from the two companies’ purchasing extracts: matches vendors and items across them, then walks the naive figure down to a defensible range, every dollar traceable to source rows.</p>
+        <p class="wi-stat">Demo merger: a $32M naive figure becomes $6–13M defensible. Vendor-match precision 99.6% vs 3.3% for a naive baseline.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">Entity matching</span><span class="tag">Streamlit</span></div>
+        <div class="wi-links"><a class="link-u" href="https://tie-out.streamlit.app/" target="_blank" rel="noopener" data-no-curtain>Open the app ↗</a><a class="link-u" href="https://abhay-kumar-2501.github.io/tieout/" target="_blank" rel="noopener" data-no-curtain>Landing page ↗</a><a class="link-u" href="https://github.com/abhay-kumar-2501/tieout" target="_blank" rel="noopener" data-no-curtain>Source ↗</a></div>
+      </li>
+      <li class="wi-card card" data-cat="tools research markets" data-reveal style="--d:.24s">
+        <div class="top"><span class="label">A.4 · Research tool</span><span class="label">Live</span></div>
+        <h3 class="h3">Lookthrough</h3>
+        <p>How much of your retirement fund is riding on AI’s data centers? Pick a fund and see, then look through to what the six companies building them have promised to pay.</p>
+        <p class="wi-stat">Borrowing plus leases, including leases signed but not started: $1.7 trillion promised. An S&amp;P 500 fund holds 16 cents of each dollar in the six.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">SEC filings</span><span class="tag">Lease analysis</span></div>
+        <div class="wi-links"><a class="link-u" href="https://abhay-kumar-2501.github.io/lookthrough/" target="_blank" rel="noopener" data-no-curtain>Open the site ↗</a><a class="link-u" href="https://github.com/abhay-kumar-2501/lookthrough" target="_blank" rel="noopener" data-no-curtain>Source ↗</a></div>
+      </li>
+    </ul>
+    <p class="wi-empty" id="wi-empty-ship" hidden>Nothing shipped under this heading.</p>
+  </section>
+
+<section class="wi-also wrap" aria-labelledby="also-title">
+    <div class="sect-head" data-reveal>
+      <span class="num">§ 02.B</span><span class="title" id="also-title">Also in the file</span><span class="sect-sub">— smaller projects, in brief</span><span class="fill"></span>
     </div>
     <ul class="wi-also-grid" id="wi-also">
       <li class="wi-card card" data-cat="markets" data-reveal>
-        <div class="top"><span class="label">A.1 · Markets</span><span class="label">2025–26</span></div>
+        <div class="top"><span class="label">B.1 · Markets</span><span class="label">2025–26</span></div>
         <h3 class="h3">Nittany Markets Analysis Association</h3>
         <p>Market outlooks presented to 100+ members at general body meetings — macro and equity trend analysis.</p>
         <div class="tags"><span class="tag">Macro</span><span class="tag">Equities</span><span class="tag">Presenting</span></div>
       </li>
       <li class="wi-card card" data-cat="consulting" data-reveal style="--d:.08s">
-        <div class="top"><span class="label">A.2 · Consulting</span><span class="label">Smeal</span></div>
+        <div class="top"><span class="label">B.2 · Consulting</span><span class="label">Smeal</span></div>
         <h3 class="h3">Consultant Training Program</h3>
         <p>Case structuring and hypothesis-driven analysis: frame the problem, test the hypothesis, say what the evidence supports.</p>
         <div class="tags"><span class="tag">Case structure</span><span class="tag">Hypotheses</span></div>
       </li>
       <li class="wi-card card" data-cat="consulting" data-reveal style="--d:.16s">
-        <div class="top"><span class="label">A.3 · Consulting</span><span class="label">Team of 5</span></div>
+        <div class="top"><span class="label">B.3 · Consulting</span><span class="label">Team of 5</span></div>
         <h3 class="h3">Happy Valley Communications</h3>
         <p>Client marketing research as part of a five-member team.</p>
         <div class="tags"><span class="tag">Marketing research</span><span class="tag">Client work</span></div>
@@ -141,6 +184,6 @@
 
 </main>
 <script src="../assets/js/site.js?v=7" defer></script>
-<script src="../assets/js/work-index.js?v=7" defer></script>
+<script src="../assets/js/work-index.js?v=8" defer></script>
 </body>
 </html>

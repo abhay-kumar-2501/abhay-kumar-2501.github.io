@@ -113,6 +113,16 @@
 @media (max-width: 900px) { .wi-also-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .wi-also-grid { grid-template-columns: 1fr; } .wi-card { min-height: 0; } }
 
+/* "Shipped" */
+.wi-ship { padding-top: clamp(72px, 10vw, 140px); }
+.wi-ship-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) { .wi-ship-grid { grid-template-columns: 1fr; } }
+.wi-stat { font-family: var(--mono); font-size: 13px; color: var(--ink); line-height: 1.5; border-top: 1px solid var(--rule); padding-top: 12px; }
+.wi-card p.wi-stat { color: var(--ink); font-size: 13px; }
+.wi-links { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; }
+.wi-links a { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
+.wi-links .note { flex-basis: 100%; }
+
 /* =========================================================
    2. GENERIC CASE STUDY
    ========================================================= */
