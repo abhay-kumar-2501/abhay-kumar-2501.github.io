@@ -363,3 +363,11 @@ html:not(.js) .off-path, .off-strip.is-drawn .off-path { stroke-dashoffset: 0; }
 .hero.is-intro .hero-main { z-index: 3; }
 .hero.is-intro .hero-main [data-reveal] { transition-delay: 0s; transition-duration: .45s; }
 .hero.is-intro .hero-name .w > span { transition-delay: calc(var(--i) * 20ms); transition-duration: .5s; }
+
+/* ---------- Open questions ---------- */
+.asking-list { list-style: none; margin: 0; padding: 0; counter-reset: ask; }
+.asking-list li { counter-increment: ask; position: relative; padding: clamp(16px, 2vw, 24px) 0 clamp(16px, 2vw, 24px) clamp(36px, 5vw, 64px); border-top: 1px solid var(--rule); }
+.asking-list li:last-child { border-bottom: 1px solid var(--rule); }
+.asking-list li::before { content: counter(ask, decimal-leading-zero); position: absolute; left: 0; top: clamp(18px, 2vw, 26px); font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--accent); }
+.asking-list .body { margin: 0; max-width: 62ch; }
+.asking-cta { margin: clamp(20px, 3vw, 32px) 0 0; max-width: 62ch; color: var(--ink-2); }

@@ -34,7 +34,7 @@
       <div><dt>Course</dt><dd>FIN 465, Data Science &amp; AI for Finance · Penn State</dd></div>
       <div><dt>Timeline</dt><dd>Jan – May 2026</dd></div>
       <div><dt>Tools</dt><dd>Python, pandas, scikit-learn</dd></div>
-      <div class="cs-meta-outcome"><dt>Outcome</dt><dd>On unseen data, buy-and-hold won — by sixty points.</dd></div>
+      <div class="cs-meta-outcome"><dt>Outcome</dt><dd>On unseen data, our strategy lost to buy-and-hold by sixty points. The rest of this page is what we learned.</dd></div>
     </dl>
   </header>
 
@@ -57,7 +57,7 @@
     <div class="cs-chapter-body">
       <p class="body" data-reveal>Markets react to headlines. That part isn&rsquo;t controversial. The useful question is narrower: <strong>if you score the tone of the news each day, can you trade on it the next — and beat simply holding the index?</strong></p>
       <p class="body" data-reveal>Mohammed Almasbah and I tested it for FIN 465. We scored roughly <strong>6.5 million U.S.-economy news stories</strong> (Alexandria Technology&rsquo;s AE@USA feed, 2000–2023) and lined them up against daily S&amp;P 500 close-to-close returns.</p>
-      <p class="body" data-reveal>Timing is where studies like this quietly cheat, so we drew a hard line at <strong>4 PM Eastern</strong> — timezone- and daylight-saving-aware. A story only counts toward a return it could actually have traded on; after-close, weekend and holiday stories (502,298 of them) roll forward to the next real trading day.</p>
+      <p class="body" data-reveal>Timing is where a study like this can fool itself, so we drew a hard line at <strong>4 PM Eastern</strong> — timezone- and daylight-saving-aware. A story only counts toward a return it could actually have traded on; after-close, weekend and holiday stories (502,298 of them) roll forward to the next real trading day.</p>
       <p class="body" data-reveal>Each day became 15 features across six families: sentiment level, dispersion, volume and attention, probability and confidence, topic-level tone for the Fed and markets, and momentum. Rolling features were shifted so no day could see its own future.</p>
       <p class="body" data-reveal>One model did the translating: an <strong>Elastic Net</strong>. It blends LASSO&rsquo;s habit of zeroing out weak inputs with Ridge&rsquo;s steadiness when inputs move together — and fifteen sentiment measures are mostly cousins of each other. We tuned it with GridSearchCV over a five-fold TimeSeriesSplit, trained on 2000 to March 2019, validated on March 2019 to 2023, never shuffled, and fit the scaler on training data only.</p>
       <p class="body" data-reveal>Then we locked it and pointed it at two years it had never seen.</p>
@@ -167,6 +167,8 @@
 
     <div class="cs-chapter-body" style="margin-top:clamp(24px,4vw,48px)">
       <p class="body" data-reveal>The penalty did its job: it kept the model small and honest inside the sample. It couldn&rsquo;t make the inputs predictive. On the holdout the results are what the efficient-markets view predicts — by the time a story is published, its sentiment is in the price. <strong>Daily news sentiment alone is not a basis for trading.</strong></p>
+
+      <p class="body" data-reveal>What I took from it: the result I most want to be true is the one to check hardest. The validation run looked like skill. The holdout said otherwise, and the holdout is the result. The study also left me with questions it couldn&rsquo;t answer — they&rsquo;re listed below. If you&rsquo;ve worked on any of them, I&rsquo;d like to hear how you approached it.</p>
     </div>
   </section>
 
@@ -179,7 +181,7 @@
   <!-- ============ §04 Takeaways + deliverables ============ -->
   <section class="wrap cs-sent-close" aria-labelledby="ch4">
     <div class="sect-head" data-reveal>
-      <span class="num">§ 04</span><span class="title" id="ch4">What we&rsquo;d do next</span><span class="fill"></span><span class="aside">From the report&rsquo;s limitations</span>
+      <span class="num">§ 04</span><span class="title" id="ch4">What we still want to know</span><span class="fill"></span><span class="aside">From the report&rsquo;s limitations</span>
     </div>
     <ol class="cs-takeaways">
       <li data-reveal><span class="cs-num">01</span><div><h3 class="h3">Intraday timing</h3><p class="body">A daily close-to-close return blurs when news actually lands. Matching stories to intraday prices would test whether any edge lives in the first minutes — before it&rsquo;s priced.</p></div></li>
@@ -205,11 +207,11 @@
         <div class="cs-doc-ask"><a class="btn" href="mailto:codeabhay3@gmail.com?subject=Request%3A%20presentation%20%E2%80%94%20news%20sentiment%20%26%20S%26P%20500%20study" data-no-curtain>Email to request <span class="arr" aria-hidden="true">→</span></a></div>
       </div>
     </div>
-    <p class="cs-sent-ask body" data-reveal>Not posted publicly. I&rsquo;m happy to send either and walk through it — <a class="link-u" href="mailto:codeabhay3@gmail.com" data-no-curtain>codeabhay3@gmail.com</a>.</p>
+    <p class="cs-sent-ask body" data-reveal>Not posted publicly. I&rsquo;m happy to send either and walk through it. If you see a flaw in the method, tell me — <a class="link-u" href="mailto:codeabhay3@gmail.com" data-no-curtain>codeabhay3@gmail.com</a>.</p>
   </section>
 
 </main>
-<script src="../assets/js/site.js?v=8" defer></script>
-<script src="../assets/js/sentiment.js?v=7" defer></script>
+<script src="../assets/js/site.js?v=9" defer></script>
+<script src="../assets/js/sentiment.js?v=8" defer></script>
 </body>
 </html>

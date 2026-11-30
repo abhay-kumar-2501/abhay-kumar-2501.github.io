@@ -16,13 +16,13 @@
   // Reading order of the site. "Next chapter" links follow this sequence.
   const PAGES = [
     { id: "home",   n: "01", label: "Index",  title: "Index",           href: "index.html",      sub: "Where it starts" },
-    { id: "work",   n: "02", label: "Work",   title: "Selected Work",   href: "work/index.html", sub: "Research, models and the tools I’ve shipped" },
+    { id: "work",   n: "02", label: "Work",   title: "Selected Work",   href: "work/index.html", sub: "Questions I tested, and what I built to answer them" },
     { id: "record", n: "03", label: "Record", title: "The Record",      href: "record.html",     sub: "Experience, leadership and service, in order" },
-    { id: "about",  n: "04", label: "About",  title: "About & Contact", href: "about.html",      sub: "The person behind the numbers" },
+    { id: "about",  n: "04", label: "About",  title: "About & Contact", href: "about.html",      sub: "Who I am, and how to ask me anything" },
   ];
   const CASES = [
-    { id: "sentiment", n: "02.1", title: "Reading the News", href: "work/sentiment.html", sub: "Does sentiment predict the S&P 500?" },
-    { id: "agents",    n: "02.2", title: "Agents at Market", href: "work/agents.html",    sub: "Four AI agents replay a pricing experiment" },
+    { id: "sentiment", n: "02.1", title: "Reading the News", href: "work/sentiment.html", sub: "Does sentiment predict the S&P 500? I tested it, and it lost." },
+    { id: "agents",    n: "02.2", title: "Agents at Market", href: "work/agents.html",    sub: "Can AI agents stand in for people in an experiment?" },
   ];
   const RESUME = root + "assets/docs/Abhay_Kumar_Resume.pdf";
   const EMAIL = "codeabhay3@gmail.com";
@@ -99,7 +99,7 @@
     <div class="wrap">
       <span class="mono">© ${new Date().getFullYear()} Abhay Kumar · University Park, PA</span>
       <nav aria-label="Footer">
-        <a href="mailto:${EMAIL}" data-no-curtain>Email</a>
+        <a href="mailto:${EMAIL}" data-no-curtain>Email me a question</a>
         <a href="${LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>
         <a href="${RESUME}" target="_blank" rel="noopener">Résumé (PDF)</a>
       </nav>

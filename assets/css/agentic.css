@@ -190,3 +190,10 @@ html:not(.js) .bw-canvas { position: relative; width: auto; }
   .mk-btn { font-size: 14.5px; }
   .ag-tag { font-size: 10px; }
 }
+
+/* Longer closing caption: let it wrap on phones instead of clipping. */
+@media (max-width: 480px) {
+  .build-cap { min-height: 36px; align-items: flex-start; }
+  .build-cap-dot { margin-top: 5px; }
+  .build-cap-t { white-space: normal; overflow: visible; text-overflow: clip; }
+}

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Selected Work — Abhay Kumar</title>
-<meta name="description" content="Selected work by Abhay Kumar: five shipped tools (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank), a news-sentiment study of S&amp;P 500 returns, an AI-agent pricing simulation, and market and consulting work.">
+<meta name="description" content="Questions Abhay Kumar has tested: a news-sentiment study that lost to buy-and-hold, an AI-agent pricing simulation and five tools built to find things out (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank).">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Selected Work — Abhay Kumar">
-<meta property="og:description" content="Selected work by Abhay Kumar: five shipped tools (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank), a news-sentiment study of S&amp;P 500 returns, an AI-agent pricing simulation, and market and consulting work.">
+<meta property="og:description" content="Questions Abhay Kumar has tested: a news-sentiment study that lost to buy-and-hold, an AI-agent pricing simulation and five tools built to find things out (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank).">
 <meta property="og:url" content="https://abhay-kumar-2501.github.io/work/index.html">
 <meta property="og:image" content="https://abhay-kumar-2501.github.io/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,19 +17,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/base.css?v=9">
-<link rel="stylesheet" href="../assets/css/work.css?v=10">
+<link rel="stylesheet" href="../assets/css/work.css?v=11">
 </head>
 <body data-page="work" data-root="../" >
 <main id="main">
 
   <section class="wi-hero wrap">
     <p class="eyebrow" data-reveal>02 — Selected Work</p>
-    <h1 class="h1" data-split>Exhibits, with the results attached.</h1>
+    <h1 class="h1" data-split>Questions I asked, and what I found.</h1>
     <div class="wi-hero-foot">
-      <p class="lede" data-reveal style="--d:.2s">Research I've run, filed in order. Each case shows the question, the method and the answer — including when the answer was no. Plus five tools I've built and shipped.</p>
+      <p class="lede" data-reveal style="--d:.2s">Each of these started with something I wanted to know. The cases show the question, the method and the answer — including when the answer was no. The tools are what I built to find out the rest. If you see a mistake in any of it, tell me.</p>
       <ul class="wi-summary" data-reveal style="--d:.3s" aria-label="Index summary">
         <li><b class="figure" data-count="2">0</b><span class="label">Case studies</span></li>
-        <li><b class="figure" data-count="5">0</b><span class="label">Shipped</span></li>
+        <li><b class="figure" data-count="5">0</b><span class="label">Tools built</span></li>
         <li><b class="figure" data-count="3">0</b><span class="label">Also on file</span></li>
         <li><b class="figure">’25–’26</b><span class="label">Period</span></li>
       </ul>
@@ -38,13 +38,13 @@
 
   <section class="wrap" aria-labelledby="exhibits-title">
     <div class="sect-head" data-reveal>
-      <span class="num">§ 02</span><span class="title" id="exhibits-title">Exhibits</span><span class="sect-sub">— the two projects I&rsquo;ve written up in full</span><span class="fill"></span>
+      <span class="num">§ 02</span><span class="title" id="exhibits-title">Exhibits</span><span class="sect-sub">— two questions, written up in full</span><span class="fill"></span>
     </div>
 
     <div class="wi-filters" role="group" aria-label="Filter work by type" data-reveal>
       <span class="label">Filter</span>
       <button class="wi-chip" data-filter="all" aria-pressed="true">All <span class="c">10</span></button>
-      <button class="wi-chip" data-filter="tools" aria-pressed="false">Shipped <span class="c">5</span></button>
+      <button class="wi-chip" data-filter="tools" aria-pressed="false">Tools <span class="c">5</span></button>
       <button class="wi-chip" data-filter="research" aria-pressed="false">Research <span class="c">5</span></button>
       <button class="wi-chip" data-filter="markets" aria-pressed="false">Markets <span class="c">4</span></button>
       <button class="wi-chip" data-filter="consulting" aria-pressed="false">Consulting <span class="c">4</span></button>
@@ -61,7 +61,7 @@
             <span class="num">02.1</span>
             <span class="ttl">
               <strong>Reading the News</strong>
-              <small>Does news sentiment predict the S&amp;P 500? 6.5M stories, one Elastic Net, 522 unseen trading days.</small>
+              <small>Does news sentiment predict the S&amp;P 500? 6.5M stories, one Elastic Net, 522 unseen trading days. The answer was no.</small>
               <span class="cue" id="wi-cue" aria-hidden="true">Hover a row to preview the chart</span>
               <span class="wi-mobile-meta">Quant research · 2026</span>
               <span class="tags"><span class="tag">Python</span><span class="tag">Elastic Net</span><span class="tag">Holdout test</span></span>
@@ -73,7 +73,7 @@
           <button class="wi-toggle" aria-expanded="false" aria-controls="wi-d1">Tap for summary <span class="pm" aria-hidden="true">+</span></button>
           <div class="wi-detail" id="wi-d1"><div><div class="wi-detail-in">
             <canvas data-mini="sent" role="img" aria-label="Holdout chart, January 2024 to January 2026: the sentiment strategy tracks buy-and-hold, then falls far behind it."></canvas>
-            <p>A two-person study: turned 6.5M news stories into daily long/short signals with an Elastic Net. On 522 unseen days it returned −12.95%; buy-and-hold returned +47.09%.</p>
+            <p>A two-person study: we turned 6.5M news stories into daily long/short signals with an Elastic Net. On 522 unseen days it returned −12.95%; buy-and-hold returned +47.09%. The case covers why, and what we&rsquo;d test next.</p>
             <span class="note">Traced from the study&rsquo;s holdout chart.</span>
           </div></div></div>
         </div>
@@ -85,7 +85,7 @@
             <span class="num">02.2</span>
             <span class="ttl">
               <strong>Agents at Market</strong>
-              <small>AI-agent pricing simulation — undergraduate research assistant, Smeal College of Business.</small>
+              <small>Can AI agents stand in for people in an economics experiment? Research assistant work at Smeal College of Business.</small>
               <span class="wi-mobile-meta">Research · 2026</span>
               <span class="tags"><span class="tag">Python</span><span class="tag">4 AI agents</span><span class="tag">20+ trials</span></span>
             </span>
@@ -96,7 +96,7 @@
           <button class="wi-toggle" aria-expanded="false" aria-controls="wi-d2">Tap for summary <span class="pm" aria-hidden="true">+</span></button>
           <div class="wi-detail" id="wi-d2"><div><div class="wi-detail-in">
             <canvas data-mini="agents" role="img" aria-label="Illustrative chart: four agents' prices adjusting over successive rounds."></canvas>
-            <p>Built a Python pricing simulation in which four AI agents replicate a human-participant economics experiment, then refined the design across 20+ trials after faculty feedback.</p>
+            <p>I built a Python pricing simulation in which four AI agents replicate a human-participant economics experiment, took the results to faculty and revised the design across 20+ trials.</p>
             <span class="note">Illustrative — not experiment data.</span>
           </div></div></div>
         </div>
@@ -107,7 +107,7 @@
 
     <section class="wi-ship wrap" id="shipped" aria-labelledby="ship-title">
     <div class="sect-head" data-reveal>
-      <span class="num">§ 02.A</span><span class="title" id="ship-title">Shipped</span><span class="sect-sub">— tools I&rsquo;ve built and put online</span><span class="fill"></span>
+      <span class="num">§ 02.A</span><span class="title" id="ship-title">Built to find out</span><span class="sect-sub">— tools I built on my own to answer a question</span><span class="fill"></span>
     </div>
     <ul class="wi-also-grid wi-ship-grid" id="wi-ship">
       <li class="wi-card card" data-cat="tools consulting markets" data-reveal data-live="https://abhay-kumar-2501.github.io/meridian-site/" data-live-name="MERIDIAN">
@@ -151,7 +151,8 @@
         <div class="wi-links"><a class="link-u" href="https://riverbank-ashen.vercel.app/" target="_blank" rel="noopener" data-no-curtain>Open the app ↗</a><a class="link-u" href="https://github.com/abhay-kumar-2501/riverbank" target="_blank" rel="noopener" data-no-curtain>Source ↗</a></div>
       </li>
     </ul>
-    <p class="wi-empty" id="wi-empty-ship" hidden>Nothing shipped under this heading.</p>
+    <p class="wi-empty" id="wi-empty-ship" hidden>No tools under this filter.</p>
+    <p class="note wi-ship-ask" data-reveal="fade">All five are live. If one gives you a number that looks wrong, I&rsquo;d like to hear about it: <a class="link-u" href="mailto:codeabhay3@gmail.com" data-no-curtain>codeabhay3@gmail.com</a>.</p>
   </section>
 
 <section class="wi-also wrap" aria-labelledby="also-title">
@@ -191,7 +192,7 @@
   </div>
 
 </main>
-<script src="../assets/js/site.js?v=8" defer></script>
+<script src="../assets/js/site.js?v=9" defer></script>
 <script src="../assets/js/work-index.js?v=9" defer></script>
 </body>
 </html>

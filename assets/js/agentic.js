@@ -46,9 +46,9 @@
     { p: 0.24,  a: 1, t: "research agent: pulling 6.5M headlines into one line…" },
     { p: 0.38,  a: 2, t: "data agent: plotting the 2024–26 holdout" },
     { p: 0.52,  a: 3, t: "model agent: tying out the figures" },
-    { p: 0.66,  a: 4, t: "design agent: applying the type and colour system" },
+    { p: 0.66,  a: 4, t: "design agent: applying the type and color system" },
     { p: 0.8,   a: 5, t: "ship agent: linking /work and going live" },
-    { p: DONE,  a: 0, t: "Shipped. Every figure on this card is real." },
+    { p: DONE,  a: 0, t: "Live. Every figure on this card is real — ask me about any of them." },
   ];
 
   /* ---------- Headline: word-wrapped character spans ---------- */

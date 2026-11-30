@@ -61,15 +61,15 @@
     const R = AK.root || "";
     const MARKS = [
       { t: Date.UTC(2024, 9, 1), date: "Oct 2024", role: "Senior Student Manager", org: "Penn State Auxiliary & Business Services",
-        note: "Labor spend across 200+ weekly shifts; 40+ staff directed per shift.", href: "record.html#r-dining", dest: "the Record" },
+        note: "Where I learned that operations are finance in real time: 200+ weekly shifts, 40+ people on a shift.", href: "record.html#r-dining", dest: "the Record" },
       { t: Date.UTC(2025, 1, 15), date: "2025", role: "THON 2025", org: "Administrative lead · 28-member committee",
-        note: "Supporting engagement for 700+ dancers. $17.7M raised.", href: "record.html#r-thon", dest: "the Record" },
+        note: "Admin work behind 700+ dancers. THON as a whole raised $17.7M.", href: "record.html#r-thon", dest: "the Record" },
       { t: Date.UTC(2025, 8, 1), date: "Sep 2025", role: "Nittany Markets & VITA", org: "Member · Volunteer tax preparer",
         note: "Market outlooks for 100+ members; tax returns for students and low-income residents.", href: "record.html#r-nmaa", dest: "the Record" },
       { t: Date.UTC(2026, 0, 1), date: "Jan 2026", role: "News sentiment study", org: "FIN 465 group project",
-        note: "6.5M news stories, one Elastic Net, 522 unseen days: −12.95% vs +47.09% buy-and-hold.", href: "work/sentiment.html", dest: "case 02.1" },
+        note: "We asked if news sentiment predicts the S&P 500. On 522 unseen days it lost: −12.95% vs +47.09% buy-and-hold.", href: "work/sentiment.html", dest: "case 02.1" },
       { t: Date.UTC(2026, 4, 1), date: "May 2026", role: "Undergraduate Research Assistant", org: "Smeal College of Business",
-        note: "Four AI agents replay a pricing experiment, refined across 20+ trials.", href: "work/agents.html", dest: "case 02.2" },
+        note: "Can AI agents stand in for people? Four of them replay a pricing experiment, revised across 20+ trials.", href: "work/agents.html", dest: "case 02.2" },
       { t: Date.UTC(2026, 5, 1), date: "Jun 2026", role: "LEAP Mentor", org: "Learning Edge Academic Program",
         note: "Weekly study groups for ~70 first-year students.", href: "record.html#r-leap", dest: "the Record" },
     ];

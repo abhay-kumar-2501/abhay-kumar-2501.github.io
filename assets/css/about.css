@@ -204,3 +204,5 @@
   .sect-head .sect-plain { order: 5; flex-basis: 100%; }
   .sect-head .sect-plain::before { content: none; }
 }
+
+.ab-contact-sub { margin: 0 0 clamp(16px, 2vw, 24px); max-width: 52ch; }

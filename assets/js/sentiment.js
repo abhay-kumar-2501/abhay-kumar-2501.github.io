@@ -318,7 +318,7 @@
     ["market_sentiment", -1.0, "Tone of market news", "Positive market news is already priced in. The model leans contrarian: the brighter the market coverage, the weaker the next day it expects."],
     ["prob_pos_minus_neg", -0.27, "Probability positive minus negative", "The same contrarian lean, read from how confidently stories score positive versus negative."],
     ["fed_sentiment", 0.22, "Tone of Fed coverage", "Coverage of the Federal Reserve carries marginal information: the one kept topic whose tone leans the same way as the next day’s return."],
-    ["std_sentiment", -0.19, "Disagreement across stories", "Polarised news days carry an uncertainty discount: when stories disagree, the model expects less."],
+    ["std_sentiment", -0.19, "Disagreement across stories", "Polarized news days carry an uncertainty discount: when stories disagree, the model expects less."],
     ["log_story_count", 0.13, "Number of stories (log)", "High-attention days show a slight momentum effect."],
     ["sentiment_change_1d", -0.04, "One-day change in tone", "Sharp improvements in tone tend to mean-revert. The smallest weight the model kept."],
     ["mean_sentiment", 0], ["sentiment_momentum_5d", 0], ["volume_surprise", 0], ["pct_positive_minus_negative", 0],
