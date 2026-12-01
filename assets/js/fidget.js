@@ -1,67 +1,11 @@
-/* Fidgets: plucked section rules (site-wide) and a throwable ticker (home).
+/* Fidgets: a throwable ticker (home). Every item links to its source, and a click that ends a drag is swallowed.
    Loaded by site.js on every page. Nothing moves until the visitor acts. */
 (() => {
   const AK = window.AK || {}, root = AK.root || "", reduce = !!AK.reduce;
   const l = document.createElement("link");
-  l.rel = "stylesheet"; l.href = root + "assets/css/fidget.css?v=1";
+  l.rel = "stylesheet"; l.href = root + "assets/css/fidget.css?v=2";
   document.head.append(l);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
-  /* ---------- Plucked rules ---------- */
-  if (!reduce && matchMedia("(hover: hover) and (pointer: fine)").matches && "IntersectionObserver" in window) {
-    const NS = "http://www.w3.org/2000/svg", H = 24, M = H / 2;
-    const live = new Set(), ringing = new Set();
-    let raf = 0;
-    const shape = (s, a) => s.p.setAttribute("d", `M0 ${M} Q${s.x} ${M + 2 * a} 1000 ${M}`);
-    const tick = (now) => {
-      ringing.forEach((s) => {
-        const t = now - s.t0;
-        if (t > 900) { shape(s, 0); ringing.delete(s); return; }
-        shape(s, s.a * Math.exp(-t / 190) * Math.cos(t * 0.044));
-      });
-      raf = ringing.size ? requestAnimationFrame(tick) : 0;
-    };
-    const onMove = (e) => {
-      if (e.pointerType !== "mouse") return;
-      live.forEach((s) => {
-        const r = s.el.getBoundingClientRect(), rel = e.clientY - r.bottom, dt = Math.max(8, e.timeStamp - s.lt);
-        if (s.lr !== null && (s.lr < 0) !== (rel < 0) && e.clientX >= r.left && e.clientX <= r.right) {
-          const vy = (rel - s.lr) / dt * 16;
-          s.a = Math.sign(vy) * clamp(Math.abs(vy) * 0.6, 2, 12);
-          s.x = (e.clientX - r.left) / r.width * 1000;
-          s.t0 = performance.now();
-          ringing.add(s);
-          if (!raf) raf = requestAnimationFrame(tick);
-        }
-        s.lr = rel; s.lt = e.timeStamp;
-      });
-    };
-    const hooked = new WeakSet();
-    const io = new IntersectionObserver((ents) => ents.forEach((en) => {
-      const s = en.target._ak;
-      if (en.isIntersecting) {
-        live.add(s); s.lr = null;
-        const par = s.el.parentElement;
-        if (!hooked.has(par)) { hooked.add(par); par.addEventListener("pointermove", onMove, { passive: true }); }
-      } else live.delete(s);
-    }));
-    document.querySelectorAll(".sect-head").forEach((el) => {
-      const svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("class", "ak-string");
-      svg.setAttribute("aria-hidden", "true");
-      svg.setAttribute("viewBox", `0 0 1000 ${H}`);
-      svg.setAttribute("preserveAspectRatio", "none");
-      const p = document.createElementNS(NS, "path");
-      p.setAttribute("vector-effect", "non-scaling-stroke");
-      svg.append(p);
-      const s = { el, p, x: 500, a: 0, t0: 0, lr: null, lt: 0 };
-      shape(s, 0);
-      el._ak = s;
-      el.classList.add("is-string");
-      el.append(svg);
-      io.observe(el);
-    });
-  }
 
   /* ---------- Throwable ticker ---------- */
   document.querySelectorAll(".ticker").forEach((tk) => {

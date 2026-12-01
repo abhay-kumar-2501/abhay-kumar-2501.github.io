@@ -1,8 +1,5 @@
-/* Fidgets (fidget.js): plucked section rules, throwable ticker */
-.sect-head.is-string { position: relative; border-bottom-color: transparent; }
-.ak-string { position: absolute; left: 0; bottom: -12.5px; width: 100%; height: 24px; overflow: visible; pointer-events: none; }
-.ak-string path { fill: none; stroke: var(--ink); stroke-width: 1px; }
+/* Fidgets (fidget.js): throwable ticker */
 .ticker.is-throw { cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.ticker.is-throw a { -webkit-user-drag: none; }
+.ticker.is-throw a { -webkit-user-drag: none; cursor: inherit; }
 .ticker.is-grabbing, .ticker.is-grabbing a { cursor: grabbing; }
 .ticker.is-held .ticker-track { animation: none; }

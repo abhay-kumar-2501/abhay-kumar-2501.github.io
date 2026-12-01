@@ -1,35 +1,71 @@
 /* =========================================================
-   The Record — trajectory strip (assets/js/trajectory.js).
-   An illustrative line with six real milestones, as a header
-   strip above the page title. Tokens only, from base.css.
+   The Record — timeline strip (assets/js/trajectory.js).
+   One lane per ledger entry on a real month axis, and a ruler
+   with two bracket handles that choose the window.
+   Tokens only, from base.css: --ink bars, --accent handles and
+   anything under the pointer, --mark dates.
    ========================================================= */
-.traj { position: relative; height: 320px; margin-top: var(--header-h); border-bottom: 1px solid var(--rule); background: var(--paper); overflow: hidden; }
-.traj.is-near { cursor: crosshair; }
-.traj-canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.traj-top { position: absolute; z-index: 1; left: 0; right: 0; top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 16px; pointer-events: none; }
-.traj-top .note { margin: 0; }
-html:not(.js) .traj-canvas, html:not(.js) .traj-cue { display: none; }
+.traj { position: relative; margin-top: var(--header-h); padding: 14px 0 18px; border-bottom: 1px solid var(--rule); background: var(--paper); overflow: hidden; }
+html:not(.js) .traj { display: none; }
+.traj-top { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; min-height: 32px; }
+.traj-read { margin: 0; font-family: var(--mono); font-size: 13px; letter-spacing: .02em; color: var(--ink-2); }
+.traj-read b { font-weight: 500; color: var(--ink); }
+.traj-tools { display: inline-flex; align-items: center; gap: 14px; }
+.traj-whole { min-height: 32px; padding: 0 2px; font-size: 13px; font-weight: 500; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.traj-whole:hover { text-decoration-thickness: 2px; }
+.traj-whole[hidden] { display: none; }
+.traj-whole:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 /* The strip sits above the hero, so the hero no longer needs to clear the fixed header itself. */
 .traj + .rec-hero { padding-top: clamp(40px, 6vw, 88px); }
 
-/* Markers */
-.traj-marks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.tm { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
-  display: grid; place-items: center; pointer-events: none; opacity: 0; transform: scale(.3);
-  transition: opacity .5s var(--ease), transform .6s var(--ease); -webkit-tap-highlight-color: transparent; }
-.tm.on { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
-.tm::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--paper-2);
-  box-shadow: 0 0 0 1.5px var(--ink); transition: transform .35s var(--ease), background .25s, box-shadow .35s var(--ease); }
-.tm::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; border: 1px solid var(--accent); opacity: 0; transform: scale(.4);
-  transition: opacity .35s, transform .5s var(--ease); }
-.tm:hover::before { transform: scale(1.3); }
-.tm.is-active::before { background: var(--accent); box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 7px var(--accent-soft); transform: scale(1.15); }
-.tm.is-active::after { opacity: .5; transform: none; }
-.tm:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 50%; }
-.tm .sr-only { position: absolute; }
+/* On-object cue (same look as the site's .cue chip; removed after the first drag) */
+.traj .cue { display: inline-flex; align-items: center; gap: 8px; font-family: var(--sans); font-size: 13px; font-weight: 500; color: var(--accent);
+  transition: opacity .5s var(--ease), transform .5s var(--ease); }
+.traj .cue::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: traj-cue 2.4s var(--ease) infinite; }
+.traj .cue.is-gone { opacity: 0; transform: translateY(-4px); }
+@keyframes traj-cue { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
 
-/* Card */
+/* ---------- Lanes ---------- */
+.traj-lanes, .traj-ruler { position: relative; width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--max) - 2 * var(--gutter)); margin: 0 auto; }
+.traj-lanes { margin-top: 10px; overflow: hidden; touch-action: pan-y; }
+.traj-lane { position: relative; height: 30px; border-bottom: 1px dotted var(--rule); }
+.traj-lane:last-child { border-bottom: 0; }
+.traj-bar { position: absolute; top: 0; height: 100%; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.traj-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 5px; height: 8px; border-radius: 1px; background: currentColor; }
+.traj-bar.is-open::after { right: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
+.traj-bar.is-approx::after { background: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px currentColor; }
+.traj-bar.is-point::after { left: 50%; right: auto; width: 10px; height: 10px; bottom: 4px; margin-left: -5px; border-radius: 0; transform: rotate(45deg); }
+.tb-l { position: absolute; left: 0; top: 2px; white-space: nowrap; font-family: var(--mono); font-size: 11px; letter-spacing: .02em; line-height: 1.2; color: var(--ink-2); pointer-events: none; }
+.traj-bar.is-point .tb-l { top: 9px; }
+.traj-bar:hover, .traj-bar.is-active { color: var(--accent); }
+.traj-bar:hover .tb-l, .traj-bar.is-active .tb-l { color: var(--accent); }
+.traj-bar.is-out { visibility: hidden; }
+.traj-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
+
+/* ---------- Ruler: overview, month ticks, window, brackets ---------- */
+.traj-ruler { height: 56px; margin-top: 12px; border-top: 1px solid var(--ink); }
+.traj-mini { position: absolute; left: 0; right: 0; top: 4px; height: 26px; pointer-events: none; }
+.traj-mini i { position: absolute; height: 2px; background: var(--ink-3); opacity: .7; }
+.traj-mini i.is-point { width: 3px; margin-left: -1.5px; }
+.traj-ticks { position: absolute; left: 0; right: 0; top: 30px; height: 26px; pointer-events: none; }
+.traj-ticks i { position: absolute; top: 0; width: 1px; height: 4px; background: var(--rule); }
+.traj-ticks i.is-year { height: 9px; background: var(--ink-3); }
+.traj-ticks i::after { position: absolute; top: 6px; left: 0; font-family: var(--mono); font-size: 10px; font-style: normal; color: var(--ink-3); white-space: nowrap; }
+.traj-ticks i[data-m]::after { content: attr(data-m); transform: translateX(calc(50% + 6px)); opacity: .8; }
+.traj-ticks i[data-y]::after { content: attr(data-y); top: 10px; left: 4px; color: var(--ink-2); }
+.traj-win { position: absolute; top: 0; height: 30px; background: var(--accent-soft); border-bottom: 2px solid var(--accent); cursor: grab; touch-action: none; }
+.traj.is-dragging .traj-win { cursor: grabbing; }
+.traj-h { position: absolute; top: -6px; width: 44px; height: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; z-index: 1; -webkit-tap-highlight-color: transparent; }
+/* The bracket: a 2px upright with two short arms pointing into the window */
+.traj-h::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 21px; width: 9px; border: 2px solid var(--accent); border-right: 0; border-radius: 2px 0 0 2px;
+  background: color-mix(in srgb, var(--paper) 70%, transparent); transition: transform .2s var(--ease); }
+.traj-h--b::before { left: 14px; border: 2px solid var(--accent); border-left: 0; border-radius: 0 2px 2px 0; }
+.traj-h:hover::before, .traj-h:active::before { transform: scaleY(1.08); }
+.traj-h:focus-visible { outline: none; }
+.traj-h:focus-visible::before { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
+
+/* ---------- Card ---------- */
 .traj-card { position: absolute; left: 0; top: 0; z-index: 3; width: 292px; max-width: calc(100vw - 24px); padding: 12px 16px 10px;
   background: var(--paper-2); border: 1px solid var(--rule); border-left: 2px solid var(--accent); border-radius: 4px;
   box-shadow: 0 18px 44px -26px color-mix(in srgb, var(--ink) 55%, transparent);
@@ -46,23 +82,22 @@ html:not(.js) .traj-canvas, html:not(.js) .traj-cue { display: none; }
 .tc-link:hover { color: var(--accent); }
 .tc-link .arr { transition: transform .35s var(--ease); }
 .tc-link:hover .arr { transform: translateX(4px); }
-.traj-card.swap .tc-date, .traj-card.swap .tc-role, .traj-card.swap .tc-org, .traj-card.swap .tc-note { animation: tc-in .4s var(--ease) both; }
-@keyframes tc-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-
-/* Cue */
-.traj-cue { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--ink-2);
-  opacity: 0; transition: opacity .6s var(--ease); }
-.traj-cue i { width: 18px; height: 1px; background: var(--ink-3); position: relative; }
-.traj-cue i::after { content: ""; position: absolute; left: 0; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
-  animation: traj-dot 2.4s var(--ease-io) infinite; }
-@keyframes traj-dot { 0% { transform: translateX(18px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateX(-2px); opacity: 0; } }
-.traj-cue.is-on { opacity: 1; }
-.traj-cue.is-done { opacity: 0; transition-duration: .4s; }
 
 @media (max-width: 700px) {
-  .traj { height: 240px; }
+  .traj { padding: 10px 0 14px; }
+  .traj-read { font-size: 12px; }
+  .traj .cue { font-size: 12px; }
+  .traj-lane { height: 22px; }
+  .tb-l { top: 0; font-size: 10px; }
+  .traj-bar::after { bottom: 3px; height: 6px; }
+  .traj-bar.is-point::after { width: 8px; height: 8px; bottom: 3px; margin-left: -4px; }
+  .traj-bar.is-point .tb-l { top: 5px; }
+  .traj-ticks i[data-m]::after { display: none; }
   .traj-card { width: 260px; padding: 10px 12px 8px; }
   .tc-role { font-size: 17px; }
   .tc-note { font-size: 13px; }
-  .traj-cue { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .traj .cue::before { animation: none; }
+  .traj-card, .traj-card.is-open { transition: opacity .01s, visibility 0s; }
 }

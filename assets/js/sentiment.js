@@ -3,6 +3,7 @@
    1. Sticky scroll scene: the study's real (traced) validation and
       holdout curves, told in four steps (validate → holdout → break → verdict).
       Data: assets/data/sentiment.json. Headline figures are the report's.
+      1b. A playhead on that chart (scrub the revealed range; five event pins).
    2. "What the model kept": the fitted Elastic Net's 15 coefficients
       (relative magnitudes, exact signs) + a LASSO ↔ Ridge mix slider.
       Only l1_ratio = 0.95 shows the fitted result; every other setting is
@@ -114,6 +115,7 @@
     const X = (y) => pad.l + ((y - x0) / (x1 - x0)) * plotW;
     const Y = (v) => eqBot - ((v - lo) / (hi - lo)) * (eqBot - eqTop);
     const AY = (v) => aBot - ((v - 0.25) / 0.5) * (aBot - aTop);
+    G = { x0, x1, l: pad.l, plotW, right, eqTop, aBot, accH, kT, vEnd, hEnd, X, Y, AY, w, h };
     font();
     ctx.textBaseline = "alphabetic";
 
@@ -287,7 +289,169 @@
       });
       ctx.globalAlpha = 1; font();
     }
+    placeHead();
   };
+
+  /* =======================================================
+     1b. Playhead on Fig. 1: scrub the revealed part of the chart.
+     DOM overlays moved by transform; the canvas is never redrawn on pointer move.
+     It only travels across what the scroll has drawn, in whichever view
+     (validation or holdout) the chart is showing. Once the visitor moves it,
+     scrolling changes its limit, never its position.
+     ======================================================= */
+  const MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  const when = (y) => MON[Math.min(11, Math.floor((y % 1) * 12 + 1e-6))] + " " + Math.floor(y);
+  let G = null, H = null;
+  const ph = { v: null, h: null };               // visitor-set year per view; null = parked at the revealed end
+
+  const buildHead = () => {
+    const frame = canvas.parentElement;
+    const layer = document.createElement("div");
+    layer.className = "sp-layer";
+    layer.innerHTML = `<div class="sp-line"></div><div class="sp-pins"></div>
+      <span class="sp-dot sp-b"></span><span class="sp-dot sp-s"></span><span class="sp-dot sp-a"></span>
+      <div class="sp-chip" aria-hidden="true"></div>
+      <div class="sp-grip" role="slider" tabindex="0" aria-label="Fig. 1 date"><span aria-hidden="true">◂▸</span></div>`;
+    frame.appendChild(layer);
+    frame.classList.add("sp-on");
+    const q = (s) => layer.querySelector(s);
+    const R = D.R;
+    const PINS = [
+      { y: D.covid[0], v: "v", note: "COVID crash: the strategy stepped aside" },
+      { y: D.hDom[0], v: "h", note: "Holdout begins, no refitting" },
+      { y: D.aPeak[0], v: "h", note: "Hit rate peaks near 66%" },
+      { y: D.aTrough[0], v: "h", note: "Hit rate down to about 33%" },
+      { y: D.sTrough[0], v: "h", note: `Tariff shock: ${pct(R.strategy_mdd, 2)} drawdown` },
+    ];
+    q(".sp-pins").innerHTML = PINS.map(() => `<i class="sp-pin"></i>`).join("");
+    H = { frame, layer, PINS, line: q(".sp-line"), chip: q(".sp-chip"), grip: q(".sp-grip"),
+      b: q(".sp-dot.sp-b"), s: q(".sp-dot.sp-s"), a: q(".sp-dot.sp-a"), pinEls: [...layer.querySelectorAll(".sp-pin")],
+      view: null, lo: 0, hi: 0, y: 0, pin: null, read: false };
+
+    const yearAt = (clientX) => {
+      const x = clientX - canvas.getBoundingClientRect().left;
+      let y = G.x0 + ((x - G.l) / G.plotW) * (G.x1 - G.x0);
+      const p = H.PINS.find((pn) => pn.v === H.view && pn.y <= H.hi + 1e-9 && Math.abs(G.X(pn.y) - x) <= 10);
+      if (p) y = p.y;
+      return clamp(y, H.lo, H.hi);
+    };
+    const setYear = (y, show) => { if (!H.view) return; ph[H.view] = y; if (show !== undefined) H.read = show; placeHead(); };
+    let raf = 0, lastX = 0;
+    const queue = (clientX) => { lastX = clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; setYear(yearAt(lastX), true); }); };
+    const inPlot = (e) => {
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      return x >= G.l - 6 && x <= G.right + 6 && y >= G.eqTop - 12 && y <= G.h;
+    };
+
+    // Mouse and pen: hovering the plot moves the playhead.
+    frame.addEventListener("pointermove", (e) => {
+      if (!H.view || drag || e.pointerType === "touch") return;
+      if (inPlot(e)) queue(e.clientX);
+      else if (H.read) { H.read = false; placeHead(); }
+    });
+    frame.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch" && !drag && document.activeElement !== H.grip) { H.read = false; placeHead(); } });
+
+    // Touch on the plot: a horizontal drag scrubs; a vertical swipe still scrolls (touch-action: pan-y).
+    let tStart = null;
+    frame.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" && e.target !== H.grip && H.view && inPlot(e)) tStart = [e.clientX, e.clientY, false]; });
+    frame.addEventListener("pointermove", (e) => {
+      if (!tStart || e.pointerType !== "touch" || drag) return;
+      const dx = e.clientX - tStart[0], dy = e.clientY - tStart[1];
+      if (!tStart[2] && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) tStart[2] = true;
+      if (tStart[2]) queue(e.clientX);
+    });
+    const tEnd = () => { tStart = null; };
+    frame.addEventListener("pointerup", tEnd); frame.addEventListener("pointercancel", tEnd);
+
+    // The grip: drag it (any pointer).
+    let drag = false;
+    H.grip.addEventListener("pointerdown", (e) => {
+      if (!H.view) return;
+      drag = true; try { H.grip.setPointerCapture(e.pointerId); } catch (_) {} H.grip.classList.add("is-drag");
+      e.preventDefault(); queue(e.clientX);
+    });
+    H.grip.addEventListener("pointermove", (e) => { if (drag) queue(e.clientX); });
+    const gEnd = () => { drag = false; H.grip.classList.remove("is-drag"); };
+    H.grip.addEventListener("pointerup", gEnd); H.grip.addEventListener("pointercancel", gEnd);
+    H.grip.addEventListener("lostpointercapture", gEnd);
+
+    // A tap elsewhere puts the read-out away (touch leaves it up after a drag).
+    document.addEventListener("pointerdown", (e) => { if (H.read && !frame.contains(e.target)) { H.read = false; placeHead(); } });
+
+    // Keyboard: arrows step one traced row, Home/End jump, PageUp/PageDown jump between pins.
+    H.grip.addEventListener("focus", () => { if (H.grip.matches(":focus-visible")) { H.read = true; placeHead(); } });
+    H.grip.addEventListener("blur", () => { H.read = false; placeHead(); });
+    H.grip.addEventListener("keydown", (e) => {
+      if (!H.view) return;
+      const rows = H.view === "v" ? D.V : D.H;
+      const stops = [H.lo, ...rows.map((r) => r[0]).filter((y) => y > H.lo + 1e-9 && y < H.hi - 1e-9), H.hi];
+      let i = 0;
+      stops.forEach((s, j) => { if (Math.abs(s - H.y) < Math.abs(stops[i] - H.y)) i = j; });
+      const pins = H.PINS.filter((p) => p.v === H.view && p.y >= H.lo - 1e-9 && p.y <= H.hi + 1e-9).map((p) => p.y);
+      let y = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") y = stops[Math.min(stops.length - 1, i + 1)];
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") y = stops[Math.max(0, i - 1)];
+      else if (e.key === "Home") y = H.lo;
+      else if (e.key === "End") y = H.hi;
+      else if (e.key === "PageUp") { const n = pins.find((p) => p > H.y + 1e-6); y = n === undefined ? H.hi : n; }
+      else if (e.key === "PageDown") { const n = pins.filter((p) => p < H.y - 1e-6).pop(); y = n === undefined ? H.lo : n; }
+      if (y === null) return;
+      e.preventDefault();
+      setYear(y, true);
+    });
+  };
+
+  // Position everything for the current geometry and playhead year.
+  function placeHead() {
+    if (!H || !G) return;
+    const { layer, line, chip, grip } = H;
+    const view = G.kT === 0 ? "v" : G.kT === 1 ? "h" : null;
+    const lo = view === "v" ? D.vDom[0] : D.hDom[0], hi = view === "v" ? G.vEnd : G.hEnd;
+    if (!view || hi - lo < 0.02) { H.view = null; layer.classList.add("is-off"); grip.tabIndex = -1; return; }
+    layer.classList.remove("is-off"); grip.tabIndex = 0;
+    H.view = view; H.lo = lo; H.hi = hi;
+    const y = ph[view] === null ? hi : clamp(ph[view], lo, hi);
+    H.y = y;
+    const rows = view === "v" ? D.V : D.H;
+    const x = G.X(y), top = G.eqTop - 6, bot = G.aBot;
+    const tr = (el, px, py) => { el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`; };
+    line.style.height = (bot - top) + "px"; tr(line, x, top);
+    tr(H.b, x, G.Y(at(rows, 1, y)));
+    tr(H.s, x, G.Y(at(rows, 2, y)));
+    const hasAcc = view === "h" && G.accH > 8 && y >= D.A[0][0];
+    H.a.hidden = !hasAcc;
+    if (hasAcc) tr(H.a, x, G.AY(at(D.A, 1, y)));
+    tr(grip, x, bot);
+    H.PINS.forEach((p, i) => {
+      const on = p.v === view && p.y >= lo - 1e-9 && p.y <= hi + 1e-9;
+      H.pinEls[i].hidden = !on;
+      if (on) tr(H.pinEls[i], G.X(p.y), bot);
+    });
+
+    // Read-out. At the far end use the report's exact figures, not the traced ones.
+    const pin = H.PINS.find((p) => p.v === view && Math.abs(p.y - y) < 1e-6);
+    const end = view === "h" && y >= D.hDom[1] - 1e-6;
+    const bh = end ? D.R.bh_total : at(rows, 1, y) - 1, st = end ? D.R.strategy_total : at(rows, 2, y) - 1;
+    const d = end ? 2 : 0;
+    const apart = Math.abs(bh - st) * 100;
+    const l1 = when(y) + (pin ? " · " + pin.note : "");
+    const l2 = `Buy & hold ${pct(bh, d)} · Strategy ${pct(st, d)}`;
+    const l3 = `${apart.toFixed(d)} ${apart.toFixed(d) === "1" ? "point" : "points"} apart` + (hasAcc ? ` · 60-day accuracy ${Math.round(at(D.A, 1, y) * 100)}%` : "");
+    const txt = [l1, l2, l3].join(" · ");
+    if (txt !== H.txt) {
+      H.txt = txt;
+      chip.innerHTML = `<b>${l1}</b><span>${l2}</span><span>${l3}</span>`;
+      grip.setAttribute("aria-valuetext", txt);
+      grip.setAttribute("aria-valuemin", lo.toFixed(3)); grip.setAttribute("aria-valuemax", hi.toFixed(3)); grip.setAttribute("aria-valuenow", y.toFixed(3));
+    }
+    layer.classList.toggle("is-read", H.read);
+    layer.classList.toggle("is-pin", !!pin);
+    if (H.read) {
+      const cw = chip.offsetWidth, room = G.w;
+      const cx = x + 12 + cw <= room - 4 ? x + 12 : Math.max(4, x - 12 - cw);
+      tr(chip, cx, G.eqTop + 2);
+    }
+  }
 
   if (scene && canvas) {
     if (reduce) {
@@ -446,6 +610,7 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((j) => {
       D = prep(j);
+      if (canvas && !H) buildHead();
       // Keep the coefficient figure in sync with the data file.
       const rel = new Map((j.model && j.model.coefficients_relative) || []);
       let changed = false;

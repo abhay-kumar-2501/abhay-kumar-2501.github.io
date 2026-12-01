@@ -1,5 +1,5 @@
 /* =========================================================
-   craft.css — UI made by craft.js: toast, section rail, command palette,
+   craft.css — UI made by craft.js: toast, command palette,
    shortcuts sheet, figure sources. Colour roles as in base.css:
    blue only where something answers the visitor; ink and paper otherwise.
    ========================================================= */
@@ -15,30 +15,6 @@
 .ak-toast kbd:first-child { margin-left: 0; }
 .ak-then { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; margin: 0 5px; }
 @media (max-width: 560px) { .ak-toast { white-space: normal; border-radius: 16px; flex-wrap: wrap; } }
-
-/* ---------- Section rail (wide screens with a pointer) ---------- */
-.ak-rail { display: none; }
-@media (min-width: 1180px) and (hover: hover) and (pointer: fine) {
-  .ak-rail { display: block; position: fixed; right: 10px; top: 50%; z-index: 45; transform: translateY(-50%); transition: opacity .4s; }
-  .ak-rail.is-end { opacity: 0; pointer-events: none; }
-  .ak-rail ol { list-style: none; margin: 0; padding: 0; }
-  .ak-rail a { display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: 18px; padding: 0 4px; border-radius: 4px; outline-offset: 0; }
-  .ak-rail a > i { display: block; width: 12px; height: 1px; background: var(--ink-3); opacity: .55; transform-origin: 100% 50%; transition: transform .5s var(--spring), background-color .2s, opacity .2s; }
-  .ak-rail a[aria-current] > i { transform: scaleX(1.9); background: var(--ink); opacity: 1; }
-  .ak-rail a:hover > i, .ak-rail a:focus-visible > i { transform: scaleX(1.9); background: var(--accent); opacity: 1; }
-  .ak-rail-l { font-family: var(--mono); font-size: 11px; letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; padding: 2px 7px; border-radius: 4px;
-    background: var(--paper-2); box-shadow: 0 0 0 1px var(--rule); opacity: 0; transform: translateX(8px); pointer-events: none;
-    transition: opacity .18s, transform .45s var(--spring), color .2s; transition-delay: 0s; }
-  .ak-rail:hover .ak-rail-l, .ak-rail:focus-within .ak-rail-l { opacity: 1; transform: none; }
-  .ak-rail li:nth-child(2) .ak-rail-l { transition-delay: .015s; } .ak-rail li:nth-child(3) .ak-rail-l { transition-delay: .03s; }
-  .ak-rail li:nth-child(4) .ak-rail-l { transition-delay: .045s; } .ak-rail li:nth-child(5) .ak-rail-l { transition-delay: .06s; }
-  .ak-rail li:nth-child(6) .ak-rail-l { transition-delay: .075s; } .ak-rail li:nth-child(n+7) .ak-rail-l { transition-delay: .09s; }
-  .ak-rail a[aria-current] .ak-rail-l { color: var(--ink); }
-  .ak-rail a:hover .ak-rail-l, .ak-rail a:focus-visible .ak-rail-l { color: var(--accent); }
-  /* A dot rides the rail on a spring to the section being read. */
-  .ak-rail-dot { position: absolute; right: -4px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--ink); opacity: 0; transition: opacity .3s; pointer-events: none; }
-  .ak-rail-dot.on { opacity: 1; }
-}
 
 /* ---------- Dialog shells (palette + shortcuts) ---------- */
 .ak-pal, .ak-help { border: 0; padding: 0; background: transparent; color: var(--ink); max-width: none; max-height: none; overflow: visible; }
@@ -80,7 +56,6 @@
 .ak-pal-none a { color: var(--accent); }
 .ak-pal-foot { flex: none; display: flex; gap: 18px; align-items: center; padding: 10px 18px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-3); background: color-mix(in srgb, var(--paper-3) 35%, transparent); }
 .ak-pal-foot span { display: inline-flex; align-items: center; gap: 5px; }
-.ak-pal-foot-q { margin-left: auto; }
 @media (max-width: 560px) {
   .ak-pal[open] { padding: 12px 10px 10px; }
   .ak-pal-box { max-height: min(74vh, 100%); max-height: min(74dvh, 100%); }
@@ -120,9 +95,8 @@
 .ak-prov-a[hidden] { display: none; }
 .ak-prov-tip { position: absolute; bottom: -5px; width: 9px; height: 9px; margin-left: -4.5px; background: var(--paper-2); border: 1px solid var(--rule); border-top: 0; border-left: 0; transform: rotate(45deg); }
 .ak-prov.below .ak-prov-tip { bottom: auto; top: -5px; transform: rotate(225deg); }
-.ak-prov-note { margin-top: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
   .ak-pal[open] .ak-pal-box, .ak-help[open] .ak-help-box, .ak-pal[open]::backdrop, .ak-help[open]::backdrop { animation: none; }
 }
-@media print { .ak-toast, .ak-rail, .ak-prov, .ak-pal, .ak-help { display: none !important; } .ak-prov-t { text-decoration: none; } }
+@media print { .ak-toast, .ak-prov, .ak-pal, .ak-help { display: none !important; } .ak-prov-t { text-decoration: none; } }

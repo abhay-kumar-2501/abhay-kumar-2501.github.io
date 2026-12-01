@@ -56,10 +56,13 @@
     const ro = {};
     fig.querySelectorAll("[data-ro]").forEach((el) => (ro[el.dataset.ro] = el));
 
+    // Each agent is a piece the visitor can move. `off` is its position as fractions of the
+    // canvas once moved (null = home). Its depth into the fog sets how much of the gap it suffers.
     const AGENTS = [
-      { id: "A1", informed: true }, { id: "A2", informed: true },
-      { id: "A3", informed: false }, { id: "A4", informed: false },
+      { id: "A1", informed: true, off: null }, { id: "A2", informed: true, off: null },
+      { id: "A3", informed: false, off: null }, { id: "A4", informed: false, off: null },
     ];
+    let lastG = null;   // geometry from the latest net draw (fog edge, home rows, size)
     const RULE_TEXT = {
       v1: "v1: price is the average of all offers.",
       v2: "v2: price clears at the median offer, within a ±1.5 band of the last price.",
@@ -70,15 +73,25 @@
     const gap = () => gapIn.value / 100;
     const rules = () => (rulesIn.find((r) => r.checked) || rulesIn[0]).value;
 
+    // ---- Fog depth: 0 at the fog's edge (or above it), 1 at the far row where A3 and A4 start ----
+    const posOf = (i, G) => {
+      const a = AGENTS[i];
+      return a.off ? { x: a.off.fx * G.w, y: a.off.fy * G.h } : G.pos[i];
+    };
+    const depthOf = (i) => {
+      if (!lastG) return AGENTS[i].informed ? 0 : 1;
+      return clamp((posOf(i, lastG).y - lastG.fogY) / (lastG.farY - lastG.fogY));
+    };
+
     // ---- Toy dynamics ----
     const step = () => {
       const prev = hist[hist.length - 1];
       const g = gap();
       const v = prev.v + gauss(rnd) * 0.9 + (rnd() < 0.08 ? gauss(rnd) * 3 : 0); // hidden value: random walk with rare jumps
-      const offers = AGENTS.map((a) => {
-        if (a.informed) return v + gauss(rnd) * 0.45;
-        const belief = (1 - g) * v + g * prev.p;                                // uninformed: anchor on last price
-        return belief + gauss(rnd) * (0.45 + 2.6 * g);
+      const offers = AGENTS.map((a, i) => {
+        const gi = g * depthOf(i);                                              // the fog: gap x depth
+        const belief = (1 - gi) * v + gi * prev.p;                              // in fog: anchor on last price
+        return belief + gauss(rnd) * (0.45 + 2.6 * gi);
       });
       let p;
       if (rules() === "v1") {
@@ -100,6 +113,8 @@
       updateReadouts(1);
       draw();
     };
+    // Reset also puts every agent back where it started (before the market replays).
+    const resetPieces = () => { AGENTS.forEach((a) => { a.off = null; a.spring = null; }); };
 
     const updateReadouts = (k) => {
       const n = hist.length - 1, cur = hist[n], prev = hist[Math.max(0, n - 1)];
@@ -132,14 +147,47 @@
       const rx = Math.max(nr * 2, Math.min(w * 0.34, w / 2 - reach - 10));
       const ry = Math.max(nr * 2, Math.min(h * 0.34, h / 2 - reach - 38));
       const pos = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => ({ x: cx + sx * rx, y: cy + sy * ry }));
-      return { cx, cy, nr, pos, ring, reach, box: clamp(m * 0.11, 30, 52), m };
+      const box = clamp(m * 0.11, 30, 52);
+      // The fog bank: from just under the market's label to the bottom; full depth at the A3/A4 row.
+      const fogY = Math.min(cy + box * 0.5 + 24, cy + ry - nr * 1.5), farY = cy + ry;
+      return { cx, cy, nr, pos, ring, reach, box, m, w, h, fogY, farY, clearY: cy - ry };
+    };
+
+    const drawFog = (ctx, G, g) => {
+      const { w, h, fogY, farY } = G;
+      ctx.save();
+      ctx.strokeStyle = C.ink3; ctx.lineWidth = 1;
+      if (g > 0) {
+        const sp = lerp(16, 5, g), base = 0.12 + 0.33 * g, bands = 6;
+        for (let k = 0; k <= bands; k++) {
+          const y0 = k < bands ? lerp(fogY, farY, k / bands) : farY, y1 = k < bands ? lerp(fogY, farY, (k + 1) / bands) : h;
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, y0, w, y1 - y0); ctx.clip();
+          ctx.globalAlpha = base * (k < bands ? (k + 1) / (bands + 1) : 1);
+          ctx.beginPath();
+          for (let x = -h; x < w; x += sp) { ctx.moveTo(x, h); ctx.lineTo(x + h, 0); }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 0.9; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, Math.round(fogY) + 0.5); ctx.lineTo(w, Math.round(fogY) + 0.5); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.fillStyle = C.ink3; ctx.font = `400 11px ${MONO}`; ctx.textAlign = "right"; ctx.textBaseline = "top";
+      ctx.fillText(g > 0 ? "FOG" : "FOG · GAP 0", w - 10, fogY + 6);
+      ctx.textBaseline = "bottom";
+      ctx.fillText("CLEAR", w - 10, fogY - 5);
+      ctx.restore();
     };
 
     const drawNet = (k) => {
       const { ctx, w, h } = fitCanvas(netCv);
       ctx.clearRect(0, 0, w, h);
       const G = geom(w, h);
+      lastG = G;
       const g = gap();
+      drawFog(ctx, G, g);
+      placePieces(G);
       const n = hist.length - 1, cur = hist[n], prev = hist[Math.max(0, n - 1)];
       const sendK = anim ? clamp(k / 0.55) : 1;   // offers travelling
       const settleK = anim ? clamp((k - 0.5) / 0.3) : 1;
@@ -147,7 +195,8 @@
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
       AGENTS.forEach((a, i) => {
-        const P = G.pos[i];
+        const P = posOf(i, G);
+        const d = depthOf(i), gi = g * d, clear = d < 0.5;
         const dx = G.cx - P.x, dy = G.cy - P.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
         const sx = P.x + ux * (G.nr + 4), sy = P.y + uy * (G.nr + 4);
         const ex = G.cx - ux * (box * 0.75), ey = G.cy - uy * (box * 0.75);
@@ -158,33 +207,33 @@
         const local = anim ? easeIO(clamp((sendK - i * 0.08) / 0.76)) : 0;
         if (anim && local > 0 && local < 1) {
           const tx = lerp(sx, ex, local), ty = lerp(sy, ey, local);
-          ctx.strokeStyle = a.informed ? C.accent : C.ink2; ctx.lineWidth = 1.5;
+          ctx.strokeStyle = clear ? C.accent : C.ink2; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.moveTo(lerp(sx, ex, Math.max(0, local - 0.35)), lerp(sy, ey, Math.max(0, local - 0.35))); ctx.lineTo(tx, ty); ctx.stroke();
-          ctx.fillStyle = a.informed ? C.accent : C.ink;
+          ctx.fillStyle = clear ? C.accent : C.ink;
           ctx.beginPath(); ctx.arc(tx, ty, 3.2, 0, Math.PI * 2); ctx.fill();
         }
-        // uninformed: dotted "fog" ring, grows with the information gap
-        if (!a.informed && g > 0) {
+        // in fog: dotted rings, grow with the gap times the agent's depth
+        if (gi > 0) {
           ctx.strokeStyle = C.ink3; ctx.lineWidth = 1; ctx.setLineDash([1.5, 4]);
           for (let r = 1; r <= 2; r++) {
             ctx.globalAlpha = r === 1 ? 0.9 : 0.5;
-            ctx.beginPath(); ctx.arc(P.x, P.y, G.ring(g, r), 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(P.x, P.y, G.ring(gi, r), 0, Math.PI * 2); ctx.stroke();
           }
           ctx.globalAlpha = 1; ctx.setLineDash([]);
         }
         // node
         ctx.beginPath(); ctx.arc(P.x, P.y, G.nr, 0, Math.PI * 2);
-        if (a.informed) { ctx.fillStyle = C.accent; ctx.fill(); }
+        if (clear) { ctx.fillStyle = C.accent; ctx.fill(); }
         else { ctx.fillStyle = C.paper; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.25; ctx.stroke(); }
-        ctx.fillStyle = a.informed ? C.paper : C.ink;
+        ctx.fillStyle = clear ? C.paper : C.ink;
         ctx.font = `500 ${Math.round(clamp(G.nr * 0.55, 11, 13))}px ${MONO}`;
         ctx.fillText(a.id, P.x, P.y + 0.5);
         // labels: role + latest offer
-        const top = i < 2;
+        const top = P.y < G.cy;
         const off = G.reach + 10;
         const ly = top ? P.y - off : P.y + off;
         ctx.font = `400 11px ${MONO}`; ctx.fillStyle = C.ink3;
-        ctx.fillText(a.informed ? "INFORMED" : "UNINFORMED", P.x, ly);
+        ctx.fillText(d <= 0 ? "CLEAR" : d >= 1 ? "IN FOG" : `FOG ${Math.round(d * 100)}%`, P.x, ly);
         const offer = anim && local < 1 ? prev.offers[i] : cur.offers[i];
         ctx.font = `400 ${G.m < 300 ? 11 : 12}px ${MONO}`; ctx.fillStyle = C.ink2;
         ctx.fillText(offer.toFixed(2), P.x, ly + (top ? -14 : 14));
@@ -207,6 +256,105 @@
       ctx.fillStyle = C.ink3; ctx.font = `400 11px ${MONO}`;
       ctx.fillText(`RULES ${cur.rules.toUpperCase()}`, G.cx, G.cy + box * 0.5 + 12);
     };
+
+    // ---- Agents as pieces: 44px buttons over the canvas nodes ----
+    const netWrap = netCv.parentElement;
+    const fogClear = fig.querySelector('[data-fog="clear"]'), fogIn = fig.querySelector('[data-fog="fog"]');
+    const pieces = AGENTS.map((a, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ag-piece";
+      netWrap.append(b);
+      return b;
+    });
+    const where = (i) => { const d = depthOf(i); return d <= 0 ? "clear" : d >= 1 ? "in the fog" : `${Math.round(d * 100)}% into the fog`; };
+    function placePieces(G) {
+      const s = Math.max(44, G.nr * 2 + 12);
+      AGENTS.forEach((a, i) => {
+        const P = posOf(i, G), b = pieces[i];
+        b.style.setProperty("--s", s + "px");
+        b.style.transform = `translate(${(P.x - s / 2).toFixed(1)}px, ${(P.y - s / 2).toFixed(1)}px)`;
+        b.setAttribute("aria-label", `${a.id}, ${where(i)}. Press Enter to move it ${depthOf(i) < 0.5 ? "into" : "out of"} the fog; arrow keys nudge it.`);
+      });
+      syncFog();
+    }
+    let fogKey = "";
+    const syncFog = () => {
+      const c = [], f = [];
+      AGENTS.forEach((a, i) => { const d = depthOf(i); if (d <= 0) c.push(a.id); else f.push(d < 1 ? `${a.id} ${Math.round(d * 100)}%` : a.id); });
+      const key = c.join() + "|" + f.join();
+      if (key === fogKey) return;
+      fogKey = key;
+      if (fogClear) fogClear.textContent = c.join(" ") || "none";
+      if (fogIn) fogIn.textContent = f.join(" ") || "none";
+    };
+    let netRaf = 0;
+    const requestNet = () => { if (!raf && !netRaf) netRaf = requestAnimationFrame(() => { netRaf = 0; drawNet(1); }); };
+    const announce = (i) => {
+      const d = depthOf(i), a = AGENTS[i];
+      live.textContent = d <= 0 ? `${a.id} is out of the fog: it sees the hidden value clearly.`
+        : `${a.id} is ${where(i)}: it leans on the last price${d < 1 ? " a little" : ""}.`;
+    };
+    const setOff = (i, fx, fy) => { AGENTS[i].off = { fx: clamp(fx, 0.06, 0.94), fy: clamp(fy, 0.06, 0.94) }; };
+    pieces.forEach((b, i) => {
+      let drag = null, moved = false;
+      b.addEventListener("pointerdown", (e) => {
+        if (e.button > 0 || !lastG) return;
+        e.preventDefault();
+        try { b.setPointerCapture(e.pointerId); } catch (_) {}
+        const r = netWrap.getBoundingClientRect(), P = posOf(i, lastG);
+        drag = { id: e.pointerId, dx: P.x - (e.clientX - r.left), dy: P.y - (e.clientY - r.top), x0: e.clientX, y0: e.clientY };
+        moved = false;
+        AGENTS[i].spring = null;
+        b.classList.add("is-drag");
+      });
+      addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+        moved = true;
+        const r = netWrap.getBoundingClientRect();
+        setOff(i, (e.clientX - r.left + drag.dx) / lastG.w, (e.clientY - r.top + drag.dy) / lastG.h);
+        requestNet();
+      });
+      const end = (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        drag = null;
+        b.classList.remove("is-drag");
+        if (moved) { requestNet(); announce(i); tried(); }
+      };
+      addEventListener("pointerup", end);
+      addEventListener("pointercancel", end);
+      // Tap, click, Enter or Space: move between the clear row and the fog row.
+      b.addEventListener("click", () => {
+        if (moved) { moved = false; return; }
+        if (!lastG) return;
+        const P = posOf(i, lastG), into = depthOf(i) < 0.5;
+        const ty = (into ? lastG.farY : lastG.clearY) / lastG.h;
+        // If another agent already sits at the destination, step inward so the two don't stack.
+        let tx = P.x;
+        const taken = (x) => AGENTS.some((o, j) => j !== i && Math.hypot(posOf(j, lastG).x - x, posOf(j, lastG).y - ty * lastG.h) < lastG.nr * 2.4);
+        if (taken(tx)) tx += (tx < lastG.cx ? 1 : -1) * lastG.nr * 2.8;
+        if (taken(tx)) tx += (tx < lastG.cx ? 1 : -1) * lastG.nr * 2.8;
+        setOff(i, tx / lastG.w, P.y / lastG.h);
+        const a = AGENTS[i];
+        const sp = AK.spring((y) => { if (a.spring === sp && a.off) { a.off.fy = y; requestNet(); } }, { stiffness: 260, damping: 26, from: a.off.fy, precision: 0.0005 });
+        a.spring = sp;
+        sp.set(ty);
+        setTimeout(() => announce(i), reduce ? 0 : 450);
+        tried();
+      });
+      b.addEventListener("keydown", (e) => {
+        const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (!k || !lastG) return;
+        e.preventDefault();
+        const P = posOf(i, lastG), st = e.shiftKey ? 0.12 : 0.04;
+        AGENTS[i].spring = null;
+        setOff(i, P.x / lastG.w + k[0] * st, P.y / lastG.h + k[1] * st);
+        requestNet();
+        clearTimeout(b._t); b._t = setTimeout(() => announce(i), 300);
+        tried();
+      });
+    });
 
     // ---- Price chart ----
     const drawChart = (k) => {
@@ -309,12 +457,11 @@
 
     // ---- "Try it" chip: touch-aware wording; leaves on the first real interaction ----
     const tryChip = fig.querySelector("#ag-try");
-    if (tryChip && matchMedia("(hover: none)").matches) tryChip.querySelector(".ag-try-t").textContent = "Tap Run round, or drag the gap";
-    const tried = () => {
+    function tried() {
       if (!tryChip || tryChip.classList.contains("is-gone")) return;
       tryChip.classList.add("is-gone");
       setTimeout(() => tryChip.remove(), 500);
-    };
+    }
     [runBtn, autoBtn, resetBtn].forEach((b) => b.addEventListener("click", tried));
     gapIn.addEventListener("input", tried);
     rulesIn.forEach((r) => r.addEventListener("change", tried));
@@ -322,7 +469,7 @@
     // ---- Controls ----
     runBtn.addEventListener("click", () => { if (auto) setAuto(false); runRound(true); });
     autoBtn.addEventListener("click", () => setAuto(!auto));
-    resetBtn.addEventListener("click", () => { setAuto(false); reset(); live.textContent = "Toy market reset."; });
+    resetBtn.addEventListener("click", () => { setAuto(false); resetPieces(); reset(); live.textContent = "Toy market reset: agents back where they started."; });
     const syncGap = () => {
       gapOut.textContent = gap().toFixed(2);
       gapIn.style.setProperty("--fill", gapIn.value + "%");

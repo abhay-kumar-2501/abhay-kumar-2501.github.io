@@ -1,8 +1,8 @@
 /* =========================================================
    craft.js — the connective layer, loaded by site.js on every page.
      1. Toast + copy
-     2. Sections of the current page (shared by the rail, J/K and the palette)
-     3. Section rail (desktop)
+     2. Sections of the current page (shared by J/K and the palette)
+     3. (retired: the section rail; the top progress bar shows position)
      4. Command palette (⌘K or /)
      5. Keyboard shortcuts + the "?" sheet
      6. Figure sources: where each number comes from ([data-prov])
@@ -104,42 +104,6 @@
     scrollToSection(sections[i]);
   };
 
-  /* ---------- 3. Section rail ---------- */
-  if (sections.length > 2) {
-    const rail = el(`<nav class="ak-rail" aria-label="On this page"><i class="ak-rail-dot" aria-hidden="true"></i><ol>${
-      sections.map((s, i) => `<li><a href="#${esc(s.id)}" data-i="${i}"><span class="ak-rail-l">${esc(s.label)}</span><i aria-hidden="true"></i></a></li>`).join("")
-    }</ol></nav>`);
-    body.append(rail);
-    const links = [...rail.querySelectorAll("a")], dot = rail.querySelector(".ak-rail-dot");
-    const dotY = spring((y) => { dot.style.transform = `translateY(${y.toFixed(2)}px)`; }, { stiffness: 260, damping: 22 });
-    let cur = -2, ticking = false, placed = false;
-    const update = () => {
-      ticking = false;
-      const i = currentSection();
-      rail.classList.toggle("is-end", scrollY + innerHeight > doc.scrollHeight - 120);
-      if (i === cur) return;
-      cur = i;
-      links.forEach((a, n) => { if (n === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
-      dot.classList.toggle("on", i > -1);
-      if (i > -1) {
-        const a = links[i];
-        dotY.set(a.offsetTop + a.offsetHeight / 2, !placed);
-        placed = true;
-      }
-    };
-    const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-    addEventListener("scroll", req, { passive: true });
-    addEventListener("resize", req);
-    setInterval(update, 1500); // rAF can stall in a hidden pane; this keeps the rail honest
-    update();
-    rail.addEventListener("click", (e) => {
-      const a = e.target.closest("a");
-      if (!a) return;
-      e.preventDefault();
-      scrollToSection(sections[+a.dataset.i], e.detail === 0); // keyboard activation moves focus too
-    });
-  }
-
   /* ---------- 4. Command palette ---------- */
   const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[−–—]/g, "-").replace(/[’‘]/g, "'").toLowerCase();
   const TOOLS = [
@@ -188,7 +152,6 @@
     add("Actions", "LinkedIn", "linkedin.com/in/abhay-kumar-2501", { href: AK.LINKEDIN, ext: true, n: "↗", kw: "contact profile" });
     add("Actions", dark ? "Switch to the light theme" : "Switch to the dark theme", "", { run: () => AK.toggleTheme(), n: "◐", kw: "dark light mode theme colour color appearance", hint: "T" });
     add("Actions", "Print this page", "Set up as a clean document", { run: () => setTimeout(() => print(), 60), n: "⎙", kw: "pdf save paper" });
-    add("Actions", "Keyboard shortcuts", "", { run: () => openHelp(), n: "?", kw: "keys help hotkeys", hint: "?" });
     add("Actions", "Read the source", "github.com/" + AK.REPO, { href: "https://github.com/" + AK.REPO, ext: true, n: "↗", kw: "code github repo html css js" });
     items.forEach((it) => { it._t = norm(it.title); it._s = norm(it.sub + " " + it.kw + " " + it.group); });
     return items;
@@ -252,7 +215,7 @@
         </div>
         <div class="ak-pal-scroll"><i class="ak-pal-hi" aria-hidden="true"></i><div class="ak-pal-list" id="ak-pal-list" role="listbox" aria-label="Results"></div></div>
         <div class="ak-pal-foot" aria-hidden="true">
-          <span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>↵</kbd>open</span><span class="ak-pal-foot-q"><kbd>?</kbd>all shortcuts</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>↵</kbd>open</span>
         </div>
         <p class="sr-only" role="status" aria-live="polite"></p>
       </div>
@@ -394,7 +357,7 @@
   const gOff = () => { gOn = false; clearTimeout(gT); hideToast(); };
   // Single keys only act when focus is on the page itself, a link, or the site chrome: never in a field or a toy.
   const freeFocus = (t) => t === body || t === doc || t === main ||
-    (t.closest && (t.closest(".site-header, .site-footer, .ak-rail, .skip-link") || (t.matches("a[href]") && !t.closest("[role=application], [role=group], .traj"))));
+    (t.closest && (t.closest(".site-header, .site-footer, .skip-link") || (t.matches("a[href]") && !t.closest("[role=application], [role=group], .traj"))));
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.isComposing) return;
     const k = (e.key || "").toLowerCase();
@@ -432,7 +395,9 @@
   /* ---------- 6. Figure sources ----------
      <b data-prov="Where the number comes from" data-prov-href="record.html#x" data-prov-link="Read the entry">3.99</b>
      Hover, focus or tap shows the source; Enter follows the link. */
-  const provEls = [...document.querySelectorAll("[data-prov]")];
+  // Figure tiles with source slips (peel.js, home §05) are left to the slips, whichever script runs first.
+  const slipped = (t) => AK.peel && t.closest(".figs .fig");
+  const provEls = [...document.querySelectorAll("[data-prov]")].filter((t) => !slipped(t));
   let prov = null, provFor = null, provShowT = 0, provHideT = 0;
   function hideProv() {
     clearTimeout(provShowT); clearTimeout(provHideT);
@@ -452,6 +417,7 @@
       return h ? (/^(https?:|mailto:)/.test(h) ? h : root + h) : "";
     };
     const show = (t) => {
+      if (slipped(t)) return;
       clearTimeout(provHideT);
       if (provFor === t) return;
       if (provFor) provFor.classList.remove("is-open");

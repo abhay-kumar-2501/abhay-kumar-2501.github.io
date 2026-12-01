@@ -159,22 +159,22 @@
     <p class="ph-line">${EMAIL} · linkedin.com/in/abhay-kumar-2501 · abhay-kumar-2501.github.io</p>`;
   body.prepend(ph);
   if (skip) body.prepend(skip); // first stop in the tab order
-  // Craft layer (command palette, shortcuts, section rail, figure sources, prefetch) and the print sheet.
-  [["craft.css?v=1", ""], ["print.css?v=1", "print"]].forEach(([f, media]) => {
+  // Craft layer (command palette, shortcuts, figure sources, prefetch) and the print sheet.
+  [["craft.css?v=2", ""], ["print.css?v=1", "print"]].forEach(([f, media]) => {
     const l = document.createElement("link");
     l.rel = "stylesheet"; l.href = root + "assets/css/" + f;
     if (media) { l.media = media; l.id = "ak-print-css"; }
     document.head.append(l);
   });
-  const craft = document.createElement("script");
-  craft.src = root + "assets/js/craft.js?v=1";
-  craft.defer = true;
-  body.append(craft);
-  // Small toys (plucked rules, throwable ticker); fidget.js adds its own stylesheet.
-  const fidget = document.createElement("script");
-  fidget.src = root + "assets/js/fidget.js?v=1";
-  fidget.defer = true;
-  body.append(fidget);
+  // craft.js; fidget.js (the throwable ticker); peel.js (source slips) only where there are figure tiles.
+  // fidget.js and peel.js add their own stylesheets.
+  [["craft.js?v=2", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")]].forEach(([f, on]) => {
+    if (!on) return;
+    const sc = document.createElement("script");
+    sc.src = root + "assets/js/" + f;
+    sc.defer = true;
+    body.append(sc);
+  });
 
   /* ---------- Curtain (page transitions) ---------- */
   const curtain = document.createElement("div");

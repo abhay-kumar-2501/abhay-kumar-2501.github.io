@@ -1,0 +1,75 @@
+/* =========================================================
+   sentiment-play.css — Sentiment case, the two hands-on figures
+   1. Fig. 1 playhead (sentiment.js §1b): hairline, dots, pins, grip, read-out chip
+   2. Fig. 3 coin test (coin.js): the dial in the sentence, the figure
+   Colour roles: --accent = handles; --play = what the visitor makes; --mark = pins.
+   ========================================================= */
+
+/* ---------- 1. Fig. 1 playhead ---------- */
+.cs-sent-chart .cs-figure-frame.sp-on { touch-action: pan-y; }
+.sp-layer { position: absolute; inset: 0; pointer-events: none; }
+.sp-layer.is-off { visibility: hidden; }
+.sp-layer > * { position: absolute; left: 0; top: 0; will-change: transform; }
+.sp-line { width: 1px; margin-left: -.5px; background: var(--ink-2); opacity: .55; }
+.sp-layer.is-read .sp-line { opacity: .9; }
+.sp-dot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 2px solid var(--paper-2); box-sizing: border-box; }
+.sp-dot.sp-b { background: var(--ink); }
+.sp-dot.sp-s { background: var(--accent); }
+.sp-dot.sp-a { background: var(--ink-2); width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-width: 1.5px; }
+.sp-dot[hidden], .sp-pin[hidden] { display: none; }
+.sp-pins { position: absolute; inset: 0; transform: none; }
+.sp-pin { position: absolute; left: 0; top: 0; width: 3px; height: 9px; margin: -9px 0 0 -1.5px; background: var(--mark); border-radius: 1px; }
+
+/* The grip: a 44 px target with an accent pill sitting on the x-axis */
+.sp-grip { width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; pointer-events: auto; cursor: ew-resize;
+  touch-action: none; border-radius: 999px; outline-offset: -6px; }
+.sp-grip span { display: grid; place-items: center; width: 34px; height: 20px; border-radius: 999px; background: var(--accent); color: var(--paper-2);
+  font-family: var(--mono); font-size: 11px; line-height: 1; letter-spacing: -.08em; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+  transition: transform .25s var(--ease); }
+.sp-grip:hover span, .sp-grip.is-drag span { transform: scale(1.12); }
+.sp-grip:focus-visible { outline: 2px solid var(--accent); }
+
+/* Read-out chip: shown while the visitor is using the playhead */
+.sp-chip { display: flex; flex-direction: column; gap: 2px; max-width: min(300px, calc(100% - 8px)); padding: 7px 10px; border: 1px solid var(--rule); border-radius: 8px;
+  background: color-mix(in srgb, var(--paper-2) 94%, transparent); font-family: var(--mono); font-size: 11.5px; line-height: 1.35; color: var(--ink-2);
+  font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s var(--ease); }
+.sp-chip b { font-weight: 500; color: var(--ink); }
+.sp-layer.is-pin .sp-chip b { color: var(--mark); }
+.sp-layer.is-read .sp-chip { opacity: 1; }
+@media (max-width: 600px) { .sp-chip { font-size: 10.5px; padding: 5px 8px; max-width: min(230px, calc(100% - 8px)); } }
+
+/* ---------- 2. The coin test ---------- */
+.coin { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(20px, 3vw, 40px); align-items: start;
+  margin-top: clamp(40px, 6vw, 72px); padding-top: clamp(24px, 3vw, 36px); border-top: 1px solid var(--rule); }
+.coin-text { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.coin-q { margin: 0; font-size: 18px; line-height: 1.75; }
+.coin-read { margin: 0; font-size: 15.5px; color: var(--ink-2); min-height: 6.2em; }
+.coin-read strong { color: var(--ink); font-weight: 500; }
+.coin-fig .coin-frame { height: 340px; }
+.coin-fig canvas { display: block; width: 100%; height: 100%; }
+
+/* The dial: the percentage in the sentence, with visible steppers either side */
+.coin-dial { white-space: nowrap; font-family: var(--mono); font-size: 16px; }
+.coin-dial.is-live { display: inline-flex; align-items: center; gap: 2px; vertical-align: baseline; padding: 0 3px; border: 1px solid var(--accent); border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); line-height: 1.5; }
+.coin-step { all: unset; position: relative; display: inline-grid; place-items: center; width: 18px; height: 22px; color: var(--accent); font-size: 12px; cursor: pointer;
+  border-radius: 999px; }
+.coin-step::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.coin-step:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.coin-step:disabled { opacity: .35; cursor: default; }
+.coin-dial.is-live .coin-val { min-width: 3.1ch; padding: 0 2px; text-align: center; font-weight: 500; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+  border-radius: 4px; font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+.coin-val.is-drag { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.coin-val:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .coin { grid-template-columns: 1fr; }
+  .coin-read { min-height: 0; }
+}
+@media (max-width: 600px) {
+  .coin-q { font-size: 17px; }
+  .coin-fig .coin-frame { height: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-chip, .sp-grip span { transition: none; }
+}

@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/base.css?v=12">
 <link rel="stylesheet" href="../assets/css/work.css?v=17">
-<link rel="stylesheet" href="../assets/css/agents.css?v=9">
+<link rel="stylesheet" href="../assets/css/agents.css?v=10">
 </head>
 <body data-page="case" data-root="../" data-next="record" class="cs-agents">
 <main id="main">
@@ -74,13 +74,13 @@
       </div>
       <div class="ag-play-intro">
         <h2 class="h3" id="ag-play-h" data-reveal>Four agents, one price. Widen the gap and watch the price drift.</h2>
-        <p class="body" data-reveal style="--d:.08s">A1 and A2 see a hidden value clearly. A3 and A4 see it through fog and lean on the last price instead. Each round, every agent sends an offer; the rules turn those offers into a price.</p>
+        <p class="body" data-reveal style="--d:.08s">A1 and A2 see a hidden value clearly. A3 and A4 start in the fog and lean on the last price instead. Move any agent across the line and see what it does to the price. Each round, every agent sends an offer; the rules turn those offers into a price.</p>
       </div>
 
       <figure class="cs-figure ag-play" id="ag-play" data-observe>
         <div class="ag-stage">
           <div class="ag-net-wrap">
-            <canvas class="ag-net" role="img" aria-label="Diagram: four agents, A1 and A2 informed, A3 and A4 uninformed, each sending offers to a central market that sets the price."></canvas>
+            <canvas class="ag-net" role="img" aria-label="Diagram: four agents sending offers to a central market that sets the price. A fog bank covers the lower part; agents in it see the hidden value less clearly. Each agent is a button you can move."></canvas>
           </div>
           <div class="ag-chart-col">
             <div class="ag-readouts" aria-hidden="true">
@@ -88,6 +88,7 @@
               <div><span class="label">Price</span><b class="figure" style="color:var(--accent)" data-ro="price">100.00</b></div>
               <div><span class="label">Hidden value</span><b class="figure" data-ro="value">100.00</b></div>
               <div><span class="label">Mispricing</span><b class="figure" data-ro="miss">0.00</b></div>
+              <p class="ag-fogline label"><span>Clear: <b data-fog="clear">A1 A2</b></span><span>In fog: <b data-fog="fog">A3 A4</b></span></p>
             </div>
             <div class="ag-chart-wrap">
               <canvas class="ag-chart" role="img" aria-label="Line chart of the toy market price against the hidden value across rounds."></canvas>
@@ -104,15 +105,15 @@
             <button type="button" class="btn btn--solid ag-run">Run round <span class="arr" aria-hidden="true">→</span></button>
             <button type="button" class="btn ag-auto" aria-pressed="false">Auto-play</button>
             <button type="button" class="ag-reset label">Reset</button>
-            <p class="ag-try" id="ag-try" aria-hidden="true"><span class="ag-try-k">Try it</span><span class="ag-try-t">Run a round, or change the gap and rules</span></p>
+            <p class="ag-try" id="ag-try" aria-hidden="true"><span class="ag-try-k">Try it</span><span class="ag-try-t">Drag an agent into the fog</span></p>
           </div>
           <div class="ag-ctl ag-ctl-gap">
             <div class="ag-ctl-head">
-              <label for="ag-gap" class="label">Information gap</label>
+              <label for="ag-gap" class="label">Information gap · fog density</label>
               <output for="ag-gap" class="figure" id="ag-gap-out">0.60</output>
             </div>
             <input type="range" id="ag-gap" min="0" max="100" step="5" value="60" aria-describedby="ag-gap-desc">
-            <p class="note" id="ag-gap-desc">How much less A3 and A4 know about the hidden value.</p>
+            <p class="note" id="ag-gap-desc">How much less an agent deep in the fog knows about the hidden value.</p>
           </div>
           <fieldset class="ag-ctl ag-seg">
             <legend class="label">Rules version</legend>
@@ -214,7 +215,7 @@
   </section>
 
 </main>
-<script src="../assets/js/site.js?v=14" defer></script>
-<script src="../assets/js/agents.js?v=7" defer></script>
+<script src="../assets/js/site.js?v=15" defer></script>
+<script src="../assets/js/agents.js?v=8" defer></script>
 </body>
 </html>

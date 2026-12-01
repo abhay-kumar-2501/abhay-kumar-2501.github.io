@@ -17,22 +17,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css?v=12">
-<link rel="stylesheet" href="assets/css/record.css?v=9">
+<link rel="stylesheet" href="assets/css/record.css?v=10">
 <link rel="stylesheet" href="assets/css/live-dialog.css?v=1">
-<link rel="stylesheet" href="assets/css/trajectory.css?v=2">
+<link rel="stylesheet" href="assets/css/trajectory.css?v=3">
 </head>
 <body data-page="record" data-root="" >
 <main id="main">
 
-  <!-- ===================== Trajectory strip (assets/js/trajectory.js) =====================
-       The line is illustrative; the six milestones on it are real résumé dates. -->
-  <section class="traj" aria-label="The path so far: an illustrative line with six real milestones. Use arrow keys to move between them.">
-    <canvas class="traj-canvas" aria-hidden="true"></canvas>
+  <!-- ===================== Timeline strip (assets/js/trajectory.js) =====================
+       One lane per ledger entry, drawn from the data-from / data-to dates on the entries below.
+       The brackets on the ruler choose a window; the hero figures and the ledger follow it. -->
+  <section class="traj" aria-label="The record as a timeline: one lane per entry. Move the two brackets on the ruler to choose a window; the ledger below follows.">
     <div class="wrap traj-top">
-      <p class="note">The path so far · line illustrative, dates real</p>
-      <span class="traj-cue" aria-hidden="true"><i></i><span class="traj-cue-t">Hover the line</span></span>
+      <p class="traj-read" aria-live="polite"><span class="traj-read-p">Oct 2024 – Aug 2026</span></p>
+      <span class="traj-tools">
+        <span class="cue traj-cue" aria-hidden="true">Drag the brackets</span>
+        <button type="button" class="traj-whole" hidden>Whole period</button>
+      </span>
     </div>
-    <div class="traj-marks" role="group" aria-label="Milestones"></div>
+    <div class="traj-lanes" role="group" aria-label="Entries in the window"></div>
+    <div class="traj-ruler">
+      <div class="traj-mini" aria-hidden="true"></div>
+      <div class="traj-ticks" aria-hidden="true"></div>
+      <div class="traj-win" aria-hidden="true"></div>
+      <span class="traj-h traj-h--a" role="slider" tabindex="0" aria-label="Window start"></span>
+      <span class="traj-h traj-h--b" role="slider" tabindex="0" aria-label="Window end"></span>
+    </div>
     <div class="traj-card" aria-hidden="true">
       <span class="tc-date"></span>
       <p class="tc-role"></p>
@@ -50,8 +60,8 @@
       <div class="rec-hero-foot">
         <p class="lede" data-reveal style="--d:.25s">Two years of work, in the order it happened. Research, leadership and service — with plenty still to learn.</p>
         <dl class="rec-period" data-reveal style="--d:.4s">
-          <div><dt class="label">Period covered</dt><dd class="figure">Oct 2024 – Aug 2026</dd></div>
-          <div><dt class="label">Entries</dt><dd class="figure">8</dd></div>
+          <div><dt class="label">Period covered</dt><dd class="figure" id="rec-period-v">Oct 2024 – Aug 2026</dd></div>
+          <div><dt class="label">Entries</dt><dd class="figure" id="rec-entries-v">8</dd></div>
           <div><dt class="label">Status</dt><dd class="figure"><span class="rec-live" aria-hidden="true"></span>Ongoing</dd></div>
         </dl>
       </div>
@@ -154,7 +164,7 @@
           <div class="spine" aria-hidden="true"><i class="spine-fill"></i><b class="spine-head"></b></div>
 
           <ol class="tl-list">
-            <li class="entry" id="r-dining" data-year="2024" data-cat="leadership">
+            <li class="entry" id="r-dining" data-from="2024-10" data-to="present" data-short="Dining manager" data-year="2024" data-cat="leadership">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Oct 2024 – Present</span>
@@ -172,7 +182,7 @@
               <div class="entry-fig"><span class="figure">40+</span><span class="label">per shift</span></div>
             </li>
 
-            <li class="entry" id="r-thon" data-year="2025" data-cat="leadership service">
+            <li class="entry" id="r-thon" data-from="2025-02" data-to="2025-02" data-short="THON 2025" data-point data-year="2025" data-cat="leadership service">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">THON 2025</span>
@@ -190,7 +200,7 @@
               <div class="entry-fig"><span class="figure">28</span><span class="label">committee members, administrative lead</span></div>
             </li>
 
-            <li class="entry" id="r-nmaa" data-year="2025" data-cat="research">
+            <li class="entry" id="r-nmaa" data-from="2025-09" data-to="2026-05" data-short="Nittany Markets" data-year="2025" data-cat="research">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Sep 2025 – May 2026</span>
@@ -207,7 +217,7 @@
               <div class="entry-fig"><span class="figure">100+</span><span class="label">members briefed</span></div>
             </li>
 
-            <li class="entry" id="r-vita" data-year="2025" data-cat="service">
+            <li class="entry" id="r-vita" data-from="2025-09" data-to="2026-05" data-short="VITA tax prep" data-year="2025" data-cat="service">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Sep 2025 – May 2026</span>
@@ -224,7 +234,7 @@
               <div class="entry-fig entry-fig--word"><span class="figure">Fed + State</span><span class="label">returns prepared</span></div>
             </li>
 
-            <li class="entry" id="r-sentiment" data-year="2026" data-cat="research">
+            <li class="entry" id="r-sentiment" data-from="2026-01" data-to="2026-05" data-short="Sentiment study" data-year="2026" data-cat="research">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Jan – May 2026</span>
@@ -243,7 +253,7 @@
               <div class="entry-fig"><span class="figure">522</span><span class="label">unseen days tested</span></div>
             </li>
 
-            <li class="entry" id="r-agents" data-year="2026" data-cat="research">
+            <li class="entry" id="r-agents" data-from="2026-05" data-to="2026-08" data-short="Research assistant" data-year="2026" data-cat="research">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">May – Aug 2026</span>
@@ -262,7 +272,7 @@
               <div class="entry-fig"><span class="figure">4</span><span class="label">AI agents</span></div>
             </li>
 
-            <li class="entry" id="r-shipped" data-year="2026" data-cat="research">
+            <li class="entry" id="r-shipped" data-from="2026-01" data-to="2026-08" data-short="Five tools" data-approx data-year="2026" data-cat="research">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">2026</span>
@@ -283,7 +293,7 @@
               <div class="entry-fig"><span class="figure">5</span><span class="label">tools live</span></div>
             </li>
 
-            <li class="entry" id="r-leap" data-year="2026" data-cat="leadership service">
+            <li class="entry" id="r-leap" data-from="2026-06" data-to="2026-08" data-short="LEAP mentor" data-year="2026" data-cat="leadership service">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Jun – Aug 2026</span>
@@ -366,9 +376,9 @@
   </section>
 
 </main>
-<script src="assets/js/site.js?v=14" defer></script>
+<script src="assets/js/site.js?v=15" defer></script>
 <script src="assets/js/live-dialog.js?v=2" defer></script>
-<script src="assets/js/record.js?v=8" defer></script>
-<script src="assets/js/trajectory.js?v=2" defer></script>
+<script src="assets/js/record.js?v=9" defer></script>
+<script src="assets/js/trajectory.js?v=3" defer></script>
 </body>
 </html>

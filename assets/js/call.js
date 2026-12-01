@@ -8,7 +8,9 @@
      answers as a list); this script upgrades it and reuses that
      HTML when the visitor skips.
    - Round 1 draws the study's real holdout curves from
-     assets/data/sentiment.json (traced from the report's chart).
+     assets/data/sentiment.json (traced from the report's chart);
+     the visitor draws the strategy's line past mid-2024, then
+     sees the real one (styles: assets/css/call-draw.css).
    - Progress is kept in sessionStorage, so a reload or a trip to
      a case study resumes where the visitor left off.
    - No scores, no timers that advance rounds, no autoplay.
@@ -31,8 +33,11 @@
       prompt: "We trained a model on 6.5M news stories, then tested it on 522 trading days it had never seen. Buy-and-hold made +47.09%. Where did our strategy finish?",
       min: -50, max: 75, start: 0, actual: -12.95, actualLabel: MINUS + "12.95%", actualClass: "down",
       fmt: pct, words: pctWords, scale: [MINUS + "50%", "+75%"],
-      help: "Drag the blue handle to your guess.",
-      reveal: (g) => `<b class="down">${MINUS}12.95%.</b> You said ${g}. The validation run had looked like skill. The holdout said otherwise, and the holdout is the result.`,
+      help: "Draw where our strategy went next.",
+      // `part` is the month the visitor's line first strays 10+ points from ours ("" if it never does, null if unknown).
+      reveal: (g, part) => `You drew ${g}. It finished <b class="down">${MINUS}12.95%</b>.` +
+        (part ? ` Your line and ours part ways in ${part}.` : part === "" ? " Your line stayed within 10 points of ours the whole way." : "") +
+        " The validation run had looked like skill; the holdout is the result.",
       link: ["work/sentiment.html", "Read what went wrong"],
     },
     {
@@ -71,11 +76,15 @@
   const MAIL = "mailto:" + (AK.EMAIL || "codeabhay3@gmail.com") + "?subject=" + encodeURIComponent("A question about your site");
 
   /* ---------- State (sessionStorage; survives reloads and case-study detours) ---------- */
-  const fresh = () => ({ mode: "play", r: 0, revealed: false, g: ROUNDS.map(() => null), cur: ROUNDS.map((x) => x.start) });
+  const NB = 48;   // round 1: x-buckets across the stretch the visitor draws
+  const fresh = () => ({ mode: "play", r: 0, revealed: false, g: ROUNDS.map(() => null), cur: ROUNDS.map((x) => x.start), d: null });
   let st = fresh();
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY) || "null");
-    if (s && ["play", "end", "skip"].includes(s.mode) && s.r >= 0 && s.r < ROUNDS.length && Array.isArray(s.g) && Array.isArray(s.cur)) st = s;
+    if (s && ["play", "end", "skip"].includes(s.mode) && s.r >= 0 && s.r < ROUNDS.length && Array.isArray(s.g) && Array.isArray(s.cur)) {
+      if (!(Array.isArray(s.d) && s.d.length === NB)) s.d = null;
+      st = s;
+    }
   } catch (e) {}
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -134,10 +143,13 @@
             <defs><clipPath id="cc-clip"><rect class="cc-clip-r" x="0" y="0" width="0" height="0"/></clipPath></defs>
             <g class="cc-grid"></g>
             <path class="cc-bh"/>
-            <line class="cc-guess"/>
+            <path class="cc-gap" clip-path="url(#cc-clip)"/>
             <path class="cc-st" clip-path="url(#cc-clip)"/>
+            <line class="cc-stub"/>
+            <path class="cc-pen"/>
           </svg>
           <div class="cc-labels" aria-hidden="true"></div>
+          <div class="cc-zone" aria-hidden="true"></div>
           <span class="cc-end cc-end--bh" aria-hidden="true">Buy &amp; hold <b class="figure up">+47.09%</b></span>
           <span class="cc-end cc-end--st" aria-hidden="true">Strategy <b class="figure down">${MINUS}12.95%</b></span>
           <i class="cc-dot cc-dot--bh" aria-hidden="true"></i><i class="cc-dot cc-dot--st" aria-hidden="true"></i>
@@ -174,16 +186,28 @@
 
     /* -- chart geometry (round 1) -- */
     let chart = null;
-    if (isChart) chart = makeChart(view.querySelector(".cc"), Q);
+    if (isChart) {
+      // Older saved state has only the end value: the chart rebuilds it as a straight line.
+      chart = makeChart(view.querySelector(".cc"), Q, st.d || (v0 !== Q.start ? v0 : null));
+    }
 
-    const set = (v, fromCtl) => {
+    // src: "ctl" (the native range moved), "key" (PageUp/PageDown), "draw" (a stroke), undefined (first paint).
+    // The range and keys set a straight line from the cut to the value; a stroke sets the value from its end.
+    const set = (v, src) => {
       value = clamp(Math.round(v), Q.min, Q.max);
-      if (!fromCtl) ctl.value = String(value);
+      if (src !== "ctl") ctl.value = String(value);
       ctl.setAttribute("aria-valuetext", Q.words(value));
-      out.textContent = Q.fmt(value);
-      st.cur[i] = value; save();
-      if (chart) chart.guess(value);
-      else placeActual();
+      st.cur[i] = value;
+      if (chart) {
+        if (src === "ctl" || src === "key") chart.line(value);
+        st.d = chart.buckets();
+        out.textContent = chart.has() ? Q.fmt(value) : "—";
+        if (!st.revealed) go.disabled = !chart.ready();
+      } else {
+        out.textContent = Q.fmt(value);
+        placeActual();
+      }
+      save();
     };
 
     // Rounds 2–4: the actual marker sits on the same scale as the thumb (28px thumb).
@@ -211,15 +235,27 @@
       lock();
       setTicks(i, i + 1);
       const last = i === ROUNDS.length - 1;
-      outBox.innerHTML = `<p class="call-reveal" tabindex="-1">${Q.reveal(Q.fmt(g))}</p>
+      outBox.innerHTML = `<p class="call-reveal" tabindex="-1">${Q.reveal(Q.fmt(g), chart ? chart.parts() : null)}</p>
         <a class="call-link link-u" href="${R + Q.link[0]}">${Q.link[1]} <span class="arr" aria-hidden="true">→</span></a>`;
+      go.disabled = false;
       go.innerHTML = last ? "Three I can’t answer yet <span class=\"arr\" aria-hidden=\"true\">→</span>" : "Next question <span class=\"arr\" aria-hidden=\"true\">→</span>";
-      if (chart) chart.reveal(instant || reduce);
+      if (chart) {
+        chart.reveal(instant || reduce);
+        // Resumed before the data arrived: name the month once it does.
+        if (!data && !dataFailed) dataReady.then(() => { const p = outBox.querySelector(".call-reveal"); if (p && p.isConnected) p.innerHTML = Q.reveal(Q.fmt(g), chart.parts()); });
+      }
       if (!instant) focus(outBox.querySelector(".call-reveal"));
     };
 
     const showMe = () => {
       if (st.revealed) return next();
+      if (chart) {
+        if (!chart.ready()) return;
+        chart.finish();                       // anything undrawn is carried flat from the last point
+        st.d = chart.buckets();
+        value = clamp(Math.round(chart.end()), Q.min, Q.max);
+        ctl.value = String(value); out.textContent = Q.fmt(value); st.cur[i] = value;
+      }
       st.g[i] = value; st.revealed = true; save();
       showReveal(false);
     };
@@ -233,20 +269,21 @@
       }
     };
 
-    ctl.addEventListener("input", () => set(parseFloat(ctl.value), true));
+    ctl.addEventListener("input", () => set(parseFloat(ctl.value), "ctl"));
     ctl.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); showMe(); }
-      else if (e.key === "PageUp") { e.preventDefault(); set(value + 10); }
-      else if (e.key === "PageDown") { e.preventDefault(); set(value - 10); }
+      else if (e.key === "PageUp") { e.preventDefault(); set(value + 10, "key"); }
+      else if (e.key === "PageDown") { e.preventDefault(); set(value - 10, "key"); }
     });
     if (chart) {
       ctl.addEventListener("focus", () => chart.el.classList.toggle("is-focus", ctl.matches(":focus-visible")));
       ctl.addEventListener("blur", () => chart.el.classList.remove("is-focus"));
-      chart.onDrag = (v) => { if (!st.revealed) { set(v); chart.el.classList.add("is-touched"); } };
+      chart.onDraw = (v) => { if (!st.revealed) set(v, "draw"); };
     }
     go.addEventListener("click", showMe);
     skip.addEventListener("click", () => { st.mode = "skip"; save(); renderSkip(true); });
 
+    if (isChart && !st.revealed) go.textContent = "Check my line";
     set(value);
     placeActual();
     if (st.revealed && st.g[i] != null) showReveal(true);
@@ -255,94 +292,182 @@
     cleanup = () => { if (chart) chart.destroy(); };
   };
 
-  /* ---------- Round 1 chart: buy-and-hold drawn, strategy hidden, guess handle on the right edge ---------- */
-  function makeChart(el, Q) {
+  /* ---------- Round 1 chart: buy-and-hold drawn in full, the strategy drawn up to a cut, the visitor draws the rest ----------
+     The cut sits a quarter of the way into the holdout (mid-2024, while the strategy was keeping up). The visitor's line is
+     NB values, one per x-bucket between the cut and the right edge; the drawn buckets are always a run from the cut. */
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function makeChart(el, Q, init) {
     const svg = el.querySelector(".cc-svg"), grid = el.querySelector(".cc-grid"), labels = el.querySelector(".cc-labels");
-    const bh = el.querySelector(".cc-bh"), stp = el.querySelector(".cc-st"), gl = el.querySelector(".cc-guess");
+    const bh = el.querySelector(".cc-bh"), stp = el.querySelector(".cc-st"), gap = el.querySelector(".cc-gap");
+    const pen = el.querySelector(".cc-pen"), stub = el.querySelector(".cc-stub"), zone = el.querySelector(".cc-zone");
     const clipR = el.querySelector(".cc-clip-r"), handle = el.querySelector(".cc-handle");
     const endBh = el.querySelector(".cc-end--bh"), endSt = el.querySelector(".cc-end--st");
     const dotBh = el.querySelector(".cc-dot--bh"), dotSt = el.querySelector(".cc-dot--st");
     const TICKS = [75, 50, 25, 0, -25, -50];
-    let W = 0, H = 0, x0 = 0, x1 = 0, top = 0, bot = 0, g = 0, drawn = 0, anim = 0, revealed = false, dead = false;
-    const api = { el, onDrag: null };
+    let W = 0, H = 0, x0 = 0, x1 = 0, top = 0, bot = 0, cutX = 0, drawn = 0, anim = 0, revealed = false, dead = false;
+    const api = { el, onDraw: null };
+    const B = Array.isArray(init) ? init.map((v) => (typeof v === "number" && isFinite(v) ? clamp(v, Q.min, Q.max) : null)) : Array(NB).fill(null);
+    let maxD = B.lastIndexOf(null) === -1 ? NB - 1 : B.indexOf(null) - 1;   // last drawn bucket (-1: nothing yet)
+    for (let j = maxD + 1; j < NB; j++) B[j] = null;
+    let tip = maxD, pendingLine = typeof init === "number" ? init : null;
+
+    const ok = () => !!data || dataFailed;
+    const n = () => (data ? data.length : 2);
+    const CUT = () => Math.round((n() - 1) * 0.25);
+    const val = (r) => (r[2] - 1) * 100;
+    const cutVal = () => (data ? val(data[CUT()]) : 0);
     const y = (v) => top + ((Q.max - v) / (Q.max - Q.min)) * (bot - top);
     const vAt = (py) => Q.max - ((py - top) / (bot - top)) * (Q.max - Q.min);
-    const path = (col) => data.map((r, k) => (k ? "L" : "M") + (x0 + ((x1 - x0) * k) / (data.length - 1)).toFixed(1) + " " + y((r[col] - 1) * 100).toFixed(1)).join(" ");
+    const xr = (k) => x0 + ((x1 - x0) * k) / (n() - 1);
+    const bx = (b) => cutX + ((x1 - cutX) * (b + 1)) / NB;
+    const rowAt = (b) => CUT() + ((n() - 1 - CUT()) * (b + 1)) / NB;          // fractional row under bucket b
+    const realAt = (b) => { const f = rowAt(b), k = Math.floor(f), t = f - k, a = data[k], c = data[Math.min(k + 1, n() - 1)]; return val(a) + (val(c) - val(a)) * t; };
+    const path = (col) => data.map((r, k) => (k ? "L" : "M") + xr(k).toFixed(1) + " " + y((r[col] - 1) * 100).toFixed(1)).join(" ");
     const put = (node, x, yy) => { node.style.transform = `translate3d(${x.toFixed(1)}px, ${yy.toFixed(1)}px, 0)`; };
+    const end = () => (maxD >= 0 ? B[maxD] : cutVal());
+
+    const render = () => {
+      if (!W) return;
+      const c = `M${cutX.toFixed(1)} ${y(cutVal()).toFixed(1)}`;
+      let d = c;
+      for (let b = 0; b <= maxD; b++) d += ` L${bx(b).toFixed(1)} ${y(B[b]).toFixed(1)}`;
+      if (maxD >= 0) pen.setAttribute("d", d); else pen.removeAttribute("d");
+      el.classList.toggle("has-line", maxD >= 0);
+      if (!dragging) put(handle, tip >= 0 ? bx(tip) : cutX, y(tip >= 0 ? B[tip] : cutVal()));
+    };
+    const renderGap = () => {
+      if (!data || maxD < NB - 1) { gap.removeAttribute("d"); return; }
+      let d = `M${cutX.toFixed(1)} ${y(cutVal()).toFixed(1)}`;
+      for (let b = 0; b < NB; b++) d += ` L${bx(b).toFixed(1)} ${y(B[b]).toFixed(1)}`;
+      for (let k = n() - 1; k >= CUT(); k--) d += ` L${xr(k).toFixed(1)} ${y(val(data[k])).toFixed(1)}`;
+      gap.setAttribute("d", d + " Z");
+    };
+    const clip = () => clipR.setAttribute("width", Math.max(0, cutX + (x1 - cutX) * drawn + (drawn > 0 ? 4 : 1)).toFixed(1));
 
     const layout = () => {
       W = el.clientWidth; H = el.clientHeight;
       if (!W || !H) return;
       x0 = 40; x1 = W - 28; top = 10; bot = H - 10;
+      cutX = data ? xr(CUT()) : x0;
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       grid.innerHTML = TICKS.map((t) => `<line class="${t === 0 ? "is-zero" : ""}" x1="${x0}" x2="${W}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/>`).join("");
       labels.innerHTML = TICKS.map((t) => `<span style="top:${y(t).toFixed(1)}px">${pct(t)}</span>`).join("");
       clipR.setAttribute("height", H);
-      if (data) {
-        bh.setAttribute("d", path(1));
-        stp.setAttribute("d", path(2));
-      } else {
-        bh.removeAttribute("d"); stp.removeAttribute("d");
-      }
+      if (data) { bh.setAttribute("d", path(1)); stp.setAttribute("d", path(2)); }
+      else { bh.removeAttribute("d"); stp.removeAttribute("d"); }
+      const yc = y(cutVal()).toFixed(1);
+      stub.setAttribute("x1", (cutX + 12).toFixed(1)); stub.setAttribute("x2", (cutX + 40).toFixed(1));
+      stub.setAttribute("y1", yc); stub.setAttribute("y2", yc);
+      zone.style.left = cutX.toFixed(1) + "px";
       const yb = y(47.09), ys = y(-12.95);
       put(dotBh, x1, yb); put(dotSt, x1, ys);
       put(endBh, x1 - 14, yb - 8); put(endSt, x1 - 14, ys + 8);
       el.classList.toggle("no-data", !data);
-      draw();
-    };
-    const draw = () => {
-      const yy = y(g);
-      put(handle, x1, yy);
-      gl.setAttribute("x1", x0); gl.setAttribute("y1", y(0).toFixed(1));
-      gl.setAttribute("x2", x1); gl.setAttribute("y2", yy.toFixed(1));
-      clipR.setAttribute("width", Math.max(0, x0 + (x1 - x0) * drawn + (drawn > 0 ? 4 : 0)).toFixed(1));
-    };
-    api.guess = (v) => { g = v; draw(); };
-    api.reveal = (instant) => {
-      if (revealed) return;
-      revealed = true;
-      el.classList.remove("is-pulse");
-      el.classList.add("is-revealed");
-      const finish = () => { cancelAnimationFrame(anim); drawn = 1; draw(); el.classList.add("is-drawn"); };
-      if (instant || !data) { finish(); return; }
-      const t0 = performance.now();
-      const step = (t) => {
-        if (dead) return;
-        const k = clamp((t - t0) / 900);
-        drawn = 1 - Math.pow(1 - k, 3);
-        draw();
-        if (k < 1) anim = requestAnimationFrame(step); else finish();
-      };
-      anim = requestAnimationFrame(step);
-      setTimeout(() => { if (!dead) finish(); }, 1100);   // rAF can stall in a hidden tab; never leave it half drawn
+      el.classList.toggle("is-wait", !ok());
+      clip(); render(); if (revealed) renderGap();
     };
 
-    // Pointer: vertical drag only. Mouse/pen can press anywhere on the plot; touch must grab the handle,
-    // so a finger elsewhere on the chart still scrolls the page (touch-action: pan-y in CSS).
-    let dragging = false;
-    const fromEvent = (e) => { const rc = el.getBoundingClientRect(); return vAt(e.clientY - rc.top); };
+    // Fill buckets a..b (either direction) on a straight line from va to vb, so a fast stroke leaves no gaps.
+    const fill = (a, va, b, vb) => {
+      const s = Math.sign(b - a) || 1;
+      for (let j = a + s; s > 0 ? j <= b : j >= b; j += s) B[j] = va + ((vb - va) * (j - a)) / (b - a || 1);
+      if (a === b) B[b] = vb;
+    };
+    let dragging = false, prev = null, pend = null, raf = 0;
+    const take = (cx, cy) => {
+      const rc = el.getBoundingClientRect(), px = clamp(cx - rc.left, cutX, x1), v = clamp(vAt(cy - rc.top), Q.min, Q.max);
+      const b = clamp(Math.round(((px - cutX) / (x1 - cutX)) * NB) - 1, 0, NB - 1);
+      if (!prev) {
+        const a = Math.min(b - 1, maxD);            // continue from the drawn run (or the cut)
+        fill(a, a >= 0 ? B[a] : cutVal(), b, v);
+      } else fill(prev.b, prev.v, b, v);
+      prev = { b, v }; tip = b; maxD = Math.max(maxD, b);
+      put(handle, px, y(v));                       // the pen dot rides under the finger
+      render();
+      if (api.onDraw) api.onDraw(end());
+    };
+    const flush = () => { raf = 0; if (pend) { const p = pend; pend = null; take(p[0], p[1]); } };
     const down = (e) => {
-      if (revealed || e.button > 0) return;
-      if (e.pointerType === "touch" && e.target !== handle) return;
-      dragging = true;
+      if (revealed || e.button > 0 || !ok()) return;
+      if (e.pointerType === "touch") { if (e.target !== handle) return; }        // a finger elsewhere scrolls the page
+      else if (e.target !== handle && e.clientX - el.getBoundingClientRect().left < cutX - 6) return;
+      dragging = true; prev = null;
       el.classList.add("is-dragging");
       el.classList.remove("is-pulse");
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
-      if (api.onDrag) api.onDrag(fromEvent(e));
+      take(e.clientX, e.clientY);
       e.preventDefault();
     };
-    const move = (e) => { if (dragging && api.onDrag) api.onDrag(fromEvent(e)); };
-    const up = () => { dragging = false; el.classList.remove("is-dragging"); };
+    const move = (e) => {
+      if (!dragging) return;
+      pend = [e.clientX, e.clientY];
+      if (!raf) raf = requestAnimationFrame(flush);
+    };
+    const up = () => {
+      if (!dragging) return;
+      cancelAnimationFrame(raf); flush();
+      dragging = false; prev = null;
+      el.classList.remove("is-dragging");
+      render();
+    };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
 
+    api.has = () => maxD >= 0;
+    api.ready = () => maxD + 1 >= Math.ceil(NB * 0.6);
+    api.end = end;
+    api.buckets = () => B.map((v) => (v == null ? null : Math.round(v * 10) / 10));
+    api.line = (v) => {
+      if (!ok()) { pendingLine = v; return; }
+      const c = cutVal();
+      for (let j = 0; j < NB; j++) B[j] = c + ((v - c) * (j + 1)) / NB;
+      maxD = tip = NB - 1; render();
+    };
+    api.finish = () => { const v = end(); for (let j = maxD + 1; j < NB; j++) B[j] = v; maxD = NB - 1; render(); };
+    // The month the visitor's line first strays more than 10 points from ours; "" if it never does.
+    api.parts = () => {
+      if (!data || maxD < 0) return null;
+      const v = end();
+      for (let b = 0; b < NB; b++) {
+        if (Math.abs((b <= maxD ? B[b] : v) - realAt(b)) > 10) {
+          const yr = data[Math.round(rowAt(b))][0], Y = Math.floor(yr);
+          return MONTHS[Math.min(11, Math.floor((yr - Y) * 12))] + " " + Y;
+        }
+      }
+      return "";
+    };
+    api.reveal = (instant) => {
+      if (revealed) return;
+      revealed = true;
+      el.classList.remove("is-pulse");
+      el.classList.add("is-revealed");
+      renderGap();
+      const finish = () => { cancelAnimationFrame(anim); drawn = 1; clip(); el.classList.add("is-drawn"); };
+      if (instant || !data) { finish(); return; }
+      const t0 = performance.now();
+      const step = (t) => {
+        if (dead) return;
+        const k = clamp((t - t0) / 700);
+        drawn = 1 - Math.pow(1 - k, 3);
+        clip();
+        if (k < 1) anim = requestAnimationFrame(step); else finish();
+      };
+      anim = requestAnimationFrame(step);
+      setTimeout(() => { if (!dead) finish(); }, 900);   // rAF can stall in a hidden tab; never leave it half drawn
+    };
+
     const ro = "ResizeObserver" in window ? new ResizeObserver(layout) : null;
     if (ro) ro.observe(el); else addEventListener("resize", layout);
-    if (!data && !dataFailed) dataReady.then(() => { if (!dead) layout(); });
+    if (!ok()) dataReady.then(() => {
+      if (dead) return;
+      layout();
+      if (pendingLine != null) { api.line(pendingLine); pendingLine = null; if (api.onDraw) api.onDraw(end()); }
+    });
+    else if (pendingLine != null) { pendingLine = null; api.line(init); }
     layout();
-    api.destroy = () => { dead = true; cancelAnimationFrame(anim); if (ro) ro.disconnect(); else removeEventListener("resize", layout); };
+    api.destroy = () => { dead = true; cancelAnimationFrame(anim); cancelAnimationFrame(raf); if (ro) ro.disconnect(); else removeEventListener("resize", layout); };
     return api;
   }
 

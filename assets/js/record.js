@@ -101,21 +101,44 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); request(); });
   if ("ResizeObserver" in window) new ResizeObserver(() => { measure(); request(); }).observe(body);
 
-  /* ---------- Filter chips ---------- */
+  /* ---------- Filter: category chips AND the timeline window (ak:range from trajectory.js) ---------- */
   const chips = [...document.querySelectorAll(".chip[data-filter]")];
   const status = document.querySelector(".filter-status");
-  chips.forEach((chip) => chip.addEventListener("click", () => {
-    const f = chip.dataset.filter;
-    chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+  const periodV = document.getElementById("rec-period-v"), entriesV = document.getElementById("rec-entries-v");
+  const periodText = periodV ? periodV.textContent : "", entriesText = entriesV ? entriesV.textContent : "";
+  const now = new Date();
+  const mon = (s) => (s === "present" ? now.getFullYear() * 12 + now.getMonth() : (+s.slice(0, 4)) * 12 + (+s.slice(5, 7)) - 1);
+  const span = entries.map((e) => (e.dataset.from ? [mon(e.dataset.from), mon(e.dataset.to || e.dataset.from)] : null));
+  let cat = "all", range = null;   // range: [from, to] in months, inclusive; null = whole period
+
+  const inRange = (i) => !range || !span[i] || (span[i][0] <= range[1] && span[i][1] >= range[0]);
+  const apply = () => {
     let n = 0;
-    entries.forEach((e) => {
-      const match = f === "all" || e.dataset.cat.split(" ").includes(f);
+    entries.forEach((e, i) => {
+      const match = (cat === "all" || e.dataset.cat.split(" ").includes(cat)) && inRange(i);
       e.classList.toggle("is-dim", !match);
       if (match) n++;
       // Dimmed entries leave the tab order so keyboard users skip them.
-      e.querySelectorAll("a").forEach((a) => (match ? a.removeAttribute("tabindex") : a.setAttribute("tabindex", "-1")));
+      e.querySelectorAll("a, button").forEach((a) => (match ? a.removeAttribute("tabindex") : a.setAttribute("tabindex", "-1")));
     });
-    if (status) status.textContent = `Showing ${n} of ${entries.length} entries${f === "all" ? "" : " tagged " + f}.`;
+    // Chip counts follow the window.
+    chips.forEach((c) => {
+      const f = c.dataset.filter, fig = c.querySelector(".figure");
+      if (fig) fig.textContent = entries.filter((e, i) => inRange(i) && (f === "all" || e.dataset.cat.split(" ").includes(f))).length;
+    });
+    if (status) status.textContent = `Showing ${n} of ${entries.length} entries${cat === "all" ? "" : " tagged " + cat}${range ? " in the chosen window" : ""}.`;
     update();
+  };
+  chips.forEach((chip) => chip.addEventListener("click", () => {
+    cat = chip.dataset.filter;
+    chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+    apply();
   }));
+  document.addEventListener("ak:range", (ev) => {
+    const d = ev.detail || {};
+    range = d.whole || !d.from ? null : [mon(d.from), mon(d.to)];
+    if (periodV) periodV.textContent = range ? d.label : periodText;
+    if (entriesV) entriesV.textContent = range ? String(entries.filter((e, i) => inRange(i)).length) : entriesText;
+    apply();
+  });
 })();

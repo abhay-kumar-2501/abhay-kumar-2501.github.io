@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="../assets/css/base.css?v=12">
 <link rel="stylesheet" href="../assets/css/work.css?v=17">
 <link rel="stylesheet" href="../assets/css/surface.css?v=1">
+<link rel="stylesheet" href="../assets/css/sentiment-play.css?v=1">
 </head>
 <body data-page="case" data-root="../" data-next="agents" class="cs-sentiment">
 <main id="main">
@@ -171,6 +172,19 @@
 
       <p class="body" data-reveal>What I took from it: the result I most want to be true is the one to check hardest. The validation run looked like skill. The holdout said otherwise, and the holdout is the result. The study also left me with questions it couldn&rsquo;t answer — they&rsquo;re listed below. If you&rsquo;ve worked on any of them, I&rsquo;d like to hear how you approached it.</p>
     </div>
+
+    <!-- The coin test (coin.js). Without JS the sentence and the 50% read-out stand on their own. -->
+    <div class="coin" id="coin">
+      <div class="coin-text" data-reveal>
+        <p class="body coin-q">Was 66% ever evidence? Flip a <span class="coin-dial"><span class="coin-val">50%</span></span> coin 522 times and track its 60-day hit rate, the way we tracked the model.</p>
+        <p class="coin-read" id="coin-read" aria-live="polite">About <strong>1 fair coin in 4</strong> has a 60-day stretch at 66% or better somewhere in 522 days. About 1 in 4 has one at 34% or worse. Over all 522 days a fair coin lands between 45.7% and 54.3%. The model: 49.81%.</p>
+        <button class="btn" type="button" id="coin-flip" hidden>Flip a coin</button>
+      </div>
+      <figure class="cs-figure coin-fig" data-reveal hidden>
+        <div class="cs-figure-frame coin-frame"><canvas id="coin-canvas" role="img" aria-label="The model's rolling 60-day accuracy over the 522 holdout days, which peaks near 66% in mid-2024 and falls to about 33% by late 2024, drawn against the rolling hit rates of simulated coins, with the range where 95% of such coins finish over all 522 days and the model's 49.81% marked at the right."></canvas></div>
+        <figcaption><span class="label">Fig. 3</span> <span class="cap">The model&rsquo;s rolling 60-day accuracy (heavy line) against coins you flip (plum).</span> <span class="note">Coins are simulated in your browser.</span></figcaption>
+      </figure>
+    </div>
   </section>
 
   <!-- ============ Pull quote ============ -->
@@ -212,8 +226,9 @@
   </section>
 
 </main>
-<script src="../assets/js/site.js?v=14" defer></script>
-<script src="../assets/js/sentiment.js?v=9" defer></script>
+<script src="../assets/js/site.js?v=15" defer></script>
+<script src="../assets/js/sentiment.js?v=10" defer></script>
+<script src="../assets/js/coin.js?v=1" defer></script>
 <script src="../assets/js/surface.js?v=1" defer></script>
 </body>
 </html>
