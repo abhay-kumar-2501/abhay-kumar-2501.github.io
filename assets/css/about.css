@@ -353,3 +353,6 @@
 }
 
 .ab-contact-sub { margin: 0 0 clamp(16px, 2vw, 24px); max-width: 52ch; }
+
+.tile svg text.give-lbl--link { fill: var(--accent); cursor: pointer; outline: none; text-decoration: underline; text-underline-offset: 3px; }
+.tile svg text.give-lbl--link:hover, .tile svg text.give-lbl--link:focus-visible { opacity: .75; }

@@ -770,7 +770,30 @@
     b.innerHTML = `Try Flight Deck <span aria-hidden="true">↗</span>`;
     b.addEventListener("click", () => AK.openLive({ title: "Flight Deck", url: FD, openUrl: FD, note: "A ground systems simulator I built. Large 3D models: give it a few seconds.", opener: b }));
   };
-  const INIT = { fly: (t) => { initFly(t); addFlightDeck(t); }, ball: initBall, cook: initCook, wave: initWave, give: initGive };
+  const THON = "https://thon.org/";
+  const openThon = (opener) => AK.openLive({ title: "Penn State THON", url: THON, openUrl: THON, note: "", opener });
+  const addThon = (tile) => {
+    const txt = tile.querySelector(".tile-txt");
+    if (!txt || !AK.openLive) return;
+    const b = h("button", "tile-try", txt);
+    b.type = "button";
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-label", "Peek at the THON website");
+    b.dataset.noCurtain = "";
+    b.innerHTML = `Peek THON <span aria-hidden="true">↗</span>`;
+    b.addEventListener("click", () => openThon(b));
+    const lbl = [...tile.querySelectorAll("svg text.give-lbl")].find((t) => t.textContent.trim() === "THON");
+    if (!lbl) return;
+    lbl.classList.add("give-lbl--link");
+    lbl.setAttribute("role", "button");
+    lbl.setAttribute("tabindex", "0");
+    lbl.setAttribute("aria-haspopup", "dialog");
+    lbl.setAttribute("aria-label", "Peek at the THON website");
+    lbl.textContent = "THON ↗";
+    lbl.addEventListener("click", (e) => { e.stopPropagation(); openThon(lbl); });
+    lbl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openThon(lbl); } });
+  };
+  const INIT = { fly: (t) => { initFly(t); addFlightDeck(t); }, ball: initBall, cook: initCook, wave: initWave, give: (t) => { initGive(t); addThon(t); } };
   document.querySelectorAll(".tile").forEach((tile) => {
     const key = Object.keys(INIT).find((k) => tile.classList.contains("tile--" + k));
     if (!key || !tile.querySelector(".tile-art svg")) return;

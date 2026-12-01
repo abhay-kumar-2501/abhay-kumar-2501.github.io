@@ -211,14 +211,15 @@
       it.setAttribute("aria-hidden", on ? "false" : "true");
       it.querySelectorAll("a, button").forEach((el) => (on ? el.removeAttribute("tabindex") : el.setAttribute("tabindex", "-1")));
     });
-    emptyMain.hidden = items.some((it) => has(it, f));
+    emptyMain.hidden = true;   // every chip has rows; the message stays as a safety net only
+    if (items.every((it) => !has(it, f))) emptyMain.hidden = false;
 
     // Cards: FLIP so the survivors glide into their new slots.
     groups.forEach(({ grid, cards, empty }) => {
       // Shelf / snap row lay cards out themselves: no FLIP, just show, hide and re-seat.
-      if (grid.classList.contains("is-shelf") || grid.classList.contains("is-row")) {
+      if (grid.classList.contains("is-ring") || grid.classList.contains("is-row")) {
         cards.forEach((c) => { c.hidden = !has(c, f); c.classList.remove("is-out"); });
-        empty.hidden = cards.some((c) => !c.hidden);
+        empty.hidden = true; grid.closest("section").hidden = !cards.some((c) => !c.hidden);
         if (grid._shelf) grid._shelf.refresh();
         return;
       }
@@ -229,7 +230,7 @@
         leaving.forEach((c) => { c.hidden = true; c.classList.remove("is-out"); });
         entering.forEach((c) => { c.hidden = false; c.classList.add("is-out"); });
         const shown = cards.filter((c) => !c.hidden);
-        empty.hidden = shown.length > 0;
+        empty.hidden = true; grid.closest("section").hidden = shown.length === 0;
         if (!reduce) {
           shown.forEach((c) => {
             const a = before.get(c), b = c.getBoundingClientRect();
@@ -248,6 +249,8 @@
     });
   };
 
+  // Chip counts are the rows in the exhibit table, so they always match what is shown.
+  chips.forEach((chip) => { const c = chip.querySelector(".c"); if (c) c.textContent = items.filter((it) => has(it, chip.dataset.filter)).length; });
   chips.forEach((chip) => chip.addEventListener("click", () => {
     chips.forEach((c) => c.setAttribute("aria-pressed", c === chip ? "true" : "false"));
     apply(chip.dataset.filter);
@@ -268,98 +271,160 @@
       if (current && pCanvas && current.dataset.preview === "sent") drawMini(pCanvas, "sent", 1);
     })
     .catch(() => {});
-  /* ---------- Shipped: a curved shelf (desktop) / snap row (phones) ----------
-     Cards sit on a wide, gently curved cylinder (rotateY around a large radius).
-     Drag (with inertia), the arrow keys, or prev/next turn it; vertical scrolling is untouched.
-     Each card stays a normal list item with real links. Reduced motion keeps the plain grid. */
+  /* ---------- Shipped: a rotating 3D ring of cards (desktop) / snap row (phones) ----------
+     The ul is the ring (preserve-3d); card i sits at rotateY(i*step) translateZ(R) and one custom
+     property, --angle, turns the whole ring. Time-based rAF turns it slowly and continuously; the speed
+     eases to zero (and the ring settles on a card) while hovered, focused, off-screen, hidden or while the
+     live dialog is open. Drag/swipe flings it; prev/next and focus spring a card to the front.
+     Cards stay a real list in DOM order; dimming is visual only. Under 700px: native scroll-snap row. */
   const shipGrid = document.getElementById("wi-ship");
-  if (shipGrid && !reduce) {
+  if (shipGrid) {
     const cards = [...shipGrid.querySelectorAll(".wi-card")];
+    const stage = document.createElement("div");
+    stage.className = "wi-stage";
+    shipGrid.before(stage); stage.append(shipGrid);
     const ctl = document.createElement("div");
     ctl.className = "wi-shelf-ctl";
     ctl.innerHTML = `<button type="button" class="wi-shelf-btn" data-dir="-1" aria-label="Previous tool"><span aria-hidden="true">←</span></button>
-      <span class="label wi-shelf-n" aria-live="polite"></span>
+      <span class="label wi-shelf-n"></span>
       <button type="button" class="wi-shelf-btn" data-dir="1" aria-label="Next tool"><span aria-hidden="true">→</span></button>
-      <span class="wi-shelf-hint">Drag the shelf, or focus a card and use ← →</span>`;
-    shipGrid.after(ctl);
+      <button type="button" class="wi-shelf-pause label"><span class="wi-pp" aria-hidden="true"></span><span class="wi-pp-t">Pause rotation</span></button>
+      <span class="wi-shelf-hint">Drag, or focus a card and use ← →</span>`;
+    stage.after(ctl);
     const nEl = ctl.querySelector(".wi-shelf-n");
     const [bPrev, bNext] = ctl.querySelectorAll(".wi-shelf-btn");
+    const bPause = ctl.querySelector(".wi-shelf-pause"), ppT = bPause.querySelector(".wi-pp-t"), ppI = bPause.querySelector(".wi-pp");
+    if (reduce) bPause.hidden = true;   // nothing moves by itself, so nothing to pause
 
-    // Open on the middle card so the shelf reads as a full row with tools on both sides.
-    let mode = "", vis = [], idx = Math.floor((cards.length - 1) / 2), pos = idx, target = idx, raf = 0;
-    let cw = 380, gap = 28, R = 2000, step = 0.2;
-    const pitch = () => cw + gap;
+    const CYCLE = 50;                    // seconds per full turn
+    const K = 42, C = 12.3, TAU = 1.1;   // spring stiffness/damping for snaps; ease time for speed changes
+    let mode = "", vis = [], n = 0, idx = 0, pos = 0, v = 0, snap = null, raf = 0, last = 0, prevRun = false;
+    let cw = 380, R = 520, step = 72, pitch = 340;
+    let hoverP = false, focusP = false, userP = false, onScreen = true, down = null, dragged = false, touched = false;
+    const wrap = (d) => (n < 2 ? 0 : d - n * Math.round(d / n));
+    const dialogOpen = () => !!document.querySelector("dialog[open]");
+    const autoV = () => (n > 1 ? n / CYCLE : 0);                  // cards per second
+    const shouldRun = () => !reduce && n > 1 && !userP && !hoverP && !focusP && onScreen && !document.hidden && !dialogOpen();
 
-    const render = () => {
-      vis.forEach((c, j) => {
-        const d = j - pos, a = d * step;
-        const x = R * Math.sin(a), z = R * (Math.cos(a) - 1);
-        c.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${a.toFixed(4)}rad)`;
-        c.style.setProperty("--o", (1 - Math.min(1, Math.abs(d)) * 0).toFixed(3));
-        c.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
-        c.classList.toggle("is-front", Math.abs(d) < 0.5);
-      });
-    };
     const label = () => {
-      const n = vis.length;
       nEl.textContent = n ? `${String(idx + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}${vis[idx] ? " · " + vis[idx].querySelector(".h3").textContent : ""}` : "";
-      bPrev.disabled = idx <= 0; bNext.disabled = idx >= n - 1;
     };
-    const tick = () => {
+    const render = () => {
+      shipGrid.style.setProperty("--angle", (-pos * step).toFixed(3) + "deg");
+      vis.forEach((c, j) => {
+        const d = Math.abs(wrap(j - pos));
+        const o = d < 1 ? 1 - 0.58 * d : 0.42 - 0.2 * Math.min(1, d - 1);
+        const bl = Math.min(d, 1) * 2.6;
+        c.style.opacity = o.toFixed(3);
+        c.style.filter = bl < 0.05 ? "none" : `blur(${bl.toFixed(2)}px)`;
+        c.style.zIndex = String(10 - Math.round(d * 2));
+        c.classList.toggle("is-front", d < 0.5);
+      });
+      if (n) { const j = ((Math.round(pos) % n) + n) % n; if (j !== idx) { idx = j; label(); } }
+    };
+    const startSnap = () => { snap = Math.round(pos + v * 0.5); };
+    const tick = (t) => {
       raf = 0;
-      pos += (target - pos) * 0.16;
-      if (Math.abs(target - pos) < 0.0008) pos = target;
+      if (mode !== "ring" || !onScreen || document.hidden) { prevRun = false; return; }
+      const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000 || 0.016)); last = t;
+      const run = shouldRun();
+      if (prevRun && !run && !down && snap == null) startSnap();   // pause: settle on a card instead of stopping mid-turn
+      prevRun = run;
+      if (!down) {
+        if (snap != null) {
+          v += (K * (snap - pos) - C * v) * dt; pos += v * dt;
+          if (Math.abs(snap - pos) < 0.0006 && Math.abs(v) < 0.006) { pos = snap; v = 0; snap = null; }
+        } else {
+          v += ((run ? autoV() : 0) - v) * (1 - Math.exp(-dt / TAU)); pos += v * dt;
+        }
+        if (n > 0) { if (pos >= n) { pos -= n; if (snap != null) snap -= n; } else if (pos < 0) { pos += n; if (snap != null) snap += n; } }
+      }
       render();
-      if (pos !== target) raf = requestAnimationFrame(tick);
+      if (down || snap != null || run || Math.abs(v) > 0.002) raf = requestAnimationFrame(tick);
+      else v = 0;
     };
+    const wake = () => { if (mode === "ring" && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+
+    const rowLeft = (c) => shipGrid.scrollLeft + c.getBoundingClientRect().left - shipGrid.getBoundingClientRect().left - parseFloat(getComputedStyle(shipGrid).paddingLeft || 0);
     const go = (i, focus) => {
-      if (!vis.length) return;
-      idx = clamp(Math.round(i), 0, vis.length - 1);
-      target = idx;
-      label();
-      if (mode === "shelf") { if (!raf) raf = requestAnimationFrame(tick); }
-      else if (mode === "row") vis[idx].scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
-      if (focus) { const l = vis[idx].querySelector("a[href], button"); if (l) l.focus({ preventScroll: true }); }
+      if (!n) return;
+      const j = ((Math.round(i) % n) + n) % n;
+      if (mode === "ring") {
+        const base = snap != null ? snap : pos;
+        const tgt = base + wrap(j - base);
+        if (reduce) { pos = tgt; snap = null; v = 0; render(); } else { snap = tgt; wake(); }
+      } else if (mode === "row") {
+        idx = j; label();
+        shipGrid.scrollTo({ left: rowLeft(vis[j]), behavior: reduce ? "auto" : "smooth" });
+      }
+      if (focus) { const l = vis[j].querySelector("a[href], button"); if (l) l.focus({ preventScroll: true }); }
     };
+    const current = () => (snap != null ? Math.round(snap) : Math.round(pos));
+    const setPaused = (p) => {
+      userP = p;
+      ppT.textContent = p ? "Resume rotation" : "Pause rotation";
+      ppI.dataset.state = p ? "play" : "pause";
+      wake();
+    };
+    setPaused(false);
 
     const layout = () => {
-      const next = innerWidth < 700 ? "row" : "shelf";
+      const next = innerWidth < 700 ? "row" : "ring";
       if (next !== mode) {
         mode = next;
-        shipGrid.classList.toggle("is-shelf", mode === "shelf");
-        shipGrid.classList.toggle("is-row", mode === "row");
+        [stage, shipGrid].forEach((el) => { el.classList.toggle("is-ring", mode === "ring"); el.classList.toggle("is-row", mode === "row"); });
         ctl.dataset.mode = mode;
+        cancelAnimationFrame(raf); raf = 0;
+        cards.forEach((c) => { c.style.transform = ""; c.style.zIndex = ""; c.style.opacity = ""; c.style.filter = ""; c.classList.remove("is-front"); });
+        shipGrid.style.removeProperty("--angle");
         if (mode === "row") { idx = 0; shipGrid.scrollLeft = 0; }
-        if (mode === "row") cards.forEach((c) => { c.style.transform = ""; c.style.zIndex = ""; c.style.removeProperty("--o"); c.classList.remove("is-front"); });
+        else { pos = idx; v = 0; snap = null; }
+        if (!reduce) bPause.hidden = false;
       }
       vis = cards.filter((c) => !c.hidden);
-      idx = clamp(idx, 0, Math.max(0, vis.length - 1));
-      if (mode === "shelf") {
-        const W = shipGrid.clientWidth;
-        // All five readable at once: narrower cards, spacing set so the span fits the shelf (slight overlap, centre card on top).
-        const n = Math.max(2, vis.length);
-        cw = clamp(W * 0.24, 280, 400);
-        const span = Math.max(0.68 * cw, Math.min(cw + 28, (W - cw) / (n - 1)));
-        gap = span - cw;
-        R = Math.max(3600, W * 3.4);
-        step = pitch() / R;
-        shipGrid.style.setProperty("--shelf-w", cw.toFixed(0) + "px");
-        // Equal-height cards: measure the tallest at this width.
-        shipGrid.style.setProperty("--shelf-h", "auto");
+      n = vis.length;
+      idx = clamp(idx, 0, Math.max(0, n - 1));
+      if (mode === "ring") {
+        const W = stage.clientWidth;
+        cw = clamp(W * 0.36, 290, 430);
+        step = n ? 360 / n : 0;
+        const rMin = n > 2 ? cw / (2 * Math.tan(Math.PI / n)) : 0;
+        R = Math.max(cw * 1.4, rMin * 1.08);
+        pitch = cw * 0.9;
+        shipGrid.style.setProperty("--ring-w", cw.toFixed(0) + "px");
+        shipGrid.style.setProperty("--ring-r", R.toFixed(0) + "px");
+        shipGrid.style.setProperty("--ring-h", "auto");
         let h = 0;
-        vis.forEach((c) => { c.style.height = "auto"; h = Math.max(h, c.offsetHeight); c.style.height = ""; });
-        shipGrid.style.setProperty("--shelf-h", Math.ceil(h) + "px");
-        pos = target = idx;
-        render();
-      }
-      label();
+        vis.forEach((c) => { c.style.position = "relative"; c.style.inset = "auto"; c.style.height = "auto"; h = Math.max(h, c.offsetHeight); c.style.position = ""; c.style.inset = ""; c.style.height = ""; });
+        shipGrid.style.setProperty("--ring-h", Math.ceil(h) + "px");
+        vis.forEach((c, j) => { c.style.transform = `rotateY(${(j * step).toFixed(3)}deg) translateZ(${R.toFixed(0)}px)`; });
+        if (snap != null) snap = null;
+        pos = Math.round(pos); v = 0;
+        render(); label(); wake();
+      } else label();
     };
-    shipGrid._shelf = { refresh: () => { idx = mode === "shelf" ? Math.floor((cards.filter((c) => !c.hidden).length - 1) / 2) : 0; layout(); if (mode === "row") shipGrid.scrollLeft = 0; } };
+    shipGrid._shelf = { refresh: () => { idx = 0; pos = 0; v = 0; snap = null; if (mode === "row") shipGrid.scrollLeft = 0; layout(); } };
 
-    bPrev.addEventListener("click", () => go(idx - 1));
-    bNext.addEventListener("click", () => go(idx + 1));
+    bPrev.addEventListener("click", () => go(current() - 1));
+    bNext.addEventListener("click", () => go(current() + 1));
+    bPause.addEventListener("click", () => setPaused(!userP));
 
-    // Keyboard: ← → from inside a card; tabbing into a card brings it to the front.
+    /* Pause conditions */
+    if ("IntersectionObserver" in window) new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) wake(); }, { threshold: 0.05 }).observe(stage);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+    document.addEventListener("close", wake, true);          // live dialog closed
+    stage.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hoverP = true; wake(); } });
+    stage.addEventListener("pointerleave", () => { hoverP = false; wake(); });
+    shipGrid.addEventListener("focusin", (e) => {
+      let fv = false; try { fv = e.target.matches(":focus-visible"); } catch (err) { fv = true; }
+      focusP = fv;
+      if (mode === "ring") {
+        const j = vis.indexOf(e.target.closest(".wi-card"));
+        if (j > -1 && ((j - current()) % n + n) % n) go(j);   // tabbing into a card rotates it to the front
+      }
+      wake();
+    });
+    shipGrid.addEventListener("focusout", (e) => { if (!shipGrid.contains(e.relatedTarget)) { focusP = false; wake(); } });
     shipGrid.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       const c = e.target.closest(".wi-card");
@@ -367,74 +432,69 @@
       e.preventDefault();
       go(vis.indexOf(c) + (e.key === "ArrowRight" ? 1 : -1), true);
     });
-    shipGrid.addEventListener("focusin", (e) => {
-      const c = e.target.closest(".wi-card");
-      const j = vis.indexOf(c);
-      if (j > -1 && j !== idx) go(j);
-    });
 
-    // Row mode: keep the counter in step with native scrolling.
+    /* Row mode: counter follows native scrolling; auto-advance stops on first touch. */
     let st;
     shipGrid.addEventListener("scroll", () => {
       if (mode !== "row") return;
       clearTimeout(st);
       st = setTimeout(() => {
-        const x = shipGrid.scrollLeft;
         let best = 0, bd = Infinity;
-        vis.forEach((c, j) => { const d = Math.abs(c.offsetLeft - shipGrid.offsetLeft - x - parseFloat(getComputedStyle(shipGrid).paddingLeft || 0)); if (d < bd) { bd = d; best = j; } });
+        vis.forEach((c, j) => { const d = Math.abs(rowLeft(c) - shipGrid.scrollLeft); if (d < bd) { bd = d; best = j; } });
         idx = best; label();
       }, 90);
     }, { passive: true });
+    ["pointerdown", "touchstart", "wheel"].forEach((ev) => shipGrid.addEventListener(ev, () => { if (mode === "row" && !touched) { touched = true; setPaused(true); } }, { passive: true }));
+    setInterval(() => {
+      if (mode !== "row" || reduce || userP || focusP || !onScreen || document.hidden || dialogOpen() || n < 2) return;
+      go((idx + 1) % n);
+    }, 4800);
 
-    // Drag with inertia (shelf mode). Capture only once it's really a drag, so taps on links still click.
-    let down = null, dragged = false;
-    shipGrid.addEventListener("pointerdown", (e) => {
-      if (mode !== "shelf" || e.button !== 0) return;
-      down = { x: e.clientX, y: e.clientY, p: pos, id: e.pointerId, t: performance.now(), vx: 0, lx: e.clientX, lt: performance.now(), drag: false };
+    /* Drag with inertia (ring mode). Capture only once it is really a drag, so taps on links still click. */
+    stage.addEventListener("pointerdown", (e) => {
+      if (mode !== "ring" || e.button !== 0) return;
+      down = { x: e.clientX, y: e.clientY, p: pos, id: e.pointerId, vx: 0, lx: e.clientX, lt: performance.now(), drag: false };
       dragged = false;
     });
-    shipGrid.addEventListener("pointermove", (e) => {
+    stage.addEventListener("pointermove", (e) => {
       if (!down || e.pointerId !== down.id) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       if (!down.drag) {
         if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 10) down = null; return; }
-        down.drag = true; dragged = true;
-        try { shipGrid.setPointerCapture(e.pointerId); } catch (err) {}
-        shipGrid.classList.add("is-dragging");
-        cancelAnimationFrame(raf); raf = 0;
+        down.drag = true; dragged = true; snap = null; v = 0;
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+        stage.classList.add("is-dragging");
+        wake();
       }
       const now = performance.now(), dt = Math.max(1, now - down.lt);
       down.vx = 0.8 * ((e.clientX - down.lx) / dt) + 0.2 * down.vx;
       down.lx = e.clientX; down.lt = now;
-      let p = down.p - dx / pitch();
-      const max = vis.length - 1;
-      if (p < 0) p = p * 0.35; else if (p > max) p = max + (p - max) * 0.35;   // rubber band at the ends
-      pos = target = p;
+      pos = down.p - dx / pitch;
       render();
     });
     const release = (e) => {
       if (!down || (e && e.pointerId !== down.id)) return;
       const d = down; down = null;
       if (!d.drag) return;
-      shipGrid.classList.remove("is-dragging");
-      const fling = -d.vx * 220 / pitch();                     // inertia: ~220ms of momentum, in cards
-      go(pos + clamp(fling, -2, 2));
+      stage.classList.remove("is-dragging");
+      if (n > 0) { pos = ((pos % n) + n) % n; }
+      v = clamp((-d.vx * 1000) / pitch, -3, 3);
+      if (reduce) { pos = Math.round(pos + v * 0.3); snap = null; v = 0; render(); return; }
+      if (!shouldRun()) startSnap();
+      wake();
     };
-    shipGrid.addEventListener("pointerup", release);
-    shipGrid.addEventListener("pointercancel", release);
-    shipGrid.addEventListener("lostpointercapture", release);
+    stage.addEventListener("pointerup", release);
+    stage.addEventListener("pointercancel", release);
+    stage.addEventListener("lostpointercapture", release);
     // Swallow the click that ends a drag; a plain click on a side card brings it forward.
-    shipGrid.addEventListener("click", (e) => {
+    stage.addEventListener("click", (e) => {
       if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; return; }
-      if (mode !== "shelf") return;
+      if (mode !== "ring") return;
       const c = e.target.closest(".wi-card");
       const j = vis.indexOf(c);
-      if (j > -1 && j !== idx && !e.target.closest("a, button")) go(j);
+      if (j > -1 && !c.classList.contains("is-front") && !e.target.closest("a, button")) go(j);
     }, true);
-    shipGrid.addEventListener("dragstart", (e) => e.preventDefault());
-
-    // Edge cards sit outside the clipped shelf, so the reveal observer may never see them: reveal the shelf as one.
-    cards.forEach((c) => c.addEventListener("ak:in", () => cards.forEach((x) => x.classList.add("in"))));
+    stage.addEventListener("dragstart", (e) => e.preventDefault());
 
     let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(layout, 120); });
     layout();
@@ -455,8 +515,19 @@
       b.innerHTML = `<span class="wi-try-dot" aria-hidden="true"></span>Try it live`;
       b.addEventListener("click", () => AK.openLive({
         title: card.dataset.liveName || "App", url: card.dataset.live, openUrl: card.dataset.liveOpen || card.dataset.live,
-        note: card.dataset.liveKind === "streamlit", opener: b }));
+        note: card.dataset.liveNote || card.dataset.liveKind === "streamlit", opener: b }));
       links.prepend(b);
     });
   }
+
+  /* Tool rows in the exhibit table open the same live dialog (the link still works with modifier keys / no JS). */
+  document.querySelectorAll(".wi-item[data-live]").forEach((it) => {
+    const a = it.querySelector(".wi-row");
+    a.addEventListener("click", (e) => {
+      if (!AK.openLive || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      e.preventDefault();
+      AK.openLive({ title: it.dataset.liveName, url: it.dataset.live, openUrl: it.dataset.liveOpen || it.dataset.live,
+        note: it.dataset.liveNote || it.dataset.liveKind === "streamlit", opener: a });
+    });
+  });
 })();

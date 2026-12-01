@@ -283,4 +283,25 @@
     off.addEventListener("pointerenter", fly);
   }
 
+  /* ---------- THON: open the official site in the live dialog ---------- */
+  const THON = "https://thon.org/";
+  const peekThon = (opener) => AK.openLive({ title: "Penn State THON", url: THON, openUrl: THON, note: "", opener });
+  // Delegated, because the ticker track is duplicated via innerHTML (listeners would be lost).
+  document.querySelectorAll(".ticker-track").forEach((tr) => tr.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest(".ticker-thon");
+    if (!a || !AK.openLive) return;
+    e.preventDefault();
+    peekThon(a);
+  }));
+  const thonFig = document.querySelector('[data-prov-href="record.html#r-thon"]');
+  const figC = thonFig && thonFig.closest(".fig") && thonFig.closest(".fig").querySelector(".fig-c");
+  if (figC && AK.openLive) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "fig-try"; b.dataset.noCurtain = "";
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-label", "Peek at the THON website");
+    b.innerHTML = `Peek THON <span aria-hidden="true">↗</span>`;
+    b.addEventListener("click", () => peekThon(b));
+    figC.after(b);
+  }
 })();

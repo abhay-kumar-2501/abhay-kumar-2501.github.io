@@ -394,30 +394,38 @@
 }
 
 /* =========================================================
-   5. SHIPPED — curved shelf (desktop), snap row (phones), live demos
-   Built by work-index.js; without JS or with reduced motion the grid above stays.
+   5. SHIPPED — rotating 3D ring (desktop), snap row (phones), live demos
+   Built by work-index.js; without JS the grid above stays.
    ========================================================= */
-.wi-ship-grid.is-shelf { display: block; margin-inline: calc(50% - 50vw); max-width: 100vw; position: relative; height: calc(var(--shelf-h, 460px) + 40px); padding: 10px 0 30px;
-  perspective: 3600px; perspective-origin: 50% 30%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, black 1.5%, black 98.5%, transparent); mask-image: linear-gradient(to right, transparent, black 1.5%, black 98.5%, transparent); }
-.wi-ship-grid.is-shelf.is-dragging { cursor: grabbing; }
-.wi-ship-grid.is-shelf > .wi-card { position: absolute; top: 10px; left: 50%; width: var(--shelf-w, 400px); height: var(--shelf-h, auto); margin-left: calc(var(--shelf-w, 400px) / -2);
-  grid-column: auto; min-height: 0; backface-visibility: hidden; will-change: transform;
-  transition: opacity .7s var(--ease), border-color .3s var(--ease), box-shadow .5s var(--ease); }
-.wi-ship-grid.is-shelf > .wi-card.in { opacity: var(--o, 1); }
-.wi-ship-grid.is-shelf > .wi-card.is-front { border-color: var(--ink-3); box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--ink) 45%, transparent); }
-.wi-ship-grid.is-shelf > .wi-card:not(.is-front) { cursor: pointer; }
-.wi-ship-grid.is-shelf.is-dragging > .wi-card { cursor: grabbing; }
-.wi-ship-grid.is-shelf a, .wi-ship-grid.is-shelf button { cursor: pointer; }
-.wi-ship-grid.is-shelf > .wi-card:focus-within { border-color: var(--accent); }
+.wi-stage.is-ring { perspective: 1700px; perspective-origin: 50% 45%; overflow-x: clip; touch-action: pan-y; cursor: grab;
+  user-select: none; -webkit-user-select: none; padding: 14px 0 26px; }
+.wi-stage.is-ring.is-dragging { cursor: grabbing; }
+.wi-ship-grid.is-ring { display: block; position: relative; transform-style: preserve-3d; list-style: none; padding: 0;
+  width: var(--ring-w, 380px); height: var(--ring-h, 480px); margin: 0 auto;
+  transform: translateZ(calc(var(--ring-r, 520px) * -1)) rotateY(var(--angle, 0deg)); }
+.wi-ship-grid.is-ring > .wi-card { position: absolute; inset: 0; width: auto; height: auto; grid-column: auto; min-height: 0; margin: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: border-color .3s var(--ease), box-shadow .5s var(--ease); }
+.wi-ship-grid.is-ring > .wi-card.is-front { border-color: var(--ink-3); box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--ink) 45%, transparent); }
+.wi-ship-grid.is-ring > .wi-card:not(.is-front) { cursor: pointer; }
+.wi-stage.is-ring.is-dragging .wi-card { cursor: grabbing; }
+.wi-ship-grid.is-ring a, .wi-ship-grid.is-ring button { cursor: pointer; }
+.wi-ship-grid.is-ring > .wi-card:focus-within { border-color: var(--accent); }
 
-.wi-shelf-ctl { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.wi-shelf-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 .wi-shelf-ctl[data-mode="row"] .wi-shelf-btn, .wi-shelf-ctl[data-mode="row"] .wi-shelf-hint { display: none; }
 .wi-shelf-btn { width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: var(--ink);
   transition: border-color .3s var(--ease), background .3s var(--ease), color .3s; }
 .wi-shelf-btn:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .wi-shelf-btn:disabled { opacity: .35; cursor: default; }
 .wi-shelf-n { min-width: 15ch; color: var(--ink-2); }
+.wi-shelf-pause { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); cursor: pointer; transition: border-color .3s var(--ease), color .3s var(--ease); }
+.wi-shelf-pause:hover { border-color: var(--ink); color: var(--ink); }
+.wi-shelf-pause[hidden] { display: none; }
+.wi-pp { width: 10px; height: 10px; position: relative; display: inline-block; }
+.wi-pp[data-state="pause"]::before, .wi-pp[data-state="pause"]::after { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: currentColor; }
+.wi-pp[data-state="pause"]::before { left: 0; } .wi-pp[data-state="pause"]::after { right: 0; }
+.wi-pp[data-state="play"]::before { content: ""; position: absolute; inset: 0; background: currentColor; clip-path: polygon(15% 0, 100% 50%, 15% 100%); }
 .wi-shelf-hint { margin-left: auto; font-size: 13px; color: var(--ink-3); }
 
 .wi-ship-grid.is-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
@@ -433,3 +441,6 @@
 .wi-try-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 22%, transparent); }
 
 .wi-ship-ask { margin: clamp(20px, 3vw, 32px) 0 0; max-width: 62ch; }
+
+.wi-ship[hidden], .wi-also[hidden] { display: none; }
+.wi-item.wi-tool .wi-row .go { font-size: 18px; }

@@ -410,3 +410,7 @@ html:not(.js) .off-path, .off-strip.is-drawn .off-path { stroke-dashoffset: 0; }
 .asking-list li::before { content: counter(ask, decimal-leading-zero); position: absolute; left: 0; top: clamp(18px, 2vw, 26px); font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--mark); }
 .asking-list .body { margin: 0; max-width: 62ch; }
 .asking-cta { margin: clamp(20px, 3vw, 32px) 0 0; max-width: 62ch; color: var(--ink-2); }
+
+.fig-try { display: block; width: fit-content; justify-self: start; align-self: flex-start; text-align: left; margin-top: 10px; padding: 0 0 1px; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--accent); border-bottom: 1px solid var(--accent); transition: opacity .25s var(--ease); }
+.fig-try:hover, .fig-try:focus-visible { opacity: .75; }
