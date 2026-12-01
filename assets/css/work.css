@@ -507,7 +507,7 @@
 }
 
 /* Floating preview, tool kind: a wider card holding a live sample. The pointer can travel into it. */
-.wi-preview-tool { display: none; }
+.wi-preview .wi-preview-tool { display: none; }
 .wi-preview { transition: opacity .3s var(--ease), width .35s var(--ease); }
 .wi-preview[data-kind="tool"] { width: 344px; }
 .wi-preview[data-kind="tool"] canvas { display: none; }

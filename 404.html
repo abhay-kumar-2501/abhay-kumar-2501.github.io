@@ -15,6 +15,7 @@
   .lost { min-height: 100svh; display: grid; align-content: center; padding-top: 64px; }
   .lost-chart > svg { width: 100%; height: 160px; margin: 32px 0; color: var(--ink); }
   .lost .drop { stroke: var(--down); }
+  .lost .more { stroke-dasharray: 1; stroke-dashoffset: 1; }
   .lost-tell { color: var(--accent); background-size: 100% 1px; }
 
   /* The little map: the real pages as stops on two lines, and a pin that starts off it.
@@ -59,7 +60,7 @@
     <svg viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 60 L120 52 L220 58 L320 40 L420 46 L520 30 L600 36" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
       <path class="drop" d="M600 36 L640 150" fill="none" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
-      <path class="more" d="M640 28 L720 32 L800 20 L880 24 L1000 10" fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+      <path class="more" d="M640 28 L720 32 L800 20 L880 24 L1000 10" pathLength="1" fill="none" stroke-width="1.5"/>
     </svg>
     <span class="lost-knob" role="slider" tabindex="0" aria-label="End of the line. Drag it, or use the arrow keys, to pull it back onto the chart." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
   </div>

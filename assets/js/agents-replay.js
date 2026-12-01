@@ -262,7 +262,12 @@
   playBtn.addEventListener("click", () => {
     played = true;
     playBtn.classList.remove("is-pulse");
-    if (playing) { setPlaying(false); live.textContent = "Paused. " + describe(Math.floor(t)); return; }
+    if (playing) {
+      // Settle on the round the market view shows, so the counter, chart and readout agree while paused.
+      const e = tEff(), k = Math.floor(e);
+      t = e - k > 0.5 ? Math.min(N, k + 1) : k;
+      setPlaying(false); live.textContent = "Paused. " + describe(t); return;
+    }
     if (t >= N) t = 0;
     setPlaying(true);
   });
