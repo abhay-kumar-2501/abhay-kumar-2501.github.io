@@ -475,7 +475,7 @@
         el("b", "figure", out).textContent = yours;
         out.append(" for you is ");
         el("b", "figure", out).textContent = there;
-        out.append(`${when} in State College: ${asleep(w.h) ? "night here, so a reply waits for morning." : part(w.h) + " here."}`);
+        out.append(`${when} in State College: ${asleep(w.h) ? "night here, so a reply will likely come in the morning." : part(w.h) + " here."}`);
         out.classList.toggle("is-night", asleep(w.h));
         range.setAttribute("aria-valuetext", `${yours} for you is ${there}${when} in State College`);
       };
@@ -741,7 +741,7 @@
       agents: { n: 24, full: 24, mark: [0, 1, 2, 3], say: (f) => { const c = Math.round(f); return c <= 4 ? `${c} of 4 agents` : `4 agents · ${c - 4} trials`; }, unit: "four ticks for the agents, then one per design trial" },
       people: { n: 40, full: 40, say: (f) => `${Math.round(f)} of 40+ people`, unit: "each tick is one person on the shift" },
       shifts: { n: 200, full: 200, say: (f) => `${Math.round(f)} of 200+ shifts`, unit: "each tick is one shift in a week" },
-      thon:   { n: 28, full: 28, say: (f) => `${Math.round(f)} of 28 on the committee`, unit: "not the $17.7M: the one committee I helped run" },
+      thon:   { n: 28, full: 28, say: (f) => `${Math.round(f)} of 28 committee members`, unit: "each tick is one committee member" },
     };
     mods.measure = () => {
       document.querySelectorAll(".fig[data-measure]").forEach((fig) => {

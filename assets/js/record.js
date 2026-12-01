@@ -356,8 +356,8 @@
       { v: "25+", of: "new hires trained", vis: { kind: "grid", total: 25, lit: 25 }, say: "25+ new hires through one standard onboarding: service, food safety and POS." },
     ],
     "r-thon": [
-      { v: "28", of: "committee members", vis: { kind: "grid", total: 28, lit: 28 }, say: "28 people on the committee. My part was its administrative side." },
-      { v: "700+", of: "dancers supported", vis: { kind: "grid", total: 700, lit: 700 }, say: "700+ dancers whose engagement the committee supported." },
+      { v: "28", of: "committee members", vis: { kind: "grid", total: 28, lit: 28 }, say: "Administrative lead for a 28-member committee." },
+      { v: "700+", of: "dancers supported", vis: { kind: "grid", total: 700, lit: 700 }, say: "Supported engagement for 700+ dancers." },
     ],
     "r-nmaa": [
       { v: "100+", of: "members briefed", vis: { kind: "grid", total: 100, lit: 100 }, say: "100+ members at a general body meeting, hearing a market outlook." },
@@ -1074,7 +1074,7 @@
     const BACK = [
       { line: `${dean.replace(" / ", " of ")} on the list. Cumulative GPA ${gpa} / 4.00.`, href: "#edu-h", go: "See the statement" },
       { line: "As stated on the résumé.", href: AK.RESUME || "assets/docs/Abhay_Kumar_Resume.pdf", go: "Open the résumé", ext: true },
-      { line: dining ? `From campus dining, where the ledger has ${dining.role}, ${dining.date}.` : "From campus dining.", href: "#r-dining", go: "Go to that entry" },
+      { line: dining ? `From Penn State campus dining. On the record there: ${dining.role}, ${dining.date}.` : "From Penn State campus dining.", href: "#r-dining", go: "Go to that entry" },
     ];
     list.classList.add("is-shelf");
     [...list.children].forEach((li, i) => {

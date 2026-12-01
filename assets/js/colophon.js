@@ -125,7 +125,7 @@
     setText($("#col-unmeasured"), bits.length ? bits.join("; ") + "." : "");
     const hosts = [...new Set(files.map((f) => f.host).filter(Boolean))];
     // Say what each outside host was for; anything unrecognised is listed as-is rather than explained away.
-    const why = (h) => (/^fonts\.(googleapis|gstatic)\.com$/.test(h) ? `${h} (the typefaces)` : h === "api.github.com" ? `${h} (the commit shown below, this page only)` : h);
+    const why = (h) => (/^fonts\.(googleapis|gstatic)\.com$/.test(h) ? `${h} (the typefaces)` : h === "api.github.com" ? `${h} (the latest commit: asked for on this page, and elsewhere only when you press the footer’s “updated” date)` : h);
     setText($("#col-third"), (hosts.length ? `On this load: ${hosts.map(why).join(", ")}.` : "None on this load.") + " No analytics and no trackers.");
     // Counts on the kind buttons.
     $$(".col-kind").forEach((b) => {

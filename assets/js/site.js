@@ -169,7 +169,7 @@
   body.prepend(ph);
   if (skip) body.prepend(skip); // first stop in the tab order
   // Craft layer (command palette, shortcuts, figure sources, prefetch) and the print sheet.
-  [["craft.css?v=2", ""], ["print.css?v=2", "print"]].forEach(([f, media]) => {
+  [["craft.css?v=2", ""], ["print.css?v=3", "print"]].forEach(([f, media]) => {
     const l = document.createElement("link");
     l.rel = "stylesheet"; l.href = root + "assets/css/" + f;
     if (media) { l.media = media; l.id = "ak-print-css"; }
@@ -189,7 +189,7 @@
     body.append(sc);
   }
   // detail.js (the tactile layer: magnets, tilt, scrubbable figures, the reading rail, § slips, citations) everywhere.
-  [["craft.js?v=5", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=2", true]].forEach(([f, on]) => {
+  [["craft.js?v=5", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=3", true]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;

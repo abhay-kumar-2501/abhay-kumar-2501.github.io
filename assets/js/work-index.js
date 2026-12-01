@@ -688,6 +688,20 @@
     let nx = tx + 28, ny = ty + 20;
     if (nx + pw > innerWidth - 16) nx = tx - pw - 28;
     if (ny + ph > innerHeight - 16) ny = innerHeight - ph - 16;
+    // Never sit on the row's own "Try a sample here" pill: the card takes pointer events (so a tool sample can be
+    // used), and the pointer heading for the pill would otherwise be read as heading for the card and held there.
+    const tg = current && current.querySelector(".wi-toggle-tool");
+    if (tg && tg.offsetParent) {
+      const r = tg.getBoundingClientRect(), pad = 12;
+      const hits = (ax, ay) => ax < r.right + pad && ax + pw > r.left - pad && ay < r.bottom + pad && ay + ph > r.top - pad;
+      if (hits(nx, Math.max(8, ny))) {
+        const lx = r.left - pad - pw;
+        const underPointer = tx > lx - 16 && tx < lx + pw + 16;   // moved left, it would land on the pointer itself
+        if (lx >= 8 && !underPointer) nx = lx;
+        else if (r.top - pad - ph >= 8) ny = r.top - pad - ph;
+        else ny = r.bottom + pad;
+      }
+    }
     return [nx, Math.max(8, ny)];
   };
   const follow = () => {
@@ -793,6 +807,8 @@
     }, { passive: true });
     document.addEventListener("close", () => { if (current) hideNow(); }, true);   // live dialog closed: start clean
     addEventListener("blur", () => { if (current) hideNow(); });
+    // Escape puts the floating card away (the live dialog handles its own Escape first).
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && current && !document.querySelector("dialog[open]")) hideNow(); });
   }
 
   /* ---------- Expandable rows: case summaries (touch / narrow) ---------- */

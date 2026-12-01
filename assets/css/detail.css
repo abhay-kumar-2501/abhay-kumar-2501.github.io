@@ -178,8 +178,25 @@ ol.ak-notes > li:target { background: var(--accent-soft); }
 .lmap-stop[data-at="a"]:nth-child(4).is-here span { left: auto; right: 30px; }
 .lmap.is-dragging .lmap-stop a { pointer-events: none; }
 
+/* ---------- stamp (footer: when the site last changed) ---------- */
+.ak-stamp { white-space: nowrap; }
+.ak-stamp-sep { margin: 0 .5em; }
+.ak-stamp-b { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin: -6px 0; padding: 0 8px; border-radius: 999px;
+  font: inherit; color: inherit; transition: color .2s var(--ease), background-color .2s var(--ease); }
+.ak-stamp-b:hover, .ak-stamp.is-open .ak-stamp-b { color: var(--accent); background: var(--accent-soft); }
+.ak-stamp-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }
+.ak-stamp-slip { position: absolute; bottom: 100%; left: 0; width: min(340px, calc(100vw - 24px)); white-space: normal; transform-origin: 20% 100%; }
+.ak-stamp-m { margin: 0; font-family: var(--serif); font-size: 16px; line-height: 1.35; color: var(--ink); text-wrap: pretty; }
+.ak-stamp-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 8px 0 0; font-size: 11.5px; color: var(--ink-3); }
+@media (max-width: 520px) { .ak-stamp { display: block; margin-top: 6px; } .ak-stamp-sep { display: none; } .ak-stamp-b { margin-left: -8px; } }
+
+/* ---------- when (dates) ---------- */
+.ak-when { cursor: help; text-decoration: underline dotted; text-decoration-color: var(--rule); text-underline-offset: 3px;
+  transition: text-decoration-color .2s var(--ease), color .2s var(--ease); }
+.ak-when:hover { text-decoration-color: var(--accent); color: var(--accent); }
+
 @media (prefers-reduced-motion: reduce) {
   .ak-tip, .ak-cite, .ak-rail-knob, .ak-nav-ind, .ak-nav-ind::after, .ak-ring { transition: none; }
 }
 .ak-cite[hidden], .ak-slip[hidden] { display: none; }
-@media print { .ak-tip, .ak-cite, .ak-slip, .ak-rail, .ak-sheen, .lost-knob, .ak-ring, .ak-nav-ind, .lmap-pin { display: none !important; } }
+@media print { .ak-stamp, .ak-tip, .ak-cite, .ak-slip, .ak-rail, .ak-sheen, .lost-knob, .ak-ring, .ak-nav-ind, .lmap-pin { display: none !important; } }

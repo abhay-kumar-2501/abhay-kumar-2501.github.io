@@ -21,6 +21,12 @@ body { background: #fff !important; color: #000; font-size: 10pt; line-height: 1
 .thesis, .build, .off, .call-head, .call-view, .hero-eyebrow, .hero-contact, .sect-head .fill, .ship-live, .case-cta, .case-chart, .cases-note,
 .mail-copy, .ag-try, .ag-play-ctl, .surface-ctl, button { display: none !important; }
 
+/* Layers added with the tactile pass: the point cloud, the explorable chart, slips and the footer stamp stay on screen.
+   The method stepper prints every step, one after another. */
+.wi-cloud, .sx-fig, .sx-nodes, .ak-fn-slip, .ak-stamp, .ak-when-tip { display: none !important; }
+.sx-method .sx-mpanels { display: grid !important; gap: 8pt !important; }
+.sx-method .sx-mpanel { grid-area: auto !important; visibility: visible !important; opacity: 1 !important; transform: none !important; break-inside: avoid; }
+
 /* Everything that waits for scroll is simply there */
 html.js [data-reveal], [data-reveal], .split .w > span { opacity: 1 !important; transform: none !important; }
 .split .w { overflow: visible; }

@@ -339,8 +339,8 @@
       sky.classList.toggle("is-night", !day);
     }
     if (there) {
-      const awake = t.min >= 420;
-      there.textContent = `It’s ${etStr} in University Park, so I’m probably ${awake ? "awake" : "asleep. Email keeps"}.`;
+      const awake = t.min >= 420 && t.min < 1380;   // 07:00–23:00, the same night the Home page's clock shades
+      there.textContent = `It’s ${etStr} in University Park, so I’m probably ${awake ? "awake" : "asleep, but email will wait"}.`;
       if (thereDot) thereDot.classList.toggle("is-asleep", !awake);
     }
   };

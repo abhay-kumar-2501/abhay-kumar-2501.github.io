@@ -45,7 +45,7 @@
   const still = (el) => !!el.closest("[data-ak-still]");
 
   const css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=2";
+  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=3";
   document.head.append(css);
 
   /* =========================================================
@@ -211,7 +211,7 @@
   /* ---------- magnet: buttons lean toward a nearby pointer ---------- */
   fx.magnet = () => {
     if (!core.fine) return;
-    const els = [...document.querySelectorAll(".btn, .kbtn, .ak-sec")].filter((el) => !still(el) && !el.closest(".mk, dialog, .call"));
+    const els = [...document.querySelectorAll(".btn, .kbtn, .ak-sec")].filter((el) => !still(el) && !el.closest(".mk, dialog, .call, .ag-tp-btns"));   // not in packed transport rows, where a lean would crowd a neighbour
     const items = els.map((el) => {
       const it = { el, near: false };
       const put = () => { el.style.translate = Math.abs(it.sx.x) + Math.abs(it.sy.x) < 0.05 ? "" : `${it.sx.x.toFixed(2)}px ${it.sy.x.toFixed(2)}px`; };
@@ -1335,10 +1335,231 @@
     later(() => { sleep(tick); held = null; down = null; rest(); draw(); btn.classList.remove("is-held", "is-ready"); });
   };
 
+  /* ---------- Time, said plainly ----------
+     Shared by stamp and when. ago(date) → "3 days ago"; span(months) → "2 yr 2 mo". */
+  const agoText = (d, now = Date.now()) => {
+    const s = Math.max(0, (now - d.getTime()) / 1000);
+    const units = [[31536000, "year"], [2592000, "month"], [604800, "week"], [86400, "day"], [3600, "hour"], [60, "minute"]];
+    for (const [n, u] of units) if (s >= n) { const v = Math.floor(s / n); return `${v} ${u}${v === 1 ? "" : "s"} ago`; }
+    return "just now";
+  };
+  const fullDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const monthsText = (n) => {
+    n = Math.max(0, Math.round(n));
+    if (n < 1) return "under a month";
+    const y = Math.floor(n / 12), m = n % 12;
+    return [y ? `${y} yr` : "", m ? `${m} mo` : ""].filter(Boolean).join(" ");
+  };
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  /* ---------- stamp: the footer says when the site last changed ----------
+     A small chip after the copyright line. Before it is pressed it reads the page file's own date
+     (document.lastModified, no request at all). Pressed, it asks GitHub for the latest commit (the same
+     request and the same ten-minute session cache as the colophon's "Last change"), and opens a slip with
+     the commit's message, when it landed and a link to it. The relative times stay current while the
+     footer is on screen. Escape, the button again, or a press elsewhere closes the slip. */
+  const COMMIT_KEY = "ak-commit";
+  let commitP = null;
+  const latestCommit = () => {
+    if (commitP) return commitP;
+    commitP = (async () => {
+      try {
+        const hit = JSON.parse(sessionStorage.getItem(COMMIT_KEY) || "null");
+        if (hit && hit.date && Date.now() - hit.at < 600000) return hit;
+      } catch (e) {}
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 6000);
+      try {
+        const r = await fetch(`https://api.github.com/repos/${AK.REPO}/commits?per_page=1`, { headers: { Accept: "application/vnd.github+json" }, signal: ctl.signal });
+        if (!r.ok) throw new Error(String(r.status));
+        const j = (await r.json())[0];
+        const c = { sha: j.sha, message: j.commit.message.split("\n")[0], date: j.commit.committer.date, url: j.html_url, at: Date.now() };
+        try { sessionStorage.setItem(COMMIT_KEY, JSON.stringify(c)); } catch (e) {}
+        return c;
+      } finally { clearTimeout(t); }
+    })();
+    commitP.catch(() => { commitP = null; });   // a failed ask can be asked again
+    return commitP;
+  };
+  fx.stamp = () => {
+    const wrap = document.querySelector(".site-footer .wrap");
+    const line = wrap && wrap.querySelector(":scope > .mono");
+    if (!line || !AK.REPO) return;
+    const lm = new Date(document.lastModified);
+    const fileDate = !isNaN(lm) && Date.now() - lm.getTime() > 5000 ? lm : null;   // no Last-Modified header → "now"
+    let chip = wrap.querySelector(".ak-stamp");
+    if (!chip) {
+      chip = document.createElement("span");
+      chip.className = "ak-stamp";
+      chip.innerHTML = `<span class="ak-stamp-sep" aria-hidden="true">·</span><button type="button" class="ak-stamp-b" aria-expanded="false" aria-controls="ak-stamp-slip">` +
+        `<i class="ak-stamp-dot" aria-hidden="true"></i><span class="ak-stamp-t"></span></button>`;
+      line.append(chip);
+    }
+    let slip = document.getElementById("ak-stamp-slip");
+    if (!slip) {
+      slip = document.createElement("div");
+      slip.id = "ak-stamp-slip"; slip.className = "ak-slip ak-stamp-slip"; slip.hidden = true;
+      slip.setAttribute("role", "region"); slip.setAttribute("aria-label", "Latest change to this site");
+      wrap.append(slip);
+    }
+    const b = chip.querySelector(".ak-stamp-b"), tEl = chip.querySelector(".ak-stamp-t");
+    let commit = null, failed = false, open = false, timer = 0;
+    const label = () => {
+      const d = commit ? new Date(commit.date) : fileDate;
+      tEl.textContent = d ? `updated ${agoText(d)}` : "latest change";
+      b.title = d ? `${commit ? "Latest commit" : "This page’s file"}: ${fullDate(d)}. Press for the change itself.` : "Press to see the latest change on GitHub.";
+    };
+    const fill = () => {
+      if (commit) {
+        const d = new Date(commit.date);
+        slip.innerHTML = `<p class="ak-slip-k label">Latest change to the site</p><p class="ak-stamp-m"></p>` +
+          `<p class="ak-stamp-meta mono"><span></span><span>${fullDate(d)}</span><span>${agoText(d)}</span></p>` +
+          (fileDate ? `<p class="ak-slip-p">This page’s own file: ${fullDate(fileDate)}.</p>` : "") +
+          `<p class="ak-slip-acts"><a class="ak-slip-b" data-gh target="_blank" rel="noopener">Read it on GitHub <span aria-hidden="true">↗</span></a>` +
+          `<a class="ak-slip-b" href="${root}colophon.html">How the site is made</a></p>`;
+        // GitHub's words go in as text and its link as a property, never as markup.
+        slip.querySelector(".ak-stamp-m").textContent = commit.message;
+        slip.querySelector(".ak-stamp-meta span").textContent = String(commit.sha).slice(0, 7);
+        slip.querySelector("[data-gh]").href = /^https:\/\/github\.com\//.test(commit.url) ? commit.url : `https://github.com/${AK.REPO}/commits`;
+      } else if (failed) {
+        slip.innerHTML = `<p class="ak-slip-k label">Latest change to the site</p><p class="ak-slip-p">GitHub didn’t answer just now.` +
+          (fileDate ? ` This page’s own file was changed on ${fullDate(fileDate)}.` : "") + `</p>` +
+          `<p class="ak-slip-acts"><a class="ak-slip-b" href="https://github.com/${AK.REPO}/commits" target="_blank" rel="noopener">The full history <span aria-hidden="true">↗</span></a>` +
+          `<button type="button" class="ak-slip-b" data-again>Ask again</button></p>`;
+        const again = slip.querySelector("[data-again]");
+        if (again) again.addEventListener("click", () => { failed = false; ask(true); }, { once: true });
+      } else {
+        slip.innerHTML = `<p class="ak-slip-k label">Latest change to the site</p><p class="ak-slip-p">Asking GitHub…</p>`;
+      }
+    };
+    // Place the slip above the chip, inside the footer, never past either edge.
+    const place = () => {
+      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const w = slip.offsetWidth || 300, edge = Math.min(16, Math.max(0, (innerWidth - w) / 2));
+      // Relative to the wrap, but kept at least `edge` px inside the viewport on both sides.
+      slip.style.left = clamp(br.left - wr.left - 8, edge - wr.left, Math.max(edge - wr.left, innerWidth - edge - w - wr.left)) + "px";
+      slip.style.bottom = (wr.bottom - br.top + 10) + "px";
+    };
+    const sp = spring({ k: 320, c: 24, eps: 0.002, kind: "stamp", name: "stamp · slip", onFrame: (x) => {
+      slip.style.opacity = clamp(x).toFixed(3);
+      slip.style.transform = `translateY(${((1 - x) * 6).toFixed(2)}px) scale(${(0.97 + 0.03 * x).toFixed(4)})`;
+      if (x <= 0.001 && !open) slip.hidden = true;
+    } });
+    const ask = (refill) => {
+      if (refill) fill();
+      latestCommit().then((c) => { commit = c; failed = false; label(); if (open) { fill(); place(); } },
+        () => { failed = true; if (open) { fill(); place(); } });
+    };
+    const show = () => {
+      open = true; b.setAttribute("aria-expanded", "true"); chip.classList.add("is-open");
+      slip.hidden = false; fill(); place(); sp.set(1);
+      if (!commit) ask(false);
+    };
+    const hide = (focus) => {
+      if (!open) return;
+      open = false; b.setAttribute("aria-expanded", "false"); chip.classList.remove("is-open");
+      sp.set(0); if (core.reduce) slip.hidden = true;
+      if (focus) b.focus({ preventScroll: true });
+    };
+    on(b, "click", () => (open ? hide(false) : show()));
+    on(document, "keydown", (e) => { if (e.key === "Escape" && open) hide(slip.contains(document.activeElement) || document.activeElement === b); });
+    on(document, "pointerdown", (e) => { if (open && !slip.contains(e.target) && !b.contains(e.target)) hide(false); });
+    on(window, "resize", () => { if (open) place(); });
+    // A press on the chip is a small spring nod of the dot, so it feels pressed even before GitHub answers.
+    const dot = chip.querySelector(".ak-stamp-dot");
+    const ds = spring({ k: 420, c: 14, from: 1, eps: 0.002, kind: "stamp", name: "stamp · dot", onFrame: (x) => { dot.style.scale = x.toFixed(3); } });
+    on(b, "pointerdown", () => { ds.set(1, true); ds.kick(-9); ds.set(1); });
+    // Keep "x minutes ago" true while the footer is in view; nothing runs while it isn't.
+    const tick = () => { label(); if (open && commit) { const m = slip.querySelector(".ak-stamp-meta span:last-child"); if (m) m.textContent = agoText(new Date(commit.date)); } };
+    seen(wrap, (v) => { clearInterval(timer); timer = 0; if (v) { tick(); timer = setInterval(tick, 30000); } });
+    // If the colophon (or an earlier page this session) already asked GitHub, use its answer without asking again.
+    try { const hit = JSON.parse(sessionStorage.getItem(COMMIT_KEY) || "null"); if (hit && hit.date && Date.now() - hit.at < 600000) commit = hit; } catch (e) {}
+    label();
+    later(() => { clearInterval(timer); sp.stop(); ds.stop(); open = false; slip.hidden = true; chip.classList.remove("is-open"); b.setAttribute("aria-expanded", "false"); });
+  };
+
+  /* ---------- when: dates answer "how long ago?" ----------
+     Record entries carry their months (data-from / data-to, "YYYY-MM" or "present"); <time datetime> works too.
+     A mouse over the date, or a tap on it, shows the span in plain words in the shared tip. The same facts are
+     in each entry's own detail panel, so keyboards lose nothing; the tip only saves a trip. */
+  fx.when = () => {
+    const now = new Date(), NOWM = now.getFullYear() * 12 + now.getMonth();
+    const mon = (s) => (!s ? null : s === "present" ? NOWM : /^\d{4}-\d{2}/.test(s) ? (+s.slice(0, 4)) * 12 + (+s.slice(5, 7)) - 1 : null);
+    const mname = (m) => MONTHS[m % 12] + " " + Math.floor(m / 12);
+    const read = (el) => {
+      const li = el.closest("[data-from]");
+      if (li) {
+        const s = mon(li.dataset.from), e = mon(li.dataset.to || li.dataset.from);
+        if (s == null || e == null) return null;
+        const about = li.hasAttribute("data-approx") ? "about " : "";
+        if (li.dataset.to === "present") return { v: `since ${mname(s)}`, m: `${about}${monthsText(NOWM - s + 1)} so far` };
+        if (s === e) return { v: mname(s), m: NOWM - s < 1 ? "this month" : `${about}${monthsText(NOWM - s)} ago` };
+        return { v: monthsText(e - s + 1), m: `${mname(s)} to ${mname(e)} · ended ${about}${monthsText(NOWM - e)} ago` };
+      }
+      const dt = el.getAttribute("datetime");
+      const d = dt && new Date(dt);
+      return d && !isNaN(d) ? { v: fullDate(d), m: agoText(d) } : null;
+    };
+    const els = [...document.querySelectorAll(".entry-date, time[datetime]")].filter((el) => !still(el) && read(el));
+    let tapT = 0;
+    els.forEach((el) => {
+      el.classList.add("ak-when");
+      const tipAt = () => { const r = el.getBoundingClientRect(), w = read(el); if (w) showTip(r.left + r.width / 2, r.top, w.v, w.m); };
+      on(el, "pointerenter", (e) => { if (e.pointerType === "mouse") tipAt(); });
+      on(el, "pointerleave", (e) => { if (e.pointerType === "mouse") hideTip(); });
+      // A tap (not a scroll that started here) shows it for a moment.
+      let down = null;
+      on(el, "pointerdown", (e) => { if (e.pointerType !== "mouse") down = { x: e.clientX, y: e.clientY }; });
+      on(el, "pointerup", (e) => {
+        if (!down || e.pointerType === "mouse") return;
+        const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8; down = null;
+        if (moved) return;
+        tipAt(); clearTimeout(tapT); tapT = setTimeout(hideTip, 2600);
+      });
+    });
+    if (els.length) on(window, "scroll", () => { if (tapT) { clearTimeout(tapT); tapT = 0; hideTip(); } });
+    later(() => { clearTimeout(tapT); els.forEach((el) => el.classList.remove("ak-when")); });
+  };
+
+  /* ---------- brand: the monogram nods when pressed ----------
+     A small rotational spring on the AK mark (the CSS hover lean still applies; this adds to it). */
+  fx.brand = () => {
+    const mark = document.querySelector(".site-header .brand-mark");
+    if (!mark || still(mark)) return;
+    const s = spring({ k: 260, c: 9, eps: 0.05, kind: "brand", name: "brand · nod", onFrame: (x) => { mark.style.rotate = Math.abs(x) < 0.05 ? "" : x.toFixed(2) + "deg"; } });
+    on(mark.closest(".brand") || mark, "pointerdown", (e) => { if (e.button === 0) s.kick(e.clientX < mark.getBoundingClientRect().left + 17 ? 260 : -260); });
+    later(() => { s.stop(); mark.style.rotate = ""; });
+  };
+
+  /* ---------- Scroll position, kept across Back ----------
+     Browsers restore the scroll position on Back, but this site adds its header, footer and figures after the
+     HTML arrives, so the restored spot can land short. Each history entry remembers where it was left (in its
+     own history.state, so two visits to the same page never share a spot) and, arriving by Back or Forward
+     within a moment of loading, puts the reader back there. A link to an anchor, or a page already where it
+     should be, is left alone. */
+  const saveY = () => {
+    try { history.replaceState(Object.assign({}, history.state, { akY: Math.round(scrollY) }), ""); } catch (e) {}
+  };
+  addEventListener("pagehide", saveY);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveY(); });
+  let restored = false;
+  const restoreY = () => {
+    if (restored) return;
+    restored = true;
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      if (!nav || nav.type !== "back_forward" || location.hash || performance.now() > 4000) return;
+      const y = history.state && typeof history.state.akY === "number" ? history.state.akY : NaN;
+      if (!(y > 0) || Math.abs(scrollY - y) < 48) return;
+      const max = doc.scrollHeight - innerHeight;
+      scrollTo({ top: Math.min(y, Math.max(0, max)), behavior: "instant" });
+    } catch (e) {}
+  };
+
   /* =========================================================
      Lifecycle
      ========================================================= */
-  const ORDER = ["sect", "fn", "magnet", "tilt", "letters", "scrub", "rail", "cite", "flick", "sweep", "lost", "map", "meters", "nav", "toggle", "rope", "ring"];
+  const ORDER = ["sect", "fn", "magnet", "tilt", "letters", "scrub", "rail", "cite", "flick", "sweep", "lost", "map", "meters", "nav", "toggle", "rope", "ring", "stamp", "when", "brand"];
   let running = false;
   const start = () => {
     if (running) return;
@@ -1350,6 +1571,7 @@
     on(document, "pointerdown", track);
     on(document, "click", (e) => { if (performance.now() < swallowUntil) { e.preventDefault(); e.stopPropagation(); swallowUntil = 0; } }, { capture: true, passive: false });
     ORDER.forEach((k) => { try { fx[k](); } catch (e) { console.error("[detail] " + k, e); } });
+    restoreY();
   };
   const stop = () => {
     if (!running) return;
