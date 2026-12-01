@@ -197,7 +197,7 @@
         backed("COVID crash", cx + 12, eqTop + fs);
         font();
         ctx.fillStyle = C.ink3;
-        backed(small ? "strategy aside" : "strategy stepped aside", cx + 12, eqTop + fs * 2.3);
+        backed(small ? "strategy rebounds" : "strategy rebounds faster", cx + 12, eqTop + fs * 2.3);
       }
       const done = k1 > 0.97;
       if (s) tips.push({ x: s[0], y: s[1], color: C.accent, a: vA, label: done ? (small ? "8.31%/yr" : "Strategy 8.31%/yr") : (small ? "Strat." : "Strategy") });
@@ -219,7 +219,7 @@
       if (showDD) {
         const tx = X(D.sTrough[0]), ty = Y(D.sTrough[2]);
         dot(tx, ty, C.down, 3.5);
-        const l1 = `${pct(D.R.strategy_mdd, 2)} ${small ? "drawdown" : "max drawdown"}`, l2 = small ? "Apr 2025 · tariffs" : "Apr 2025 · tariff shock";
+        const l1 = `${pct(D.R.strategy_mdd, 2)} ${small ? "drawdown" : "max drawdown"}`, l2 = small ? "Apr 2025" : "Apr 2025 · sell-off";
         font(500);
         const lx = Math.max(tx - 8, pad.l + 2 + Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width));
         ctx.fillStyle = C.down; ctx.textAlign = "right";
@@ -327,11 +327,11 @@
     const q = (s) => layer.querySelector(s);
     const R = D.R;
     const PINS = [
-      { y: D.covid[0], v: "v", note: "COVID crash: the strategy stepped aside" },
+      { y: D.covid[0], v: "v", note: "COVID crash: the strategy rebounds faster" },
       { y: D.hDom[0], v: "h", note: "Holdout begins, no refitting" },
       { y: D.aPeak[0], v: "h", acc: D.AR.peak, note: `Hit rate peaks near ${Math.round(D.AR.peak * 100)}%` },
       { y: D.aTrough[0], v: "h", acc: D.AR.trough, note: `Hit rate down to about ${Math.round(D.AR.trough * 100)}%` },
-      { y: D.sTrough[0], v: "h", note: `Tariff shock: ${pct(R.strategy_mdd, 2)} drawdown` },
+      { y: D.sTrough[0], v: "h", note: `April 2025 sell-off: ${pct(R.strategy_mdd, 2)} drawdown` },
     ];
     q(".sp-pins").innerHTML = PINS.map(() => `<i class="sp-pin"></i>`).join("");
     H = { frame, layer, PINS, line: q(".sp-line"), chip: q(".sp-chip"), grip: q(".sp-grip"),

@@ -74,7 +74,7 @@
     () => `<path class="sk-rule" d="M8 30h224"/><path class="sk-ink3" d="M8 25v10M120 25v10M232 25v10"/>`
       + `<path class="sk-mark" d="M96 12v36"/><circle class="sk-acf" cx="60" cy="30" r="3.5"/><circle class="sk-acf" cx="80" cy="30" r="3.5"/>`
       + `<circle class="sk-inkf" cx="106" cy="30" r="3.5"/><path class="sk-ac" d="M108 22 Q140 6 170 24"/><path class="sk-ac" d="M165 21l5 3-5 3"/><circle class="sk-acf" cx="176" cy="30" r="3.5"/>`
-      + `<text x="96" y="58" text-anchor="middle">4 PM ET</text><text x="232" y="58" text-anchor="end">502,298 rolled</text><text x="8" y="58">day 1</text>`,
+      + `<text x="96" y="58" text-anchor="middle">4 PM ET</text><text x="232" y="58" text-anchor="end">next trading day</text><text x="8" y="58">day 1</text>`,
     // 3 · fifteen features, in six families
     () => {
       let s = "";
