@@ -329,31 +329,33 @@
   };
 
   /* =========================================================
-     03 · Cooking: mise en place
+     03 · Chipotle: build the bowl
      ========================================================= */
   const ING = {
-    onion: "M8 3C4.5 6 3 9.5 5 13h6c2-3.5.5-7-3-10zM8 3V1",
-    garlic: "M8 2C5 5 3 8.5 4 12c1 2.5 7 2.5 8 0 1-3.5-1-7-4-10zM8 6v7",
-    tomato: "M3 9.5a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM6 4.5l2 1 2-1",
-    chili: "M3 4c1 6 6 10 11 9-4-2-7-5-8-9zM3 4 2 2",
     rice: "M2 8h12c0 3.5-2.5 6-6 6s-6-2.5-6-6zM5 6h.1M8 5h.1M11 6h.1",
-    herbs: "M3 13C3 6 8 3 13 3c0 5-3 10-10 10zM3 13l7-7",
+    beans: "M3 6C3 3.5 7 3 8 5S7 10 5 10 3 8 3 6zM9 9c0-2 3-3 4-1s-1 5-3 5-1-2-1-4z",
+    chicken: "M9 2a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM7 8.5 3.5 12M2.5 11l1.5 1.5",
+    salsa: "M3 9.5a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM6 4.5l2 1 2-1",
+    guac: "M8 2C5.5 2 4.5 5 4.5 7.5 3.5 8.5 3 10 3 11c0 2 2.2 3 5 3s5-1 5-3c0-1-.5-2.5-1.5-3.5C11.5 5 10.5 2 8 2zM8 8a1.8 1.8 0 1 0 0 3.6A1.8 1.8 0 0 0 8 8z",
+    cheese: "M2 12h12V9L2 5zM2 5v7M6 10h.1M10 11h.1",
   };
   const DISH = [
-    [["onion", "garlic", "tomato", "chili", "rice", "herbs"], "everything soup", true],
-    [["tomato", "garlic", "herbs"], "a pasta sauce"],
-    [["onion", "tomato", "chili"], "a curry base"],
-    [["rice", "onion", "garlic"], "a pilaf"],
-    [["tomato", "chili"], "a salsa"],
-    [["rice"], "plain rice (respect)", true],
-    [["herbs", "garlic"], "a chimichurri, roughly"],
+    [["rice", "beans", "chicken", "salsa", "guac", "cheese"], "the usual", true],
+    [["rice", "beans", "chicken", "salsa"], "a respectable bowl"],
+    [["rice", "beans", "chicken"], "the classic"],
+    [["chicken", "salsa", "guac"], "a low-carb flex"],
+    [["rice", "beans", "cheese"], "a vegetarian base"],
+    [["salsa", "guac"], "chips and dip, no chips"],
+    [["rice"], "plain rice (bold)", true],
+    [["chicken"], "just protein (high conviction)", true],
+    [["guac"], "guac, extra (yes, it's extra)", true],
   ];
   const glyph = (name, size) => `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="${ING[name]}"/></svg>`;
 
   const initCook = (tile) => {
     const c = chrome(tile), svg = c.svg;
     svg.setAttribute("preserveAspectRatio", "xMaxYMid meet");
-    // Move the pot to the right; the prep rail sits on the left.
+    // Move the bowl to the right; the item rail sits on the left.
     const pot = el("g", { class: "cook-pot", transform: "translate(182 16) scale(.72) translate(-84 0)" });
     svg.querySelectorAll(".steam, .pot").forEach((n) => pot.append(n));
     svg.append(pot);
@@ -376,7 +378,7 @@
     const chips = h("div", "cook-chips", rail);
     const set = new Set();
     let heat = 0, lidOn = false;
-    const HEAT = ["heat's off", "low heat", "medium heat", "high heat"];
+    const HEAT = ["no salsa", "mild salsa", "medium salsa", "hot salsa"];
     const btn = {};
     Object.keys(ING).forEach((k) => {
       const b = h("button", "cook-chip", chips);
@@ -388,7 +390,7 @@
     });
     const ctl = h("div", "cook-ctl", rail);
     const lab = h("label", "cook-heat", ctl);
-    h("span", "", lab, "Heat");
+    h("span", "", lab, "Salsa");
     const range = h("input", "", lab);
     Object.assign(range, { type: "range", min: 0, max: 3, step: 1, value: 0 });
     range.setAttribute("aria-valuetext", "off");
@@ -408,7 +410,7 @@
       tile.classList.add("is-played");
       range.setAttribute("aria-valuetext", ["off", "low", "medium", "high"][heat]);
       const names = [...Object.keys(ING)].filter((k) => set.has(k));
-      const list = names.length ? names.join(", ").replace(/^./, (m) => m.toUpperCase()) : "Empty pot";
+      const list = names.length ? names.join(", ").replace(/^./, (m) => m.toUpperCase()) : "Empty bowl";
       const d = dish();
       c.say(`${list} · ${HEAT[heat]}${d ? ` → ${d}?` : ""}`);
     };
