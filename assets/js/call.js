@@ -94,7 +94,8 @@
       <span class="label call-label"></span>
       <span class="call-ticks" aria-hidden="true">${ROUNDS.map(() => "<i></i>").join("")}</span>
     </div>
-    <div class="call-view"></div>`;
+    <div class="call-view"></div>
+    <div class="call-print" aria-hidden="true">${skipHTML}</div>`; // paper gets the four answers, not a game (print.css)
   const label = panel.querySelector(".call-label");
   const ticks = [...panel.querySelectorAll(".call-ticks i")];
   const view = panel.querySelector(".call-view");

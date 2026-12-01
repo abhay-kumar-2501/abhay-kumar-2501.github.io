@@ -13,10 +13,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2eadb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<script>document.documentElement.classList.add('js');addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=11">
+<link rel="stylesheet" href="assets/css/base.css?v=12">
 <link rel="stylesheet" href="assets/css/home.css?v=15">
 <link rel="stylesheet" href="assets/css/agentic.css?v=4">
 </head>
@@ -33,7 +33,7 @@
         <p class="hero-contact" data-reveal style="--d:.6s">
           <a class="link-u hero-work" href="work/index.html">See the work <span class="arr" aria-hidden="true">→</span></a><span class="sep" aria-hidden="true">·</span><a class="link-u" data-ak="resume" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener">Résumé <span aria-hidden="true">↗</span></a><span class="sep" aria-hidden="true">·</span><a class="link-u" data-ak="email" href="mailto:codeabhay3@gmail.com" data-no-curtain>Email</a><span class="sep hero-li" aria-hidden="true">·</span><a class="link-u hero-li" data-ak="linkedin" href="https://www.linkedin.com/in/abhay-kumar-2501/" target="_blank" rel="noopener">LinkedIn</a>
         </p>
-        <p class="hero-facts" data-reveal style="--d:.7s"><span class="hf"><span><b>GPA</b> 3.99 of 4.00</span><span class="sep" aria-hidden="true">·</span><span>Double major: Finance + Economics</span></span><span class="sep hf-sep" aria-hidden="true">·</span><span class="hf"><span>Penn State</span><span class="sep" aria-hidden="true">·</span><span>Class of ’28</span></span></p>
+        <p class="hero-facts" data-reveal style="--d:.7s"><span class="hf"><span data-prov="Résumé, Education. Cumulative across four semesters at Penn State." data-prov-href="record.html#edu-h" data-prov-link="See the statement"><b>GPA</b> 3.99 of 4.00</span><span class="sep" aria-hidden="true">·</span><span>Double major: Finance + Economics</span></span><span class="sep hf-sep" aria-hidden="true">·</span><span class="hf"><span>Penn State</span><span class="sep" aria-hidden="true">·</span><span>Class of ’28</span></span></p>
       </div>
 
       <!-- "Make the call" (assets/js/call.js). This HTML is the no-JS / skipped state: the four answers as a list. -->
@@ -315,46 +315,47 @@
         <article class="fig" data-reveal style="--d:0s">
           <hr class="fig-rule" data-reveal="rule">
           <span class="fig-k">Academic</span>
-          <p class="fig-n figure">3.99</p>
+          <p class="fig-n figure"><span data-prov="Résumé, Education. Cumulative across four semesters; Dean’s List in each." data-prov-href="record.html#edu-h" data-prov-link="See the statement">3.99</span></p>
           <h3 class="fig-l">GPA, of 4.00</h3>
           <p class="fig-c">B.S. Finance and B.S. Economics (STEM), through four semesters. Now taking Security Analysis, Game Theory and Lean Six Sigma.</p>
         </article>
         <article class="fig" data-reveal style="--d:.08s">
           <hr class="fig-rule" data-reveal="rule">
           <span class="fig-k">Research</span>
-          <p class="fig-n figure">6,000+</p>
+          <p class="fig-n figure"><span data-prov="24 years of daily S&amp;P 500 returns, matched to the news feed. The method and the split are in the case study." data-prov-href="work/sentiment.html" data-prov-link="Read the method">6,000+</span></p>
           <h3 class="fig-l">Trading days analyzed</h3>
           <p class="fig-c">The question: does news sentiment predict the S&amp;P 500? We matched 24 years of returns to 6.5M stories. On unseen data, the answer was no.</p>
         </article>
         <article class="fig" data-reveal style="--d:.16s">
           <hr class="fig-rule" data-reveal="rule">
           <span class="fig-k">Research</span>
-          <p class="fig-n figure">4<span class="fig-n-sub"> / 20+</span></p>
+          <p class="fig-n figure"><span data-prov="Research assistantship at Smeal, May – Aug 2026: four agents in the seats, 20+ design trials revised on faculty feedback." data-prov-href="work/agents.html" data-prov-link="Read the case">4<span class="fig-n-sub"> / 20+</span></span></p>
           <h3 class="fig-l">AI agents / design trials</h3>
           <p class="fig-c">Can AI agents stand in for people in a pricing experiment? I rebuilt one to find out, then revised it across 20+ trials on faculty feedback.</p>
         </article>
         <article class="fig" data-reveal style="--d:.24s">
           <hr class="fig-rule" data-reveal="rule">
           <span class="fig-k">Operations</span>
-          <p class="fig-n figure">40+</p>
+          <p class="fig-n figure"><span data-prov="Senior Student Manager, Penn State dining, since Oct 2024. Staff on a shift I direct; the facility has about 250." data-prov-href="record.html#r-dining" data-prov-link="Read the entry">40+</span></p>
           <h3 class="fig-l">People on a shift I run</h3>
           <p class="fig-c">Senior Student Manager in a ~250-staff campus dining facility. It has taught me that operations are finance in real time.</p>
         </article>
         <article class="fig" data-reveal style="--d:.32s">
           <hr class="fig-rule" data-reveal="rule">
           <span class="fig-k">Operations</span>
-          <p class="fig-n figure">200+</p>
+          <p class="fig-n figure"><span data-prov="The same role: shifts I schedule each week from demand forecasts and labor cost analysis." data-prov-href="record.html#r-dining" data-prov-link="Read the entry">200+</span></p>
           <h3 class="fig-l">Weekly shifts, labor spend controlled</h3>
           <p class="fig-c">Planned against demand forecasts and labor cost analysis.</p>
         </article>
         <article class="fig" data-reveal style="--d:.4s">
           <hr class="fig-rule" data-reveal="rule">
           <span class="fig-k">Service</span>
-          <p class="fig-n figure">$17.7M</p>
+          <p class="fig-n figure"><span data-prov="THON 2025’s total, raised by the whole organization. It is not my number: my part was the administrative side of one committee." data-prov-href="record.html#r-thon" data-prov-link="Read the entry">$17.7M</span></p>
           <h3 class="fig-l">Raised by THON 2025 as a whole</h3>
           <p class="fig-c">My part: administrative lead on a 28-member committee supporting 700+ dancers.</p>
         </article>
       </div>
+      <p class="note ak-prov-note" data-reveal="fade">Each figure says where it comes from: hover, tap or tab to it. If one looks off, ask me.</p>
     </div>
   </section>
 
@@ -382,9 +383,9 @@
   </section>
 
 </main>
-<script src="assets/js/site.js?v=13" defer></script>
+<script src="assets/js/site.js?v=14" defer></script>
 <script src="assets/js/home.js?v=10" defer></script>
-<script src="assets/js/call.js?v=1" defer></script>
+<script src="assets/js/call.js?v=2" defer></script>
 <script src="assets/js/agentic.js?v=4" defer></script>
 </body>
 </html>

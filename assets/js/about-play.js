@@ -449,11 +449,11 @@
      04 · The Weeknd: 30-second previews from Apple Music
      ========================================================= */
   const SONGS = [
-    [1603171970, "Less Than Zero", "AudioPreview221/v4/c0/e2/7e/c0e27e45-d9bd-0d01-e977-68726d066fa0/mzaf_1415464860944209003", "less-than-zero/1603171516"],
-    [1440871712, "Secrets", "AudioPreview211/v4/be/99/62/be9962ca-1738-3c2b-49fb-96f389e188c8/mzaf_4141446771080766375", "secrets/1440871397"],
-    [1603171895, "Starry Eyes", "AudioPreview211/v4/0c/81/c3/0c81c386-c9dc-a7a0-0795-667487251f6e/mzaf_5966668238741918116", "starry-eyes/1603171516"],
     [1793654358, "Open Hearts", "AudioPreview221/v4/b0/4a/fb/b04afba9-3f11-6048-a4ca-dd963056aba4/mzaf_16682125676512392317", "open-hearts/1793654348"],
-    [1440871717, "True Colors", "AudioPreview221/v4/9f/f0/a9/9ff0a958-82e2-1c3c-5ce5-8da62296fc22/mzaf_3353112566775413922", "true-colors/1440871397"],
+    [1440871712, "Secrets", "AudioPreview211/v4/be/99/62/be9962ca-1738-3c2b-49fb-96f389e188c8/mzaf_4141446771080766375", "secrets/1440871397"],
+    [1603171970, "Less Than Zero", "AudioPreview221/v4/c0/e2/7e/c0e27e45-d9bd-0d01-e977-68726d066fa0/mzaf_1415464860944209003", "less-than-zero/1603171516"],
+    [1499386246, "Scared To Live", "AudioPreview211/v4/c0/4d/b7/c04db72a-0027-5643-e321-f39f718f9e97/mzaf_5251157666951368335", "scared-to-live/1499385848"],
+    [1714909177, "Montreal", "AudioPreview221/v4/2d/d5/e4/2dd5e4e2-d444-676b-8e02-0e29797d67d6/mzaf_1900297398858856055", "montreal/1714908584"],
   ].map(([id, title, p, album]) => ({
     id, title,
     url: `https://audio-ssl.itunes.apple.com/itunes-assets/${p}.plus.aac.p.m4a`,
@@ -758,7 +758,19 @@
   };
 
   /* ---------- Wake each tile when it scrolls in ---------- */
-  const INIT = { fly: initFly, ball: initBall, cook: initCook, wave: initWave, give: initGive };
+  const FD = "https://abhay-kumar-2501.github.io/flight-deck/";
+  const addFlightDeck = (tile) => {
+    const AK = window.AK, txt = tile.querySelector(".tile-txt");
+    if (!txt || !AK || !AK.openLive) return;
+    const b = h("button", "tile-try", txt);
+    b.type = "button";
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-label", "Try Flight Deck, a ground systems simulator");
+    b.dataset.noCurtain = "";
+    b.innerHTML = `Try Flight Deck <span aria-hidden="true">↗</span>`;
+    b.addEventListener("click", () => AK.openLive({ title: "Flight Deck", url: FD, openUrl: FD, note: "A ground systems simulator I built. Large 3D models: give it a few seconds.", opener: b }));
+  };
+  const INIT = { fly: (t) => { initFly(t); addFlightDeck(t); }, ball: initBall, cook: initCook, wave: initWave, give: initGive };
   document.querySelectorAll(".tile").forEach((tile) => {
     const key = Object.keys(INIT).find((k) => tile.classList.contains("tile--" + k));
     if (!key || !tile.querySelector(".tile-art svg")) return;

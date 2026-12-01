@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colophon — Abhay Kumar</title>
+<meta name="description" content="How Abhay Kumar’s site is made: what it loads, how much it weighs, when it last changed, and the colour, type and motion rules behind it. Measured live in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Colophon — Abhay Kumar">
+<meta property="og:description" content="How this site is made: what it loads, how much it weighs, when it last changed, and the rules behind its colour, type and motion. Measured live.">
+<meta property="og:url" content="https://abhay-kumar-2501.github.io/colophon.html">
+<meta property="og:image" content="https://abhay-kumar-2501.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2eadb">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add('js');addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css?v=12">
+<link rel="stylesheet" href="assets/css/colophon.css?v=1">
+</head>
+<body data-page="colophon" data-root="">
+<main id="main">
+
+  <!-- ===================== Hero ===================== -->
+  <section class="col-hero" aria-labelledby="col-h">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>05 — Colophon</p>
+      <h1 class="display col-title" id="col-h" data-split>How it’s made</h1>
+      <p class="lede col-lede" data-reveal style="--d:.25s">I ask where numbers come from, so here are this site’s. Everything below is measured in your browser, on this visit.</p>
+    </div>
+  </section>
+
+  <!-- ===================== This visit ===================== -->
+  <section class="col-sec" aria-labelledby="visit-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="num">§ 5.1</span><h2 class="title" id="visit-h">This visit</h2><span class="sect-plain">What your browser just loaded</span><span class="fill"></span><span class="aside">Live</span>
+      </div>
+      <dl class="col-vitals" data-reveal>
+        <div><dt class="label">Requests</dt><dd class="figure" data-v="requests">—</dd><dd class="col-v-note">files, this page included</dd></div>
+        <div><dt class="label">Weight</dt><dd class="figure" data-v="bytes">—</dd><dd class="col-v-note">as delivered to this browser</dd></div>
+        <div><dt class="label">Ready in</dt><dd class="figure" data-v="ready">—</dd><dd class="col-v-note">until the page could be used</dd></div>
+        <div><dt class="label">Elements</dt><dd class="figure" data-v="nodes">—</dd><dd class="col-v-note">in the page right now</dd></div>
+      </dl>
+      <div class="col-files-wrap" data-reveal>
+        <table class="col-files">
+          <caption class="sr-only">Every file this page loaded, largest first</caption>
+          <thead><tr><th scope="col" class="label">File</th><th scope="col" class="label">Kind</th><th scope="col" class="label col-r">Size</th><th scope="col" class="label col-r">Took</th><th scope="col" class="label col-bar-h" aria-hidden="true">Share of weight</th></tr></thead>
+          <tbody id="col-files"><tr><td colspan="5" class="note">Measuring…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="note col-note" data-reveal="fade">Read from the browser’s Performance API after the page loaded. Reload and the numbers move; a file already in your cache shows its stored size. <span id="col-unmeasured"></span></p>
+    </div>
+  </section>
+
+  <!-- ===================== Last change ===================== -->
+  <section class="col-sec" aria-labelledby="change-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="num">§ 5.2</span><h2 class="title" id="change-h">Last change</h2><span class="sect-plain">Straight from the repository</span><span class="fill"></span><span class="aside">Public source</span>
+      </div>
+      <div class="col-commit card" data-reveal>
+        <p class="label" id="col-commit-k">Asking GitHub for the latest commit…</p>
+        <p class="h3 col-commit-m" id="col-commit-m">&nbsp;</p>
+        <p class="col-commit-meta mono" id="col-commit-meta"></p>
+        <p class="col-commit-acts"><a class="link-u" id="col-commit-a" href="https://github.com/abhay-kumar-2501/abhay-kumar-2501.github.io" target="_blank" rel="noopener">Read the source <span aria-hidden="true">↗</span></a></p>
+      </div>
+      <ul class="col-stack" data-reveal>
+        <li><span class="label">Made of</span><span>HTML, CSS and JavaScript, written without a framework or a build step.</span></li>
+        <li><span class="label">Made with</span><span>AI coding agents, working from my briefs. The home page shows the order they work in.</span></li>
+        <li><span class="label">Served by</span><span>GitHub Pages, from the main branch.</span></li>
+        <li><span class="label">Third parties</span><span id="col-third">Google Fonts, for the three typefaces.</span></li>
+        <li><span class="label">Kept in your browser</span><span id="col-store">Your theme choice, if you make one.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== Colour ===================== -->
+  <section class="col-sec" aria-labelledby="colour-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="num">§ 5.3</span><h2 class="title" id="colour-h">Colour</h2><span class="sect-plain">One job per colour</span><span class="fill"></span><span class="aside" id="col-theme-l">Light theme</span>
+      </div>
+      <p class="body col-intro" data-reveal>Each colour does one job, so a colour can be read like a label. Blue is the only one that means “this responds to you”. The contrast figures are computed from the colours on screen now<span class="col-screen">; <button type="button" class="col-inline" id="col-flip">switch theme</button> and they recompute</span>.</p>
+      <ul class="col-swatches" id="col-swatches" data-reveal></ul>
+      <p class="note col-note" data-reveal="fade">Contrast is the WCAG 2 ratio against the paper ground. AA asks 4.5 : 1 for text and 3 : 1 for large text and interface marks. <span class="col-screen">Select a swatch to copy its value.</span></p>
+    </div>
+  </section>
+
+  <!-- ===================== Type ===================== -->
+  <section class="col-sec" aria-labelledby="type-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="num">§ 5.4</span><h2 class="title" id="type-h">Type</h2><span class="sect-plain">Three faces, three jobs</span><span class="fill"></span><span class="aside">Variable fonts</span>
+      </div>
+      <div class="col-type">
+        <article class="col-face" data-reveal>
+          <p class="label">Fraunces · headings</p>
+          <p class="col-spec col-spec--serif">Questions first.</p>
+          <p class="col-face-n">A variable serif. Its optical size follows the type size, so large headings get finer details and small ones get sturdier.</p>
+        </article>
+        <article class="col-face" data-reveal style="--d:.08s">
+          <p class="label">Instrument Sans · reading</p>
+          <p class="col-spec col-spec--sans">What did the data say?</p>
+          <p class="col-face-n">Body text and controls. Headings balance their lines and paragraphs avoid leaving one word alone on the last.</p>
+        </article>
+        <article class="col-face" data-reveal style="--d:.16s">
+          <p class="label">JetBrains Mono · figures</p>
+          <p class="col-spec col-spec--mono">−12.95%<br>+47.09%</p>
+          <p class="col-face-n">Every number. Digits share one width, so columns line up and a counting figure doesn’t shake.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Motion ===================== -->
+  <section class="col-sec" aria-labelledby="motion-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="num">§ 5.5</span><h2 class="title" id="motion-h">Motion</h2><span class="sect-plain">Springs, not timers</span><span class="fill"></span><span class="aside">Try it</span>
+      </div>
+      <div class="col-motion">
+        <div class="col-motion-copy" data-reveal>
+          <p class="body">Things that move here are either tied to your scroll or pulled by a spring: a weight, a stiffness and some friction, stepped every four milliseconds. A spring keeps its speed when you interrupt it, which is why nothing snaps.</p>
+          <p class="body">If your system asks for reduced motion, everything simply appears in place. This is the spring itself. Pull the handle and let go.</p>
+          <div class="col-ctl">
+            <div class="col-ctl-row"><label class="label" for="col-k">Stiffness</label><output class="figure" id="col-k-out" for="col-k">210</output></div>
+            <input type="range" id="col-k" min="40" max="600" step="10" value="210">
+            <div class="col-ctl-row"><label class="label" for="col-c">Friction</label><output class="figure" id="col-c-out" for="col-c">12</output></div>
+            <input type="range" id="col-c" min="2" max="60" step="1" value="12">
+            <p class="note" id="col-zeta" aria-live="polite"></p>
+          </div>
+        </div>
+        <figure class="col-spring card" data-reveal style="--d:.1s">
+          <div class="col-trace-wrap">
+            <svg class="col-trace" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+              <line class="col-trace-0" x1="0" x2="600" y1="80" y2="80"/>
+              <path class="col-trace-p" id="col-trace-p" d=""/>
+            </svg>
+            <span class="label col-trace-l">Displacement over time</span>
+            <span class="label col-trace-r" id="col-settle"></span>
+          </div>
+          <div class="col-track" id="col-track">
+            <i class="col-track-0" aria-hidden="true"></i>
+            <button type="button" class="col-knob" id="col-knob" aria-label="Spring handle. Drag it sideways and let go, or press the left or right arrow key to pluck it."></button>
+          </div>
+          <figcaption class="note">The plum line is the path your release drew. Rest is the tick in the middle.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Keyboard + asking ===================== -->
+  <section class="col-sec col-last" aria-labelledby="keys-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="num">§ 5.6</span><h2 class="title" id="keys-h">Getting around</h2><span class="sect-plain">Without a mouse, or on paper</span><span class="fill"></span>
+      </div>
+      <div class="col-keys" data-reveal>
+        <p class="body">Every page can be used from the keyboard, and each one prints as a plain document; the Index prints as a one-page summary.</p>
+        <p class="col-keys-acts">
+          <button type="button" class="btn" data-ak-open="palette">Search the site <kbd class="col-kbd-mod">⌘K</kbd></button>
+          <button type="button" class="btn" data-ak-open="help">All shortcuts <kbd>?</kbd></button>
+          <button type="button" class="btn" id="col-print">Print this page</button>
+        </p>
+        <p class="body col-ask">If something here is slow, broken or hard to use with the tools you rely on, <a class="link-u" href="mailto:codeabhay3@gmail.com?subject=Something%20on%20your%20site" data-no-curtain>tell me</a>. I’d like to learn what I missed.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script src="assets/js/site.js?v=14" defer></script>
+<script src="assets/js/colophon.js?v=1" defer></script>
+</body>
+</html>

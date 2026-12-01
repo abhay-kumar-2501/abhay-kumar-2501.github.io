@@ -33,7 +33,18 @@
   --header-h: 64px;
   --ease: cubic-bezier(.2, .7, .1, 1);
   --ease-io: cubic-bezier(.7, 0, .2, 1);
+  /* Springs as easings: step responses of a damped spring, sampled into linear().
+     --spring: ζ 0.8 (settles, 1.5% overshoot; use ~.5s). --spring-bounce: ζ 0.55 (12% overshoot; use ~.8s).
+     Browsers without linear() keep the cubic-bezier declared here. */
+  --spring: cubic-bezier(.2, .9, .3, 1.02);
+  --spring-bounce: cubic-bezier(.3, 1.4, .5, 1);
   color-scheme: light;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.018, 0.065, 0.131, 0.209, 0.293, 0.378, 0.461, 0.539, 0.612, 0.678, 0.738, 0.789, 0.834, 0.872, 0.905, 0.931, 0.953, 0.97, 0.984, 0.994, 1.002, 1.007, 1.011, 1.014, 1.015, 1.015, 1.015, 1.014, 1.013, 1.012, 1.011, 1.01, 1.008, 1.007, 1.006, 1.005, 1.004, 1.003, 1.003, 1);
+    --spring-bounce: linear(0, 0.037, 0.13, 0.259, 0.405, 0.553, 0.692, 0.815, 0.917, 0.998, 1.057, 1.096, 1.118, 1.126, 1.123, 1.112, 1.097, 1.078, 1.06, 1.042, 1.026, 1.012, 1.002, 0.994, 0.988, 0.985, 0.984, 0.984, 0.986, 0.987, 0.99, 0.992, 0.994, 0.996, 0.998, 1, 1.001, 1.001, 1.002, 1.002, 1);
+  }
 }
 
 /* Light is the default for everyone; dark is opt-in via the toggle (data-theme="dark"). */
@@ -45,7 +56,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: auto; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: auto; scroll-padding-top: calc(var(--header-h) + 16px);
+  hanging-punctuation: first allow-end last; font-kerning: normal; font-optical-sizing: auto; }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font-family: var(--sans); font-size: 17px; line-height: 1.55;
@@ -74,6 +86,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .figure { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 em, .ital { font-style: italic; }
 .display, .h1, .h2, .h3, .lede, .curtain-title, .brand-name, .brand-mark, .next .sub { font-variation-settings: "SOFT" 40, "WONK" 0; font-optical-sizing: auto; }
+/* Precision type: headings balance their lines, prose avoids orphans, every number sits on a fixed-width grid. */
+.display, .h1, .h2, .h3, .lede { text-wrap: balance; }
+p, li, dd, figcaption { text-wrap: pretty; }
+.figure, .label, .note, .tag, .mono, kbd, table, time, output { font-variant-numeric: tabular-nums lining-nums; }
+kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; color: var(--ink-2); background: var(--paper-2); white-space: nowrap; }
 .accent { color: var(--mark); }
 .up { color: var(--up); } .down { color: var(--down); }
 
@@ -95,7 +112,9 @@ em, .ital { font-style: italic; }
 /* ---------- Buttons / links ---------- */
 .btn { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; border: 1px solid var(--ink);
   border-radius: 999px; font-size: 15px; font-weight: 500; transition: background .3s var(--ease), color .3s var(--ease); }
+.btn { transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), transform .5s var(--spring); }
 .btn:hover { background: var(--ink); color: var(--paper); }
+.btn:active { transform: scale(.965); transition-duration: .3s, .3s, .3s, .09s; }
 .btn--solid { background: var(--ink); color: var(--paper); }
 .btn--solid:hover { background: var(--accent); border-color: var(--accent); }
 .btn .arr { transition: transform .3s var(--ease); }
@@ -122,6 +141,29 @@ em, .ital { font-style: italic; }
 .nav .btn { height: 36px; padding: 0 14px; font-size: 13px; margin-left: 8px; }
 .theme-toggle { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); margin-left: 4px; }
 .theme-toggle:hover { color: var(--ink); background: var(--accent-soft); }
+.theme-toggle svg { transition: transform .8s var(--spring-bounce); }
+.theme-toggle[aria-pressed="true"] svg { transform: rotate(180deg); }
+.theme-toggle:active svg { transform: scale(.86); transition-duration: .09s; }
+.theme-toggle[aria-pressed="true"]:active svg { transform: rotate(180deg) scale(.86); }
+.brand-mark { transition: transform .8s var(--spring-bounce), border-color .3s; }
+.brand:hover .brand-mark { transform: rotate(-8deg); border-color: var(--accent); }
+.brand:active .brand-mark { transform: rotate(-8deg) scale(.92); transition-duration: .09s; }
+/* Search trigger: opens the command palette (craft.js) */
+.kbtn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 12px; margin-left: 8px; border-radius: 999px; border: 1px solid var(--rule);
+  font-size: 13px; color: var(--ink-3); transition: color .25s, border-color .25s, transform .5s var(--spring); }
+.kbtn:hover { color: var(--accent); border-color: var(--accent); }
+.kbtn:active { transform: scale(.96); transition-duration: .25s, .25s, .09s; }
+.kbtn kbd { border-radius: 999px; padding: 4px 7px; }
+/* Hover highlight that springs between nav links (craft.js) */
+.nav-pill { position: absolute; left: 0; top: 50%; height: 32px; margin-top: -16px; width: 100px; border-radius: 999px; background: var(--accent-soft);
+  opacity: 0; transition: opacity .25s; pointer-events: none; transform-origin: 0 50%; }
+.nav-pill.on { opacity: 1; }
+@media (min-width: 861px) { .nav { position: relative; } }
+/* Skip link: first stop for keyboard visitors */
+.skip-link { position: fixed; left: 12px; top: 10px; z-index: 120; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--paper);
+  font-size: 14px; font-weight: 500; transform: translateY(-64px); transition: transform .5s var(--spring); }
+.skip-link:focus { transform: none; outline-offset: 2px; }
+main:focus { outline: none; }
 .menu-btn { display: none; }
 
 @media (max-width: 860px) {
@@ -132,7 +174,11 @@ em, .ital { font-style: italic; }
   .nav a .n { font-size: 12px; vertical-align: super; }
   .nav a[aria-current="page"]::after { left: 0; right: auto; width: 40px; bottom: 6px; }
   .nav .btn { margin: 24px 0 0; height: 46px; font-family: var(--sans); font-size: 15px; }
-  body.menu-open .nav { opacity: 1; pointer-events: auto; }
+  .nav { visibility: hidden; transition: opacity .4s var(--ease), visibility 0s .4s; }
+  body.menu-open .nav { opacity: 1; pointer-events: auto; visibility: visible; transition-delay: 0s; }
+  .nav .kbtn { margin: 20px 0 0; height: 46px; padding: 0 16px; font-size: 15px; color: var(--ink-2); }
+  .nav .kbtn kbd { display: none; }
+  .nav-pill { display: none; }
   body.menu-open { overflow: hidden; }
   .brand-name { display: none; }
 }
@@ -165,6 +211,14 @@ em, .ital { font-style: italic; }
 .site-footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .site-footer a:hover { color: var(--ink); }
 .site-footer .mono { font-family: var(--mono); font-size: 12px; }
+.site-footer a { transition: color .25s; }
+.site-footer a[aria-current="page"] { color: var(--ink); }
+/* Live facts about this visit (craft.js fills it after load) */
+.site-vitals { flex-basis: 100%; margin: 0; padding-top: 14px; border-top: 1px dotted var(--rule); display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-3); }
+.site-vitals[hidden] { display: none; }
+.site-vitals b { font-weight: 500; color: var(--ink-2); }
+.site-vitals a { color: var(--ink-2); }
+.print-head, .call-print { display: none; }
 
 /* ---------- Page curtain (transitions between pages) ---------- */
 .curtain { position: fixed; inset: 0; z-index: 100; background: var(--curtain); color: var(--paper);
@@ -215,3 +269,29 @@ html.js [data-reveal="rule"].in { transform: scaleX(1); }
 .case-pager .label { color: var(--ink-3); }
 .case-pager .t { font-family: var(--serif); font-size: 20px; color: var(--ink); }
 .case-pager .all { flex-direction: row; white-space: nowrap; }
+
+/* ---------- View transitions ----------
+   Between pages (cross-document, where supported): the header holds still and the page content hands over.
+   site.js keeps the curtain for browsers without it. Reduced motion opts out entirely. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: ak-header; }
+  main { view-transition-name: ak-main; }
+  ::view-transition-old(ak-main) { animation: ak-vt-out .18s cubic-bezier(.4, 0, 1, 1) both; }
+  ::view-transition-new(ak-main) { animation: ak-vt-in .5s var(--ease) .06s both; }
+  ::view-transition-group(ak-main) { animation: none; }
+  ::view-transition-old(ak-header):only-child { animation: none; }
+  /* Theme change: the new palette opens as an iris from the control that asked for it. */
+  html.theme-switching, html.theme-switching * { transition: none !important; }
+  html.theme-switching .site-header, html.theme-switching main { view-transition-name: none; }
+  html.theme-switching::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  html.theme-switching::view-transition-new(root) { animation: ak-iris .7s var(--ease-io) both; mix-blend-mode: normal; }
+}
+@keyframes ak-vt-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes ak-vt-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes ak-iris { from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0px)); } to { clip-path: circle(var(--tr, 150vmax) at var(--tx, 50%) var(--ty, 0px)); } }
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .btn, .kbtn, .card, .tag { border-color: CanvasText; }
+}

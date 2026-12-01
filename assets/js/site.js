@@ -28,8 +28,48 @@
   const EMAIL = "codeabhay3@gmail.com";
   const LINKEDIN = "https://www.linkedin.com/in/abhay-kumar-2501/";
 
+  const REPO = "abhay-kumar-2501/abhay-kumar-2501.github.io";
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ---------- Spring ----------
+     A real damped spring (semi-implicit Euler, 4 ms substeps), so motion keeps its velocity when the
+     target changes mid-flight. spring(fn, { stiffness, damping, from, precision }) → { set(target, snap) }.
+     With reduced motion it snaps. */
+  const spring = (fn, o = {}) => {
+    const k = o.stiffness || 210, c = o.damping || 24, eps = o.precision || 0.05;
+    let x = o.from || 0, v = 0, target = x, raf = 0, last = 0;
+    const step = (now) => {
+      let dt = Math.min(0.064, (now - last) / 1000); last = now;
+      while (dt > 0) { const h = Math.min(dt, 0.004); v += (-k * (x - target) - c * v) * h; x += v * h; dt -= h; }
+      if (Math.abs(v) < eps * 4 && Math.abs(x - target) < eps) { x = target; v = 0; raf = 0; fn(x, 0); return; }
+      fn(x, v);
+      raf = requestAnimationFrame(step);
+    };
+    return {
+      set(t, snap) {
+        target = t;
+        if (reduce || snap || document.hidden) { cancelAnimationFrame(raf); raf = 0; x = t; v = 0; fn(x, 0); return; }
+        if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+      },
+      get value() { return x; },
+    };
+  };
+
+  /* ---------- Skip link ---------- */
+  const mainEl = document.querySelector("main");
+  let skip = null;
+  if (mainEl) {
+    if (!mainEl.id) mainEl.id = "main";
+    mainEl.tabIndex = -1;
+    skip = document.createElement("a");
+    skip.className = "skip-link";
+    skip.href = "#" + mainEl.id;
+    skip.textContent = "Skip to content";
+    skip.addEventListener("click", (e) => { e.preventDefault(); mainEl.focus({ preventScroll: true }); mainEl.scrollIntoView(); });
+  }
 
   /* ---------- Header ---------- */
   const navGroup = page === "case" ? "work" : page;
@@ -43,8 +83,12 @@
       <button class="menu-btn" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="nav" id="site-nav" aria-label="Primary">
         ${PAGES.map(p => `<a href="${root}${p.href}" ${p.id === navGroup ? 'aria-current="page"' : ""}><span class="n">${p.n}</span>${p.label}</a>`).join("")}
+        <button class="kbtn" type="button" data-ak-open="palette" aria-haspopup="dialog" aria-label="Search the site" title="Search pages, projects and figures">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span class="kbtn-t">Search</span><kbd aria-hidden="true">${isMac ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
         <a class="btn" href="${RESUME}" target="_blank" rel="noopener" data-no-curtain>Résumé <span class="arr">↗</span></a>
-        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+        <button class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme (T)">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
         </button>
       </nav>
@@ -102,9 +146,30 @@
         <a href="mailto:${EMAIL}" data-no-curtain>Email me a question</a>
         <a href="${LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>
         <a href="${RESUME}" target="_blank" rel="noopener">Résumé (PDF)</a>
+        <a href="${root}colophon.html" ${page === "colophon" ? 'aria-current="page"' : ""}>Colophon</a>
       </nav>
+      <p class="site-vitals mono" data-ak-vitals hidden></p>
     </div>`;
   (document.querySelector(".next") || main || body.lastElementChild).after(footer);
+  // Printed pages get a letterhead instead of the header (print.css shows it; hidden on screen).
+  const ph = document.createElement("div");
+  ph.className = "print-head";
+  ph.innerHTML = `<p class="ph-name">Abhay Kumar</p>
+    <p class="ph-line">B.S. Finance + B.S. Economics · Penn State · Class of ’28 · GPA 3.99 / 4.00</p>
+    <p class="ph-line">${EMAIL} · linkedin.com/in/abhay-kumar-2501 · abhay-kumar-2501.github.io</p>`;
+  body.prepend(ph);
+  if (skip) body.prepend(skip); // first stop in the tab order
+  // Craft layer (command palette, shortcuts, section rail, figure sources, prefetch) and the print sheet.
+  [["craft.css?v=1", ""], ["print.css?v=1", "print"]].forEach(([f, media]) => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = root + "assets/css/" + f;
+    if (media) { l.media = media; l.id = "ak-print-css"; }
+    document.head.append(l);
+  });
+  const craft = document.createElement("script");
+  craft.src = root + "assets/js/craft.js?v=1";
+  craft.defer = true;
+  body.append(craft);
   // Small toys (plucked rules, throwable ticker); fidget.js adds its own stylesheet.
   const fidget = document.createElement("script");
   fidget.src = root + "assets/js/fidget.js?v=1";
@@ -145,9 +210,17 @@
     return hit ? { n: hit.n, t: hit.title } : { n: "", t: "" };
   };
 
+  // Browsers with cross-document View Transitions (base.css opts in) animate the navigation themselves;
+  // the curtain is the fallback for the rest.
+  const nativeVT = "CSSViewTransitionRule" in window;
+  // A skipped transition (hidden tab, interrupted load) rejects its promises; that is not an error worth logging.
+  ["pagereveal", "pageswap"].forEach((type) => addEventListener(type, (e) => {
+    const t = e.viewTransition;
+    if (t) [t.ready, t.finished, t.updateCallbackDone].forEach((p) => p && p.catch(() => {}));
+  }));
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a");
-    if (!a || reduce) return;
+    if (!a || reduce || nativeVT) return;
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     if (a.target === "_blank" || a.hasAttribute("download") || a.hasAttribute("data-no-curtain")) return;
     const url = new URL(a.href, location.href);
@@ -172,14 +245,39 @@
     menuBtn.setAttribute("aria-expanded", open);
     menuBtn.textContent = open ? "Close" : "Menu";
   });
-  header.querySelector(".theme-toggle").addEventListener("click", () => {
-    const cur = doc.dataset.theme || "light";
-    const nextTheme = cur === "dark" ? "light" : "dark";
-    doc.dataset.theme = nextTheme;
-    try { localStorage.setItem("ak-theme-2", nextTheme); } catch (e) {}
-    dispatchEvent(new CustomEvent("ak:theme", { detail: nextTheme }));
-    themeColor();
-  });
+  const closeMenu = () => {
+    if (!body.classList.contains("menu-open")) return false;
+    body.classList.remove("menu-open");
+    menuBtn.setAttribute("aria-expanded", "false");
+    menuBtn.textContent = "Menu";
+    return true;
+  };
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && closeMenu()) menuBtn.focus(); });
+  const themeBtn = header.querySelector(".theme-toggle");
+  themeBtn.setAttribute("aria-pressed", doc.dataset.theme === "dark");
+  // The new theme opens as an iris from wherever it was asked for (View Transitions; plain swap otherwise).
+  const toggleTheme = (from) => {
+    const nextTheme = (doc.dataset.theme || "light") === "dark" ? "light" : "dark";
+    const apply = () => {
+      doc.dataset.theme = nextTheme;
+      try { localStorage.setItem("ak-theme-2", nextTheme); } catch (e) {}
+      themeBtn.setAttribute("aria-pressed", nextTheme === "dark");
+      dispatchEvent(new CustomEvent("ak:theme", { detail: nextTheme }));
+      themeColor();
+    };
+    if (reduce || !document.startViewTransition || document.hidden) { apply(); return nextTheme; }
+    const r = (from && from.getBoundingClientRect && from.getBoundingClientRect()) || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    doc.style.setProperty("--tx", x + "px");
+    doc.style.setProperty("--ty", y + "px");
+    doc.style.setProperty("--tr", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+    doc.classList.add("theme-switching");
+    const done = () => doc.classList.remove("theme-switching");
+    try { document.startViewTransition(apply).finished.then(done, done); } catch (e) { apply(); done(); }
+    setTimeout(done, 1500);
+    return nextTheme;
+  };
+  themeBtn.addEventListener("click", () => toggleTheme(themeBtn));
   // Keep the browser chrome colour in step with the paper in either theme.
   const themeColor = () => {
     const m = document.querySelector('meta[name="theme-color"]');
@@ -196,14 +294,15 @@
     el.innerHTML = words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ");
   });
 
+  let instant = false; // set while printing: counters land on their final value at once
   const countUp = (el) => {
     const end = parseFloat(el.dataset.count);
     const dec = parseInt(el.dataset.decimals || "0", 10);
     const pre = el.dataset.prefix || "", suf = el.dataset.suffix || "";
-    if (reduce) { el.textContent = pre + end.toFixed(dec) + suf; return; }
+    if (reduce || instant) { el.textContent = pre + end.toFixed(dec) + suf; return; }
     const dur = 1600, t0 = performance.now();
     const step = (t) => {
-      const k = clamp((t - t0) / dur);
+      const k = instant ? 1 : clamp((t - t0) / dur);
       const v = end * (1 - Math.pow(1 - k, 4));
       el.textContent = pre + v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
       if (k < 1) requestAnimationFrame(step);
@@ -265,7 +364,16 @@
   /* ---------- Ticker: duplicate content for seamless loop ---------- */
   document.querySelectorAll(".ticker-track").forEach((t) => { t.innerHTML += t.innerHTML; });
 
-  window.AK = { clamp, lerp, onScene, observe, reduce, root, EMAIL, LINKEDIN, RESUME, PAGES, CASES,
+  window.AK = { clamp, lerp, onScene, observe, reduce, root, page, EMAIL, LINKEDIN, RESUME, REPO, PAGES, CASES, spring, toggleTheme, closeMenu, isMac, nativeVT,
+    // Print, and anything else that needs the page whole: reveal everything and settle every counter on its value.
+    revealAll: () => {
+      instant = true;
+      [...pending].forEach(reveal);
+      document.querySelectorAll("[data-count]").forEach((el) => {
+        el.textContent = (el.dataset.prefix || "") + parseFloat(el.dataset.count).toFixed(parseInt(el.dataset.decimals || "0", 10)) + (el.dataset.suffix || "");
+      });
+      setTimeout(() => { instant = false; }, 4000);
+    },
     css: (name) => getComputedStyle(doc).getPropertyValue(name).trim() };
 
   const start = () => { lift(); try { frame(); } catch (e) { console.error(e); } };

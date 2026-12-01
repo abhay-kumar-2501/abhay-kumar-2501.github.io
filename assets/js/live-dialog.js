@@ -1,11 +1,13 @@
 /* =========================================================
    live-dialog.js — shared "live" dialog (browser-framed lazy iframe)
    window.AK.openLive({ title, url, openUrl, note, opener })
+   note: true shows the Streamlit wake-up line, a string shows that text instead.
    The iframe is only created on open and removed on close.
    Styles: assets/css/live-dialog.css
    ========================================================= */
 (() => {
   const AK = (window.AK = window.AK || {});
+  const STREAMLIT_NOTE = "Streamlit apps can take ~30s to wake up.";
   let api = null;
 
   const build = () => {
@@ -21,7 +23,7 @@
         <a class="live-btn live-open" target="_blank" rel="noopener" data-no-curtain>Open in new tab <span aria-hidden="true">↗</span></a>
         <button type="button" class="live-btn live-close" aria-label="Close the live demo" autofocus><span aria-hidden="true">✕</span></button>
       </div>
-      <p class="live-note" hidden>Streamlit apps can take ~30s to wake up. If it stalls, <a class="live-note-a" target="_blank" rel="noopener" data-no-curtain>open it in a new tab</a>.</p>
+      <p class="live-note" hidden><span class="live-note-t"></span> If it stalls, <a class="live-note-a" target="_blank" rel="noopener" data-no-curtain>open it in a new tab</a>.</p>
       <div class="live-view">
         <div class="live-loading" role="status"><span class="live-spin" aria-hidden="true"></span><span class="live-loading-t"></span></div>
       </div>`;
@@ -57,6 +59,8 @@
       $d(".live-open").href = href;
       $d(".live-open").setAttribute("aria-label", `Open ${name} in a new tab`);
       $d(".live-note-a").href = href;
+      // note: true → the Streamlit wake-up line; a string → the caller's own text; falsy → no note.
+      $d(".live-note-t").textContent = typeof o.note === "string" && o.note.trim() ? o.note.trim() : STREAMLIT_NOTE;
       note.hidden = !o.note;
       document.documentElement.classList.add("live-lock");
       dlg.showModal();
