@@ -1,0 +1,30 @@
+/* =========================================================
+   particles.css — the tool cloud in the Work hero (particles.js)
+   Space is reserved before the script runs (html.js), so nothing shifts.
+   Without JS the figure is hidden: it is a companion to the writing, not content on its own.
+   ========================================================= */
+.wi-cloud { display: none; }
+html.js .wi-cloud { display: flex; flex-direction: column; gap: 12px; margin: clamp(36px, 5vw, 56px) 0 0; max-width: 560px; }
+.wi-cloud canvas { display: block; width: 100%; height: clamp(220px, 58vw, 320px); touch-action: pan-y; cursor: grab;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.wi-cloud.is-dragging canvas { cursor: grabbing; }
+.wi-cloud figcaption { display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.wi-cloud-hint { display: flex; justify-content: space-between; gap: 12px; }
+.wi-cloud-cap { margin: 0; min-height: calc(3 * 1.4em); font-family: var(--serif); font-size: 16px; line-height: 1.4; color: var(--ink-2); }
+.wi-cloud-cap b { font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); margin-right: 6px; }
+.wi-cloud-cap a { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.wi-cloud-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 12px; margin: 0; padding: 0; list-style: none; }
+.wi-cloud-keys button { display: flex; gap: 6px; align-items: baseline; min-height: 32px; padding: 0; text-align: left; font-family: var(--mono); font-size: 12px;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); transition: color .3s var(--ease); }
+.wi-cloud-keys button span { color: var(--ink-3); }
+.wi-cloud-keys button:hover, .wi-cloud-keys button:focus-visible { color: var(--accent); }
+.wi-cloud-keys button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent); }
+
+/* Wide screens: the cloud sits in the empty column to the right of the headline. */
+@media (min-width: 1200px) {
+  .wi-hero { position: relative; }
+  html.js .wi-cloud { position: absolute; margin: 0; right: var(--gutter); width: clamp(320px, 27vw, 400px); max-width: none;
+    top: calc(var(--header-h) + clamp(56px, 10vw, 140px) - 24px); bottom: clamp(48px, 7vw, 96px); }
+  .wi-cloud canvas { flex: 1 1 auto; min-height: 0; height: auto; }
+}
+@media (max-width: 480px) { .wi-cloud-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

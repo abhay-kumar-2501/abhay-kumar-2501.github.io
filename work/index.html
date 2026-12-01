@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="../assets/css/base.css?v=12">
 <link rel="stylesheet" href="../assets/css/work.css?v=17">
 <link rel="stylesheet" href="../assets/css/live-dialog.css?v=1">
+<link rel="stylesheet" href="../assets/css/particles.css?v=1">
 </head>
 <body data-page="work" data-root="../" >
 <main id="main">
@@ -35,6 +36,21 @@
         <li><b class="figure">’25–’26</b><span class="label">Period</span></li>
       </ul>
     </div>
+    <figure class="wi-cloud" data-cloud data-reveal="fade" style="--d:.45s" aria-label="The six tools drawn as a cloud of points">
+      <canvas aria-hidden="true"></canvas>
+      <figcaption>
+        <span class="label wi-cloud-hint"><span>Six tools, as shapes</span><span>Drag · swipe · tap</span></span>
+        <p class="wi-cloud-cap">Each tool I built, drawn in points. Pick a name to see its shape and what it does.</p>
+        <div class="wi-cloud-keys" role="group" aria-label="Show a tool as a shape">
+          <button type="button" data-k="meridian" aria-pressed="false"><span>A.1</span>MERIDIAN</button>
+          <button type="button" data-k="veritas" aria-pressed="false"><span>A.2</span>VERITAS</button>
+          <button type="button" data-k="tieout" aria-pressed="false"><span>A.3</span>Tie-Out</button>
+          <button type="button" data-k="lookthrough" aria-pressed="false"><span>A.4</span>Lookthrough</button>
+          <button type="button" data-k="riverbank" aria-pressed="false"><span>A.5</span>Riverbank</button>
+          <button type="button" data-k="flightdeck" aria-pressed="false"><span>A.6</span>Flight Deck</button>
+        </div>
+      </figcaption>
+    </figure>
   </section>
 
   <section class="wrap" aria-labelledby="exhibits-title">
@@ -297,8 +313,9 @@
   </div>
 
 </main>
-<script src="../assets/js/site.js?v=17" defer></script>
-<script src="../assets/js/live-dialog.js?v=2" defer></script>
+<script src="../assets/js/site.js?v=19" defer></script>
+<script src="../assets/js/live-dialog.js?v=3" defer></script>
 <script src="../assets/js/work-index.js?v=15" defer></script>
+<script src="../assets/js/particles.js?v=1" defer></script>
 </body>
 </html>
