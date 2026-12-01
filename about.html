@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css?v=12">
-<link rel="stylesheet" href="assets/css/about.css?v=14">
+<link rel="stylesheet" href="assets/css/about.css?v=15">
 <link rel="stylesheet" href="assets/css/live-dialog.css?v=1">
 </head>
 <body data-page="about" data-root="" >
@@ -132,14 +132,14 @@
         </li>
 
         <li class="tile tile--give" data-cue="Plant an hour" data-reveal data-observe style="--d:.16s">
-          <div class="tile-art" role="group" aria-label="Compounding sketch: plant hours along a timeline">
+          <div class="tile-art" role="group" aria-label="Compounding sketch: plant one hour at VITA, THON or LEAP and see what it grows to by today. Illustrative.">
             <svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet">
-              <path class="give-base" d="M20 112 H300"/>
-              <path class="give-line" d="M20 108 L70 100 L110 104 L150 84 L190 88 L230 60 L270 64 L300 36" pathLength="1"/>
-              <circle class="give-dot" cx="300" cy="36" r="3.5"/>
-              <text class="give-lbl" x="20" y="132">VITA</text>
-              <text class="give-lbl" x="150" y="132" text-anchor="middle">THON</text>
-              <text class="give-lbl" x="300" y="132" text-anchor="end">LEAP</text>
+              <path class="give-base" d="M24 108 H284"/>
+              <path class="give-today" d="M278 34 V108"/>
+              <text class="give-lbl" x="36" y="130" text-anchor="middle">VITA</text>
+              <text class="give-lbl" x="116" y="130" text-anchor="middle">THON</text>
+              <text class="give-lbl" x="196" y="130" text-anchor="middle">LEAP</text>
+              <text class="give-lbl give-lbl--today" x="278" y="130" text-anchor="middle">today</text>
             </svg>
           </div>
           <div class="tile-txt">
@@ -238,9 +238,9 @@
 
   <div class="toast" role="status" aria-live="polite"></div>
 </main>
-<script src="assets/js/site.js?v=17" defer></script>
-<script src="assets/js/live-dialog.js?v=2" defer></script>
+<script src="assets/js/site.js?v=19" defer></script>
+<script src="assets/js/live-dialog.js?v=3" defer></script>
 <script src="assets/js/about.js?v=9" defer></script>
-<script src="assets/js/about-play.js?v=5" defer></script>
+<script src="assets/js/about-play.js?v=6" defer></script>
 </body>
 </html>

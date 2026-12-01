@@ -666,97 +666,136 @@
   };
 
   /* =========================================================
-     05 · Volunteering: plant an hour
+     05 · Volunteering: plant an hour, see what it grows to
+     Three dots on a timeline. Planting one draws a plum curve from
+     that dot to "today" and counts up what the hour is worth by then.
+     Illustrative: worth doubles every D units of x, so earlier = more.
      ========================================================= */
   const initGive = (tile) => {
-    const c = chrome(tile), svg = c.svg;
-    const L = 20, R = 300, BASE = 112, MAXH = 82;
-    const hOf = (s, x) => (x <= s ? 0 : 6 * (Math.pow(1.045, (x - s) / 10) - 1));
-    let seeds = [], k = 1, grow = 1, stop = () => {}, caret = L;
-    const gCurves = el("g", { class: "give-curves" }, svg);
-    const total = el("path", { class: "give-total" }, svg);
-    const endDot = el("circle", { class: "give-end", r: 3.5 }, svg);
-    const gSeeds = el("g", {}, svg);
-    const caretEl = el("path", { class: "give-caret" }, svg);
-    const hit = el("rect", { class: "give-hit", x: L - 6, y: 14, width: R - L + 12, height: 112 }, svg);
-    svg.insertBefore(hit, gSeeds);
-    hit.setAttribute("role", "slider");
-    hit.setAttribute("tabindex", "0");
-    hit.setAttribute("aria-label", "Where to plant");
-    hit.setAttribute("aria-valuemin", L);
-    hit.setAttribute("aria-valuemax", R);
+    const c = chrome(tile), svg = c.svg, art = c.art;
+    const BASE = 108, TODAY = 278, TOP = 40, D = 121;
+    const SPOTS = [{ id: "VITA", x: 36 }, { id: "THON", x: 116 }, { id: "LEAP", x: 196 }];
+    const worth = (s, x) => Math.pow(2, (x - s) / D); // 1 on the day it's planted
+    const S = (BASE - TOP) / (worth(SPOTS[0].x, TODAY) - 1);
+    const yOf = (v) => BASE - S * (v - 1);
+    const f1 = (v) => v.toFixed(1);
+    const curve = (s, e) => {
+      const p = [];
+      for (let x = s; x < e; x += 4) p.push(x);
+      p.push(e);
+      return p.map((x, j) => `${j ? "L" : "M"}${x.toFixed(1)} ${yOf(worth(s, x)).toFixed(1)}`).join(" ");
+    };
 
-    const target = () => { const e = seeds.reduce((a, s) => a + hOf(s, R), 0); return e > 0 ? Math.min(6, MAXH / e) : 1; };
-    const draw = () => {
-      const last = seeds.length - 1, reach = (s, i) => (i === last ? s + (R - s) * grow : R);
-      const xs = [];
-      for (let x = L; x <= R; x += 10) xs.push(x);
-      seeds.forEach((s) => xs.push(s));
-      xs.sort((a, b) => a - b);
-      const sum = (x) => seeds.reduce((a, s, i) => a + (x <= reach(s, i) ? hOf(s, x) : hOf(s, reach(s, i))), 0);
-      total.setAttribute("d", xs.map((x, j) => `${j ? "L" : "M"}${x.toFixed(1)} ${(BASE - k * sum(x)).toFixed(1)}`).join(" "));
-      const yEnd = BASE - k * sum(R);
-      endDot.setAttribute("cx", R); endDot.setAttribute("cy", yEnd.toFixed(1));
-      [...gCurves.children].forEach((p, i) => {
-        const s = seeds[i], e = reach(s, i), pts = [];
-        for (let x = s; x < e; x += 5) pts.push(x);
-        pts.push(e);
-        p.setAttribute("d", pts.map((x, j) => `${j ? "L" : "M"}${x.toFixed(1)} ${(BASE - k * hOf(s, x)).toFixed(1)}`).join(" "));
+    // Top row: the instruction, and the reset beside it.
+    const bar = h("div", "give-bar");
+    art.prepend(bar);
+    const how = h("p", "label give-how", bar);
+    bar.append(c.reset);
+    c.reset.innerHTML = `<span aria-hidden="true">↺</span> Reset`;
+    c.reset.title = "Start over";
+    c.reset.setAttribute("aria-label", "Reset: clear the hours you planted");
+    c.read.removeAttribute("aria-live"); // the visible readout counts up; screen readers get the final line once
+    const sr = h("span", "sr-only", art);
+    sr.setAttribute("aria-live", "polite");
+    const verb = fine ? "Click" : "Tap";
+
+    const firstLbl = svg.querySelector("text.give-lbl");
+    const ghost = el("path", { class: "give-ghost" });
+    const gRuns = el("g", { class: "give-runs" });
+    const gSpots = el("g", { class: "give-spots" });
+    [ghost, gRuns, gSpots].forEach((n) => svg.insertBefore(n, firstLbl));
+    const note = el("text", { class: "give-y", x: 24, y: 30 }, svg);
+    note.textContent = "↑ worth, in hours · illustrative";
+
+    let order = []; // ids, in the order the visitor planted them
+    SPOTS.forEach((s, i) => {
+      s.p = 0; s.stop = () => {};
+      s.run = el("g", { class: "give-run" }, gRuns);
+      s.path = el("path", { class: "give-curve" }, s.run);
+      s.tip = el("circle", { class: "give-tip", r: 3.5 }, s.run);
+      s.tag = el("text", { class: "give-tag" }, s.run);
+      const g = el("g", { class: "give-spot", role: "button", tabindex: 0, "aria-pressed": "false",
+        "aria-label": `Plant 1 hour at ${s.id}`, transform: `translate(${s.x} ${BASE})` }, gSpots);
+      el("rect", { class: "give-spot-hit", x: -18, y: -20, width: 36, height: 29, rx: 8 }, g); // stops short of the label below
+      el("circle", { class: "give-spot-ring", r: 9, style: `animation-delay:${i * 0.4}s` }, g);
+      el("circle", { class: "give-spot-dot", r: 5 }, g);
+      el("title", {}, g).textContent = `Plant 1 hour at ${s.id}`;
+      s.btn = g;
+      const peek = () => { if (s.p) return; ghost.setAttribute("d", curve(s.x, TODAY)); ghost.classList.add("is-on"); };
+      const unpeek = () => ghost.classList.remove("is-on");
+      g.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") peek(); });
+      g.addEventListener("pointerleave", unpeek);
+      g.addEventListener("focus", () => { if (g.matches(":focus-visible")) peek(); });
+      g.addEventListener("blur", unpeek);
+      g.addEventListener("click", () => { unpeek(); toggle(s); });
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); unpeek(); toggle(s); }
+        const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (d && SPOTS[i + d]) { e.preventDefault(); SPOTS[i + d].btn.focus(); }
       });
-      [...gSeeds.children].forEach((g, i) => g.setAttribute("transform", `translate(${seeds[i].toFixed(1)} ${BASE})`));
+    });
+    const byId = (id) => SPOTS.find((s) => s.id === id);
+
+    const draw = (s) => {
+      if (!s.p) { s.run.classList.remove("is-on"); return; }
+      const e = s.x + (TODAY - s.x) * s.p, v = worth(s.x, e), y = yOf(v);
+      s.run.classList.add("is-on");
+      s.path.setAttribute("d", curve(s.x, e));
+      s.tip.setAttribute("cx", e.toFixed(1)); s.tip.setAttribute("cy", y.toFixed(1));
+      s.tag.setAttribute("x", (e + 7).toFixed(1)); s.tag.setAttribute("y", (y + 4).toFixed(1));
+      s.tag.textContent = f1(v);
     };
-    const readout = () => {
-      const n = seeds.length;
-      if (!n) { c.say(""); return; }
-      if (n === 1) { c.say("1 hour planted. Try an earlier one. · illustrative"); return; }
-      const e = seeds.map((s) => hOf(s, R)), tot = e.reduce((a, b) => a + b, 0), first = Math.min(...seeds);
-      const share = tot > 0 ? Math.round((hOf(first, R) / tot) * 100) : 0;
-      c.say(`${n} hours planted · the earliest one is doing ${share}% of the lifting · illustrative`);
+    const line = (id, v) => {
+      const others = order.filter((o) => o !== id).map((o) => byId(o))
+        .sort((a, b) => a.x - b.x).map((o) => `~${f1(worth(o.x, TODAY))} at ${o.id}`);
+      return `1 hour at ${id} → ~${f1(v)} hours by today` + (others.length ? ` · vs ${others.join(", ")}` : "");
     };
-    const animate = (growNew) => {
-      stop();
-      const k0 = k, k1 = target();
-      grow = growNew ? 0 : 1;
-      stop = tween(growNew ? 500 : 250, (t) => { const e = ease(t); k = k0 + (k1 - k0) * e; if (growNew) grow = e; draw(); }, () => { grow = 1; stop = () => {}; });
+    const status = () => {
+      const n = order.length;
+      how.textContent = !n ? `${verb} a dot to plant an hour` : n === 1 ? `${verb} another to compare` : "Earlier hours grow longer";
+      SPOTS.forEach((s) => {
+        s.run.classList.toggle("is-last", s.id === order[n - 1]);
+        s.btn.setAttribute("aria-pressed", String(order.includes(s.id)));
+      });
     };
-    const removeAt = (i) => {
-      stop(true);
-      seeds.splice(i, 1);
-      gCurves.children[i].remove();
-      gSeeds.children[i].remove();
-      if (!seeds.length) tile.classList.remove("is-played");
-      readout(); animate(false);
+    const settle = () => {
+      const id = order[order.length - 1];
+      const text = id ? line(id, worth(byId(id).x, TODAY)) : "";
+      c.say(text); sr.textContent = text;
     };
-    const plant = (x) => {
-      stop(true);
-      x = clamp(L, R - 10, x);
-      const near = seeds.findIndex((s) => Math.abs(s - x) < 6);
-      if (near >= 0) { removeAt(near); return; }
-      if (seeds.length >= 12) return;
+    const plant = (s) => {
+      SPOTS.forEach((o) => o.stop(true));
       c.touched();
       tile.classList.add("is-played");
-      seeds.push(x);
-      el("path", { class: "give-seedline" }, gCurves);
-      const g = el("g", { class: "give-seed" }, gSeeds);
-      el("circle", { r: 8, class: "give-seed-hit" }, g);
-      el("circle", { r: 3 }, g);
-      g.addEventListener("click", (e) => { e.stopPropagation(); removeAt([...gSeeds.children].indexOf(g)); });
-      readout(); animate(true);
+      order.push(s.id);
+      status();
+      sr.textContent = line(s.id, worth(s.x, TODAY));
+      s.stop = tween(1100, (t) => {
+        s.p = Math.max(0.001, ease(t)); draw(s);
+        c.say(line(s.id, worth(s.x, s.x + (TODAY - s.x) * s.p)));
+      }, () => { s.stop = () => {}; });
     };
-    hit.addEventListener("click", (e) => plant(svgPt(svg, e).x));
-    const showCaret = () => {
-      caretEl.setAttribute("d", `M${caret} ${BASE - 6} V${BASE + 6}`);
-      hit.setAttribute("aria-valuenow", caret);
-      hit.setAttribute("aria-valuetext", `${Math.round(((caret - L) / (R - L)) * 100)}% along the timeline`);
+    const unplant = (s) => {
+      s.stop(); s.stop = () => {};
+      s.p = 0; draw(s);
+      order = order.filter((o) => o !== s.id);
+      if (!order.length) tile.classList.remove("is-played");
+      status(); settle();
     };
-    hit.addEventListener("focus", showCaret);
-    hit.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); caret = clamp(L, R - 10, caret + (e.key === "ArrowLeft" ? -10 : 10)); showCaret(); }
-      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); plant(caret); }
-      else if (e.key === "Backspace") { e.preventDefault(); if (seeds.length) removeAt(seeds.length - 1); }
+    const toggle = (s) => {
+      if (!order.includes(s.id)) { plant(s); return; }
+      // Finish any count still running elsewhere before the readout changes hands.
+      SPOTS.forEach((o) => o.stop(true));
+      unplant(s);
+    };
+
+    status();
+    c.onReset(() => {
+      SPOTS.forEach((s) => { s.stop(); s.stop = () => {}; s.p = 0; draw(s); });
+      order = [];
+      tile.classList.remove("is-played");
+      status(); sr.textContent = "";
     });
-    showCaret();
-    c.onReset(() => { stop(); seeds = []; gCurves.textContent = ""; gSeeds.textContent = ""; k = 1; tile.classList.remove("is-played"); draw(); });
   };
 
   /* ---------- Wake each tile when it scrolls in ---------- */

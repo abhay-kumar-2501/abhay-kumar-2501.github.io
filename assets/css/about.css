@@ -71,7 +71,6 @@
 .tile:hover svg [pathLength], .tile:focus-visible svg [pathLength], .tile.is-on svg [pathLength] { stroke-dashoffset: 0; }
 /* Toy tiles: draw the resting art once the tile is on screen, so the idle state never looks empty. */
 .tile.is-toy.in svg [pathLength] { stroke-dashoffset: 0; transition-delay: .35s; }
-.tile--give.is-toy.in .give-dot { opacity: 1; }
 .tile svg text { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; fill: var(--ink-3); }
 
 /* On-object cue: a small chip in each drawing (text from data-cue, set by about.js).
@@ -114,10 +113,8 @@
 @keyframes ab-wave { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 
 /* Volunteering */
-.give-base { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.give-line { stroke: var(--up); }
-.give-dot { fill: var(--up); opacity: 0; transition: opacity .3s .9s; }
-.tile--give:hover .give-dot, .tile--give:focus-visible .give-dot, .tile--give.is-on .give-dot { opacity: 1; }
+.give-base { stroke: var(--ink-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.give-today { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
 
 @media (max-width: 960px) {
   .tiles { grid-template-columns: repeat(2, 1fr); }
@@ -263,21 +260,44 @@
 @media (pointer: coarse) { .wv-play { width: 44px; height: 44px; } .wv-pick { min-height: 40px; } }
 
 /* Volunteering */
-.tile--give.is-played .give-line, .tile--give.is-played .give-dot { display: none; }
-.give-hit { fill: transparent; }
-.give-total { fill: none; stroke: var(--up); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; display: none; }
-.give-end { fill: var(--up); display: none; }
-.tile--give.is-played .give-total, .tile--give.is-played .give-end { display: inline; }
-.give-seedline { fill: none; stroke: var(--play, var(--accent)); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .8; }
-.give-seed circle:last-child { fill: var(--play, var(--accent)); }
-.give-seed-hit { fill: transparent; cursor: pointer; }
-.give-seed:hover circle:last-child { fill: var(--accent); }
-.give-caret { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0; pointer-events: none; }
-.give-hit:focus-visible ~ .give-caret { opacity: 1; }
+/* Instruction row + reset; the generic cue chip would repeat the instruction. */
+.tile--give .tile-cue { display: none; }
+.give-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 10px 12px 0; }
+.give-how { margin: 0; color: var(--ink-2); }
+.tile--give .give-bar .tile-reset { position: relative; top: auto; left: auto; flex: none; width: auto; height: 26px; display: inline-flex; gap: 5px; padding: 0 10px;
+  border-radius: 999px; font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.tile--give .give-bar .tile-reset[hidden] { display: none; }
+.tile--give .give-bar .tile-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile--give .tile-read { min-height: 3em; }
+.tile svg text.give-y { font-size: 9.5px; letter-spacing: .04em; }
+.tile svg text.give-lbl--today { fill: var(--ink-3); }
+/* Plantable dots: hollow until planted, blue on hover/focus, plum once planted. */
+.give-spot-hit { fill: transparent; }
+.give-spot-dot { fill: var(--paper-2); stroke: var(--ink-2); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill .2s, stroke .2s; }
+.give-spot-ring { fill: none; stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.tile--give:not(.was-played) .give-spot-ring { animation: ab-spot 2.4s var(--ease) infinite; }
+@keyframes ab-spot { 0% { opacity: .7; transform: scale(.55); } 70%, 100% { opacity: 0; transform: scale(1.25); } }
+.give-spot:hover .give-spot-dot, .give-spot:focus-visible .give-spot-dot { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2; }
+.give-spot:focus-visible .give-spot-ring { animation: none !important; opacity: 1; transform: none; stroke-width: 2; }
+.give-spot[aria-pressed="true"] .give-spot-dot { fill: var(--play); stroke: var(--play); }
+.give-spot[aria-pressed="true"]:hover .give-spot-dot { stroke: var(--accent); }
+.give-ghost { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.give-ghost.is-on { opacity: .8; }
+/* What the visitor grew: plum curves; the newest is solid, earlier ones step back. */
+.give-run { display: none; pointer-events: none; }
+.give-run.is-on { display: inline; }
+.give-curve { fill: none; stroke: var(--play); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: .45; }
+.give-tip { fill: var(--play); opacity: .45; }
+.tile svg text.give-tag { font-size: 10.5px; fill: var(--up); opacity: .6; font-variant-numeric: tabular-nums; }
+.give-run.is-last .give-curve { stroke-width: 2.25; opacity: 1; }
+.give-run.is-last .give-tip { opacity: 1; }
+.tile svg .give-run.is-last text.give-tag { opacity: 1; font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .tile--cook .steam, .cook-lid, .puff, .tile--wave.is-fallback .wave rect { animation: none !important; }
   .tile--wave.is-toy .wave rect { transition: none; }
+  .give-spot-ring { animation: none !important; }
+  .give-spot-dot, .give-ghost { transition: none; }
 }
 
 /* ---------- Currently ---------- */
@@ -354,5 +374,5 @@
 
 .ab-contact-sub { margin: 0 0 clamp(16px, 2vw, 24px); max-width: 52ch; }
 
-.tile svg text.give-lbl--link { fill: var(--accent); cursor: pointer; outline: none; text-decoration: underline; text-underline-offset: 3px; }
+.tile svg text.give-lbl--link { fill: var(--accent); cursor: pointer; pointer-events: bounding-box; outline: none; text-decoration: underline; text-underline-offset: 3px; }
 .tile svg text.give-lbl--link:hover, .tile svg text.give-lbl--link:focus-visible { opacity: .75; }
