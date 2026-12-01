@@ -137,7 +137,7 @@
     const files = st.files;
     const hid = files.filter((f) => f.hidden).length, none = files.filter((f) => !f.hidden && !f.bytes).length;
     const bits = [];
-    if (hid) bits.push(`${hid} file${hid === 1 ? " came" : "s came"} from a server that keeps its timing and size to itself, so those rows show only when they started and finished, and the total weight is a floor`);
+    if (hid) bits.push(`${hid} file${hid === 1 ? " came" : "s came"} from a server that keeps its timing and size to itself, so those rows show only when they started and finished, and the total weight is a minimum`);
     if (none) bits.push(`${none} reported no size at all`);
     setText($("#col-unmeasured"), bits.length ? bits.join("; ") + "." : "");
     const hosts = [...new Set(files.map((f) => f.host).filter(Boolean))];
@@ -363,7 +363,7 @@
      § 5.3 Colour
      ========================================================= */
   const SW = [
-    ["--paper", "Paper", "The ground. Calm, so the work is what you notice.", 0],
+    ["--paper", "Paper", "The background. Calm, so the work is what you notice.", 0],
     ["--paper-2", "Sheet", "Cards and panels: a brighter sheet laid on the paper.", 0],
     ["--paper-3", "Band", "Strips, tracks and quiet bands.", 0],
     ["--ink", "Ink", "Headings, figures and the rules that hold a page together.", 4.5],
@@ -374,7 +374,7 @@
     ["--mark", "Ochre", "Emphasis that doesn’t respond: section numbers, an italic word.", 4.5],
     ["--up", "Green", "A result that went up. Never decoration.", 4.5],
     ["--down", "Red", "A result that went down. Never an error state.", 4.5],
-    ["--play", "Plum", "Marks you make in a toy, like the spring trace below.", 3],
+    ["--play", "Plum", "Marks you make when you play, like the spring trace below.", 3],
   ];
   const nameOf = (v) => (SW.find((s) => s[0] === v) || [v, v])[1];
 
@@ -420,7 +420,7 @@
   if (list) {
     list.innerHTML = SW.map(([v, name]) => `<li class="col-sw-li" data-var="${v}">
       <button type="button" class="col-sw">
-        <span class="col-chip" style="background:var(${v})" aria-hidden="true" title="Drag onto another colour to compare"></span>
+        <span class="col-chip" style="background:var(${v})" aria-hidden="true" title="Drag onto another color to compare"></span>
         <span class="col-sw-t"><span class="col-sw-n">${esc(name)}</span><span class="col-sw-v figure"></span></span>
         <span class="col-sw-role"></span>
         <span class="col-sw-c figure"></span>
@@ -457,9 +457,9 @@
       const role = cmpState.pending === v ? "picked" : cmpState.pair[0] === v ? "text" : cmpState.pair[1] === v ? "ground" : "";
       li.dataset.role = role;
       b.setAttribute("aria-pressed", String(cmpState.pending === v));
-      setText(b.querySelector(".col-sw-cmp-t"), role === "picked" ? "Picked" : role === "text" ? "Text" : role === "ground" ? "Ground" : "Compare");
-      b.setAttribute("aria-label", cmpState.pending === v ? `${n} is picked. Press Compare on another colour, or press here again to cancel.`
-        : cmpState.pending ? `Compare ${nameOf(cmpState.pending)} with ${n}` : `Compare ${n} with another colour${role ? ` (now the ${role} colour)` : ""}`);
+      setText(b.querySelector(".col-sw-cmp-t"), role === "picked" ? "Picked" : role === "text" ? "Text" : role === "ground" ? "Background" : "Compare");
+      b.setAttribute("aria-label", cmpState.pending === v ? `${n} is picked. Press Compare on another color, or press here again to cancel.`
+        : cmpState.pending ? `Compare ${nameOf(cmpState.pending)} with ${n}` : `Compare ${n} with another color${role ? ` (now the ${role === "ground" ? "background" : role} color)` : ""}`);
     });
   };
 
@@ -498,7 +498,7 @@
         const v = cb.closest("li").dataset.var;
         if (cmpState.pending === v) { cmpState.pending = null; paintCmpButtons(); say("Comparison cancelled."); }
         else if (cmpState.pending) setPair(cmpState.pending, v);
-        else { cmpState.pending = v; paintCmpButtons(); say(`${nameOf(v)} picked as the text colour. Now press Compare on the ground colour.`); }
+        else { cmpState.pending = v; paintCmpButtons(); say(`${nameOf(v)} picked as the text color. Now press Compare on the background color.`); }
         return;
       }
       const b = e.target.closest(".col-sw");

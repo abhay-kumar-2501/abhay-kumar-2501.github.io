@@ -7,7 +7,7 @@
    ========================================================= */
 (() => {
   const AK = (window.AK = window.AK || {});
-  const STREAMLIT_NOTE = "Streamlit apps can take ~30s to wake up.";
+  const STREAMLIT_NOTE = "This app sleeps when no one’s using it. Waking up can take a minute.";
   let api = null;
 
   const build = () => {

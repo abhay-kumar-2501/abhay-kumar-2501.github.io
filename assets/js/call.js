@@ -38,7 +38,7 @@
       // `part` is the month the visitor's line first strays 10+ points from ours ("" if it never does, null if unknown).
       reveal: (g, part) => `You drew ${g}. It finished <b class="down">${MINUS}12.95%</b>.` +
         (part ? ` Your line and ours part ways in ${part}.` : part === "" ? " Your line stayed within 10 points of ours the whole way." : "") +
-        " The validation run had looked like skill; the holdout is the result.",
+        " In validation it had looked like skill. On days it hadn’t seen, it wasn’t.",
       link: ["work/sentiment.html", "Read what went wrong"],
     },
     {

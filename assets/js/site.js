@@ -122,7 +122,7 @@
     a.className = "next wrap";
     a.href = root + next.href;
     a.innerHTML = `
-      <div class="label"><span>${isLoop ? "Back to the beginning" : "Next chapter"}</span><span>${next.n}</span></div>
+      <div class="label"><span>${isLoop ? "Back to the beginning" : "Next page"}</span><span>${next.n}</span></div>
       <div class="h1"><span>${next.title}</span><span class="arr">→</span></div>
       <div class="sub">${next.sub}</div>`;
     main.after(a);

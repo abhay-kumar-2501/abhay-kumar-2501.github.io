@@ -59,7 +59,7 @@
         <h2 class="h2 ag-ch-title" id="ag-setup-h" data-split>Same experiment. Different participants.</h2>
         <div class="ag-ch-body">
           <p class="body" data-reveal>Economics experiments usually run on people. Participants set prices, make offers and react to what they know &mdash; and to what they don&rsquo;t. Over the summer my job was to rebuild one of those experiments with AI agents sitting in the participants&rsquo; seats.</p>
-          <p class="body" data-reveal style="--d:.08s">I wrote the simulation in Python: four AI agents, a market, and the pricing and market rules that decide what each agent sees and how offers become a price. Not every participant knows the same things. That <em>information asymmetry</em><sup class="ak-fn"><a href="#fn-1" id="fnref-1" data-fn>1</a></sup> is the condition the agents&rsquo; decisions are evaluated under.</p>
+          <p class="body" data-reveal style="--d:.08s">I wrote the simulation in Python: four AI agents, a market, and the pricing and market rules that decide what each agent sees and how offers become a price. Not every participant knows the same things. Economists call that <em>information asymmetry</em>,<sup class="ak-fn"><a href="#fn-1" id="fnref-1" data-fn>1</a></sup> and it&rsquo;s the condition the agents&rsquo; decisions are evaluated under.</p>
           <p class="body" data-reveal style="--d:.16s">Then I ran it, analyzed the results, took them to faculty and revised the rules. Then I did it again.</p>
           <ul class="ag-facts" data-reveal style="--d:.22s">
             <li><span class="figure"><span data-scrub>4</span></span><span class="label">AI agents</span></li>
@@ -113,8 +113,8 @@
           </div>
           <div class="ag-m-pane" id="ag-m-p5">
             <p class="label ag-m-k">05 · Analyze the results</p>
-            <p class="ag-m-text">After each trial, the results are analyzed: what the agents did, and the prices that came out.</p>
-            <a class="ag-m-link" href="#ag-rp">Scrub through a toy replay <span aria-hidden="true">↓</span></a>
+            <p class="ag-m-text">After each trial I analyze the results: what the agents did, and the prices that came out.</p>
+            <a class="ag-m-link" href="#ag-rp">Step through a toy replay <span aria-hidden="true">↓</span></a>
           </div>
           <div class="ag-m-pane" id="ag-m-p6">
             <p class="label ag-m-k">06 · Review and revise</p>
@@ -143,7 +143,7 @@
       </div>
       <div class="ag-play-intro">
         <h2 class="h3" id="ag-play-h" data-reveal>Four agents, one price. Widen the gap and watch the price drift.</h2>
-        <p class="body" data-reveal style="--d:.08s">A1 and A2 see a hidden value clearly. A3 and A4 start in the fog and lean on the last price instead. Move any agent across the line and see what it does to the price. Each round, every agent sends an offer; the rules turn those offers into a price.<sup class="ak-fn"><a href="#fn-2" id="fnref-2" data-fn>2</a></sup></p>
+        <p class="body" data-reveal style="--d:.08s">A1 and A2 see a hidden value clearly. A3 and A4 start in the fog, so they lean on the last price instead. Move any agent across the line and see what it does to the price. Each round, every agent sends an offer; the rules turn those offers into a price.<sup class="ak-fn"><a href="#fn-2" id="fnref-2" data-fn>2</a></sup></p>
       </div>
 
       <figure class="cs-figure ag-play" id="ag-play" data-observe>
@@ -203,7 +203,7 @@
       </div>
       <div class="ag-play-intro">
         <h2 class="h3" id="ag-rp-h" data-reveal>Watch four agents settle on a price.</h2>
-        <p class="body" data-reveal style="--d:.08s">A second toy, closer to a pricing game. Each round every agent posts a price, buyers lean toward the cheaper ones, and each agent moves part of the way toward the price that would have paid best against what it saw. A1 and A2 see rivals&rsquo; prices exactly; A3 and A4 see them through noise. Play it, scrub it, or change an assumption.</p>
+        <p class="body" data-reveal style="--d:.08s">A second toy, closer to a pricing game. Each round every agent posts a price, buyers lean toward the cheaper ones, and each agent moves part of the way toward the price that would have paid best against what it saw. A1 and A2 see rivals&rsquo; prices exactly; A3 and A4 see them through noise. Play it, drag through the rounds, or change an assumption.</p>
       </div>
 
       <figure class="ag-rp" id="ag-rp" aria-labelledby="ag-rp-cap">
@@ -270,7 +270,7 @@
             <div class="ag-as">
               <div class="ag-ctl-head"><label for="ag-as-lr" class="label">Learning rate</label><button type="button" class="ag-q" aria-expanded="false" aria-controls="ag-q-lr" aria-label="What does this mean?">?</button><span class="ag-qtip" id="ag-q-lr" role="note" hidden>How quickly an agent changes its mind. Low: small, careful steps toward a better price. High: most of the way in one round.</span><output for="ag-as-lr" class="figure">0.35</output></div>
               <input type="range" id="ag-as-lr" data-as="lr" min="0.05" max="0.9" step="0.05" value="0.35" aria-describedby="ag-as-lr-d">
-              <p class="note" id="ag-as-lr-d">How far an agent moves toward its best reply each round.</p>
+              <p class="note" id="ag-as-lr-d">How far an agent moves toward its best-paying price each round.</p>
             </div>
             <div class="ag-as">
               <div class="ag-ctl-head"><label for="ag-as-mem" class="label">Memory</label><button type="button" class="ag-q" aria-expanded="false" aria-controls="ag-q-mem" aria-label="What does this mean?">?</button><span class="ag-qtip" id="ag-q-mem" role="note" hidden>How many recent rounds an agent looks back at when it guesses what its rivals will charge next.</span><output for="ag-as-mem" class="figure">2 rounds</output></div>
@@ -355,7 +355,7 @@
         <li data-reveal style="--d:.16s">
           <span class="figure accent">03</span>
           <h3 class="h3">Feedback is a loop, not a checkpoint.</h3>
-          <p class="body">Results went to faculty; revised rules came back. Over 20+ trials,<sup class="ak-fn"><a href="#fn-4" id="fnref-4" data-fn>4</a></sup> the design improved by iteration rather than by one good idea &mdash; which is slower, and more honest.</p>
+          <p class="body">Results went to faculty; revised rules came back. Over 20+ trials,<sup class="ak-fn"><a href="#fn-4" id="fnref-4" data-fn>4</a></sup> the design got better one revision at a time, not from one good idea. That&rsquo;s slower, and more honest.</p>
         </li>
       </ol>
     </div>
@@ -381,7 +381,7 @@
         <li data-reveal><span class="label">Built</span><p>A Python pricing simulation in which four AI agents replicate a human-participant economics experiment.</p></li>
         <li data-reveal style="--d:.06s"><span class="label">Implemented</span><p>The pricing and market rules used to evaluate AI-agent decisions under information asymmetry.</p></li>
         <li data-reveal style="--d:.12s"><span class="label">Iterated</span><p>Analyzed trial results and revised the rules across <span class="figure">20+</span> trials after faculty feedback.</p></li>
-        <li data-reveal style="--d:.18s"><span class="label">Kept</span><p>A habit: treat rule design as model design, and expect to rewrite it.</p></li>
+        <li data-reveal style="--d:.18s"><span class="label">Kept</span><p>A habit: treat the rules as part of the model, and expect to rewrite them.</p></li>
         <li data-reveal style="--d:.24s"><span class="label">Still asking</span><p>Where do AI agents behave like the people they stand in for, and where don&rsquo;t they? I don&rsquo;t have that answer yet.<sup class="ak-fn"><a href="#fn-5" id="fnref-5" data-fn>5</a></sup> <a class="link-u" href="mailto:codeabhay3@gmail.com?subject=Comparing%20notes%3A%20AI%20agents%20in%20a%20pricing%20experiment" data-no-curtain>If you&rsquo;ve run something similar, I&rsquo;d like to compare notes.</a> <a class="link-u ag-ask-home" href="../index.html#ask-title">It&rsquo;s on my list of open questions <span aria-hidden="true">→</span></a></p></li>
       </ul>
     </div>

@@ -377,7 +377,7 @@
       { v: "700+", of: "dancers supported", vis: { kind: "grid", total: 700, lit: 700 }, say: "Supported engagement for 700+ dancers." },
     ],
     "r-nmaa": [
-      { v: "100+", of: "members briefed", vis: { kind: "grid", total: 100, lit: 100 }, say: "100+ members at a general body meeting, hearing a market outlook." },
+      { v: "100+", of: "members presented to", vis: { kind: "grid", total: 100, lit: 100 }, say: "100+ members at a general body meeting, hearing a market outlook." },
     ],
     "r-vita": [
       { v: "Fed + State", of: "returns prepared", vis: { kind: "pair", items: ["Federal", "State"] }, say: "Both returns, for students and low-income residents, with help for international filers." },
@@ -683,7 +683,7 @@
         `<p class="em-span"><span class="label">Span</span> ${esc(spanLine(r))}</p>` +
         posHTML(r, k) +
         (ms.length ? '<div class="em-tiles"></div>' : "") +
-        (sks.length ? '<div class="em-skills"><span class="label">Named in its words</span></div>' : "");
+        (sks.length ? '<div class="em-skills"><span class="label">Skills it mentions</span></div>' : "");
       const box = inner.querySelector(".em-tiles");
       ms.forEach((m) => {
         const tile = document.createElement("figure");
@@ -711,7 +711,7 @@
     const setOpen = (open) => {
       if (open && !built) build();
       btn.setAttribute("aria-expanded", String(open));
-      btn.querySelector(".entry-open-t").textContent = open ? "Close the detail" : "Dates, figures, skills";
+      btn.querySelector(".entry-open-t").textContent = open ? "Close details" : "Dates, figures, skills";
       panel.inert = !open;
       r.li.classList.toggle("is-open", open);
       document.dispatchEvent(new CustomEvent("ak:entry-open", { detail: { id: r.id, open } }));
@@ -790,7 +790,7 @@
       const months = r.point ? "one event" : r.approx ? "dated " + r.date : plural(r.e - r.s + 1, "month") + (r.open ? ", running" : "");
       return `<div class="cmp-col"><p class="label"><em class="cmp-tag">${i ? "B" : "A"}</em> ${esc(r.date)}</p><p class="cmp-role">${esc(r.role)}</p><p class="cmp-org">${esc(r.org)}</p>` +
         `<dl><div><dt class="label">Kind</dt><dd>${esc(r.cat)}</dd></div><div><dt class="label">Span</dt><dd>${esc(months)}</dd></div>` +
-        (r.figV ? `<div><dt class="label">Headline</dt><dd><b class="figure">${esc(r.figV)}</b> ${esc(r.figL)}</dd></div>` : "") +
+        (r.figV ? `<div><dt class="label">Key figure</dt><dd><b class="figure">${esc(r.figV)}</b> ${esc(r.figL)}</dd></div>` : "") +
         `</dl><a class="cmp-go link-u" href="#${r.id}">Go to the entry <span aria-hidden="true">↑</span></a></div>`;
     }).join("");
   };
@@ -859,7 +859,7 @@
     const linked = SKILLS.filter((sk) => sk.hits.length), loose = SKILLS.filter((sk) => !sk.hits.length);
     if (!loose.length) looseFoot.hidden = true;
     const nLinks = linked.reduce((n, sk) => n + sk.hits.length, 0);
-    const restLine = `${linked.length} skills, ${REC.length} entries, ${nLinks} links, each one a word in the ledger. Point at a skill or an entry.`;
+    const restLine = `${linked.length} skills, ${REC.length} entries, ${nLinks} links. Each link is a word from an entry. Point at a skill or an entry.`;
     if (countEl) countEl.querySelector("span").textContent = String(nLinks);
 
     const stars = REC.map((r, k) => {
@@ -977,7 +977,7 @@
     const findNode = (id) => nodes.find((n) => n.sk.id === id);
     const sayOf = (sk) => {
       const head = sk.name + (sk.scope ? ` (${sk.scope})` : "");
-      if (!sk.hits.length) return `${head}: on the résumé, but no entry in the ledger names it.`;
+      if (!sk.hits.length) return `${head}: on the résumé, but no entry mentions it.`;
       return `${head}: named in ${sk.hits.map((h) => `${REC[h.k].short} (“${h.quote}”)`).join("; ")}.`;
     };
     const paint = () => {
@@ -1004,13 +1004,13 @@
       }
       if (hoverStar > -1) {
         const r = REC[hoverStar], ss = skillsOf(hoverStar);
-        readEl.textContent = ss.length ? `${r.short}, ${r.date}: its words name ${ss.map((s) => s.name).join(", ")}.` : `${r.short}, ${r.date}: none of the listed skills is named in its words.`;
+        readEl.textContent = ss.length ? `${r.short}, ${r.date}: it mentions ${ss.map((s) => s.name).join(", ")}.` : `${r.short}, ${r.date}: it doesn’t mention any of the listed skills.`;
         lightLedger(null);
         REC.forEach((x, k) => x.li.classList.toggle("is-lit", k === hoverStar));
       } else if (sk) { readEl.textContent = sayOf(sk); lightLedger(sk); }
       else { readEl.textContent = restLine; lightLedger(null); }
     };
-    const announce = (sk) => { liveEl.textContent = sk ? sayOf(sk) : "No skill kept lit."; };
+    const announce = (sk) => { liveEl.textContent = sk ? sayOf(sk) : "No skill selected."; };
     const keep = (sk) => { pinned = pinned === sk ? null : sk; paint(); announce(pinned); };
     constelSelect = (id, o = {}) => {
       const n = findNode(id);

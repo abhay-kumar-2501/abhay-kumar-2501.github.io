@@ -59,12 +59,12 @@
       <p class="cs-sub" data-reveal>What we built, and the rules we held it to.</p>
     </div>
     <div class="cs-chapter-body">
-      <p class="body" data-reveal>Markets react to headlines. That part isn&rsquo;t controversial. The useful question is narrower: <strong>if you score the tone of the news each day, can you trade on it the next — and beat simply holding the index?</strong></p>
+      <p class="body" data-reveal>Markets react to headlines. Nobody argues with that. The question we wanted answered is narrower: <strong>if you score the tone of the news each day, can you trade on it the next — and beat simply holding the index?</strong></p>
       <p class="body" data-reveal>Mohammed Almasbah and I tested it for our Data Science for Finance class project. We scored roughly <strong>6.5 million US-economy news stories</strong> (Alexandria Technology&rsquo;s AE@USA feed, 2000–2023) and lined them up against daily S&amp;P 500 close-to-close returns.<sup class="ak-fn"><a href="#fn-1" id="fnref-1" data-fn>1</a></sup></p>
-      <p class="body" data-reveal>Timing is where a study like this can fool itself, so we drew a hard line at <strong>4 PM Eastern</strong> — timezone- and daylight-saving-aware. A story counts only toward a return a trader could actually have acted on; after-close, weekend and holiday stories (502,298 of them) roll forward to the next real trading day.<sup class="ak-fn"><a href="#fn-2" id="fnref-2" data-fn>2</a></sup></p>
-      <p class="body" data-reveal>Each day became 15 features across six families: sentiment level, dispersion, volume and attention, probability and confidence, topic-level tone for the Fed and markets, and momentum. Rolling features were shifted so no day could see its own future.</p>
+      <p class="body" data-reveal>Timing is where a study like this can fool itself, so we drew a hard line at <strong>4 PM Eastern</strong>, the market close, adjusted for time zones and daylight saving. A story only counts toward a return if a trader could have read it in time to act; after-close, weekend and holiday stories (502,298 of them) roll forward to the next real trading day.<sup class="ak-fn"><a href="#fn-2" id="fnref-2" data-fn>2</a></sup></p>
+      <p class="body" data-reveal>We described each day with 15 measurements (features, in the jargon) from six families: how positive the news was, how much stories disagreed, how many there were, how confident the scores were, the tone of Fed and market coverage, and which way tone was trending. Any feature that looks back over several days was shifted by a day, so no day could see its own future.</p>
       <p class="body" data-reveal>We compared three standard models and kept one, tuned without ever letting it see the future. The steps below have the details.</p>
-      <p class="body" data-reveal>Then we locked it and pointed it at two years it had never seen.<sup class="ak-fn"><a href="#fn-3" id="fnref-3" data-fn>3</a></sup></p>
+      <p class="body" data-reveal>Then we locked it and pointed it at two years it had never seen. Those two years are the holdout.<sup class="ak-fn"><a href="#fn-3" id="fnref-3" data-fn>3</a></sup></p>
     </div>
 
     <!-- The method, one step at a time (sentiment-explore.js). Without JS every step reads as a list. -->
@@ -96,22 +96,22 @@
         <div class="sx-mpanel" id="mstep-3">
           <span class="label">Step 3 · Features</span>
           <h3 class="h3">Fifteen ways to describe a news day</h3>
-          <p>Six families: sentiment level, dispersion, volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum. Rolling features are shifted by a day, so no row can peek at its own future.</p>
+          <p>Six families: sentiment level, dispersion (how much stories disagree), volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum (the recent trend). Rolling features, the ones that look back over several days, are shifted by a day, so no row can peek at its own future.</p>
         </div>
         <div class="sx-mpanel" id="mstep-4">
           <span class="label">Step 4 · The model</span>
           <h3 class="h3">An Elastic Net, tuned without shuffling</h3>
-          <p>We compared LASSO, Ridge and Elastic Net and kept the Elastic Net. It blends LASSO&rsquo;s habit of zeroing out weak inputs with Ridge&rsquo;s steadiness when inputs move together — and fifteen sentiment measures are mostly cousins of each other. GridSearchCV over a five-fold TimeSeriesSplit picked alpha = 6×10⁻⁵ and l1_ratio = 0.95; the scaler was fit on training data only. It kept six of fifteen features (§ 04).</p>
+          <p>We compared LASSO, Ridge and Elastic Net — three kinds of linear regression that penalize a model for leaning on too many inputs — and kept the Elastic Net. It blends LASSO&rsquo;s habit of zeroing out weak inputs with Ridge&rsquo;s steadiness when inputs move together, and fifteen sentiment measures are mostly cousins of each other. A grid search over five time-ordered folds (GridSearchCV with TimeSeriesSplit) picked alpha = 6×10⁻⁵ and l1_ratio = 0.95; the scaler was fit on training data only. It kept six of fifteen features (§ 04).</p>
         </div>
         <div class="sx-mpanel" id="mstep-5">
           <span class="label">Step 5 · Validation, then the holdout</span>
           <h3 class="h3">Train, validate, then stop touching it</h3>
-          <p>Trained on January 2000 to March 2019, validated on March 2019 to December 2023, then locked. We never shuffled the data. The holdout — 522 trading days from January 2024 — was scored once, with no refitting. This is a single split, not a rolling walk-forward refit.</p>
+          <p>Trained on January 2000 to March 2019, validated on March 2019 to December 2023, then locked. We never shuffled the data. The holdout — 522 trading days from January 2024 — was scored once, with no refitting. This is a single split. We didn&rsquo;t re-train the model as new data came in, which would be a rolling walk-forward test.</p>
         </div>
         <div class="sx-mpanel" id="mstep-6">
           <span class="label">Step 6 · Strategy</span>
           <h3 class="h3">Long if it expects up, short if it expects down</h3>
-          <p>Each day the strategy takes the side of the model&rsquo;s next-day forecast and is compared with simply holding the index. Results are before trading costs. On the holdout: −12.95% against +47.09%.</p>
+          <p>Each day the strategy bets with the model&rsquo;s forecast for tomorrow: long (owning the index) or short (betting against it). We compare that with simply holding the index. Results are before trading costs. On the holdout: −12.95% against +47.09%.</p>
         </div>
       </div>
       <div class="sx-mnav">
@@ -144,17 +144,17 @@
             <div class="cs-step cs-sent-step" data-step="1">
               <span class="label">Step 2 · Holdout begins, Jan 2024</span>
               <h3 class="h3">Unseen data. At first, it keeps up.</h3>
-              <p>522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, and its rolling 60-day hit rate touches about 66%.</p>
+              <p>522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, and its rolling 60-day hit rate (how often it called the direction right) touches about 66%.</p>
             </div>
             <div class="cs-step cs-sent-step" data-step="2">
               <span class="label">Step 3 · The break</span>
               <h3 class="h3">Then the streak runs out.</h3>
-              <p>By late 2024 the hit rate falls to about 33%. The April 2025 tariff shock takes the strategy to a −41.08% maximum drawdown; buy-and-hold&rsquo;s worst was −18.90%.</p>
+              <p>By late 2024 the hit rate falls to about 33%. The April 2025 tariff shock takes the strategy to a −41.08% maximum drawdown, its worst fall from a peak; buy-and-hold&rsquo;s worst was −18.90%.</p>
             </div>
             <div class="cs-step cs-sent-step" data-step="3">
               <span class="label">Step 4 · Verdict</span>
               <h3 class="h3">A coin flip, already priced in.</h3>
-              <p>Over the holdout: −12.95% against +47.09%. Information coefficient −0.02 (t = −0.47), directional accuracy 49.81%, Sharpe −0.41 against 1.30.</p>
+              <p>Over the holdout: −12.95% against +47.09%. Direction called right: 49.81%. Information coefficient (forecast vs. next-day return) −0.02, t = −0.47. Sharpe −0.41 against 1.30.</p>
             </div>
           </div>
         </div>
@@ -250,7 +250,7 @@
       <div class="sx-whatif">
         <div class="sx-whatif-head">
           <span class="label">Change one assumption</span>
-          <p class="sx-whatif-note">A what-if on the stored curves, not a re-fit model: the forecasts stay exactly as they were.<sup class="ak-fn"><a href="#fn-5" id="fnref-5" data-fn>5</a></sup> We didn&rsquo;t keep the daily positions, so long-only versus long/short can&rsquo;t be replayed here.</p>
+          <p class="sx-whatif-note">This is a what-if on the stored curves. Nothing is re-fitted: the forecasts stay exactly as they were.<sup class="ak-fn"><a href="#fn-5" id="fnref-5" data-fn>5</a></sup> We didn&rsquo;t keep the daily positions, so long-only versus long/short can&rsquo;t be replayed here.</p>
         </div>
         <div class="sx-controls">
           <div class="sx-ctl">
@@ -261,7 +261,7 @@
           <div class="sx-ctl">
             <div class="row"><label class="label" for="sx-c">Cost per position change</label><output id="sx-c-out" for="sx-c">0 bps</output></div>
             <input class="cs-range" type="range" id="sx-c" min="0" max="25" step="1" value="0">
-            <div class="ends"><span class="note">0 · as reported</span><span class="note">25 bps</span></div>
+            <div class="ends"><span class="note">0 · as reported</span><span class="note">25 bps · 0.25%</span></div>
           </div>
           <div class="sx-ctl">
             <div class="row"><label class="label" for="sx-f">Days the position changes (assumed)</label><output id="sx-f-out" for="sx-f">50%</output></div>
@@ -288,8 +288,8 @@
       <p class="cs-sub" data-reveal>Fifteen features in. Six survived the penalty.</p>
     </div>
     <div class="cs-chapter-body">
-      <p class="body" data-reveal>Tuning landed on <strong>alpha = 6×10⁻⁵</strong> and an <strong>l1_ratio of 0.95</strong> — an Elastic Net that is almost pure LASSO. It kept six of the fifteen features and set the other nine to exactly zero.</p>
-      <p class="body" data-reveal>Read the signs and the story is consistent: good news about the market is already in the price. Pick a feature to see what its sign says.<sup class="ak-fn"><a href="#fn-6" id="fnref-6" data-fn>6</a></sup></p>
+      <p class="body" data-reveal>Tuning landed on <strong>alpha = 6×10⁻⁵</strong> and an <strong>l1_ratio of 0.95</strong> — an Elastic Net that is almost pure LASSO, the penalty that drops weak inputs altogether. It kept six of the fifteen features and set the other nine to exactly zero.</p>
+      <p class="body" data-reveal>The signs on the six tell one story: good news about the market is already in the price. Pick a feature to see what its sign says.<sup class="ak-fn"><a href="#fn-6" id="fnref-6" data-fn>6</a></sup></p>
     </div>
 
     <div class="cs-sent-reg" data-reveal>
@@ -297,7 +297,7 @@
         <div class="cs-sent-explain" id="feat-explain" aria-live="polite">
           <span class="label" data-x="tag">Kept · negative</span>
           <h3 class="h3" data-x="title">Tone of market news</h3>
-          <p data-x="text">Positive market news is already priced in. The model leans contrarian: the brighter the coverage, the weaker the next day it expects.</p>
+          <p data-x="text">Positive market news is already priced in. The model bets against it: the brighter the coverage, the weaker the next day it expects.</p>
           <span class="cue" id="feat-cue" aria-hidden="true">Hover or tap a feature to read it</span>
         </div>
         <div class="cs-sent-read">
@@ -323,7 +323,7 @@
     </div>
 
     <div class="cs-chapter-body" style="margin-top:clamp(24px,4vw,48px)">
-      <p class="body" data-reveal>The penalty did its job: it kept the model small and honest inside the sample. It couldn&rsquo;t make the inputs predictive. On the holdout the results are what the efficient-markets view predicts — by the time a story is published, its sentiment is in the price.<sup class="ak-fn"><a href="#fn-7" id="fnref-7" data-fn>7</a></sup> <strong>Daily news sentiment alone is not a basis for trading.</strong></p>
+      <p class="body" data-reveal>The penalty did its job: it kept the model small and honest inside the sample. It couldn&rsquo;t make the inputs predictive. On the holdout the results are what the efficient-markets view would predict: by the time a story is published, its sentiment is in the price.<sup class="ak-fn"><a href="#fn-7" id="fnref-7" data-fn>7</a></sup> <strong>Daily news sentiment alone is not a basis for trading.</strong></p>
 
       <p class="body" data-reveal>What I took from it is the line at the top of this page. The validation run looked like skill. The holdout said otherwise, and the holdout is the result. The study also left me with questions it couldn&rsquo;t answer — they&rsquo;re listed below. If you&rsquo;ve worked on any of them, I&rsquo;d like to hear how you approached it.</p>
     </div>
@@ -360,8 +360,8 @@
     </div>
     <ol class="cs-takeaways">
       <li data-reveal><span class="cs-num">01</span><div><h3 class="h3">Intraday timing</h3><p class="body">A daily close-to-close return blurs when news actually lands. Matching stories to intraday prices would test whether any edge lives in the first minutes — before the story is priced.</p><a class="cs-take-go link-u" href="../index.html#ask-title">It&rsquo;s still on my list of open questions <span aria-hidden="true">→</span></a></div></li>
-      <li data-reveal style="--d:.08s"><span class="cs-num">02</span><div><h3 class="h3">Regime-conditional interactions</h3><p class="body">Sentiment may matter only in some markets — calm or stressed. Interacting features with the regime would let the model say so, instead of averaging it away.</p><a class="cs-take-go link-u" href="#scene">See the two stress periods in Fig. 1 <span aria-hidden="true">↑</span></a></div></li>
-      <li data-reveal><span class="cs-num">03</span><div><h3 class="h3">Transaction costs</h3><p class="body">A daily long/short flip isn&rsquo;t free. Adding costs would raise the bar a signal has to clear — and this one didn&rsquo;t clear the bar before costs.</p><a class="cs-take-go link-u" href="#sx-c" data-open-explorer="sx-c">Try a cost in the explorer <span aria-hidden="true">↑</span></a></div></li>
+      <li data-reveal style="--d:.08s"><span class="cs-num">02</span><div><h3 class="h3">Calm markets versus stressed ones</h3><p class="body">Sentiment may matter only in some kinds of market, calm or stressed. Letting each feature act differently by market regime would let the model say so, instead of averaging it away.</p><a class="cs-take-go link-u" href="#scene">See the two stress periods in Fig. 1 <span aria-hidden="true">↑</span></a></div></li>
+      <li data-reveal><span class="cs-num">03</span><div><h3 class="h3">Transaction costs</h3><p class="body">Switching sides every day isn&rsquo;t free. Adding costs would raise the bar a signal has to clear, and this one didn&rsquo;t clear it even before costs.</p><a class="cs-take-go link-u" href="#sx-c" data-open-explorer="sx-c">Try a cost in the explorer <span aria-hidden="true">↑</span></a></div></li>
       <li data-reveal style="--d:.08s"><span class="cs-num">04</span><div><h3 class="h3">Sentiment plus price context</h3><p class="body">Pair the news with price-based context — realized volatility, the yield curve — so tone is read against the market it lands in, not on its own.</p><a class="cs-take-go link-u" href="mailto:codeabhay3@gmail.com?subject=Sentiment%20plus%20price%20context" data-no-curtain>Tried this? Tell me how <span aria-hidden="true">→</span></a></div></li>
     </ol>
 
@@ -390,7 +390,7 @@
     <h2 class="label" id="notes-h">Notes</h2>
     <ol class="ak-notes">
       <li id="fn-1">The news is Alexandria Technology&rsquo;s AE@USA feed of US-economy stories, 2000–2023, about 6.5 million of them. Market returns are daily S&amp;P 500 close-to-close. The raw data isn&rsquo;t posted here. <a class="ak-fn-back" href="#fnref-1" aria-label="Back to text">↩</a></li>
-      <li id="fn-2">The cutoff is the main guard against lookahead: 4 PM Eastern, timezone- and daylight-saving-aware, so a story only counts toward a return someone could have traded on. We also shifted rolling features by a day, never shuffled rows, and fit the scaler on training data only. These guard the obvious leaks; they don&rsquo;t prove there are none. <a class="ak-fn-back" href="#fnref-2" aria-label="Back to text">↩</a></li>
+      <li id="fn-2">The cutoff is the main guard against lookahead, which is using information that wasn&rsquo;t available yet: 4 PM Eastern, timezone- and daylight-saving-aware, so a story only counts toward a return someone could have traded on. We also shifted rolling features by a day, never shuffled rows, and fit the scaler on training data only. These guard the obvious leaks; they don&rsquo;t prove there are none. <a class="ak-fn-back" href="#fnref-2" aria-label="Back to text">↩</a></li>
       <li id="fn-3">One fit, one split: trained on January 2000 to March 2019, tuned on March 2019 to December 2023, then scored on the holdout with no refitting. A rolling walk-forward refit would be a different test, and we didn&rsquo;t run one. <a class="ak-fn-back" href="#fnref-3" aria-label="Back to text">↩</a></li>
       <li id="fn-4">The curves on this page are traced from the charts in our deck, so they are close, not exact. The traced holdout ends at about −12.6% for the strategy and +47.0% for buy-and-hold; the report&rsquo;s exact figures are −12.95% and +47.09%. Wherever a figure has two decimals, it is the report&rsquo;s. <a class="ak-fn-back" href="#fnref-4" aria-label="Back to text">↩</a></li>
       <li id="fn-5">The study&rsquo;s results are before trading costs. The what-if works only on the traced curves: the blend rebalances at each traced point (roughly every four trading days in validation, every day or two in the holdout), and the cost is charged on the strategy&rsquo;s share as cost × the assumed share of days the position changes, per trading day. Both the cost and that share are your assumptions, not measurements from the study. <a class="ak-fn-back" href="#fnref-5" aria-label="Back to text">↩</a></li>

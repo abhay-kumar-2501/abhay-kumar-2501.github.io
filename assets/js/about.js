@@ -528,7 +528,7 @@
         backF.setAttribute("aria-hidden", String(!b));
         if ("inert" in backF) { backF.inert = !b; front.inert = b; }
         flipBtn.setAttribute("aria-pressed", String(b));
-        flipT.textContent = b ? "Flip back" : "Flip for channels";
+        flipT.textContent = b ? "Flip back" : "Flip for contact info";
       }
     });
     const sa = spring({ k: 120, c: 14, from: 0, eps: 0.05, onFrame: (x) => { st.a = x; put(); } });

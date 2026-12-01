@@ -484,12 +484,12 @@
   // Relative coefficients (largest = market_sentiment = −1). Signs exact.
   // Overwritten from sentiment.json when it loads; kept here so the figure works offline.
   const FEATS = [
-    ["market_sentiment", -1.0, "Tone of market news", "Positive market news is already priced in. The model leans contrarian: the brighter the coverage, the weaker the next day it expects."],
-    ["prob_pos_minus_neg", -0.27, "Positive vs negative probability", "The same contrarian lean, read from how confidently stories score positive versus negative."],
-    ["fed_sentiment", 0.22, "Tone of Fed coverage", "Coverage of the Federal Reserve carries marginal information: the one kept topic whose tone leans the same way as the next day’s return."],
-    ["std_sentiment", -0.19, "Disagreement across stories", "Polarized news days carry an uncertainty discount: when stories disagree, the model expects less."],
-    ["log_story_count", 0.13, "Number of stories (log)", "High-attention days show a slight momentum effect."],
-    ["sentiment_change_1d", -0.04, "One-day change in tone", "Sharp improvements in tone tend to mean-revert. The smallest weight the model kept."],
+    ["market_sentiment", -1.0, "Tone of market news", "Positive market news is already priced in. The model bets against it: the brighter the coverage, the weaker the next day it expects."],
+    ["prob_pos_minus_neg", -0.27, "Positive vs negative probability", "The same bet against good news, read from how confidently stories score positive versus negative."],
+    ["fed_sentiment", 0.22, "Tone of Fed coverage", "Coverage of the Federal Reserve carries a little information: the one kept topic whose tone leans the same way as the next day’s return."],
+    ["std_sentiment", -0.19, "Disagreement across stories", "Days when stories disagree carry an uncertainty discount: the more split the coverage, the less the model expects."],
+    ["log_story_count", 0.13, "Number of stories (log)", "Busy news days show a slight momentum effect."],
+    ["sentiment_change_1d", -0.04, "One-day change in tone", "Sharp improvements in tone tend to fade back (mean-revert). The smallest weight the model kept."],
     // The nine the penalty zeroed: plain names read from the variable names themselves.
     ["mean_sentiment", 0, "Average tone of the day"], ["sentiment_momentum_5d", 0, "Five-day trend in tone"],
     ["volume_surprise", 0, "Unusually many or few stories"], ["pct_positive_minus_negative", 0, "Share positive vs negative"],
@@ -497,7 +497,7 @@
     ["sentiment_momentum_20d", 0, "Twenty-day trend in tone"], ["pct_new_stories", 0, "Share of stories that are new"],
     ["novelty_filtered_sentiment", 0, "Tone of new stories only"],
   ];
-  const ZERO_TEXT = "Set to exactly zero by the L1 penalty. At our tuned settings the model ignores it.";
+  const ZERO_TEXT = "Set to exactly zero by the LASSO (L1) penalty. At our tuned settings the model ignores it.";
 
   const barsEl = document.getElementById("reg-bars");
   const range = document.getElementById("mix");

@@ -30,7 +30,7 @@
       <p class="eyebrow" data-reveal>03 — The Record</p>
       <h1 class="display rec-title" data-split>The Record</h1>
       <div class="rec-hero-foot">
-        <p class="lede" data-reveal style="--d:.25s">Two years of work, in the order it happened. Research, leadership and service — with plenty still to learn.</p>
+        <p class="lede" data-reveal style="--d:.25s">Two years of work, in the order it happened: a campus job, research, clubs and volunteering. The one-page résumé is at the bottom.</p>
         <dl class="rec-period" data-reveal style="--d:.4s">
           <div><dt class="label">Period covered</dt><dd class="figure" id="rec-period-v">Oct 2024 – present</dd></div>
           <div><dt class="label">Entries</dt><dd class="figure" id="rec-entries-v">8</dd></div>
@@ -60,7 +60,7 @@
         <!-- Playhead: drag along this row (or the lanes) to stand on a month; Replay walks it across the window. -->
         <div class="traj-scrub">
           <span class="traj-now" aria-hidden="true"><b class="traj-now-d">Now</b><span class="traj-now-r"></span></span>
-          <span class="traj-ph" role="slider" tabindex="0" aria-label="Playhead: stand on a month of the record"></span>
+          <span class="traj-ph" role="slider" tabindex="0" aria-label="Playhead: move it to a month of the record"></span>
           <span class="sr-only traj-ph-live" aria-live="polite"></span>
         </div>
         <div class="traj-lanes" role="group" aria-label="Entries in the window"><i class="traj-line" aria-hidden="true"></i></div>
@@ -170,7 +170,7 @@
         <button class="chip" aria-pressed="true" data-filter="all">All <span class="figure">8</span></button>
         <button class="chip" aria-pressed="false" data-filter="work">Work <span class="figure">1</span></button>
         <button class="chip" aria-pressed="false" data-filter="research">Research <span class="figure">4</span></button>
-        <button class="chip" aria-pressed="false" data-filter="leadership">Leadership <span class="figure">4</span></button>
+        <button class="chip" aria-pressed="false" data-filter="leadership">Leadership <span class="figure">3</span></button>
         <button class="chip" aria-pressed="false" data-filter="service">Service <span class="figure">3</span></button>
         <span class="filter-status sr-only" aria-live="polite"></span>
       </div>
@@ -223,11 +223,11 @@
               <div class="entry-fig"><span class="figure">28</span><span class="label">committee members, administrative lead</span></div>
             </li>
 
-            <li class="entry" id="r-nmaa" data-from="2025-09" data-to="2026-05" data-short="Nittany Markets" data-year="2025" data-cat="research leadership">
+            <li class="entry" id="r-nmaa" data-from="2025-09" data-to="2026-05" data-short="Nittany Markets" data-year="2025" data-cat="research">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Sep 2025 – May 2026</span>
-                <span class="entry-cat">Research · Leadership</span>
+                <span class="entry-cat">Research</span>
               </div>
               <div class="entry-main">
                 <p class="entry-org">Nittany Markets Analysis Association</p>
@@ -237,7 +237,7 @@
                   <li>Macro and equity trend analysis.</li>
                 </ul>
               </div>
-              <div class="entry-fig"><span class="figure">100+</span><span class="label">members briefed</span></div>
+              <div class="entry-fig"><span class="figure">100+</span><span class="label">members presented to</span></div>
             </li>
 
             <li class="entry" id="r-vita" data-from="2025-09" data-to="2026-05" data-short="VITA tax prep" data-year="2025" data-cat="service">
@@ -269,7 +269,7 @@
                 <ul class="entry-pts">
                   <li>With a teammate, tested whether daily sentiment from ~6.5M news stories predicts next-day S&amp;P 500 returns, in Python.</li>
                   <li>Compared LASSO, Ridge and Elastic Net, then kept a 15-feature Elastic Net (LASSO and Ridge penalties combined), tuned with time-series cross-validation.</li>
-                  <li>On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy-and-hold. The early “skill” was noise, and the lesson was to trust the holdout.</li>
+                  <li>On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy-and-hold. What looked like skill early on was noise. I trust the holdout now.</li>
                 </ul>
                 <a class="entry-link link-u" href="work/sentiment.html">Read the case study <span aria-hidden="true">→</span></a>
               </div>
@@ -305,12 +305,12 @@
                 <p class="entry-org">Independent projects</p>
                 <h3 class="h3">Six tools, built to find things out</h3>
                 <ul class="entry-pts">
-                  <li data-peek-name="MERIDIAN" data-peek-url="https://abhay-kumar-2501.github.io/meridian-site/">MERIDIAN: county-level market-structure screen across 970 US industries; builds a 12-slide deck and an Excel databook.</li>
-                  <li data-peek-name="VERITAS" data-peek-url="https://veritas-sec.streamlit.app/?embed=true" data-peek-open="https://veritas-sec.streamlit.app/" data-peek-kind="streamlit">VERITAS: screens an SEC filer&rsquo;s MD&amp;A against its numbers; 0&ndash;100 consistency score and a PDF tear-sheet.</li>
-                  <li data-peek-name="Tie-Out" data-peek-url="https://tie-out.streamlit.app/?embed=true" data-peek-open="https://tie-out.streamlit.app/" data-peek-kind="streamlit">Tie-Out: sizes merger procurement savings; on the demo merger, $32M naive becomes $6&ndash;13M defensible.</li>
+                  <li data-peek-name="MERIDIAN" data-peek-url="https://abhay-kumar-2501.github.io/meridian-site/">MERIDIAN: any of 970 US industries, county by county; builds a 12-slide deck and an Excel databook.</li>
+                  <li data-peek-name="VERITAS" data-peek-url="https://veritas-sec.streamlit.app/?embed=true" data-peek-open="https://veritas-sec.streamlit.app/" data-peek-kind="streamlit">VERITAS: checks what a company&rsquo;s managers said in its SEC filings against its own numbers; a 0&ndash;100 consistency score and a PDF summary.</li>
+                  <li data-peek-name="Tie-Out" data-peek-url="https://tie-out.streamlit.app/?embed=true" data-peek-open="https://tie-out.streamlit.app/" data-peek-kind="streamlit">Tie-Out: checks how much of a merger&rsquo;s purchasing savings holds up; on the demo merger, a $32M quick estimate becomes $6&ndash;13M.</li>
                   <li data-peek-name="Lookthrough" data-peek-url="https://abhay-kumar-2501.github.io/lookthrough/">Lookthrough: shows how much of a retirement fund rides on AI data centers; $1.7T promised by six builders.</li>
-                  <li data-peek-name="Riverbank" data-peek-url="https://riverbank-ashen.vercel.app/">Riverbank: Texas Hold&rsquo;em decision tool; win odds at &plusmn;0.6 pts (30,000 deals), a learned layer trained on 543,000 simulated decisions.</li>
-                  <li data-peek-name="Flight Deck" data-peek-url="https://abhay-kumar-2501.github.io/flight-deck/" data-peek-note="Large 3D models: give it a few seconds.">Flight Deck: browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides.</li>
+                  <li data-peek-name="Riverbank" data-peek-url="https://riverbank-ashen.vercel.app/">Riverbank: a Texas Hold&rsquo;em helper that says fold, call or raise; win odds at &plusmn;0.6 pts (30,000 deals), a learned layer trained on 543,000 simulated decisions.</li>
+                  <li data-peek-name="Flight Deck" data-peek-url="https://abhay-kumar-2501.github.io/flight-deck/" data-peek-note="Large 3D models: give it a few seconds.">Flight Deck: a browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides.</li>
                 </ul>
                 <a class="entry-link link-u" href="work/index.html#shipped">See the six tools <span aria-hidden="true">→</span></a>
               </div>
@@ -378,8 +378,8 @@
           <p class="note-n figure">Note 3</p>
           <h3 class="h3">Also</h3>
           <dl class="also">
-            <div><dt>Consultant Training Program, Smeal</dt><dd>Case structuring and hypothesis-driven analysis.</dd></div>
-            <div><dt>Happy Valley Communications</dt><dd>Client marketing research in a five-member team.</dd></div>
+            <div><dt>Consultant Training Program, Smeal</dt><dd>Case structuring: framing a problem and testing a hypothesis.</dd></div>
+            <div><dt>Happy Valley Communications</dt><dd>Marketing research for a client, on a team of five.</dd></div>
           </dl>
           <a class="note-go link-u" href="work/index.html#also">Also on file, on the Work page <span aria-hidden="true">→</span></a>
         </div>
@@ -390,7 +390,7 @@
         <div class="constel-head">
           <p class="note-n figure">Note 4</p>
           <h3 class="h3">Where the skills show up</h3>
-          <p class="constel-sub">Each skill is joined to the entries in the ledger whose own words name it. Point at one, or tap it, to light those entries; drag one to see what it pulls along.</p>
+          <p class="constel-sub">Each skill is linked to the entries above that mention it. Point at a skill, or tap it, to light up those entries. Drag one to see what moves with it.</p>
         </div>
         <div class="constel">
           <svg class="constel-lines" aria-hidden="true" focusable="false"></svg>
@@ -419,7 +419,7 @@
         </a>
         <span class="rdl-cap" aria-hidden="true">Lift the corner</span>
         </div>
-        <p class="body">The full statement, on one page.</p>
+        <p class="body">The one-page version.</p>
         <a class="btn btn--solid" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener" data-no-curtain data-resume>Download résumé (PDF) <span class="arr">↗</span></a>
       </div>
     </div>

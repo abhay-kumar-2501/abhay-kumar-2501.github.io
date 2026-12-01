@@ -44,12 +44,12 @@
   const AG_S = ["", "Re", "Da", "Mo", "De", "Sh"];   // phones: the short names from the frame's peer list
   const phone = matchMedia("(max-width: 699px)");
   const STEPS = [
-    { p: 0,     a: 0, t: "Six steps, five agents on standby. Scroll to start the build." },
-    { p: 0.045, a: 4, t: "design agent: blocking out the layout" },
-    { p: 0.24,  a: 1, t: "research agent: pulling 6.5M headlines into one line" },
+    { p: 0,     a: 0, t: "Six steps, five agents. Scroll to start the build." },
+    { p: 0.045, a: 4, t: "design agent: laying out the page" },
+    { p: 0.24,  a: 1, t: "research agent: writing the headline" },
     { p: 0.38,  a: 2, t: "data agent: plotting the 2024–26 holdout" },
-    { p: 0.52,  a: 3, t: "model agent: tying out the figures" },
-    { p: 0.66,  a: 4, t: "design agent: applying the type and color system" },
+    { p: 0.52,  a: 3, t: "model agent: checking every figure" },
+    { p: 0.66,  a: 4, t: "design agent: setting the type and colors" },
     { p: 0.8,   a: 5, t: "ship agent: linking /work and going live" },
     { p: DONE,  a: 0, t: "Live. Every figure on this card is real — ask me about any of them." },
   ];

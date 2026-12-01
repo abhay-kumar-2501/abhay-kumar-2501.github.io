@@ -329,7 +329,7 @@
     tieout: {
       cap: "Demo merger: a $32M quick estimate of purchasing savings, of which $6–13M holds up once every dollar is traced to a source row.",
       note: "Demo figures from the tool. Under the hood: vendor matching at 99.6% precision vs 3.3% for a naive baseline.", link: "the tool",
-      hint: "Point at a bar · switch the end of the range",
+      hint: "Point at a bar · pick the low or high end",
       build(body, opt) {
         const Q = 32, LO = 6, HI = 13, base = 96, px = 2.5;   // $M → px
         const svg = sv("svg", { viewBox: "0 0 272 118", class: "ws-svg ws-tie", role: "img",
@@ -522,7 +522,7 @@
     flightdeck: {
       cap: "Aircraft electrical, hydraulic, fuel and engine systems in the browser. Fail one and the panel answers.",
       note: "Illustrative panel, not a specific aircraft. The simulator has six aircraft, with checkrides.", link: "The simulator",
-      hint: "Fail a system · acknowledge the caution · point at the horizon",
+      hint: "Fail a system · press the caution · tilt the horizon",
       build(body, opt) {
         const grid = hx("div", "ws-fd", "", body);
         const svg = sv("svg", { viewBox: "-50 -50 100 100", class: "ws-svg ws-ai", role: "img", "aria-label": "Attitude indicator. Point at it, or drag across it, to bank the wings." }, grid);
@@ -1231,7 +1231,7 @@
       <button type="button" class="wi-shelf-btn" data-dir="1" aria-label="Next tool"><span aria-hidden="true">→</span></button>
       <div class="wi-pips" role="group" aria-label="Jump to a tool"></div>
       <button type="button" class="wi-shelf-pause label"><span class="wi-pp" aria-hidden="true"></span><span class="wi-pp-t">Pause rotation</span></button>
-      <span class="wi-shelf-hint">Drag or flick it, or focus a card and use ← →</span>`;
+      <span class="wi-shelf-hint">Drag or flick it, or use ← → on a card</span>`;
     stage.after(ctl);
     const nEl = ctl.querySelector(".wi-shelf-n");
     const pipsEl = ctl.querySelector(".wi-pips");

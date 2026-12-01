@@ -942,7 +942,7 @@
       if (!note) return;
       note.hidden = !saved && !rescues;
       sayEl.textContent = saved
-        ? (rescues === 1 ? "Back on the chart. Thank you for the lift." : `Back on the chart. Rescued ${times(rescues)}.`)
+        ? (rescues === 1 ? "Back on the chart. Thanks for the lift." : `Back on the chart. Rescued ${times(rescues)}.`)
         : `Off the chart again · rescued ${times(rescues)} so far. Pull it back up?`;
       again.hidden = !saved;
     };

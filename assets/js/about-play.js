@@ -538,7 +538,7 @@
         roll({ x: 302, y: aimY }, 170, (vx, vy) => {
           ln.classList.remove("is-draft");
           loose(-vx * 0.5, vy * 0.6 + (Math.random() - 0.5) * 60, PITCH, FRICTION, () => {});
-          c.say(`${st} · Saved. Variance.`);
+          c.say(`${st} · Saved. Unlucky.`);
         });
       }
     };
@@ -604,11 +604,11 @@
     [["rice", "beans", "chicken", "salsa", "guac", "cheese"], "the usual", true],
     [["rice", "beans", "chicken", "salsa"], "a respectable bowl"],
     [["rice", "beans", "chicken"], "the classic"],
-    [["chicken", "salsa", "guac"], "a low-carb flex"],
+    [["chicken", "salsa", "guac"], "the low-carb one"],
     [["rice", "beans", "cheese"], "a vegetarian base"],
     [["salsa", "guac"], "chips and dip, no chips"],
     [["rice"], "plain rice (bold)", true],
-    [["chicken"], "just protein (high conviction)", true],
+    [["chicken"], "just protein (committed)", true],
     [["guac"], "guac, extra (yes, it's extra)", true],
   ];
   // Per serving: [kcal, protein g, carbs g, fat g]. Rounded from typical published figures;
@@ -954,7 +954,7 @@
       stop();
       bad.add(cur);
       play.disabled = true;
-      c.say("Couldn't load the preview. The link still works.");
+      c.say("Couldn’t load the preview. The Apple Music link still works.");
     };
     const retryOrFail = () => {
       // The hard-coded URL may have gone stale; try the one the lookup returned, once.

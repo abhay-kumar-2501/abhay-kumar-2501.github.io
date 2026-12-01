@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colophon — Abhay Kumar</title>
-<meta name="description" content="How Abhay Kumar’s site is made: what it loads, how much it weighs, when it last changed, and the colour, type and motion rules behind it. Measured live in your browser.">
+<meta name="description" content="How Abhay Kumar’s site is made: what it loads, how much it weighs, when it last changed, and the color, type and motion rules behind it. Measured live in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Colophon — Abhay Kumar">
-<meta property="og:description" content="How this site is made: what it loads, how much it weighs, when it last changed, and the rules behind its colour, type and motion. Measured live.">
+<meta property="og:description" content="How this site is made: what it loads, how much it weighs, when it last changed, and the rules behind its color, type and motion. Measured live.">
 <meta property="og:url" content="https://abhay-kumar-2501.github.io/colophon.html">
 <meta property="og:image" content="https://abhay-kumar-2501.github.io/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -93,7 +93,7 @@
           <input type="range" id="col-wf-t" min="0" max="1000" step="1" value="0" aria-describedby="col-wf-at">
           <output class="figure" id="col-wf-at" for="col-wf-t">&nbsp;</output>
         </div>
-        <p class="note col-wf-read" id="col-wf-read">Point at, tap or focus a bar to see where its time went; the up and down arrow keys step between files. Choosing one finds it in the table.</p>
+        <p class="note col-wf-read" id="col-wf-read">Point at a bar, or tap it, to see where its time went. The up and down arrow keys move between files. Picking one finds it in the table.</p>
       </figure>
     </div>
   </section>
@@ -124,10 +124,10 @@
   <section class="col-sec" aria-labelledby="colour-h">
     <div class="wrap">
       <div class="sect-head" data-reveal>
-        <span class="num">§ 5.3</span><h2 class="title" id="colour-h">Colour</h2><span class="sect-plain">One job per colour</span><span class="fill"></span><span class="aside" id="col-theme-l">Light theme</span>
+        <span class="num">§ 5.3</span><h2 class="title" id="colour-h">Color</h2><span class="sect-plain">One job per color</span><span class="fill"></span><span class="aside" id="col-theme-l">Light theme</span>
       </div>
-      <p class="body col-intro" data-reveal>Each colour does one job, so a colour can be read like a label. Blue is the only one that means “this responds to you”. The contrast figures are computed from the colours on screen now<span class="col-screen">; <button type="button" class="col-inline" id="col-flip">switch theme</button> and they recompute</span>.</p>
-      <p class="note col-cmp-how col-screen" data-reveal="fade">Select a swatch to copy its value. To compare any two, press <b>Compare</b> on one and then on another, or drag one colour’s dot onto another row (on a touch screen, hold the dot for a moment first).</p>
+      <p class="body col-intro" data-reveal>Each color does one job, so you can read a color like a label. Blue is the only one that means “this responds to you”. The contrast figures are worked out from the colors on screen now<span class="col-screen">; <button type="button" class="col-inline" id="col-flip">switch theme</button> and they update</span>.</p>
+      <p class="note col-cmp-how col-screen" data-reveal="fade">Select a swatch to copy its value. To compare any two, press <b>Compare</b> on one and then on another, or drag one color’s dot onto another row (on a touch screen, hold the dot for a moment first).</p>
       <ul class="col-swatches" id="col-swatches" data-reveal></ul>
       <p class="note col-cmp-live" id="col-cmp-live" aria-live="polite"></p>
       <section class="col-cmp" id="col-cmp" aria-labelledby="col-cmp-h" data-reveal>
@@ -135,8 +135,8 @@
           <h3 class="label" id="col-cmp-h">Contrast between any two</h3>
           <div class="col-cmp-pick">
             <label><span class="label">Text</span><select id="col-cmp-fg"></select></label>
-            <button type="button" class="col-cmp-swap" id="col-cmp-swap" aria-label="Swap text and ground"><span aria-hidden="true">⇄</span> Swap</button>
-            <label><span class="label">Ground</span><select id="col-cmp-bg"></select></label>
+            <button type="button" class="col-cmp-swap" id="col-cmp-swap" aria-label="Swap text and background"><span aria-hidden="true">⇄</span> Swap</button>
+            <label><span class="label">Background</span><select id="col-cmp-bg"></select></label>
           </div>
         </div>
         <div class="col-cmp-body">
@@ -159,7 +159,7 @@
           </div>
         </div>
       </section>
-      <p class="note col-note" data-reveal="fade">Contrast is the WCAG 2 ratio, worked out from the colours your browser is drawing now, after the stylesheet has been resolved. AA asks 4.5 : 1 for text and 3 : 1 for large text and interface marks; AAA asks 7 : 1 and 4.5 : 1.</p>
+      <p class="note col-note" data-reveal="fade">Contrast is the WCAG 2 ratio, worked out from the colors your browser is drawing right now. AA asks 4.5 : 1 for text and 3 : 1 for large text and interface marks; AAA asks 7 : 1 and 4.5 : 1.</p>
     </div>
   </section>
 
@@ -225,7 +225,7 @@
       <div class="col-motion">
         <div class="col-motion-copy" data-reveal>
           <p class="body">Things that move here are either tied to your scroll or pulled by a spring: a weight, a stiffness and some friction, stepped every four milliseconds. A spring keeps its speed when you interrupt it, which is why nothing snaps.</p>
-          <p class="body">If your system asks for reduced motion, everything simply appears in place. This is the spring itself. Pull the handle and let go.</p>
+          <p class="body">If your system asks for reduced motion, everything just appears in place. This is the spring itself. Pull the handle and let go.</p>
           <div class="col-ctl">
             <div class="col-ctl-row"><label class="label" for="col-k">Stiffness</label><output class="figure" id="col-k-out" for="col-k">210</output></div>
             <input type="range" id="col-k" min="40" max="600" step="10" value="210">
@@ -318,7 +318,7 @@
             </ul></section>
           </div>
         </div>
-        <p class="body col-ask">If something here is slow, broken or hard to use with the tools you rely on, <a class="link-u" href="mailto:codeabhay3@gmail.com?subject=Something%20on%20your%20site" data-no-curtain>tell me</a>. I’d like to learn what I missed.</p>
+        <p class="body col-ask">If something here is slow, broken or hard to use with the tools you rely on, <a class="link-u" href="mailto:codeabhay3@gmail.com?subject=Something%20on%20your%20site" data-no-curtain>tell me</a>. I’d like to know what I missed.</p>
       </div>
     </div>
   </section>

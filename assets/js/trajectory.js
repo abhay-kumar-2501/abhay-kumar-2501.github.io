@@ -527,7 +527,7 @@
     if (bodyEl) bodyEl.inert = slim;
     if (openBtn) {
       openBtn.setAttribute("aria-expanded", String(!slim));
-      openBtn.textContent = slim ? "See it as a timeline" : "Fold the timeline";
+      openBtn.textContent = slim ? "See it as a timeline" : "Hide the timeline";
     }
     if (slim) { setPlaying(false); clear(); }
     else requestAnimationFrame(() => { measure(); paint(); showPH(); });
