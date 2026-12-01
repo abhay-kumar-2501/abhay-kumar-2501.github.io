@@ -40,6 +40,21 @@
     org.append(" ", el);
   });
 
+  // Entry bullets that point at a live tool get a Peek button of their own.
+  document.querySelectorAll("li[data-peek-url]").forEach((li) => {
+    if (!AK || !AK.openLive) return;
+    const name = li.dataset.peekName, url = li.dataset.peekUrl;
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "entry-site";
+    el.dataset.noCurtain = "";
+    el.setAttribute("aria-haspopup", "dialog");
+    el.setAttribute("aria-label", `Peek at ${name}`);
+    el.innerHTML = `Peek <span aria-hidden="true">↗</span>`;
+    el.addEventListener("click", () => AK.openLive({ title: name, url, openUrl: url, note: li.dataset.peekNote, opener: el }));
+    li.append(" ", el);
+  });
+
   const tl = document.querySelector(".tl");
   if (!tl) return;
   const body = tl.querySelector(".tl-body");

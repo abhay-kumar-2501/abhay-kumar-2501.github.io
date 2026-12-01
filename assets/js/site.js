@@ -26,7 +26,7 @@
   ];
   const RESUME = root + "assets/docs/Abhay_Kumar_Resume.pdf";
   const EMAIL = "codeabhay3@gmail.com";
-  const LINKEDIN = "https://www.linkedin.com/in/abhay-kumar-2501/";
+  const LINKEDIN = "https://www.linkedin.com/in/abhay-kumar2501/";
 
   const REPO = "abhay-kumar-2501/abhay-kumar-2501.github.io";
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -156,7 +156,7 @@
   ph.className = "print-head";
   ph.innerHTML = `<p class="ph-name">Abhay Kumar</p>
     <p class="ph-line">B.S. Finance + B.S. Economics · Penn State · Class of ’28 · GPA 3.99 / 4.00</p>
-    <p class="ph-line">${EMAIL} · linkedin.com/in/abhay-kumar-2501 · abhay-kumar-2501.github.io</p>`;
+    <p class="ph-line">${EMAIL} · linkedin.com/in/abhay-kumar2501 · abhay-kumar-2501.github.io</p>`;
   body.prepend(ph);
   if (skip) body.prepend(skip); // first stop in the tab order
   // Craft layer (command palette, shortcuts, figure sources, prefetch) and the print sheet.
@@ -168,7 +168,7 @@
   });
   // craft.js; fidget.js (the throwable ticker); peel.js (source slips) only where there are figure tiles.
   // fidget.js and peel.js add their own stylesheets.
-  [["craft.js?v=2", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")]].forEach(([f, on]) => {
+  [["craft.js?v=3", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;

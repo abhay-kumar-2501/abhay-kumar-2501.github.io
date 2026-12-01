@@ -31,10 +31,10 @@
     "r-dining": "Where I learned that operations are finance in real time: 200+ weekly shifts, 40+ people on a shift.",
     "r-thon": "Admin work behind 700+ dancers. THON as a whole raised $17.7M.",
     "r-nmaa": "Market outlooks for 100+ members at general body meetings.",
-    "r-vita": "Federal and state returns for students and low-income residents.",
+    "r-vita": "Volunteer: federal and state tax returns, and help for international filers.",
     "r-sentiment": "We asked if news sentiment predicts the S&P 500. On 522 unseen days it lost: −12.95% vs +47.09% buy-and-hold.",
     "r-agents": "Can AI agents stand in for people? Four of them replay a pricing experiment, revised across 20+ trials.",
-    "r-shipped": "MERIDIAN, VERITAS, Tie-Out, Lookthrough and Riverbank. Dated 2026 on the record; the months here are approximate.",
+    "r-shipped": "MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank and Flight Deck (Nov 2026). Dated 2026 on the record; the months here are approximate.",
     "r-leap": "Weekly study groups for ~70 first-year students.",
   };
   const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
@@ -49,14 +49,14 @@
       more: link ? link.getAttribute("href") : "#" + li.id, moreDest: link ? "the case study" : "this entry" };
   });
   if (!E.length) return;
-  const N = Math.max(idx("2026-08"), NOW, ...E.map((d) => d.e - 1)) + 1;   // months on the axis
+  const N = Math.max(idx("2026-11"), NOW, ...E.map((d) => d.e - 1)) + 1;   // months on the axis
   E.forEach((d) => { d.s = clamp(d.s, 0, N - 1); d.e = clamp(d.e, d.s + 1, N); });
 
   // How many entries are running in month m.
   const running = (m) => E.reduce((n, d) => n + (d.s <= m && m < d.e ? 1 : 0), 0);
   const label = (a, b) => {
     const A = ym(a), B = ym(b - 1);
-    const end = b === N && NOW === N - 1 && NOW > idx("2026-08") ? "Now" : name(b - 1);
+    const end = b === N && NOW === N - 1 && NOW > idx("2026-11") ? "Now" : name(b - 1);
     if (b - a === 1) return end === "Now" ? "Now" : name(a);
     if (end !== "Now" && A.y === B.y) return MON[A.m] + " – " + end;
     return name(a) + " – " + end;

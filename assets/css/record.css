@@ -208,3 +208,4 @@
 }
 
 .entry[id] { scroll-margin-top: calc(var(--header-h) + 96px); }
+.stmt-course--one { grid-template-columns: 1fr; border-top: 1px solid var(--rule); }

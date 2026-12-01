@@ -342,7 +342,7 @@
 .ship-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 .ship-sub { font-size: 14px; color: var(--ink-3); }
 .ship-all { margin-left: auto; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
-.ship-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
+.ship-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
 .ship-list li { border-left: 1px solid var(--rule); }
 .ship-list li:first-child { border-left: 0; }
 .ship-item { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 4px clamp(12px, 1.6vw, 22px) 6px; }

@@ -112,7 +112,7 @@
     ["Tie-Out", "When two companies merge, how much do they really save?", "https://tie-out.streamlit.app/"],
     ["Lookthrough", "How much of a 401(k) rides on the AI data-center boom?", "https://abhay-kumar-2501.github.io/lookthrough/"],
     ["Riverbank", "A poker helper for home games", "https://riverbank-ashen.vercel.app/"],
-    ["Flight Deck", "Bring a cold, dark cockpit to life: a ground systems simulator", "https://abhay-kumar-2501.github.io/flight-deck/"],
+    ["Flight Deck", "Browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides", "https://abhay-kumar-2501.github.io/flight-deck/"],
   ];
   const FIGURES = [
     ["−12.95% vs +47.09%", "Sentiment strategy against buy-and-hold, 522 unseen days", "work/sentiment.html#scene", "return holdout loss"],
@@ -131,9 +131,10 @@
     ["Senior Student Manager", "Penn State Auxiliary & Business Services · Oct 2024 – present", "record.html#r-dining"],
     ["THON 2025", "Administrative lead, 28-member committee", "record.html#r-thon"],
     ["Nittany Markets Analysis Association", "Market outlooks to 100+ members", "record.html#r-nmaa"],
-    ["VITA", "Volunteer income tax assistance", "record.html#r-vita"],
+    ["VITA", "Volunteer: federal and state tax returns", "record.html#r-vita"],
     ["LEAP Mentor", "Weekly study groups for first-year students", "record.html#r-leap"],
     ["Education", "Penn State · B.S. Finance + B.S. Economics · expected May 2028", "record.html#edu-h"],
+    ["Corporate Finance Bootcamp", "Spring 2027: Invited to the Corporate Finance Bootcamp", "record.html#edu-h"],
   ];
   const buildItems = () => {
     const items = [];
@@ -149,7 +150,7 @@
     add("Actions", "Copy my email address", AK.EMAIL, { run: copyEmail, n: "→", kw: "contact mail address clipboard", hint: "C" });
     add("Actions", "Email me a question", "Opens your mail app", { href: "mailto:" + AK.EMAIL, n: "→", kw: "contact ask write message" });
     add("Actions", "Open the résumé", "PDF, one page", { href: AK.RESUME, ext: true, n: "↗", kw: "cv resume pdf download" });
-    add("Actions", "LinkedIn", "linkedin.com/in/abhay-kumar-2501", { href: AK.LINKEDIN, ext: true, n: "↗", kw: "contact profile" });
+    add("Actions", "LinkedIn", "linkedin.com/in/abhay-kumar2501", { href: AK.LINKEDIN, ext: true, n: "↗", kw: "contact profile" });
     add("Actions", dark ? "Switch to the light theme" : "Switch to the dark theme", "", { run: () => AK.toggleTheme(), n: "◐", kw: "dark light mode theme colour color appearance", hint: "T" });
     add("Actions", "Print this page", "Set up as a clean document", { run: () => setTimeout(() => print(), 60), n: "⎙", kw: "pdf save paper" });
     add("Actions", "Read the source", "github.com/" + AK.REPO, { href: "https://github.com/" + AK.REPO, ext: true, n: "↗", kw: "code github repo html css js" });

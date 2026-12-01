@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css?v=12">
-<link rel="stylesheet" href="assets/css/record.css?v=10">
+<link rel="stylesheet" href="assets/css/record.css?v=11">
 <link rel="stylesheet" href="assets/css/live-dialog.css?v=1">
 <link rel="stylesheet" href="assets/css/trajectory.css?v=3">
 </head>
@@ -29,7 +29,7 @@
        The brackets on the ruler choose a window; the hero figures and the ledger follow it. -->
   <section class="traj" aria-label="The record as a timeline: one lane per entry. Move the two brackets on the ruler to choose a window; the ledger below follows.">
     <div class="wrap traj-top">
-      <p class="traj-read" aria-live="polite"><span class="traj-read-p">Oct 2024 – Aug 2026</span></p>
+      <p class="traj-read" aria-live="polite"><span class="traj-read-p">Oct 2024 – Nov 2026</span></p>
       <span class="traj-tools">
         <span class="cue traj-cue" aria-hidden="true">Drag the brackets</span>
         <button type="button" class="traj-whole" hidden>Whole period</button>
@@ -60,7 +60,7 @@
       <div class="rec-hero-foot">
         <p class="lede" data-reveal style="--d:.25s">Two years of work, in the order it happened. Research, leadership and service — with plenty still to learn.</p>
         <dl class="rec-period" data-reveal style="--d:.4s">
-          <div><dt class="label">Period covered</dt><dd class="figure" id="rec-period-v">Oct 2024 – Aug 2026</dd></div>
+          <div><dt class="label">Period covered</dt><dd class="figure" id="rec-period-v">Oct 2024 – Nov 2026</dd></div>
           <div><dt class="label">Entries</dt><dd class="figure" id="rec-entries-v">8</dd></div>
           <div><dt class="label">Status</dt><dd class="figure"><span class="rec-live" aria-hidden="true"></span>Ongoing</dd></div>
         </dl>
@@ -129,6 +129,14 @@
               <li>Security Analysis &amp; Portfolio Management</li>
               <li>Game Theory</li>
               <li>Lean Six Sigma</li>
+            </ul>
+          </div>
+        </div>
+        <div class="stmt-course stmt-course--one">
+          <div>
+            <p class="label"><span class="dot dot--prog" aria-hidden="true"></span>Invitation</p>
+            <ul>
+              <li>Spring 2027: Invited to the Corporate Finance Bootcamp</li>
             </ul>
           </div>
         </div>
@@ -225,7 +233,7 @@
               </div>
               <div class="entry-main">
                 <p class="entry-org">Penn State VITA</p>
-                <h3 class="h3">Volunteer Tax Preparer</h3>
+                <h3 class="h3">Volunteer</h3>
                 <ul class="entry-pts">
                   <li>Prepared federal and state returns for students and low-income residents.</li>
                   <li>Assisted international filers.</li>
@@ -241,7 +249,7 @@
                 <span class="entry-cat">Research</span>
               </div>
               <div class="entry-main">
-                <p class="entry-org">Quantitative Research Project · FIN 465 group study</p>
+                <p class="entry-org">Class project, Data Science for Finance</p>
                 <h3 class="h3">News Sentiment Analysis of S&amp;P 500 Returns</h3>
                 <ul class="entry-pts">
                   <li>With a teammate, tested whether daily sentiment from ~6.5M news stories predicts next-day S&amp;P 500 returns, in Python.</li>
@@ -272,7 +280,7 @@
               <div class="entry-fig"><span class="figure">4</span><span class="label">AI agents</span></div>
             </li>
 
-            <li class="entry" id="r-shipped" data-from="2026-01" data-to="2026-08" data-short="Five tools" data-approx data-year="2026" data-cat="research">
+            <li class="entry" id="r-shipped" data-from="2026-01" data-to="2026-11" data-short="Six tools" data-approx data-year="2026" data-cat="research">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">2026</span>
@@ -280,17 +288,18 @@
               </div>
               <div class="entry-main">
                 <p class="entry-org">Independent projects</p>
-                <h3 class="h3">Five tools, built to find things out</h3>
+                <h3 class="h3">Six tools, built to find things out</h3>
                 <ul class="entry-pts">
-                  <li>MERIDIAN: county-level market-structure screen across 970 US industries; builds a 12-slide deck and an Excel databook.</li>
+                  <li>MERIDIAN: county-level market-structure screen across 956 US industries; builds a 12-slide deck and an Excel databook.</li>
                   <li>VERITAS: screens an SEC filer&rsquo;s MD&amp;A against its numbers; 0&ndash;100 consistency score and a PDF tear-sheet.</li>
                   <li>Tie-Out: sizes merger procurement savings; on the demo merger, $32M naive becomes $6&ndash;13M defensible.</li>
                   <li>Lookthrough: shows how much of a retirement fund rides on AI data centers; $1.7T promised by six builders.</li>
                   <li>Riverbank: Texas Hold&rsquo;em decision tool; win odds at &plusmn;0.6 pts (30,000 deals), a learned layer trained on 543,000 simulated decisions.</li>
+                  <li data-peek-name="Flight Deck" data-peek-url="https://abhay-kumar-2501.github.io/flight-deck/" data-peek-note="Large 3D models: give it a few seconds.">Flight Deck: browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides.</li>
                 </ul>
-                <a class="entry-link link-u" href="work/index.html#shipped">See the five tools <span aria-hidden="true">→</span></a>
+                <a class="entry-link link-u" href="work/index.html#shipped">See the six tools <span aria-hidden="true">→</span></a>
               </div>
-              <div class="entry-fig"><span class="figure">5</span><span class="label">tools live</span></div>
+              <div class="entry-fig"><span class="figure">6</span><span class="label">tools live</span></div>
             </li>
 
             <li class="entry" id="r-leap" data-from="2026-06" data-to="2026-08" data-short="LEAP mentor" data-year="2026" data-cat="leadership service">
@@ -349,13 +358,6 @@
               <tr><th scope="row">Bloomberg</th><td class="figure">familiar</td></tr>
             </tbody>
           </table>
-          <p class="label skills-l">Methods</p>
-          <div class="skills-tags">
-            <span class="tag">Regression &amp; model validation</span>
-            <span class="tag">Labor cost analysis</span>
-            <span class="tag">Research writing</span>
-            <span class="tag">AI-agent experimentation</span>
-          </div>
         </div>
 
         <div class="note-blk" data-reveal style="--d:.2s">
@@ -376,9 +378,9 @@
   </section>
 
 </main>
-<script src="assets/js/site.js?v=15" defer></script>
+<script src="assets/js/site.js?v=17" defer></script>
 <script src="assets/js/live-dialog.js?v=2" defer></script>
-<script src="assets/js/record.js?v=9" defer></script>
-<script src="assets/js/trajectory.js?v=3" defer></script>
+<script src="assets/js/record.js?v=10" defer></script>
+<script src="assets/js/trajectory.js?v=4" defer></script>
 </body>
 </html>

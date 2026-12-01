@@ -765,10 +765,10 @@
     const b = h("button", "tile-try", txt);
     b.type = "button";
     b.setAttribute("aria-haspopup", "dialog");
-    b.setAttribute("aria-label", "Try Flight Deck, a ground systems simulator");
+    b.setAttribute("aria-label", "Try Flight Deck, a browser simulator of aircraft systems");
     b.dataset.noCurtain = "";
     b.innerHTML = `Try Flight Deck <span aria-hidden="true">↗</span>`;
-    b.addEventListener("click", () => AK.openLive({ title: "Flight Deck", url: FD, openUrl: FD, note: "A ground systems simulator I built. Large 3D models: give it a few seconds.", opener: b }));
+    b.addEventListener("click", () => AK.openLive({ title: "Flight Deck", url: FD, openUrl: FD, note: "A browser simulator of aircraft electrical, hydraulic, fuel and engine systems that I built. Large 3D models: give it a few seconds.", opener: b }));
   };
   const THON = "https://thon.org/";
   const openThon = (opener) => AK.openLive({ title: "Penn State THON", url: THON, openUrl: THON, note: "", opener });
