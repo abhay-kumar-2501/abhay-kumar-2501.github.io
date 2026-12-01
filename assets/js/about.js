@@ -1,6 +1,6 @@
 /* =========================================================
    04 — About & Contact
-   Interest tiles (line drawings), status-board clock,
+   Interest tiles (line drawings; toys in about-play.js), status-board clock,
    copy-to-clipboard for the email address.
    ========================================================= */
 (() => {
@@ -38,78 +38,23 @@
     }
   }
 
-  /* ---------- Flight path: the plane follows the drawn line ---------- */
-  const fly = document.querySelector(".tile--fly");
-  if (fly) {
-    const path = fly.querySelector(".fly-path");
-    const plane = fly.querySelector(".fly-plane");
-    const L = path.getTotalLength();
-    const place = (k) => {
-      const p = path.getPointAtLength(L * k);
-      const q = path.getPointAtLength(Math.min(L, L * k + 1));
-      const p0 = k >= 1 ? path.getPointAtLength(L - 1) : p;
-      const a = Math.atan2(q.y - p0.y, q.x - p0.x) * 180 / Math.PI;
-      plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${a.toFixed(1)})`);
-    };
-    place(0);
-    let raf = 0;
-    const fly1 = () => {
-      cancelAnimationFrame(raf);
-      if (reduce) { place(1); return; }
-      const t0 = performance.now(), dur = 1200;
-      const step = (t) => {
-        const k = Math.min(1, (t - t0) / dur);
-        place(1 - Math.pow(1 - k, 3)); // same ease-out feel as the CSS stroke
-        if (k < 1) raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-    };
-    const land = () => { cancelAnimationFrame(raf); if (!fly.classList.contains("is-on")) place(0); };
-    fly.addEventListener("mouseenter", fly1);
-    fly.addEventListener("focus", fly1);
-    fly.addEventListener("mouseleave", land);
-    fly.addEventListener("blur", land);
-    fly.addEventListener("ak:tile-on", fly1);
-  }
-
-  /* ---------- Touch: no hover, so tiles draw when they scroll in, and replay on tap ---------- */
+  /* ---------- Tiles: on touch there is no hover, so drawings draw when they scroll in.
+     The toys themselves live in about-play.js; tapping a tile no longer resets it. ---------- */
   const tiles = [...document.querySelectorAll(".tile")];
   const noHover = matchMedia("(hover: none)").matches;
-  const setOn = (tile, on) => {
-    tile.classList.toggle("is-on", on);
-    if (on) { tile.classList.add("was-on"); tile.dispatchEvent(new CustomEvent("ak:tile-on")); }
-  };
-  // Replay: snap the drawing back to blank without a transition, then draw again.
-  const replay = (tile) => {
-    tile.classList.add("is-replay");
-    tile.classList.remove("is-on");
-    void tile.offsetWidth;
-    tile.classList.remove("is-replay");
-    requestAnimationFrame(() => setOn(tile, true));
-  };
-
-  // On-object cue inside each drawing; wording matches the input method.
   tiles.forEach((tile) => {
     const art = tile.querySelector(".tile-art");
     if (!art) return;
+    // On-object cue inside each drawing; it fades after the first interaction.
     const cue = document.createElement("span");
     cue.className = "tile-cue";
     cue.setAttribute("aria-hidden", "true");
-    cue.textContent = noHover ? "Tap to replay" : "Hover to draw";
+    cue.textContent = tile.dataset.cue || (noHover ? "Tap to play" : "Hover to draw");
     art.append(cue);
     tile.addEventListener("mouseenter", () => tile.classList.add("was-on"));
-    tile.addEventListener("focus", () => tile.classList.add("was-on"));
+    tile.addEventListener("focusin", () => tile.classList.add("was-on"));
+    if (noHover) tile.addEventListener("ak:in", () => setTimeout(() => tile.classList.add("is-on", "was-on"), 350));
   });
-
-  if (noHover) {
-    tiles.forEach((tile) => {
-      tile.addEventListener("ak:in", () => setTimeout(() => setOn(tile, true), 350));
-      tile.addEventListener("click", () => replay(tile));
-    });
-  }
-  tiles.forEach((tile) => tile.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOn(tile, !tile.classList.contains("is-on")); }
-  }));
 
   /* ---------- Status board clock (local time in University Park) ---------- */
   const clock = document.querySelector("[data-clock]");

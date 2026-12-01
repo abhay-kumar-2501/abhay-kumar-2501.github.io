@@ -28,7 +28,7 @@
 .stmt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding: clamp(24px, 3vw, 36px) 0; border-bottom: 1px solid var(--rule); }
 .stmt-head .h2 { max-width: 18ch; }
 .stmt-loc { margin: 10px 0 0; color: var(--ink-3); font-family: var(--serif); font-style: italic; font-size: 18px; }
-.stmt-stamp { flex: none; display: grid; text-align: center; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 10px 16px;
+.stmt-stamp { flex: none; display: grid; text-align: center; border: 1px solid var(--mark); color: var(--mark); border-radius: 4px; padding: 10px 16px;
   font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-3deg); }
 .stmt-stamp b { font-weight: 500; font-size: 15px; letter-spacing: .02em; margin-top: 2px; }
 
@@ -162,7 +162,7 @@
 .rec-notes { padding: clamp(40px, 6vw, 80px) 0 clamp(80px, 10vw, 140px); }
 .notes { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: clamp(24px, 4vw, 56px); }
 .note-blk { border-top: 1px solid var(--ink); padding-top: 18px; }
-.note-n { margin: 0 0 8px; font-size: 12px; color: var(--accent); letter-spacing: .02em; }
+.note-n { margin: 0 0 8px; font-size: 12px; color: var(--mark); letter-spacing: .02em; }
 .note-blk .h3 { margin: 0 0 18px; }
 
 .honors { list-style: none; margin: 0; padding: 0; counter-reset: h; }

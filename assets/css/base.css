@@ -12,13 +12,16 @@
   --ink-2: #414860;
   --ink-3: #575e74;
   --rule: #d9cdb4;
-  --accent: #1f4fe0;      /* Prospectus blue */
-  --accent-soft: #1f4fe014;
-  --accent-2: #b23511;    /* warm coral: highlights / large text only */
+  --accent: #2347c5;      /* Interactive blue: links, buttons, focus; anything that responds to the pointer */
+  --accent-soft: #2347c514;
+  --mark: #825400;        /* Ochre: static emphasis (italic heading words, section numbers) */
+  --accent-2: var(--mark); /* retired alias, kept so nothing breaks */
+  --play: #7a3e8f;        /* Plum: marks the visitor makes in a toy */
   --up: #0b6b4a;
   --down: #b02a20;
-  --curtain: #14182b;
-  /* Agent cursors (home § 01 "How I build"); --agent-on is the text colour on their name tags. */
+  --curtain: var(--ink);
+  /* Agent cursors (home § 01 "How I build"): a scoped categorical set, always beside a name tag; --agent-1 is a literal, not an alias of --accent.
+   --agent-on is the text colour on their name tags. */
   --agent-1: #1f4fe0; --agent-2: #0f766e; --agent-3: #6d3fc0; --agent-4: #b4440f; --agent-5: #a3246b; --agent-on: #ffffff;
 
   --serif: "Fraunces", "Times New Roman", Georgia, serif;
@@ -36,8 +39,8 @@
 /* Light is the default for everyone; dark is opt-in via the toggle (data-theme="dark"). */
 :root[data-theme="dark"] {
   --paper: #141b34; --paper-2: #1c2546; --paper-3: #10162b; --ink: #f4f0e6; --ink-2: #c5c9da; --ink-3: #a0a6bf;
-  --rule: #303a62; --accent: #93adff; --accent-soft: #93adff1a; --accent-2: #ff9b78; --up: #5fd3a2; --down: #ff8e80;
-  --curtain: #f4f0e6; color-scheme: dark;
+  --rule: #303a62; --accent: #93adff; --accent-soft: #93adff1a; --mark: #f0b86a; --play: #d9a8ec; --up: #5fd3a2; --down: #ff8e80;
+  color-scheme: dark;
   --agent-1: #93adff; --agent-2: #5fd3a2; --agent-3: #c3a6ff; --agent-4: #ff9b78; --agent-5: #e8c45a; --agent-on: #141b34;
 }
 
@@ -71,7 +74,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .figure { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 em, .ital { font-style: italic; }
 .display, .h1, .h2, .h3, .lede, .curtain-title, .brand-name, .brand-mark, .next .sub { font-variation-settings: "SOFT" 40, "WONK" 0; font-optical-sizing: auto; }
-.accent { color: var(--accent); }
+.accent { color: var(--mark); }
 .up { color: var(--up); } .down { color: var(--down); }
 
 /* ---------- Layout ---------- */
@@ -83,7 +86,7 @@ em, .ital { font-style: italic; }
 
 /* Section heading row: "§ 02 — Title ........ page marker" */
 .sect-head { display: flex; align-items: baseline; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--ink); margin-bottom: clamp(40px, 6vw, 80px); }
-.sect-head .num { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.sect-head .num { font-family: var(--mono); font-size: 12px; color: var(--mark); }
 .sect-head .title { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .sect-head .fill { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-4px); }
 .sect-head .aside { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
@@ -209,6 +212,6 @@ html.js [data-reveal="rule"].in { transform: scaleX(1); }
 .case-pager.wrap { width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--max) - 2 * var(--gutter)); }
 .case-pager a { display: inline-flex; flex-direction: column; gap: 4px; color: var(--ink-2); transition: color .25s; }
 .case-pager a:hover { color: var(--ink); }
-.case-pager .label { color: var(--accent); }
+.case-pager .label { color: var(--ink-3); }
 .case-pager .t { font-family: var(--serif); font-size: 20px; color: var(--ink); }
 .case-pager .all { flex-direction: row; white-space: nowrap; }

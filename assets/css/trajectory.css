@@ -38,7 +38,7 @@ html:not(.js) .traj-canvas, html:not(.js) .traj-cue { display: none; }
 .traj-card.is-open { opacity: 1; visibility: visible; transform: translate3d(var(--cx, 0px), var(--cy, 0px), 0);
   transition: opacity .25s var(--ease), visibility 0s, transform .45s var(--ease); }
 .traj-card.no-glide { transition: opacity .25s var(--ease), visibility 0s; }
-.tc-date { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--accent); }
+.tc-date { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--mark); }
 .tc-role { margin: 4px 0 0; font-family: var(--serif); font-size: 19px; line-height: 1.2; color: var(--ink); font-variation-settings: "SOFT" 40, "WONK" 0; }
 .tc-org { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
 .tc-note { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }

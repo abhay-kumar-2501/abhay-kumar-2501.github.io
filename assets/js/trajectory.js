@@ -249,7 +249,7 @@
     // Soft wash under the line.
     ctx.save();
     const grad = ctx.createLinearGradient(0, b.top, 0, H);
-    grad.addColorStop(0, col.accent); grad.addColorStop(1, "rgba(0,0,0,0)");
+    grad.addColorStop(0, col.accent); grad.addColorStop(1, /^#[0-9a-f]{6}$/i.test(col.accent) ? col.accent + "00" : "transparent");
     ctx.globalAlpha = 0.07;
     ctx.beginPath(); ctx.moveTo(pts[0][0], b.bot);
     pts.forEach((p) => ctx.lineTo(p[0], p[1]));

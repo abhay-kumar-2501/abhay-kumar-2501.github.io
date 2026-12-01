@@ -16,8 +16,8 @@
 <script>document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=10">
-<link rel="stylesheet" href="assets/css/about.css?v=9">
+<link rel="stylesheet" href="assets/css/base.css?v=11">
+<link rel="stylesheet" href="assets/css/about.css?v=12">
 </head>
 <body data-page="about" data-root="" >
 <main id="main">
@@ -62,8 +62,8 @@
       </div>
 
       <ul class="tiles">
-        <li class="tile tile--fly" tabindex="0" data-reveal data-observe>
-          <div class="tile-art" aria-hidden="true">
+        <li class="tile tile--fly" data-cue="Pick a destination" data-reveal data-observe>
+          <div class="tile-art" role="group" aria-label="Flight plan chart: choose airports to build a route from University Park">
             <svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet">
               <path class="fly-ground" d="M10 118 H310"/>
               <path class="fly-path" d="M34 112 C 100 10, 230 10, 290 96" pathLength="1"/>
@@ -81,8 +81,8 @@
           </div>
         </li>
 
-        <li class="tile tile--ball" tabindex="0" data-reveal data-observe style="--d:.08s">
-          <div class="tile-art" aria-hidden="true">
+        <li class="tile tile--ball" data-cue="Pass, then shoot" data-reveal data-observe style="--d:.08s">
+          <div class="tile-art" role="group" aria-label="Pitch: pass between players and take a shot">
             <svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet">
               <rect class="pitch" x="10" y="10" width="300" height="120" rx="2"/>
               <path class="pitch" d="M160 10 V130"/>
@@ -101,8 +101,8 @@
           </div>
         </li>
 
-        <li class="tile tile--cook" tabindex="0" data-reveal data-observe style="--d:.16s">
-          <div class="tile-art" aria-hidden="true">
+        <li class="tile tile--cook" data-cue="Add something" data-reveal data-observe style="--d:.16s">
+          <div class="tile-art" role="group" aria-label="Pot: add ingredients, set the heat, lift the lid">
             <svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet">
               <path class="steam" d="M130 66 C 120 52, 140 44, 130 28" pathLength="1"/>
               <path class="steam" d="M160 62 C 150 46, 170 38, 160 18" pathLength="1"/>
@@ -119,8 +119,8 @@
           </div>
         </li>
 
-        <li class="tile tile--wave" tabindex="0" data-reveal data-observe style="--d:.08s">
-          <div class="tile-art" aria-hidden="true">
+        <li class="tile tile--wave" data-cue="Press play" data-reveal data-observe style="--d:.08s">
+          <div class="tile-art" role="group" aria-label="Preview player: thirty-second clips from Apple Music">
             <svg class="wave" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet"></svg>
           </div>
           <div class="tile-txt">
@@ -130,8 +130,8 @@
           </div>
         </li>
 
-        <li class="tile tile--give" tabindex="0" data-reveal data-observe style="--d:.16s">
-          <div class="tile-art" aria-hidden="true">
+        <li class="tile tile--give" data-cue="Plant an hour" data-reveal data-observe style="--d:.16s">
+          <div class="tile-art" role="group" aria-label="Compounding sketch: plant hours along a timeline">
             <svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet">
               <path class="give-base" d="M20 112 H300"/>
               <path class="give-line" d="M20 108 L70 100 L110 104 L150 84 L190 88 L230 60 L270 64 L300 36" pathLength="1"/>
@@ -237,7 +237,8 @@
 
   <div class="toast" role="status" aria-live="polite"></div>
 </main>
-<script src="assets/js/site.js?v=12" defer></script>
-<script src="assets/js/about.js?v=8" defer></script>
+<script src="assets/js/site.js?v=13" defer></script>
+<script src="assets/js/about.js?v=9" defer></script>
+<script src="assets/js/about-play.js?v=1" defer></script>
 </body>
 </html>

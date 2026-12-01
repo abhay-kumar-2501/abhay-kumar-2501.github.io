@@ -105,6 +105,11 @@
       </nav>
     </div>`;
   (document.querySelector(".next") || main || body.lastElementChild).after(footer);
+  // Small toys (plucked rules, throwable ticker); fidget.js adds its own stylesheet.
+  const fidget = document.createElement("script");
+  fidget.src = root + "assets/js/fidget.js?v=1";
+  fidget.defer = true;
+  body.append(fidget);
 
   /* ---------- Curtain (page transitions) ---------- */
   const curtain = document.createElement("div");
@@ -173,7 +178,15 @@
     doc.dataset.theme = nextTheme;
     try { localStorage.setItem("ak-theme-2", nextTheme); } catch (e) {}
     dispatchEvent(new CustomEvent("ak:theme", { detail: nextTheme }));
+    themeColor();
   });
+  // Keep the browser chrome colour in step with the paper in either theme.
+  const themeColor = () => {
+    const m = document.querySelector('meta[name="theme-color"]');
+    const c = getComputedStyle(doc).getPropertyValue("--paper").trim();
+    if (m && c) m.setAttribute("content", c);
+  };
+  themeColor();
 
   /* ---------- Reveal + split + count ---------- */
   document.querySelectorAll("[data-split]").forEach((el) => {

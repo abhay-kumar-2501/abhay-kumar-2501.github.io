@@ -26,9 +26,9 @@
 .plate > * { position: relative; }
 .plate-top { margin: 0; display: flex; justify-content: space-between; }
 .plate-mono { margin: 0; font-family: var(--serif); font-weight: 300; font-size: clamp(120px, 17vw, 240px); line-height: .8; letter-spacing: -.06em; text-align: center; color: var(--ink); }
-.plate-mono span { font-style: italic; color: var(--accent); margin-left: -.02em; }
+.plate-mono span { font-style: italic; color: var(--mark, var(--accent)); margin-left: -.02em; }
 .plate-line { position: absolute; left: 0; right: 0; bottom: 26%; width: 100%; height: 22%; overflow: visible; }
-.plate-line path { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1;
+.plate-line path { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: none; stroke-dasharray: 1; stroke-dashoffset: 1;
   transition: stroke-dashoffset 2.4s var(--ease) .5s; }
 .plate-line circle { fill: var(--up); opacity: 0; transition: opacity .4s 2.6s; }
 .portrait.in .plate-line path { stroke-dashoffset: 0; }
@@ -57,7 +57,7 @@
 .tile { grid-column: span 2; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); overflow: hidden; display: flex; flex-direction: column;
   cursor: default; transition: border-color .4s var(--ease), transform .6s var(--ease), box-shadow .6s var(--ease); outline-offset: 4px; }
 .tile:nth-child(4), .tile:nth-child(5) { grid-column: span 3; }
-.tile:hover, .tile:focus-visible, .tile.is-on { border-color: var(--ink); }
+.tile:hover, .tile:focus-within, .tile.is-on { border-color: var(--ink); }
 .tile-art { position: relative; height: clamp(130px, 13vw, 170px); border-bottom: 1px solid var(--rule); background: var(--paper-2); color: var(--ink); }
 .tile-art svg { width: 100%; height: 100%; overflow: visible; }
 .tile-txt { padding: 18px 20px 22px; }
@@ -66,24 +66,24 @@
 .tile-line { margin: 8px 0 0; color: var(--ink-2); font-size: 15px; }
 
 /* Shared drawing behaviour: any path with pathLength="1" draws on hover/focus. */
-.tile svg [pathLength] { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1;
+.tile svg [pathLength] { fill: none; stroke-width: 1; vector-effect: none; stroke-dasharray: 1; stroke-dashoffset: 1;
   transition: stroke-dashoffset 1.2s var(--ease); }
 .tile:hover svg [pathLength], .tile:focus-visible svg [pathLength], .tile.is-on svg [pathLength] { stroke-dashoffset: 0; }
+/* Toy tiles: draw the resting art once the tile is on screen, so the idle state never looks empty. */
+.tile.is-toy.in svg [pathLength] { stroke-dashoffset: 0; transition-delay: .35s; }
+.tile--give.is-toy.in .give-dot { opacity: 1; }
 .tile svg text { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; fill: var(--ink-3); }
 
-/* On-object cue: a small chip in each drawing ("Hover to draw" / "Tap to replay", set by about.js).
-   It fades once the tile has been engaged with; on touch it stays as a replay hint. */
+/* On-object cue: a small chip in each drawing (text from data-cue, set by about.js).
+   It fades after the first interaction with the toy. */
 .tile-cue { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
   border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink-2);
   font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: .02em; pointer-events: none;
   transition: opacity .4s var(--ease), transform .4s var(--ease); }
 .tile-cue::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: ab-cue 2.4s var(--ease) infinite; }
 @keyframes ab-cue { 0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); } 50% { box-shadow: 0 0 0 5px var(--accent-soft); } }
-@media (hover: hover) {
-  .tile:hover .tile-cue, .tile:focus-visible .tile-cue, .tile.is-on .tile-cue, .tile.was-on .tile-cue { opacity: 0; transform: translateY(-4px); }
-}
-@media (hover: none) { .tile { cursor: pointer; -webkit-tap-highlight-color: transparent; } }
-.tile.is-replay svg [pathLength], .tile.is-replay .fly-plane, .tile.is-replay .pass-pt, .tile.is-replay .give-dot { transition: none !important; }
+.tile.was-played .tile-cue { opacity: 0; transform: translateY(-4px); }
+@media (hover: none) { .tile { -webkit-tap-highlight-color: transparent; } }
 
 /* Aviation */
 .fly-ground { stroke: var(--rule); stroke-width: 1; fill: none; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
@@ -133,6 +133,150 @@
   .tile-line { font-size: 14px; }
 }
 
+/* ---------- Toys (about-play.js) ----------
+   Visitor-made marks use --play; Abhay's own drawing stays ink. */
+.tile-art.is-toy { height: auto; display: flex; flex-direction: column; }
+.tile-stage { position: relative; height: clamp(150px, 12.5vw, 176px); }
+.tile-stage > svg { position: absolute; inset: 0; }
+.tile-read { min-height: 1.5em; margin: 0; padding: 0 12px 8px; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; letter-spacing: .02em;
+  color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tile-reset { position: absolute; top: 8px; left: 8px; z-index: 2; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--ink-3);
+  border-radius: 50%; background: var(--paper); color: var(--ink-2); font-size: 14px; line-height: 1; cursor: pointer; transition: color .2s, border-color .2s; }
+.tile-reset:hover { color: var(--accent); border-color: var(--accent); }
+.tile-reset[hidden] { display: none; }
+.tile-art.is-toy:focus { outline: none; }
+.tile-art.is-toy .tile-stage > svg { width: 100%; height: 100%; }
+.cook-chip svg, .cook-fly svg, .wv-ctl svg { width: 16px; height: 16px; overflow: visible; }
+.wv-ctl svg { width: 14px; height: 14px; }
+.tile--fly .tile-cue { top: auto; bottom: 10px; }
+.tile-art [role="button"], .tile-art [role="slider"] { cursor: pointer; outline: none; }
+/* Coarse pointers: 28px visible, 44px to the finger. */
+@media (pointer: coarse) { .tile-reset { width: 28px; height: 28px; } .tile-reset::after { content: ""; position: absolute; inset: -8px; } }
+
+/* Aviation chart */
+.tile--fly.is-toy .fly-path, .tile--fly.is-toy .fly-dot, .tile--fly.is-toy .fly-lbl, .tile--fly.is-toy .fly-ground { display: none; }
+.ap-hit { fill: transparent; }
+.ap-dot { fill: var(--paper-2); stroke: var(--ink-3); stroke-width: 1.2; vector-effect: non-scaling-stroke; transition: fill .2s, stroke .2s; }
+.ap--home .ap-dot { fill: var(--ink); stroke: var(--ink); }
+.tile svg .ap-lbl { font-size: 10px; fill: var(--ink-3); }
+.ap--home .ap-lbl, .tile svg .ap--home .ap-lbl { fill: var(--ink); }
+.ap:hover .ap-dot, .ap:focus-visible .ap-dot { stroke: var(--accent); stroke-width: 2; }
+.ap:focus-visible .ap-lbl, .ap:hover .ap-lbl { fill: var(--accent); }
+.ap.is-on:not(.ap--home) .ap-dot { fill: var(--play, var(--accent)); stroke: var(--play, var(--accent)); }
+.tile svg .ap.is-on:not(.ap--home) .ap-lbl { fill: var(--ink); }
+.fly-leg { fill: none; stroke: var(--play, var(--accent)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.fly-leg.is-draft, .ball-line.is-draft { stroke-dasharray: 3 3; }
+.fly-band { stroke: var(--play, var(--accent)); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; opacity: 0; pointer-events: none; }
+.fly-band.is-on { opacity: .55; }
+.tile--fly.is-toy .fly-plane { opacity: 0; }
+.tile--fly.is-toy.has-route .fly-plane { opacity: 1; }
+
+/* Soccer */
+.tile--ball.is-toy .pass, .tile--ball.is-toy .pass-pt { display: none; }
+.goal { fill: none; stroke: var(--ink); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.keeper { stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.goal-hit { fill: transparent; }
+.goal-btn:hover .goal-hit, .goal-btn:focus-visible .goal-hit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.def { fill: var(--paper-2); stroke: var(--ink-3); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.plr-hit { fill: transparent; }
+.plr, .plr * { touch-action: none; cursor: grab; }
+.plr:active, .plr:active * { cursor: grabbing; }
+.plr-dot { fill: var(--ink); transition: fill .2s; }
+.tile svg .plr-num { font-size: 9px; fill: var(--ink-3); pointer-events: none; }
+.plr:hover .plr-dot, .plr:focus-visible .plr-dot { fill: var(--accent); }
+.plr:focus-visible .plr-hit { stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ball { fill: var(--paper-2); stroke: var(--ink); stroke-width: 1.2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ball-line { fill: none; stroke: var(--play, var(--accent)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* Cooking */
+.tile--cook .tile-reset { left: auto; right: 8px; }
+.cook-rail { position: absolute; left: 12px; top: 12px; bottom: 6px; z-index: 1; display: flex; flex-direction: column; gap: 8px; width: min(46%, 172px); }
+.cook-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.cook-chip, .cook-lidbtn { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 7px; border: 1px solid var(--ink-3); border-radius: 999px;
+  background: var(--paper-2); color: var(--ink-2); font-family: var(--mono); font-size: 10.5px; letter-spacing: .02em; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.cook-chip svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.cook-chip:hover, .cook-lidbtn:hover { border-color: var(--accent); color: var(--accent); }
+.cook-chip[aria-pressed="true"], .cook-lidbtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.cook-ctl { display: flex; align-items: center; gap: 8px; }
+.cook-heat { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+.cook-heat input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.cook-fly { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; color: var(--play, var(--accent)); }
+.cook-fly svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.in-pot path { fill: none; stroke: var(--play, var(--accent)); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.in-pot { opacity: 0; transition: opacity .25s; }
+.in-pot.is-on { opacity: 1; }
+.steam--x { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0; }
+.tile--cook.is-played .steam { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0; transition: opacity .4s; transform-box: fill-box; transform-origin: 50% 100%; }
+.tile--cook.heat-1 .steam.s3, .tile--cook.heat-2 :is(.s2, .s3, .s4), .tile--cook.heat-3 .steam { opacity: 1; }
+.tile--cook.heat-1 .steam.s3 { animation: ab-steam 3.2s ease-in-out infinite; }
+.tile--cook.heat-2 .steam { animation: ab-steam 2.2s ease-in-out infinite; }
+.tile--cook.heat-3 .steam { animation: ab-sway 1.2s ease-in-out infinite alternate; }
+.tile--cook .s2, .tile--cook .s4 { animation-delay: -.6s !important; }
+.tile--cook.lid-on .steam { opacity: 0 !important; }
+.cook-lid path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cook-lid { opacity: 0; transition: opacity .2s; }
+.tile--cook.lid-on .cook-lid { opacity: 1; }
+.tile--cook.lid-on.heat-3 .cook-lid { animation: ab-rattle .167s steps(2, jump-none) infinite; }
+.puff { fill: none; stroke: var(--ink-3); stroke-width: 1.2; vector-effect: non-scaling-stroke; opacity: 0; }
+.tile--cook.lid-on.heat-3 .puff { animation: ab-puff 1s ease-out infinite; }
+@keyframes ab-steam { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes ab-sway { from { transform: translateX(-2px) skewX(-4deg); } to { transform: translateX(2px) skewX(4deg); } }
+@keyframes ab-rattle { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+@keyframes ab-puff { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
+@media (pointer: coarse) {
+  .tile--cook .tile-stage { height: 196px; }
+  .cook-chip, .cook-lidbtn { min-height: 40px; }
+  .cook-chips { gap: 4px; }
+}
+
+/* The Weeknd player */
+.tile-art.is-player .tile-read { order: 2; min-height: 0; }
+.tile-art.is-player .tile-read:empty { display: none; }
+.wv-ctl { order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 12px 10px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+.wv-play { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper);
+  color: var(--ink); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.wv-play svg path { fill: currentColor; }
+.wv-play .i-stop, .wv-play.is-on .i-play { display: none; }
+.wv-play.is-on .i-stop { display: block; }
+.wv-play:hover, .wv-play.is-on { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.wv-play:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); color: var(--ink-3); border-color: var(--ink-3); }
+.wv-pick { max-width: 100%; min-height: 28px; padding: 0 6px; border: 1px solid var(--ink-3); border-radius: 6px; background: var(--paper-2); color: var(--ink);
+  font: inherit; cursor: pointer; }
+.wv-time { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.wv-vol { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
+.wv-vol svg { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
+.wv-vol input { width: 72px; accent-color: var(--accent); }
+.wv-link { margin-left: auto; color: var(--accent); white-space: nowrap; }
+.wv-link:hover { text-decoration: underline; }
+.tile-credit { margin: 8px 0 0; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.tile--wave.is-toy .wave { touch-action: pan-y; }
+.tile--wave.is-toy .wave rect { transition: transform .35s var(--ease), fill .2s; }
+.tile--wave.is-toy:hover .wave rect, .tile--wave.is-toy.is-on .wave rect { animation: none; fill: var(--ink); }
+.tile--wave.is-live .wave rect { transition: fill .2s; }
+.tile--wave.is-fallback .wave rect { animation: ab-wave 1.1s var(--ease-io) infinite alternate !important; animation-delay: var(--wd, 0s) !important; }
+.tile--wave.is-toy .wave rect.past { fill: var(--accent); }
+.tile--wave.is-playing .wave { cursor: pointer; }
+.wave:focus-visible .wave-axis { stroke: var(--accent); stroke-width: 2; }
+@media (pointer: coarse) { .wv-play { width: 44px; height: 44px; } .wv-pick { min-height: 40px; } }
+
+/* Volunteering */
+.tile--give.is-played .give-line, .tile--give.is-played .give-dot { display: none; }
+.give-hit { fill: transparent; }
+.give-total { fill: none; stroke: var(--up); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; display: none; }
+.give-end { fill: var(--up); display: none; }
+.tile--give.is-played .give-total, .tile--give.is-played .give-end { display: inline; }
+.give-seedline { fill: none; stroke: var(--play, var(--accent)); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .8; }
+.give-seed circle:last-child { fill: var(--play, var(--accent)); }
+.give-seed-hit { fill: transparent; cursor: pointer; }
+.give-seed:hover circle:last-child { fill: var(--accent); }
+.give-caret { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0; pointer-events: none; }
+.give-hit:focus-visible ~ .give-caret { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile--cook .steam, .cook-lid, .puff, .tile--wave.is-fallback .wave rect { animation: none !important; }
+  .tile--wave.is-toy .wave rect { transition: none; }
+}
+
 /* ---------- Currently ---------- */
 .ab-now { padding: 0 0 clamp(80px, 10vw, 140px); }
 .board { font-family: var(--mono); font-size: 14px; border: 1px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--paper-2); }
@@ -148,7 +292,7 @@
 .board-row:hover { background: var(--accent-soft); }
 .board-row dt { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding-top: 2px; }
 .board-row dd { margin: 0; display: grid; gap: 6px; color: var(--ink); }
-.board-row dd > span:not(.board-flag)::before { content: "› "; color: var(--accent); }
+.board-row dd > span:not(.board-flag)::before { content: "› "; color: var(--ink-3); }
 .board-flag { font-size: 12px; }
 
 @media (max-width: 600px) {

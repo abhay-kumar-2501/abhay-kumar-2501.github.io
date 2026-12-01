@@ -1,0 +1,16 @@
+/* Sentiment case: the strategy-minus-buy-and-hold surface (surface.js) */
+.surf-block { margin-top: calc(-1 * clamp(40px, 6vw, 100px)); margin-bottom: clamp(80px, 12vw, 160px); }
+.surf-lead { margin: 0 0 20px; }
+.surf { margin: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); padding: clamp(14px, 2vw, 24px); }
+.surf-frame { border-radius: 8px; }
+.surf canvas { width: 100%; height: clamp(260px, 38vw, 420px); cursor: grab; touch-action: pan-y; }
+.surf canvas:active { cursor: grabbing; }
+.surf-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.surf-ctl button { min-width: 32px; height: 32px; padding: 0 12px; border: 1px solid var(--ink-3); border-radius: 999px;
+  font-family: var(--mono); font-size: 12px; color: var(--ink); transition: background .2s var(--ease), color .2s var(--ease); }
+.surf-ctl button[data-turn] { padding: 0; width: 32px; font-size: 10px; }
+.surf-ctl button:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.surf-read { flex: 1 1 260px; margin: 0 0 0 8px; text-align: right; color: var(--ink-2); min-height: 1.5em; }
+.surf figcaption { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); line-height: 1.5; }
+@media (pointer: coarse) { .surf-ctl button { height: 44px; min-width: 44px; } .surf-ctl button[data-turn] { width: 44px; } }
+@media (max-width: 600px) { .surf canvas { height: 230px; } .surf-read { text-align: left; margin-left: 0; flex-basis: 100%; } }
