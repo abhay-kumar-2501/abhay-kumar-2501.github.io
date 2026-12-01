@@ -8,6 +8,10 @@
    Dispatches `ak:range` {from, to, whole, label} on document;
    record.js filters the ledger and the hero figures with it.
    Bars are links to their entries; hover / tap shows a card.
+   A playhead stands on one month: drag it along its row or across
+   the lanes, step it with the keys, or press Replay to walk it
+   through the window. Dispatches `ak:playhead` {month, running,
+   engaged}; record.js rings the running entries in the ledger.
    ========================================================= */
 (() => {
   const AK = window.AK;
@@ -37,6 +41,7 @@
     "r-shipped": "MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank and Flight Deck (Nov 2026). Dated 2026 on the record; the months here are approximate.",
     "r-leap": "Weekly study groups for ~70 first-year students.",
   };
+  AK.recordNotes = NOTES;   // the detail cards in record.js reuse these lines
   const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
   const E = [...document.querySelectorAll(".entry[data-from]")].map((li) => {
     const org = li.querySelector(".entry-org");
@@ -99,6 +104,7 @@
   }
 
   /* ---------- State ---------- */
+  let p = N, engaged = false, playing = false, stopPlay = null;   // playhead, in months (float); parked at the window end
   let a = 0, b = N;              // window, in whole months [a, b)
   let va = 0, vb = N;            // what the lanes show (sprung)
   let W = 0, RW = 0, active = -1, pinned = false, used = false, hideTimer = 0;
@@ -131,6 +137,7 @@
       r.l.style.transform = `translateX(${lx.toFixed(1)}px)`;
     });
     if (active > -1) placeCard(active);
+    placePH();
   };
 
   // Ruler: handles and window body sit at whole months, no spring (they stay under the finger).
@@ -176,6 +183,10 @@
     });
     if (!bars.some((r) => r.a.tabIndex === 0)) { const f = bars.find((r) => !r.a.classList.contains("is-out")); if (f) f.a.tabIndex = 0; }
     if (active > -1 && !overlaps(E[active])) clear();
+    // The playhead stays inside the window; parked at the end it stays parked.
+    if (!engaged) p = b; else p = clamp(p, a, b);
+    if (p >= b) engaged = false;
+    showPH();
     const key = a + ":" + b;
     if (key !== lastKey) {
       lastKey = key;
@@ -314,6 +325,157 @@
     if (active < 0) return;
     if (lanesEl.contains(e.target) || card.contains(e.target)) return;
     clear();
+  });
+
+  /* ---------- Playhead ---------- */
+  const scrubRow = strip.querySelector(".traj-scrub"), ph = strip.querySelector(".traj-ph"), line = lanesEl.querySelector(".traj-line");
+  const nowD = strip.querySelector(".traj-now-d"), nowR = strip.querySelector(".traj-now-r"), phLive = strip.querySelector(".traj-ph-live");
+  const playBtn = strip.querySelector(".traj-play"), playT = strip.querySelector(".traj-play-t");
+  const reduced = () => (AK.detail ? AK.detail.core.reduce : matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const runningAt = (m) => E.map((d, k) => k).filter((k) => E[k].s <= m && m < E[k].e);
+  function placePH() {
+    if (!ph) return;
+    const span = Math.max(0.5, vb - va), x = ((p - va) / span) * W;
+    const vis = x >= -1 && x <= W + 1;
+    ph.style.transform = `translateX(${x.toFixed(1)}px)`;
+    scrubRow.style.setProperty("--phx", x.toFixed(1) + "px");
+    scrubRow.classList.toggle("is-flip", x > W * 0.5);
+    scrubRow.style.setProperty("--php", clamp(x / Math.max(1, W), 0, 1).toFixed(4));
+    if (line) line.style.transform = `translateX(${x.toFixed(1)}px)`;
+    strip.classList.toggle("ph-off", !vis);
+  }
+  let phKey = "";
+  function showPH() {
+    if (!ph) return;
+    const m = clamp(Math.floor(engaged ? p : b - 1), 0, N - 1);
+    const run = runningAt(m);
+    strip.classList.toggle("is-scrubbing", engaged);
+    E.forEach((d, k) => {
+      const c = bars[k].a.classList;
+      c.toggle("is-ahead", engaged && d.s > m);
+      c.toggle("is-past", engaged && d.e <= m);
+      c.toggle("is-run", engaged && d.s <= m && m < d.e);
+    });
+    if (engaged) {
+      nowD.textContent = name(m);
+      nowR.textContent = run.length ? " · " + run.map((k) => E[k].short).join(", ") : " · nothing on the record yet";
+    } else {
+      nowD.textContent = label(b - 1, b) === "Now" ? "Now" : name(b - 1);
+      nowR.textContent = " · drag the line, or press Replay";
+    }
+    ph.setAttribute("aria-valuemin", String(a));
+    ph.setAttribute("aria-valuemax", String(b));
+    ph.setAttribute("aria-valuenow", String(engaged ? m : b));
+    ph.setAttribute("aria-valuetext", engaged ? `${name(m, true)}: ${run.length ? run.length + " running, " + run.map((k) => E[k].short).join(", ") : "nothing running"}` : "End of the window, everything shown");
+    placePH();
+    const key = engaged + ":" + m;
+    if (key !== phKey) {
+      phKey = key;
+      document.dispatchEvent(new CustomEvent("ak:playhead", { detail: { month: iso(m), running: run.map((k) => E[k].id), engaged } }));
+    }
+  }
+  const setP = (v) => {
+    p = clamp(v, a, b);
+    engaged = p < b - 0.001;
+    showPH();
+  };
+  const setPlaying = (on) => {
+    if (on === playing) return;
+    playing = on;
+    if (stopPlay) { stopPlay(); stopPlay = null; }
+    playBtn.setAttribute("aria-pressed", String(on));
+    playT.textContent = on ? "Pause" : "Replay";
+    strip.classList.toggle("is-playing", on);
+    if (!on) return;
+    firstUse();
+    if (!engaged || p >= b - 0.5) setP(a);
+    const done = () => {
+      setPlaying(false);
+      setP(b);
+      phLive.textContent = `Replay finished: ${label(a, b)}.`;
+    };
+    if (reduced()) {
+      // No glide: one month at a time.
+      const tm = setInterval(() => { if (Math.floor(p) + 1 >= b) { clearInterval(tm); done(); } else setP(Math.floor(p) + 1.5); }, 650);
+      stopPlay = () => clearInterval(tm);
+      return;
+    }
+    const dur = clamp((b - a) * 0.3, 3, 8), rate = (b - a) / dur;
+    const step = (dt) => {
+      if (!playing) return false;
+      if (p + rate * dt >= b) { done(); return false; }
+      setP(p + rate * dt);
+      return true;
+    };
+    if (AK.record && AK.record.run) stopPlay = AK.record.run(step);
+    else {
+      let raf = 0, last = performance.now();
+      const f = (now) => { const dt = Math.min(0.064, (now - last) / 1000); last = now; if (step(dt)) raf = requestAnimationFrame(f); };
+      raf = requestAnimationFrame(f);
+      stopPlay = () => cancelAnimationFrame(raf);
+    }
+  };
+  if (ph && scrubRow && playBtn) {
+    playBtn.addEventListener("click", () => setPlaying(!playing));
+    // Drag along the playhead row, or across empty lane space (bars stay links).
+    const monthAtLanes = (clientX) => va + ((clientX - lanesEl.getBoundingClientRect().left) / Math.max(1, W)) * (vb - va);
+    let sd = null;
+    const sdStart = (e, el) => {
+      if (e.button > 0) return;
+      sd = { id: e.pointerId, el, x: e.clientX, live: e.pointerType !== "touch" || el === ph };
+      if (sd.live) {
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        setPlaying(false); firstUse();
+        strip.classList.add("is-dragging-ph");
+        setP(monthAtLanes(e.clientX));
+      }
+    };
+    scrubRow.addEventListener("pointerdown", (e) => sdStart(e, e.target === ph ? ph : scrubRow));
+    lanesEl.addEventListener("pointerdown", (e) => { if (!e.target.closest(".traj-bar")) sdStart(e, lanesEl); });
+    const sdMove = (e) => {
+      if (!sd || e.pointerId !== sd.id) return;
+      if (!sd.live) {
+        // Touch on the row or lanes: a sideways move takes the playhead; anything else is the page scrolling.
+        if (Math.abs(e.clientX - sd.x) < 6) return;
+        sd.live = true;
+        try { sd.el.setPointerCapture(e.pointerId); } catch (_) {}
+        setPlaying(false); firstUse();
+        strip.classList.add("is-dragging-ph");
+      }
+      setP(monthAtLanes(e.clientX));
+    };
+    const sdEnd = (e) => {
+      if (!sd || e.pointerId !== sd.id) return;
+      // A tap on the row or empty lane space puts the playhead there.
+      if (!sd.live && e.type === "pointerup") { setPlaying(false); firstUse(); setP(monthAtLanes(e.clientX)); }
+      sd = null;
+      strip.classList.remove("is-dragging-ph");
+    };
+    [scrubRow, lanesEl].forEach((el) => {
+      el.addEventListener("pointermove", sdMove);
+      el.addEventListener("pointerup", sdEnd);
+      el.addEventListener("pointercancel", sdEnd);
+    });
+    ph.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 3, PageDown: -3 }[e.key];
+      const cur = engaged ? Math.floor(p) : b;
+      let to;
+      if (step) to = cur + step; else if (e.key === "Home") to = a; else if (e.key === "End") to = b; else return;
+      e.preventDefault();
+      setPlaying(false); firstUse();
+      to = clamp(to, a, b);
+      setP(to >= b ? b : to + 0.5);
+    });
+    // Off screen or hidden, a replay pauses.
+    if ("IntersectionObserver" in window) new IntersectionObserver((ens) => ens.forEach((en) => { if (!en.isIntersecting) setPlaying(false); })).observe(strip);
+    addEventListener("pagehide", () => setPlaying(false));
+    document.addEventListener("visibilitychange", () => { if (document.hidden) setPlaying(false); });
+  }
+
+  /* ---------- Pins from the ledger (record.js) ---------- */
+  document.addEventListener("ak:pins", (ev) => {
+    const ids = new Set((ev.detail && ev.detail.ids) || []);
+    E.forEach((d, k) => bars[k].a.classList.toggle("is-pinned", ids.has(d.id)));
   });
 
   /* ---------- Go ---------- */

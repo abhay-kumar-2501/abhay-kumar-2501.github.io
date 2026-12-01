@@ -13,11 +13,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2eadb">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/base.css?v=12">
-<link rel="stylesheet" href="../assets/css/work.css?v=17">
+<link rel="stylesheet" href="../assets/css/base.css?v=13">
+<link rel="stylesheet" href="../assets/css/work.css?v=19">
 <link rel="stylesheet" href="../assets/css/live-dialog.css?v=1">
 <link rel="stylesheet" href="../assets/css/particles.css?v=1">
 </head>
@@ -30,9 +30,9 @@
     <div class="wi-hero-foot">
       <p class="lede" data-reveal style="--d:.2s">Each of these started with something I wanted to know. The cases show the question, the method and the answer — including when the answer was no. The tools are what I built to find out the rest. If you see a mistake in any of it, tell me.</p>
       <ul class="wi-summary" data-reveal style="--d:.3s" aria-label="Index summary">
-        <li><b class="figure" data-count="2">0</b><span class="label">Case studies</span></li>
-        <li><b class="figure" data-count="6">0</b><span class="label">Tools built</span></li>
-        <li><b class="figure" data-count="3">0</b><span class="label">Also on file</span></li>
+        <li><b class="figure" data-count="2">0</b><a class="label wi-sum-a" href="#exhibits" data-counts="cases">Case studies <span aria-hidden="true">↓</span></a></li>
+        <li><b class="figure" data-count="6">0</b><a class="label wi-sum-a" href="#shipped" data-counts="tools">Tools built <span aria-hidden="true">↓</span></a></li>
+        <li><b class="figure" data-count="3">0</b><a class="label wi-sum-a" href="#also" data-counts="also">Also on file <span aria-hidden="true">↓</span></a></li>
         <li><b class="figure">’25–’26</b><span class="label">Period</span></li>
       </ul>
     </div>
@@ -53,7 +53,7 @@
     </figure>
   </section>
 
-  <section class="wrap" aria-labelledby="exhibits-title">
+  <section class="wrap wi-exhibits" id="exhibits" aria-labelledby="exhibits-title">
     <div class="sect-head" data-reveal>
       <span class="num">§ 02</span><span class="title" id="exhibits-title">Exhibits</span><span class="sect-sub">— two questions written up in full, and the tools behind them</span><span class="fill"></span>
     </div>
@@ -79,7 +79,7 @@
             <span class="ttl">
               <strong>Reading the News</strong>
               <small>Does news sentiment predict the S&amp;P 500? 6.5M stories, one Elastic Net, 522 unseen trading days. The answer was no.</small>
-              <span class="cue" id="wi-cue" aria-hidden="true">Hover a row to preview the chart</span>
+              <span class="cue" id="wi-cue" aria-hidden="true">Hover or focus a row to preview it</span>
               <span class="wi-mobile-meta">Quant research · 2026</span>
               <span class="tags"><span class="tag">Python</span><span class="tag">Elastic Net</span><span class="tag">Holdout test</span></span>
             </span>
@@ -118,7 +118,7 @@
           </div></div></div>
         </div>
       </li>
-      <li class="wi-item wi-tool" data-cat="tools consulting markets" data-live="https://abhay-kumar-2501.github.io/meridian-site/" data-live-name="MERIDIAN">
+      <li class="wi-item wi-tool" data-cat="tools consulting markets" data-live="https://abhay-kumar-2501.github.io/meridian-site/" data-live-name="MERIDIAN" data-sample="meridian">
         <div class="wi-inner">
           <a class="wi-row" href="https://abhay-kumar-2501.github.io/meridian-site/" target="_blank" rel="noopener" data-no-curtain aria-label="MERIDIAN: try it live">
             <span class="num">A.1</span>
@@ -134,7 +134,7 @@
           </a>
         </div>
       </li>
-      <li class="wi-item wi-tool" data-cat="tools research" data-live="https://veritas-sec.streamlit.app/?embed=true" data-live-open="https://veritas-sec.streamlit.app/" data-live-name="VERITAS" data-live-kind="streamlit">
+      <li class="wi-item wi-tool" data-cat="tools research" data-live="https://veritas-sec.streamlit.app/?embed=true" data-live-open="https://veritas-sec.streamlit.app/" data-live-name="VERITAS" data-sample="veritas" data-live-kind="streamlit">
         <div class="wi-inner">
           <a class="wi-row" href="https://veritas-sec.streamlit.app/" target="_blank" rel="noopener" data-no-curtain aria-label="VERITAS: try it live">
             <span class="num">A.2</span>
@@ -150,7 +150,7 @@
           </a>
         </div>
       </li>
-      <li class="wi-item wi-tool" data-cat="tools consulting" data-live="https://tie-out.streamlit.app/?embed=true" data-live-open="https://tie-out.streamlit.app/" data-live-name="Tie-Out" data-live-kind="streamlit">
+      <li class="wi-item wi-tool" data-cat="tools consulting" data-live="https://tie-out.streamlit.app/?embed=true" data-live-open="https://tie-out.streamlit.app/" data-live-name="Tie-Out" data-sample="tieout" data-live-kind="streamlit">
         <div class="wi-inner">
           <a class="wi-row" href="https://tie-out.streamlit.app/" target="_blank" rel="noopener" data-no-curtain aria-label="Tie-Out: try it live">
             <span class="num">A.3</span>
@@ -166,7 +166,7 @@
           </a>
         </div>
       </li>
-      <li class="wi-item wi-tool" data-cat="tools research markets" data-live="https://abhay-kumar-2501.github.io/lookthrough/" data-live-name="Lookthrough">
+      <li class="wi-item wi-tool" data-cat="tools research markets" data-live="https://abhay-kumar-2501.github.io/lookthrough/" data-live-name="Lookthrough" data-sample="lookthrough">
         <div class="wi-inner">
           <a class="wi-row" href="https://abhay-kumar-2501.github.io/lookthrough/" target="_blank" rel="noopener" data-no-curtain aria-label="Lookthrough: try it live">
             <span class="num">A.4</span>
@@ -182,7 +182,7 @@
           </a>
         </div>
       </li>
-      <li class="wi-item wi-tool" data-cat="tools research" data-live="https://riverbank-ashen.vercel.app/" data-live-name="Riverbank">
+      <li class="wi-item wi-tool" data-cat="tools research" data-live="https://riverbank-ashen.vercel.app/" data-live-name="Riverbank" data-sample="riverbank">
         <div class="wi-inner">
           <a class="wi-row" href="https://riverbank-ashen.vercel.app/" target="_blank" rel="noopener" data-no-curtain aria-label="Riverbank: try it live">
             <span class="num">A.5</span>
@@ -198,7 +198,7 @@
           </a>
         </div>
       </li>
-      <li class="wi-item wi-tool" data-cat="tools" data-live="https://abhay-kumar-2501.github.io/flight-deck/" data-live-name="Flight Deck" data-live-note="Large 3D models: give it a few seconds.">
+      <li class="wi-item wi-tool" data-cat="tools" data-live="https://abhay-kumar-2501.github.io/flight-deck/" data-live-name="Flight Deck" data-sample="flightdeck" data-live-note="Large 3D models: give it a few seconds.">
         <div class="wi-inner">
           <a class="wi-row" href="https://abhay-kumar-2501.github.io/flight-deck/" target="_blank" rel="noopener" data-no-curtain aria-label="Flight Deck: try it live">
             <span class="num">A.6</span>
@@ -276,7 +276,7 @@
     <p class="note wi-ship-ask" data-reveal="fade">All six are live. If one gives you a number that looks wrong, I&rsquo;d like to hear about it: <a class="link-u" href="mailto:codeabhay3@gmail.com" data-no-curtain>codeabhay3@gmail.com</a>.</p>
   </section>
 
-<section class="wi-also wrap" aria-labelledby="also-title">
+<section class="wi-also wrap" id="also" aria-labelledby="also-title" data-flick>
     <div class="sect-head" data-reveal>
       <span class="num">§ 02.B</span><span class="title" id="also-title">Also on file</span><span class="sect-sub">— smaller projects, in brief</span><span class="fill"></span>
     </div>
@@ -305,17 +305,18 @@
 
   <div class="wi-preview" id="wi-preview" aria-hidden="true">
     <div class="wi-preview-card">
-      <div class="wi-preview-head"><span class="label" data-p="num">02.1</span><span class="label">Preview</span></div>
+      <div class="wi-preview-head"><span class="label" data-p="num">02.1</span><span class="label" data-p="kind">Preview</span></div>
       <canvas></canvas>
+      <div class="wi-preview-tool" data-p="tool"></div>
       <p class="wi-preview-cap" data-p="cap"></p>
       <span class="note" data-p="note">Illustrative — not the actual data.</span>
     </div>
   </div>
 
 </main>
-<script src="../assets/js/site.js?v=19" defer></script>
+<script src="../assets/js/site.js?v=20" defer></script>
 <script src="../assets/js/live-dialog.js?v=3" defer></script>
-<script src="../assets/js/work-index.js?v=15" defer></script>
+<script src="../assets/js/work-index.js?v=17" defer></script>
 <script src="../assets/js/particles.js?v=1" defer></script>
 </body>
 </html>

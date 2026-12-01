@@ -22,7 +22,15 @@
      flick    tags can be flicked and spring back
      sweep    underlines draw in from the side the pointer came from, and leave the way it went
      lost     the 404 line can be pulled back up
+     map      404: a "you are here" pin on a tiny map of the real pages
      meters   colophon: frame rate, long tasks and the shared loop, measured live
+     nav      a soft indicator slides between the header's page links and rests on the current one
+     toggle   the theme switch: a knob with travel, overshoot and a detent, which can be slid as well as pressed
+     ring     one focus ring for the whole site that glides between keyboard focus targets
+     rope     the footer cord: pull it (or press it) to spring back to the top
+     fn       footnotes open as paper slips beside the line that cites them
+
+   AK.detail.live() → { frames, awake, fps, tasks: [{ name, kind, age }] }: what the shared loop is doing now.
    ========================================================= */
 (() => {
   "use strict";
@@ -37,7 +45,7 @@
   const still = (el) => !!el.closest("[data-ak-still]");
 
   const css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=1";
+  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=2";
   document.head.append(css);
 
   /* =========================================================
@@ -59,30 +67,63 @@
   const on = (target, type, fn, opt = {}) => target.addEventListener(type, fn, { passive: true, ...opt, signal: core.ac.signal });
   const later = (fn) => teardowns.push(fn);
 
-  /* ---------- The loop ---------- */
+  /* ---------- The loop ----------
+     Every task has a human name and a kind (the effect it belongs to), so the colophon can show what is
+     moving right now: AK.detail.live(). */
   let raf = 0, last = 0;
+  const meta = new Map();   // task → { name, kind, t0 }
+  const stamps = [];        // frame times in the last second, for the frame rate
   const loop = (now) => {
     const dt = Math.min(0.064, Math.max(0.001, (now - last) / 1000)); last = now;
     core.frames++;
+    stamps.push(now);
+    while (stamps.length && now - stamps[0] > 1000) stamps.shift();
     for (const t of [...core.tasks]) {
       let keep = false;
       try { keep = t(dt, now); } catch (e) { console.error(e); }
-      if (!keep) core.tasks.delete(t);
+      if (!keep) { core.tasks.delete(t); meta.delete(t); }
     }
     raf = core.tasks.size ? requestAnimationFrame(loop) : 0;
+    if (!raf) stamps.length = 0;
   };
-  const wake = (task) => {
+  // wake(task, name?, kind?): run task(dt, now) every frame until it returns false.
+  const wake = (task, name, kind) => {
+    if (!core.tasks.has(task)) meta.set(task, { name: name || (meta.get(task) || {}).name || "unnamed", kind: kind || "core", t0: performance.now() });
     core.tasks.add(task);
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
   };
-  const sleep = (task) => core.tasks.delete(task);
+  const sleep = (task) => { core.tasks.delete(task); meta.delete(task); };
+  // What the loop is doing, for anyone who asks (the colophon draws it).
+  const liveView = () => {
+    const now = performance.now();
+    let fps = 0;
+    if (raf && stamps.length > 1 && now - stamps[stamps.length - 1] < 250) {
+      const span = stamps[stamps.length - 1] - stamps[0];
+      if (span > 0) fps = Math.round(((stamps.length - 1) * 1000) / span);
+    }
+    return {
+      frames: core.frames,
+      awake: core.tasks.size,
+      fps,
+      tasks: [...core.tasks].map((t) => {
+        const m = meta.get(t) || {};
+        return { name: m.name || "unnamed", kind: m.kind || "core", age: Math.max(0, Math.round(now - (m.t0 || now))) };
+      }),
+    };
+  };
+  // A short, readable name for an element, for task names.
+  const nameOf = (el, fallback = "") => {
+    if (!el) return fallback;
+    const t = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
+    return !t ? fallback : t.length > 30 ? t.slice(0, 28).trim() + "…" : t;
+  };
 
   /* ---------- Springs on the loop ----------
-     spring({ k, c, from, eps, onFrame(x, v) }) → { set(target, snap), kick(v), x, v, target }
+     spring({ k, c, from, eps, onFrame(x, v), name, kind }) → { set(target, snap), kick(v), x, v, target }
      The step is the same as AK.spring (so motion here feels like motion elsewhere), but it never
-     owns a frame of its own. */
+     owns a frame of its own. name/kind label it for AK.detail.live(). */
   const spring = (o = {}) => {
-    const s = { x: o.from || 0, v: 0, target: o.from || 0, k: o.k || 210, c: o.c || 24, eps: o.eps || 0.01 };
+    const s = { x: o.from || 0, v: 0, target: o.from || 0, k: o.k || 210, c: o.c || 24, eps: o.eps || 0.01, name: o.name || "spring", kind: o.kind || "core" };
     const draw = o.onFrame || (() => {});
     const tick = (dt) => {
       while (dt > 0) { const h = Math.min(dt, 0.004); s.v += (-s.k * (s.x - s.target) - s.c * s.v) * h; s.x += s.v * h; dt -= h; }
@@ -93,11 +134,11 @@
     s.set = (t, snap) => {
       s.target = t;
       if (snap || core.reduce || document.hidden) { sleep(tick); s.x = t; s.v = 0; draw(t, 0); return s; }
-      if (s.x !== t || s.v) wake(tick);
+      if (s.x !== t || s.v) wake(tick, s.name, s.kind);
       return s;
     };
-    s.kick = (v) => { if (core.reduce) return s; s.v += v; wake(tick); return s; };
-    s.jump = (x) => { s.x = x; draw(x, s.v); if (x !== s.target) wake(tick); return s; };
+    s.kick = (v) => { if (core.reduce) return s; s.v += v; wake(tick, s.name, s.kind); return s; };
+    s.jump = (x) => { s.x = x; draw(x, s.v); if (x !== s.target) wake(tick, s.name, s.kind); return s; };
     s.stop = () => sleep(tick);
     return s;
   };
@@ -170,12 +211,13 @@
   /* ---------- magnet: buttons lean toward a nearby pointer ---------- */
   fx.magnet = () => {
     if (!core.fine) return;
-    const els = [...document.querySelectorAll(".btn, .kbtn, .theme-toggle, .ak-sec")].filter((el) => !still(el) && !el.closest(".mk, dialog, .call"));
+    const els = [...document.querySelectorAll(".btn, .kbtn, .ak-sec")].filter((el) => !still(el) && !el.closest(".mk, dialog, .call"));
     const items = els.map((el) => {
       const it = { el, near: false };
       const put = () => { el.style.translate = Math.abs(it.sx.x) + Math.abs(it.sy.x) < 0.05 ? "" : `${it.sx.x.toFixed(2)}px ${it.sy.x.toFixed(2)}px`; };
-      it.sx = spring({ k: 260, c: 20, onFrame: put });
-      it.sy = spring({ k: 260, c: 20, onFrame: put });
+      const nm = "magnet · " + nameOf(el, "button");
+      it.sx = spring({ k: 260, c: 20, onFrame: put, kind: "magnet", name: nm + " · x" });
+      it.sy = spring({ k: 260, c: 20, onFrame: put, kind: "magnet", name: nm + " · y" });
       seen(el);
       return it;
     });
@@ -213,9 +255,10 @@
         card.style.setProperty("--ak-ly", (ly.x * 100).toFixed(2) + "%");
         card.style.setProperty("--ak-lo", lo.x.toFixed(3));
       };
-      const rx = spring({ k: 170, c: 18, onFrame: draw }), ry = spring({ k: 170, c: 18, onFrame: draw });
-      const lx = spring({ k: 120, c: 20, from: 0.5, eps: 0.002, onFrame: draw }), ly = spring({ k: 120, c: 20, from: 0.3, eps: 0.002, onFrame: draw });
-      const lo = spring({ k: 120, c: 22, eps: 0.002, onFrame: draw });
+      const tn = "tilt · " + nameOf(card.querySelector("h2, h3, .h3, .t, .label"), "card");
+      const rx = spring({ k: 170, c: 18, onFrame: draw, kind: "tilt", name: tn + " · lean" }), ry = spring({ k: 170, c: 18, onFrame: draw, kind: "tilt", name: tn + " · lean" });
+      const lx = spring({ k: 120, c: 20, from: 0.5, eps: 0.002, onFrame: draw, kind: "tilt", name: tn + " · light" }), ly = spring({ k: 120, c: 20, from: 0.3, eps: 0.002, onFrame: draw, kind: "tilt", name: tn + " · light" });
+      const lo = spring({ k: 120, c: 22, eps: 0.002, onFrame: draw, kind: "tilt", name: tn + " · glow" });
       let rect = null;
       on(card, "pointerenter", (e) => { if (e.pointerType === "mouse") rect = null; });
       on(card, "pointermove", (e) => {
@@ -283,7 +326,8 @@
       };
       const engage = () => { if (engaged) return; engaged = true; chs.forEach((c, i) => paint(i, sp[i].x)); };
       const rest = () => { engaged = false; chs.forEach((c) => { c.style.fontVariationSettings = ""; c.style.letterSpacing = ""; c.style.color = ""; }); };
-      const sp = chs.map((c, i) => spring({ k: 190, c: 17, eps: 0.004, onFrame: (t, v) => {
+      const hn = "letters · " + nameOf(h, "heading");
+      const sp = chs.map((c, i) => spring({ k: 190, c: 17, eps: 0.004, kind: "letters", name: `${hn} · “${c.textContent}”`, onFrame: (t, v) => {
         if (engaged) paint(i, t);
         // Everything home and nothing near: hand the word back to the font, kerning and all.
         if (engaged && !near && !ripple && v === 0 && sp.every((s) => s.v === 0 && Math.abs(s.x) < 0.004)) rest();
@@ -322,7 +366,7 @@
           if (rad > innerWidth * 1.2) { sp.forEach((s) => s.set(0)); ripple = null; return false; }
           return true;
         };
-        wake(ripple);
+        wake(ripple, hn + " · ripple", "letters");
       });
       later(() => { moveSubs.delete(sub); if (ripple) sleep(ripple); ripple = null; near = false; sp.forEach((s) => { s.stop(); s.x = s.target = s.v = 0; }); rest(); });
     });
@@ -351,7 +395,7 @@
       let fig = null, ready = el.dataset.count === undefined || core.reduce, down = null, active = false, idle = 0, lastDec = -1;
       const settleIn = () => { const tm = setTimeout(() => { ready = true; }, 1750); later(() => clearTimeout(tm)); };
       if (!ready) { if (el.classList.contains("in")) settleIn(); else on(el, "ak:in", settleIn, { once: true }); }
-      const f = spring({ k: 150, c: 14, from: 1, eps: 0.0006, onFrame: (k) => {
+      const f = spring({ k: 150, c: 14, from: 1, eps: 0.0006, kind: "scrub", name: "scrub · " + nameOf(el, "figure"), onFrame: (k) => {
         if (!fig) return;
         if (Math.abs(k - 1) < 0.0006 && !active) { el.textContent = fmtFig(fig, fig.val); fig = null; return; } // home: re-read next time, in case the page updated it
         el.textContent = fmtFig(fig, fig.val * clamp(k, 0, 1.2));
@@ -549,7 +593,7 @@
       slip.style.top = (below ? r.bottom + 10 : r.top - h - 10) + scrollY + "px";
       slip.style.transformOrigin = `${r.left - x + r.width / 2}px ${below ? "0" : "100%"}`;
     };
-    const lift = spring({ k: 320, c: 26, eps: 0.002, onFrame: (k) => { slip.style.opacity = clamp(k).toFixed(3); slip.style.scale = (0.94 + 0.06 * k).toFixed(4); if (k < 0.01 && !openFor) slip.hidden = true; } });
+    const lift = spring({ k: 320, c: 26, eps: 0.002, kind: "sect", name: "sect · § slip", onFrame: (k) => { slip.style.opacity = clamp(k).toFixed(3); slip.style.scale = (0.94 + 0.06 * k).toFixed(4); if (k < 0.01 && !openFor) slip.hidden = true; } });
     const close = (focusBack) => {
       if (!openFor) return;
       const b = openFor; openFor = null;
@@ -645,7 +689,8 @@
         tag.style.translate = Math.abs(x) + Math.abs(y) < 0.05 ? "" : `${x.toFixed(2)}px ${y.toFixed(2)}px`;
         tag.style.rotate = Math.abs(sx.v) < 2 && Math.abs(x) < 0.3 ? "" : `${clamp(sx.v * 0.012 + x * 0.04, -14, 14).toFixed(2)}deg`;
       };
-      const sx = spring({ k: 230, c: 11, eps: 0.02, onFrame: draw }), sy = spring({ k: 230, c: 11, eps: 0.02, onFrame: draw });
+      const fn = "flick · " + nameOf(tag, "tag");
+      const sx = spring({ k: 230, c: 11, eps: 0.02, onFrame: draw, kind: "flick", name: fn }), sy = spring({ k: 230, c: 11, eps: 0.02, onFrame: draw, kind: "flick", name: fn });
       let down = null, moved = false;
       on(tag, "pointerdown", (e) => { if (e.button === 0) { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; moved = false; } });
       on(tag, "pointermove", (e) => {
@@ -708,7 +753,7 @@
       knob.setAttribute("aria-valuenow", pct);
       knob.setAttribute("aria-valuetext", y <= OK ? `${pct}%: back on the chart` : `${pct}%: still off the chart`);
     };
-    const s = spring({ k: 140, c: 9, from: LOW, eps: 0.05, onFrame: draw });
+    const s = spring({ k: 140, c: 9, from: LOW, eps: 0.05, onFrame: draw, kind: "lost", name: "lost · end of the line" });
     const settle = () => {
       if (s.target <= OK || s.x <= OK) { s.set(28); if (!saved) { saved = true; box.classList.add("is-saved"); if (note) note.hidden = false; } }
       else { s.set(LOW); if (saved) { saved = false; box.classList.remove("is-saved"); if (note) note.hidden = true; } }
@@ -771,8 +816,8 @@
       }
       return visible && !document.hidden;
     };
-    seen(box, (vis) => { visible = vis; if (vis) { prev = 0; wake(meter); } });
-    on(document, "visibilitychange", () => { if (!document.hidden && visible) { prev = 0; wake(meter); } });
+    seen(box, (vis) => { visible = vis; if (vis) { prev = 0; wake(meter, "meters · frame rate", "meters"); } });
+    on(document, "visibilitychange", () => { if (!document.hidden && visible) { prev = 0; wake(meter, "meters · frame rate", "meters"); } });
     // Long tasks: anything that held the main thread for 50 ms or more.
     let count = 0, worst = 0, po = null;
     try {
@@ -786,14 +831,519 @@
     later(() => { sleep(meter); if (po) po.disconnect(); });
   };
 
+  /* ---------- fn: footnotes open as slips beside the line ----------
+     Contract (other pages rely on it):
+       <sup class="ak-fn"><a data-fn href="#fn-1" id="fnref-1">1</a></sup>
+       <ol class="ak-notes"><li id="fn-1">The note. <a class="ak-fn-back" href="#fnref-1">↩</a></li></ol>
+     Click, Enter or Space opens a slip with a copy of the note (ids and back-links stripped). Esc, the close
+     button or a click elsewhere puts it away and focus goes back to the number. Without JS the link jumps. */
+  fx.fn = () => {
+    const target = (a) => {
+      const h = a.getAttribute("href") || "";
+      if (h.length < 2 || h[0] !== "#") return null;
+      let id = h.slice(1);
+      try { id = decodeURIComponent(id); } catch (e) {}
+      return document.getElementById(id);
+    };
+    const links = [...document.querySelectorAll("a[data-fn]")].filter((a) => !still(a) && target(a));
+    if (!links.length) return;
+    const slip = document.createElement("div");
+    slip.className = "ak-slip ak-fn-slip"; slip.id = "ak-fn-slip";
+    slip.setAttribute("role", "dialog"); slip.tabIndex = -1; slip.hidden = true;
+    body.append(slip);
+    links.forEach((a) => {
+      a.classList.add("ak-fn-a");
+      a.setAttribute("aria-haspopup", "dialog"); a.setAttribute("aria-expanded", "false"); a.setAttribute("aria-controls", slip.id);
+    });
+    let openFor = null;
+    const numOf = (a) => (a.textContent || "").trim() || String(links.indexOf(a) + 1);
+    const fill = (a) => {
+      const note = target(a), n = numOf(a);
+      const c = note.cloneNode(true);
+      c.querySelectorAll("a.ak-fn-back").forEach((x) => x.remove());
+      c.removeAttribute("id");
+      c.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+      c.querySelectorAll("[data-fn]").forEach((x) => x.removeAttribute("data-fn"));
+      slip.textContent = "";
+      const top = document.createElement("div"); top.className = "ak-fn-top";
+      const k = document.createElement("p"); k.className = "label ak-slip-k"; k.textContent = "Note " + n;
+      const x = document.createElement("button"); x.type = "button"; x.className = "ak-fn-x"; x.setAttribute("aria-label", "Close note " + n);
+      x.innerHTML = '<span aria-hidden="true">✕</span>';
+      top.append(k, x);
+      const txt = document.createElement("div"); txt.className = "ak-fn-body";
+      txt.append(...c.childNodes);
+      // A trailing space or a lone "↩" left behind by the back-link is dropped.
+      while (txt.lastChild && txt.lastChild.nodeType === 3 && !txt.lastChild.textContent.trim()) txt.lastChild.remove();
+      const acts = document.createElement("p"); acts.className = "ak-slip-acts";
+      const jump = document.createElement("a"); jump.className = "ak-slip-b"; jump.href = "#" + note.id; jump.dataset.fnJump = "";
+      jump.textContent = "With the other notes ↓";
+      acts.append(jump);
+      slip.append(top, txt, acts);
+      slip.setAttribute("aria-label", "Note " + n);
+    };
+    const place = (a) => {
+      const rs = a.getClientRects(), r = rs[0] || a.getBoundingClientRect();
+      const narrow = innerWidth <= 480;
+      slip.classList.toggle("is-narrow", narrow);
+      const w = slip.offsetWidth, h = slip.offsetHeight;
+      // The bottom of the line the number sits on, not of the raised number itself.
+      const blk = a.closest("p, li, dd, blockquote, figcaption, td") || a.parentElement;
+      const lh = parseFloat(getComputedStyle(blk).lineHeight) || 26;
+      const lineB = r.top + lh * 0.82, lineT = r.bottom - lh * 0.82;
+      const below = narrow || lineB + h + 14 < innerHeight || lineT < h + 14 + (parseFloat(AK.css("--header-h")) || 64);
+      const x = narrow ? 12 : clamp(r.left + r.width / 2 - 30, 12, innerWidth - w - 12);
+      slip.style.left = x + "px";
+      slip.style.top = (below ? lineB + 8 : lineT - h - 8) + scrollY + "px";
+      const ax = clamp(r.left + r.width / 2 - x, 16, w - 16);
+      slip.style.setProperty("--ak-fn-ax", ax.toFixed(1) + "px");
+      slip.classList.toggle("is-above", !below);
+      slip.style.transformOrigin = `${ax.toFixed(1)}px ${below ? "0" : "100%"}`;
+    };
+    const lift = spring({ k: 340, c: 24, eps: 0.002, kind: "fn", name: "fn · note slip", onFrame: (k) => {
+      slip.style.opacity = clamp(k).toFixed(3);
+      slip.style.scale = (0.95 + 0.05 * k).toFixed(4);
+      slip.style.rotate = ((1 - k) * (slip.classList.contains("is-above") ? 1.2 : -1.2)).toFixed(3) + "deg";
+      if (k < 0.01 && !openFor) slip.hidden = true;
+    } });
+    const close = (focusBack) => {
+      if (!openFor) return;
+      const a = openFor; openFor = null;
+      a.setAttribute("aria-expanded", "false"); a.classList.remove("is-open");
+      lift.set(0);
+      if (core.reduce) slip.hidden = true;
+      if (focusBack) a.focus({ preventScroll: true });
+    };
+    const open = (a) => {
+      if (openFor === a) { close(true); return; }
+      if (openFor) { openFor.setAttribute("aria-expanded", "false"); openFor.classList.remove("is-open"); lift.set(0.4, true); }
+      openFor = a;
+      fill(a); slip.hidden = false; place(a);
+      a.setAttribute("aria-expanded", "true"); a.classList.add("is-open");
+      lift.set(1);
+      slip.focus({ preventScroll: true });
+    };
+    links.forEach((a) => {
+      on(a, "click", (e) => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault(); open(a);
+      }, { passive: false });
+      on(a, "keydown", (e) => { if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); open(a); } }, { passive: false });
+    });
+    on(slip, "click", (e) => {
+      if (e.target.closest(".ak-fn-x")) close(true);
+      else if (e.target.closest("[data-fn-jump]")) close(false);
+    });
+    on(document, "pointerdown", (e) => { if (openFor && !slip.contains(e.target) && !openFor.contains(e.target)) close(false); });
+    on(document, "keydown", (e) => { if (e.key === "Escape" && openFor) close(true); });
+    on(slip, "focusout", (e) => { const t = e.relatedTarget; if (openFor && t && !slip.contains(t) && t !== openFor) close(false); });
+    on(window, "resize", () => { if (openFor) place(openFor); });
+    later(() => {
+      lift.stop(); slip.remove();
+      links.forEach((a) => { a.setAttribute("aria-expanded", "false"); a.classList.remove("is-open"); });
+      openFor = null;
+    });
+  };
+
+  /* ---------- map: the 404's "you are here" pin ----------
+     A tiny map of the real pages. The pin starts off the map; drag it (or press it, or use the arrow keys)
+     onto a page and it lands with a little bounce and offers the way there. */
+  fx.map = () => {
+    const map = document.querySelector("[data-lmap]");
+    if (!map) return;
+    const pin = map.querySelector(".lmap-pin"), say = document.querySelector(".lmap-say");
+    const area = map.querySelector(".lmap-in") || map; // the pin's percentages are of this box
+    const stops = [...map.querySelectorAll(".lmap-stop")].map((li) => {
+      const a = li.querySelector("a");
+      return { li, a, x: parseFloat(li.style.getPropertyValue("--x")), y: parseFloat(li.style.getPropertyValue("--y")), name: (a.dataset.name || a.textContent).replace(/\s+/g, " ").trim() };
+    }).filter((s) => s.a && isFinite(s.x) && isFinite(s.y));
+    if (!pin || !stops.length) return;
+    const HOME = { x: parseFloat(pin.dataset.x) || 6, y: parseFloat(pin.dataset.y) || 86 };
+    const sayDefault = say ? say.innerHTML : "";
+    let at = -1;
+    const draw = () => { pin.style.left = sx.x.toFixed(3) + "%"; pin.style.top = sy.x.toFixed(3) + "%"; };
+    const sx = spring({ k: 240, c: 14, from: HOME.x, eps: 0.02, onFrame: draw, kind: "map", name: "map · pin" });
+    const sy = spring({ k: 240, c: 14, from: HOME.y, eps: 0.02, onFrame: draw, kind: "map", name: "map · pin" });
+    const tell = (i) => {
+      at = i;
+      stops.forEach((s, n) => s.li.classList.toggle("is-here", n === i));
+      map.classList.toggle("is-placed", i > -1);
+      pin.setAttribute("aria-valuenow", String(i + 1));
+      pin.setAttribute("aria-valuetext", i < 0 ? "Off the map" : stops[i].name);
+      if (!say) return;
+      if (i < 0) { say.innerHTML = sayDefault; return; }
+      say.textContent = "You are at ";
+      const b = document.createElement("b"); b.textContent = stops[i].name;
+      const a = document.createElement("a"); a.className = "link-u lmap-go"; a.href = stops[i].a.getAttribute("href"); a.textContent = "Go there →";
+      say.append(b, ". ", a);
+    };
+    const goTo = (i) => { const t = i < 0 ? HOME : stops[i]; sx.set(t.x); sy.set(t.y); tell(i); };
+    const nearest = (x, y) => {
+      const r = area.getBoundingClientRect();
+      let best = -1, d = Infinity;
+      stops.forEach((s, n) => { const dd = Math.hypot(((x - s.x) / 100) * r.width, ((y - s.y) / 100) * r.height); if (dd < d) { d = dd; best = n; } });
+      return { i: best, d };
+    };
+    const REACH = 40;
+    let drag = null;
+    on(pin, "pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, lift: e.pointerType === "mouse" ? 0 : 26 };
+      pin.setPointerCapture(e.pointerId);
+      pin.focus({ preventScroll: true });
+    }, { passive: false });
+    on(pin, "pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+        drag.moved = true; pin.classList.add("is-held"); map.classList.add("is-dragging");
+      }
+      const r = area.getBoundingClientRect();
+      // On a touch screen the pin rides a little above the finger, so it can be seen.
+      let x = clamp(((e.clientX - r.left) / r.width) * 100, 0, 100), y = clamp(((e.clientY - drag.lift - r.top) / r.height) * 100, 0, 100);
+      const nb = nearest(x, y);
+      // Close to a page, the pin is drawn toward it: dropping it is forgiving.
+      if (nb.d < REACH) { const pull = (1 - nb.d / REACH) * 0.55; x = lerp(x, stops[nb.i].x, pull); y = lerp(y, stops[nb.i].y, pull); }
+      stops.forEach((s, n) => s.li.classList.toggle("is-near", n === nb.i && nb.d < REACH));
+      sx.set(x, true); sy.set(y, true);
+    });
+    const end = (e) => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      const d = drag; drag = null;
+      pin.classList.remove("is-held"); map.classList.remove("is-dragging");
+      stops.forEach((s) => s.li.classList.remove("is-near"));
+      if (!d.moved) return; // a press: the click handler moves it along
+      swallowNextClick();
+      const nb = nearest(sx.x, sy.x);
+      goTo(nb.d < REACH ? nb.i : -1);
+    };
+    on(pin, "pointerup", end); on(pin, "pointercancel", end); on(pin, "lostpointercapture", end);
+    on(pin, "click", () => goTo(at + 1 >= stops.length ? -1 : at + 1));
+    on(pin, "keydown", (e) => {
+      const n = stops.length;
+      let i = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") i = at + 1 >= n ? -1 : at + 1;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = at - 1 < -1 ? n - 1 : at - 1;
+      else if (e.key === "Home") i = -1;
+      else if (e.key === "End") i = n - 1;
+      else if (e.key === "Enter" || e.key === " ") i = at + 1 >= n ? -1 : at + 1;
+      if (i === null) return;
+      e.preventDefault(); goTo(i);
+    }, { passive: false });
+    draw();
+    later(() => { sx.stop(); sy.stop(); });
+  };
+
+  /* ---------- nav: an indicator that slides between the page links ----------
+     It rests on the current page's link (a hairline, as before) and follows the pointer or keyboard
+     focus to the others, where it also fills in softly. Desktop header only; the phone menu keeps its rule. */
+  fx.nav = () => {
+    const nav = document.querySelector(".site-header .nav");
+    if (!nav || still(nav)) return;
+    const links = [...nav.querySelectorAll("a:not(.btn)")];
+    if (!links.length) return;
+    let ind = nav.querySelector(":scope > .ak-nav-ind");
+    if (!ind) { ind = document.createElement("i"); ind.className = "ak-nav-ind"; ind.setAttribute("aria-hidden", "true"); nav.prepend(ind); }
+    nav.classList.add("ak-has-ind");
+    const home = links.find((a) => a.getAttribute("aria-current") === "page") || null;
+    const wide = matchMedia("(min-width: 861px)");
+    const draw = () => { ind.style.translate = `${x.x.toFixed(2)}px 0`; ind.style.width = Math.max(0, w.x).toFixed(2) + "px"; ind.style.setProperty("--ak-stretch", clamp(Math.abs(x.v) / 2400, 0, 0.35).toFixed(3)); };
+    const x = spring({ k: 330, c: 25, eps: 0.05, kind: "nav", name: "nav · indicator", onFrame: draw });
+    const w = spring({ k: 330, c: 25, eps: 0.05, kind: "nav", name: "nav · indicator", onFrame: draw });
+    let shown = false;
+    const go = (a, snap) => {
+      if (!wide.matches) return;
+      if (!a) { ind.classList.remove("on", "roam"); shown = false; return; } // nothing to rest on (Colophon, 404): fade where it is
+      const n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+      const jump = snap || !shown;
+      x.set(r.left - n.left, jump); w.set(r.width, jump);
+      shown = true;
+      ind.classList.add("on");
+      ind.classList.toggle("roam", a !== home);
+    };
+    const focusLink = () => { const f = document.activeElement; return f && links.includes(f) && f.matches(":focus-visible") ? f : null; };
+    links.forEach((a) => on(a, "pointerenter", (e) => { if (e.pointerType === "mouse") go(a); }));
+    on(nav, "pointerleave", (e) => { if (e.pointerType === "mouse") go(focusLink() || home); });
+    on(nav, "focusin", (e) => { const a = links.includes(e.target) ? e.target : null; if (a && a.matches(":focus-visible")) go(a); });
+    on(nav, "focusout", (e) => { if (!e.relatedTarget || !links.includes(e.relatedTarget)) go(home); });
+    on(window, "resize", () => { if (wide.matches) go(focusLink() || home, true); });
+    const onWide = () => { shown = false; if (wide.matches) go(home, true); };
+    wide.addEventListener && wide.addEventListener("change", onWide);
+    go(home, true);
+    later(() => {
+      x.stop(); w.stop(); ind.remove(); nav.classList.remove("ak-has-ind");
+      wide.removeEventListener && wide.removeEventListener("change", onWide);
+    });
+  };
+
+  /* ---------- toggle: the theme switch has a knob you can slide ----------
+     Pressing it (click, Enter, Space) is handled by site.js as before. Here the knob gets a spring with a
+     little overshoot, a detent at the halfway point (it sticks, then gives), and can be dragged: let go past
+     the middle, or flick it, and the theme follows from where the knob is. */
+  fx.toggle = () => {
+    const btn = document.querySelector(".site-header .theme-toggle");
+    const knob = btn && btn.querySelector(".tt-knob");
+    if (!btn || !knob) return;
+    const TRAVEL = 18;
+    const dark = () => doc.dataset.theme === "dark";
+    btn.classList.add("is-live");
+    const k = spring({ k: 420, c: 16, from: dark() ? 1 : 0, eps: 0.002, kind: "toggle", name: "toggle · theme knob", onFrame: (x, v) => {
+      btn.style.setProperty("--k", x.toFixed(4));
+      btn.style.setProperty("--sv", clamp(Math.abs(v) * 0.022, 0, 0.2).toFixed(3));
+    } });
+    k.set(dark() ? 1 : 0, true);
+    let drag = null;
+    on(window, "ak:theme", (e) => { if (!drag) k.set(e.detail === "dark" ? 1 : 0); });
+    // The detent: a gentle S-curve that holds the knob near each end and lets it go through the middle.
+    const detent = (r) => (r < 0 || r > 1 ? r : r - 0.075 * Math.sin(2 * Math.PI * r));
+    const band = (r) => (r < 0 ? -0.12 * Math.tanh(-r / 0.12) : r > 1 ? 1 + 0.12 * Math.tanh((r - 1) / 0.12) : r);
+    on(btn, "pointerdown", (e) => {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, k0: k.target, moved: false, side: k.target > 0.5 };
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    on(btn, "pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 4) return;
+        drag.moved = true; btn.classList.add("is-held");
+      }
+      const r = band(drag.k0 + dx / TRAVEL), d = detent(r);
+      const side = d > 0.5;
+      if (side !== drag.side) { drag.side = side; if (e.pointerType !== "mouse" && navigator.vibrate) { try { navigator.vibrate(4); } catch (err) {} } }
+      k.set(d, true);
+      k.v = (ptr.vx / TRAVEL) * 0.6;
+    });
+    const end = (e) => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      const d = drag; drag = null;
+      btn.classList.remove("is-held");
+      if (!d.moved) return; // a plain press: the click toggles
+      swallowNextClick();
+      const want = k.x + clamp(k.v, -6, 6) * 0.06 > 0.5;
+      if (want !== dark() && AK.toggleTheme) {
+        const r = knob.getBoundingClientRect();
+        AK.toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        k.set(want ? 1 : 0); // in case the theme change is instant and its event already passed
+      } else k.set(dark() ? 1 : 0);
+    };
+    on(btn, "pointerup", end); on(btn, "pointercancel", end); on(btn, "lostpointercapture", end);
+    later(() => { k.stop(); btn.classList.remove("is-live", "is-held"); btn.style.removeProperty("--k"); btn.style.removeProperty("--sv"); });
+  };
+
+  /* ---------- ring: one focus ring that glides between keyboard focus targets ----------
+     Only for keyboard focus (:focus-visible). It takes the target's corner radius and, while it is drawn,
+     the target's own outline steps aside (.ak-ringed). Inside dialogs (which sit above everything), on
+     elements that draw their own focus, with reduced motion, or without JS, the CSS outline does the job. */
+  fx.ring = () => {
+    if (core.reduce) return;
+    const ring = document.createElement("div");
+    ring.className = "ak-ring"; ring.setAttribute("aria-hidden", "true");
+    body.append(ring);
+    const OFF = 5; // outline-offset 3px + outline 2px
+    let cur = null, from = null, base = null, drawn = null, mf = -1;
+    const skip = (el) => !el || el === body || el === doc || !el.closest ||
+      !!el.closest("dialog, [popover], [data-ak-still], .ak-rail, .ak-fn-slip, .ak-slip") ||
+      (el.tabIndex < 0 && !el.matches("a[href], button, input, select, textarea, summary"));
+    const box = (el) => {
+      if (!el || !el.isConnected) return null;
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return null;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden") return null;
+      const raw = cs.borderTopLeftRadius || "0";
+      let rad = parseFloat(raw) || 0;
+      if (/%/.test(raw)) rad = (Math.min(r.width, r.height) * rad) / 100;
+      rad = Math.min(rad, Math.min(r.width, r.height) / 2);
+      return { x: r.left - OFF, y: r.top - OFF, w: r.width + OFF * 2, h: r.height + OFF * 2, r: rad + OFF };
+    };
+    const paint = () => {
+      if (!cur) return;
+      if (mf !== core.frames || !base) { base = box(cur); mf = core.frames; }
+      if (!base) { hide(); return; }
+      const t = T.x, f = from || base;
+      const v = { x: lerp(base.x, f.x, t), y: lerp(base.y, f.y, t), w: Math.max(4, lerp(base.w, f.w, t)), h: Math.max(4, lerp(base.h, f.h, t)), r: Math.max(0, lerp(base.r, f.r, t)) };
+      drawn = v;
+      ring.style.transform = `translate(${v.x.toFixed(2)}px, ${v.y.toFixed(2)}px)`;
+      ring.style.width = v.w.toFixed(2) + "px"; ring.style.height = v.h.toFixed(2) + "px";
+      ring.style.borderRadius = Math.min(v.r, v.w / 2, v.h / 2).toFixed(2) + "px";
+    };
+    const T = spring({ k: 300, c: 25, eps: 0.002, kind: "ring", name: "focus ring", onFrame: paint });
+    const hide = () => {
+      if (cur) cur.classList.remove("ak-ringed");
+      cur = null; base = null; from = null; drawn = null;
+      T.stop(); ring.classList.remove("on");
+    };
+    const show = (el) => {
+      const b = box(el);
+      if (!b) { hide(); return; }
+      // From another target the ring glides; from nothing, it closes in from a little wider.
+      const was = cur && drawn ? { ...drawn } : { x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12, r: b.r + 6 };
+      if (cur && cur !== el) cur.classList.remove("ak-ringed");
+      cur = el; el.classList.add("ak-ringed");
+      from = was; base = b; mf = core.frames;
+      ring.classList.add("on");
+      T.set(1, true); T.set(0);
+      // Targets often move as they take focus (the skip link slides in, a button springs): keep measuring for a moment.
+      const until = performance.now() + 750;
+      wake((dt, now) => { if (!cur) return false; mf = -1; paint(); return now < until; }, "focus ring · follow", "ring");
+    };
+    on(document, "focusin", (e) => {
+      const el = e.target;
+      let fv = false;
+      try { fv = el.matches(":focus-visible"); } catch (err) {}
+      if (!fv || skip(el)) { hide(); return; }
+      show(el);
+    });
+    on(document, "focusout", (e) => { if (cur && !e.relatedTarget) setTimeout(() => { if (cur && document.activeElement !== cur) hide(); }, 0); });
+    // A mouse press anywhere means the keyboard isn't driving any more.
+    on(document, "pointerdown", (e) => { if (cur && e.pointerType === "mouse" && !cur.contains(e.target)) hide(); });
+    const follow = () => { if (cur) { mf = -1; paint(); } };
+    on(window, "scroll", follow, { capture: true });
+    on(window, "resize", follow);
+    on(document, "transitionend", (e) => { if (cur && e.target.contains && e.target.contains(cur)) follow(); });
+    later(() => { hide(); ring.remove(); });
+  };
+
+  /* ---------- rope: the footer cord ----------
+     A short chain (verlet: positions, gravity, distance constraints that only pull, never push) with a bead
+     at the end. Drag the bead down past the mark and let go, and the page springs back to the top; a click,
+     Enter or Space does the same with a small tug. Only the cord itself takes the drag (touch-action: none
+     on it alone), so scrolling the page is never caught. */
+  let scroller = null;
+  const toTop = (o = {}) => {
+    const done = () => { if (o.focus) { const m = document.querySelector("main"); if (m) m.focus({ preventScroll: true }); } };
+    if (scroller) { scroller.stop(); scroller = null; }
+    if (core.reduce || scrollY < 2 || document.hidden) { scrollTo({ top: 0, behavior: "instant" }); done(); return; }
+    const s = spring({ k: 30, c: 10.6, from: scrollY, eps: 0.4, kind: "rope", name: "rope · scroll to top", onFrame: (y, v) => {
+      scrollTo({ top: Math.max(0, y), behavior: "instant" });
+      if (v === 0 && scroller === s) { scroller = null; done(); }
+    } });
+    scroller = s;
+    s.set(0);
+  };
+  fx.rope = () => {
+    const btn = document.querySelector(".site-footer .ak-rope");
+    const path = btn && btn.querySelector(".ak-rope-cord"), bead = btn && btn.querySelector(".ak-rope-bead");
+    // Any wheel, touch or key from the visitor takes the scroll back from the spring.
+    const interrupt = () => { if (scroller) { scroller.stop(); scroller = null; } };
+    on(window, "wheel", interrupt); on(window, "touchstart", interrupt); on(window, "keydown", interrupt);
+    later(interrupt);
+    if (!btn || !path || !bead) return;
+    const N = 9, AX = 22, L = 34, SEG = L / (N - 1), READY = 34, MAXP = 92, H = 1 / 120, G = 1900;
+    const pts = Array.from({ length: N }, (_, i) => ({ x: AX, y: i * SEG, px: AX, py: i * SEG }));
+    const end = pts[N - 1];
+    const im = (i) => (i === 0 ? 0 : i === N - 1 ? (held ? 0 : 0.3) : 1); // the bead is heavier than the cord
+    let held = null, acc = 0, quiet = 0, wasReady = false;
+    const rest = () => pts.forEach((p, i) => { p.x = p.px = AX; p.y = p.py = i * SEG; });
+    const straight = () => pts.forEach((p, i) => { const t = i / (N - 1); p.x = p.px = lerp(AX, end.x, t); p.y = p.py = lerp(0, end.y, t); });
+    const draw = () => {
+      let d = `M${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+      for (let i = 1; i < N - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        d += ` Q${a.x.toFixed(2)} ${a.y.toFixed(2)} ${((a.x + b.x) / 2).toFixed(2)} ${((a.y + b.y) / 2).toFixed(2)}`;
+      }
+      d += ` L${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+      path.setAttribute("d", d);
+      bead.style.translate = `${(end.x - AX).toFixed(2)}px ${(end.y - L).toFixed(2)}px`;
+      const ready = !!held && end.y - L >= READY;
+      btn.classList.toggle("is-ready", ready);
+      if (ready !== wasReady) { wasReady = ready; if (ready && ptr.type !== "mouse" && navigator.vibrate) { try { navigator.vibrate(5); } catch (e) {} } }
+    };
+    const stepOnce = () => {
+      for (let i = 1; i < N; i++) {
+        const p = pts[i];
+        if (i === N - 1 && held) { p.px = p.x; p.py = p.y; p.x = held.x; p.y = held.y; continue; }
+        const vx = clamp((p.x - p.px) * 0.986, -7, 7), vy = clamp((p.y - p.py) * 0.986, -7, 7);
+        p.px = p.x; p.py = p.y;
+        p.x += vx; p.y += vy + G * H * H;
+      }
+      for (let it = 0; it < 10; it++) {
+        for (let i = 0; i < N - 1; i++) {
+          const a = pts[i], b = pts[i + 1], wa = im(i), wb = im(i + 1);
+          if (!wa && !wb) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+          if (d <= SEG) continue; // a cord goes slack; it never pushes
+          const f = (d - SEG) / d / (wa + wb);
+          a.x += dx * f * wa; a.y += dy * f * wa;
+          b.x -= dx * f * wb; b.y -= dy * f * wb;
+        }
+      }
+      if (end.y < -12) end.y = -12; // it may flick up, but not off into the page
+    };
+    const tick = (dt) => {
+      acc += dt;
+      let n = 0;
+      while (acc >= H && n < 10) { stepOnce(); acc -= H; n++; }
+      if (n >= 10) acc = 0;
+      draw();
+      let e = 0;
+      pts.forEach((p) => { e += Math.abs(p.x - p.px) + Math.abs(p.y - p.py); });
+      quiet = !held && e < 0.03 && Math.abs(end.y - L) < 0.8 && Math.abs(end.x - AX) < 0.8 ? quiet + 1 : 0;
+      if (quiet > 12) { rest(); draw(); return false; }
+      return true;
+    };
+    const kick = () => {
+      if (core.reduce) { if (held) { end.x = held.x; end.y = held.y; straight(); } else rest(); draw(); return; }
+      quiet = 0; wake(tick, "rope · cord", "rope");
+    };
+    let down = null;
+    on(btn, "pointerdown", (e) => {
+      if (e.button !== 0) return;
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      // Captured from the start, so a fast pull that leaves the cord in one move is still this cord's.
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    on(btn, "pointermove", (e) => {
+      if (!down || e.pointerId !== down.id) {
+        // A pointer passing over the cord sets it swinging a little.
+        if (!down && e.pointerType === "mouse" && !core.reduce && Math.abs(ptr.vx) > 60) { end.px -= clamp(ptr.vx * 0.0035, -3, 3); kick(); }
+        return;
+      }
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (!down.moved) {
+        if (Math.hypot(dx, dy) < 4) return;
+        down.moved = true; btn.classList.add("is-held");
+      }
+      // It gives freely at first, then resists; sideways it only sways.
+      const py = dy > 0 ? MAXP * Math.tanh(dy / MAXP) : -10 * Math.tanh(-dy / 30);
+      held = { x: AX + 24 * Math.tanh(dx / 60), y: L + py };
+      kick();
+    });
+    const release = (e, cancelled) => {
+      if (!down || (e && e.pointerId !== down.id)) return;
+      const d = down; down = null;
+      btn.classList.remove("is-held");
+      if (!d.moved) return; // a press: the click handler does the rest
+      swallowNextClick();
+      const pulled = end.y - L >= READY;
+      held = null;
+      btn.classList.remove("is-ready"); wasReady = false;
+      kick();
+      if (pulled && !cancelled) toTop();
+    };
+    on(btn, "pointerup", (e) => release(e, false));
+    on(btn, "pointercancel", (e) => release(e, true));
+    on(btn, "lostpointercapture", (e) => release(e, false));
+    on(btn, "click", (e) => {
+      // A small tug on the cord, then up.
+      if (!core.reduce) { end.py = end.y - 5; kick(); }
+      toTop({ focus: e.detail === 0 });
+    });
+    rest(); draw();
+    later(() => { sleep(tick); held = null; down = null; rest(); draw(); btn.classList.remove("is-held", "is-ready"); });
+  };
+
   /* =========================================================
      Lifecycle
      ========================================================= */
-  const ORDER = ["sect", "magnet", "tilt", "letters", "scrub", "rail", "cite", "flick", "sweep", "lost", "meters"];
-  let live = false;
+  const ORDER = ["sect", "fn", "magnet", "tilt", "letters", "scrub", "rail", "cite", "flick", "sweep", "lost", "map", "meters", "nav", "toggle", "rope", "ring"];
+  let running = false;
   const start = () => {
-    if (live) return;
-    live = true;
+    if (running) return;
+    running = true;
+    doc.classList.add("ak-detail");
     core.ac = new AbortController();
     core.reduce = mqReduce.matches; core.fine = mqFine.matches;
     on(document, "pointermove", track);
@@ -802,18 +1352,19 @@
     ORDER.forEach((k) => { try { fx[k](); } catch (e) { console.error("[detail] " + k, e); } });
   };
   const stop = () => {
-    if (!live) return;
-    live = false;
+    if (!running) return;
+    running = false;
+    doc.classList.remove("ak-detail");
     teardowns.splice(0).reverse().forEach((fn) => { try { fn(); } catch (e) {} });
     if (core.ac) core.ac.abort();
     moveSubs.clear();
-    core.tasks.clear(); cancelAnimationFrame(raf); raf = 0;
+    core.tasks.clear(); meta.clear(); stamps.length = 0; cancelAnimationFrame(raf); raf = 0;
     if (io) { io.disconnect(); io = null; }
     hideTip(); tip.remove();
   };
   const restart = () => { stop(); start(); };
   // A change in motion preference or pointer kind rebuilds the layer with the new rules.
-  [mqReduce, mqFine].forEach((mq) => mq.addEventListener && mq.addEventListener("change", () => { if (live) restart(); }));
+  [mqReduce, mqFine].forEach((mq) => mq.addEventListener && mq.addEventListener("change", () => { if (running) restart(); }));
   addEventListener("pagehide", stop);
   addEventListener("pageshow", (e) => { if (e.persisted) start(); });
 
@@ -822,5 +1373,6 @@
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]).then(go);
   else go();
 
-  AK.detail = { core, spring, wake, sleep, ptr, seen, stats: () => ({ frames: core.frames, awake: core.tasks.size }) };
+  AK.detail = { core, spring, wake, sleep, ptr, seen, stats: () => ({ frames: core.frames, awake: core.tasks.size }), live: liveView,
+    toTop: (o) => toTop(o) };
 })();

@@ -2,7 +2,8 @@
    Case 02.2 — Agents at Market
    1) Market playground: a TOY model of four agents (two informed,
       two uninformed) sending offers to a market. Illustrative only;
-      not the research code or its results.
+      not the research code or its results. Its price chart is the
+      shared explorable chart in agents-chart.js.
    2) Iteration scene: a stack of trial cards driven by scroll.
    ========================================================= */
 (() => {
@@ -44,7 +45,6 @@
   const fig = document.getElementById("ag-play");
   if (fig) {
     const netCv = fig.querySelector(".ag-net");
-    const chartCv = fig.querySelector(".ag-chart");
     const runBtn = fig.querySelector(".ag-run");
     const autoBtn = fig.querySelector(".ag-auto");
     const resetBtn = fig.querySelector(".ag-reset");
@@ -69,7 +69,7 @@
     };
     const WINDOW = 24, DUR = 1150, REST = 520, SEED = 20260;
 
-    let rnd, hist, markers, anim = null, auto = false, visible = false, lastDone = 0, raf = 0, yr = null;
+    let rnd, hist, markers, anim = null, auto = false, visible = false, lastDone = 0, raf = 0;
     const gap = () => gapIn.value / 100;
     const rules = () => (rulesIn.find((r) => r.checked) || rulesIn[0]).value;
 
@@ -109,7 +109,8 @@
       markers = [];
       const pre = reduce ? 12 : 3;
       for (let i = 0; i < pre; i++) step();
-      anim = null; yr = null;
+      anim = null;
+      if (chart) chart.reset();
       updateReadouts(1);
       draw();
     };
@@ -356,73 +357,33 @@
       });
     });
 
-    // ---- Price chart ----
+    // ---- Price chart: the shared explorable chart (crosshair, brush to zoom, toggles) ----
+    let growK = 1;     // how far the newest segment has drawn in
+    const chart = window.AgChart ? window.AgChart(fig.querySelector(".ag-chart-host"), {
+      label: "Line chart: the toy market price and the hidden value, round by round.",
+      series: [
+        { id: "p", label: "Market price", color: "--accent", width: 1.6, get: (i) => (hist[i] ? hist[i].p : NaN) },
+        { id: "v", label: "Hidden value", color: "--ink-3", width: 1, dash: [3, 4], get: (i) => (hist[i] ? hist[i].v : NaN) },
+      ],
+      extent: () => {
+        const n = hist.length - 1, lo = Math.max(0, n - WINDOW);
+        return { last: n > 0 ? n - 1 + growK : 0, lo, hi: lo + WINDOW, max: Math.max(WINDOW, n) };
+      },
+      marks: () => markers.map((mk) => ({ i: mk.i, label: mk.label })),
+      xName: (i) => `Round ${i}`,
+      xTick: (i) => `R${i}`,
+      yFmt: (v) => v.toFixed(2),
+      idle: "Point at a round",
+      smoothY: true,
+      minSpan: 6,
+      minZoom: 4,
+      help: "Hover or tap to read a round; with the chart focused, arrow keys step through rounds. Drag across the chart, or along the strip, to zoom into past rounds.",
+    }) : null;
     const drawChart = (k) => {
-      const { ctx, w, h } = fitCanvas(chartCv);
-      ctx.clearRect(0, 0, w, h);
-      const L = 48, R = 18, T = 22, B = 28;
-      const n = hist.length - 1;
-      const grow = anim ? easeOut(clamp((k - 0.55) / 0.45)) : 1;  // last segment draws in
-      const from = Math.max(0, n - WINDOW);
-      const xOf = (i) => L + ((i - from) / WINDOW) * (w - L - R);
-      const slice = hist.slice(from);
-      let lo = Infinity, hi = -Infinity;
-      slice.forEach((d) => { lo = Math.min(lo, d.p, d.v); hi = Math.max(hi, d.p, d.v); });
-      const mid = (lo + hi) / 2, half = Math.max(3, (hi - lo) / 2 + 1);
-      const target = { lo: mid - half, hi: mid + half };
-      if (!yr || reduce) yr = { ...target };
-      else { yr.lo = lerp(yr.lo, target.lo, 0.12); yr.hi = lerp(yr.hi, target.hi, 0.12); }
-      const yOf = (v) => T + (1 - (v - yr.lo) / (yr.hi - yr.lo)) * (h - T - B);
-
-      // grid
-      ctx.font = `400 11px ${MONO}`; ctx.textBaseline = "middle"; ctx.textAlign = "right";
-      const stepV = niceStep((yr.hi - yr.lo) / 4);
-      ctx.lineWidth = 1;
-      for (let v = Math.ceil(yr.lo / stepV) * stepV; v <= yr.hi; v += stepV) {
-        const y = Math.round(yOf(v)) + 0.5;
-        ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - R, y); ctx.stroke();
-        ctx.fillStyle = C.ink3; ctx.fillText(v.toFixed(stepV < 1 ? 1 : 0), L - 8, y);
-      }
-      ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-      for (let i = Math.ceil(from / 4) * 4; i <= from + WINDOW; i += 4) {
-        if (i > n) break;
-        ctx.fillStyle = C.ink3; ctx.fillText(`R${i}`, xOf(i), h - 8);
-      }
-
-      // rules-change markers
-      markers.forEach((mk) => {
-        if (mk.i < from || mk.i > n) return;
-        const x = Math.round(xOf(mk.i)) + 0.5;
-        ctx.strokeStyle = C.ink3; ctx.setLineDash([2, 3]);
-        ctx.beginPath(); ctx.moveTo(x, T - 6); ctx.lineTo(x, h - B); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = C.ink2; ctx.textAlign = "left"; ctx.fillText(mk.label, x + 5, T - 2);
-      });
-
-      const path = (key, partial) => {
-        ctx.beginPath();
-        for (let i = from; i <= n; i++) {
-          let x = xOf(i), y = yOf(hist[i][key]);
-          if (i === n && partial < 1 && i > from) {
-            x = lerp(xOf(i - 1), x, partial); y = lerp(yOf(hist[i - 1][key]), y, partial);
-          }
-          i === from ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-      };
-      ctx.lineJoin = "round"; ctx.lineCap = "round";
-      ctx.strokeStyle = C.ink3; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
-      path("v", grow); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5;
-      path("p", grow); ctx.stroke();
-
-      // head
-      const hx = n > from ? lerp(xOf(n - 1), xOf(n), grow) : xOf(n);
-      const hy = n > from ? lerp(yOf(hist[n - 1].p), yOf(hist[n].p), grow) : yOf(hist[n].p);
-      ctx.fillStyle = C.soft; ctx.beginPath(); ctx.arc(hx, hy, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.fill();
-
-      return Math.abs(yr.lo - target.lo) + Math.abs(yr.hi - target.hi) > 0.01;
+      if (!chart) return false;
+      growK = anim ? easeOut(clamp((k - 0.55) / 0.45)) : 1;
+      return chart.draw();
     };
-    const niceStep = (raw) => { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; };
 
     let settling = false;
     const draw = (k = 1) => { drawNet(k); settling = drawChart(k); };
@@ -487,11 +448,14 @@
     fig.addEventListener("ak:in", () => { if (!reduce) setAuto(true); }, { once: true });
     if ("ResizeObserver" in window) {
       const rs = new ResizeObserver(() => { if (!raf) draw(); });
-      rs.observe(netCv.parentElement); rs.observe(chartCv.parentElement);
+      rs.observe(netCv.parentElement);
     } else addEventListener("resize", () => draw());
     const retheme = () => { readColors(); if (!raf) draw(); };
     addEventListener("ak:theme", () => requestAnimationFrame(retheme));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!raf) draw(); });
+    // Teardown: nothing keeps ticking once the page is put away (and it picks up again if it comes back).
+    addEventListener("pagehide", () => { cancelAnimationFrame(raf); raf = 0; cancelAnimationFrame(netRaf); netRaf = 0; stopReducedAuto(); });
+    addEventListener("pageshow", (e) => { if (e.persisted && auto) { if (reduce) startReducedAuto(); else kick(); } });
 
     syncGap();
     rulesDesc.textContent = RULE_TEXT[rules()];

@@ -13,13 +13,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2eadb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=12">
-<link rel="stylesheet" href="assets/css/record.css?v=12">
+<link rel="stylesheet" href="assets/css/base.css?v=13">
+<link rel="stylesheet" href="assets/css/record.css?v=13">
 <link rel="stylesheet" href="assets/css/live-dialog.css?v=1">
-<link rel="stylesheet" href="assets/css/trajectory.css?v=3">
+<link rel="stylesheet" href="assets/css/trajectory.css?v=4">
 </head>
 <body data-page="record" data-root="" >
 <main id="main">
@@ -33,9 +33,16 @@
       <span class="traj-tools">
         <span class="cue traj-cue" aria-hidden="true">Drag the brackets</span>
         <button type="button" class="traj-whole" hidden>Whole period</button>
+        <button type="button" class="traj-play" aria-pressed="false"><span class="traj-play-i" aria-hidden="true"></span><span class="traj-play-t">Replay</span></button>
       </span>
     </div>
-    <div class="traj-lanes" role="group" aria-label="Entries in the window"></div>
+    <!-- Playhead: drag along this row (or the lanes) to stand on a month; Replay walks it across the window. -->
+    <div class="traj-scrub">
+      <span class="traj-now" aria-hidden="true"><b class="traj-now-d">Now</b><span class="traj-now-r"></span></span>
+      <span class="traj-ph" role="slider" tabindex="0" aria-label="Playhead: stand on a month of the record"></span>
+      <span class="sr-only traj-ph-live" aria-live="polite"></span>
+    </div>
+    <div class="traj-lanes" role="group" aria-label="Entries in the window"><i class="traj-line" aria-hidden="true"></i></div>
     <div class="traj-ruler">
       <div class="traj-mini" aria-hidden="true"></div>
       <div class="traj-ticks" aria-hidden="true"></div>
@@ -370,17 +377,46 @@
         </div>
       </div>
 
+      <!-- Note 4 (assets/js/record.js): skills joined to the ledger entries whose own words name them. -->
+      <div class="constel-blk" data-reveal>
+        <div class="constel-head">
+          <p class="note-n figure">Note 4</p>
+          <h3 class="h3">Where the skills show up</h3>
+          <p class="constel-sub">Each skill is joined to the entries in the ledger whose own words name it. Point at one, or tap it, to light those entries; drag one to see what it pulls along.</p>
+        </div>
+        <div class="constel">
+          <svg class="constel-lines" aria-hidden="true" focusable="false"></svg>
+          <div class="constel-stars" role="group" aria-label="Ledger entries"></div>
+          <div class="constel-skills" role="group" aria-label="Skills: arrow keys move, Enter keeps one lit"></div>
+        </div>
+        <div class="constel-foot">
+          <p class="label constel-loose-l">On the résumé, not named in an entry</p>
+          <div class="constel-loose" role="group" aria-label="Skills not named in an entry"></div>
+        </div>
+        <p class="constel-read" aria-hidden="true"></p>
+        <p class="sr-only constel-live" aria-live="polite"></p>
+      </div>
+
       <div class="rec-dl" data-reveal>
-        <p class="body">The full statement, on one page.</p>
+        <a class="rdl-sheet" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener" data-no-curtain data-resume aria-label="Résumé, one page (PDF, opens in a new tab)">
+          <span class="rdl-under" aria-hidden="true"><span>PDF</span><span>↗</span></span>
+          <span class="rdl-page" aria-hidden="true">
+            <b class="rdl-name">Abhay Kumar</b>
+            <i></i><i></i><i class="s"></i><i></i><i class="s"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i>
+            <span class="rdl-pg">1 / 1</span>
+          </span>
+          <span class="rdl-fold" aria-hidden="true"></span>
+        </a>
+        <p class="body">The full statement, on one page. <span class="rdl-hint">Lift the corner for a look underneath.</span></p>
         <a class="btn btn--solid" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener" data-no-curtain data-resume>Download résumé (PDF) <span class="arr">↗</span></a>
       </div>
     </div>
   </section>
 
 </main>
-<script src="assets/js/site.js?v=19" defer></script>
+<script src="assets/js/site.js?v=20" defer></script>
 <script src="assets/js/live-dialog.js?v=3" defer></script>
-<script src="assets/js/record.js?v=11" defer></script>
-<script src="assets/js/trajectory.js?v=5" defer></script>
+<script src="assets/js/record.js?v=12" defer></script>
+<script src="assets/js/trajectory.js?v=6" defer></script>
 </body>
 </html>

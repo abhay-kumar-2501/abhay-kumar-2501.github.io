@@ -13,12 +13,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2eadb">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/base.css?v=12">
+<link rel="stylesheet" href="../assets/css/base.css?v=13">
 <link rel="stylesheet" href="../assets/css/work.css?v=17">
-<link rel="stylesheet" href="../assets/css/agents.css?v=10">
+<link rel="stylesheet" href="../assets/css/agents.css?v=11">
 </head>
 <body data-page="case" data-root="../" data-next="record" class="cs-agents">
 <main id="main">
@@ -54,7 +54,7 @@
         <h2 class="h2 ag-ch-title" id="ag-setup-h" data-split>Same experiment. Different participants.</h2>
         <div class="ag-ch-body">
           <p class="body" data-reveal>Economics experiments usually run on people. Participants set prices, make offers and react to what they know &mdash; and to what they don&rsquo;t. Over the summer my job was to rebuild one of those experiments with AI agents sitting in the participants&rsquo; seats.</p>
-          <p class="body" data-reveal style="--d:.08s">I wrote the simulation in Python: four AI agents, a market, and the pricing and market rules that decide what each agent sees and how offers become a price. Not every participant knows the same things. That <em>information asymmetry</em> is the condition the agents&rsquo; decisions are evaluated under.</p>
+          <p class="body" data-reveal style="--d:.08s">I wrote the simulation in Python: four AI agents, a market, and the pricing and market rules that decide what each agent sees and how offers become a price. Not every participant knows the same things. That <em>information asymmetry</em><sup class="ak-fn"><a href="#fn-1" id="fnref-1" data-fn>1</a></sup> is the condition the agents&rsquo; decisions are evaluated under.</p>
           <p class="body" data-reveal style="--d:.16s">Then I ran it, analyzed the results, took them to faculty and revised the rules. Then I did it again.</p>
           <ul class="ag-facts" data-reveal style="--d:.22s">
             <li><span class="figure">4</span><span class="label">AI agents</span></li>
@@ -66,15 +66,79 @@
     </div>
   </section>
 
+  <!-- ============ Method (step-through diagram) ============ -->
+  <section class="ag-method-sec" aria-labelledby="ag-m-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal="fade">
+        <span class="num">§ 02</span><span class="title">Method</span><span class="sect-sub">— step through it</span><span class="fill"></span>
+      </div>
+      <h2 class="h3 ag-m-title" id="ag-m-h" data-reveal>From a human experiment to four agents, in seven steps.</h2>
+
+      <figure class="ag-method" id="ag-method">
+        <div class="ag-m-diagram">
+          <ol class="ag-m-steps" aria-label="Method steps">
+            <li><button type="button" class="ag-m-step" aria-controls="ag-m-p1"><span class="figure">01</span><span class="ag-m-name">Original</span></button></li>
+            <li><button type="button" class="ag-m-step" aria-controls="ag-m-p2"><span class="figure">02</span><span class="ag-m-name">Rules</span></button></li>
+            <li><button type="button" class="ag-m-step" aria-controls="ag-m-p3"><span class="figure">03</span><span class="ag-m-name">Agents</span></button></li>
+            <li><button type="button" class="ag-m-step" aria-controls="ag-m-p4"><span class="figure">04</span><span class="ag-m-name">Rounds</span></button></li>
+            <li><button type="button" class="ag-m-step" aria-controls="ag-m-p5"><span class="figure">05</span><span class="ag-m-name">Results</span></button></li>
+            <li><button type="button" class="ag-m-step" aria-controls="ag-m-p6"><span class="figure">06</span><span class="ag-m-name">Review</span></button></li>
+            <li><button type="button" class="ag-m-step ag-m-open" aria-controls="ag-m-p7"><span class="figure">07</span><span class="ag-m-name">Compare</span></button></li>
+          </ol>
+          <div class="ag-m-loop" aria-hidden="true"><span class="label">Revise the rules, run again · 20+ trials</span></div>
+        </div>
+
+        <div class="ag-m-panel">
+          <div class="ag-m-pane" id="ag-m-p1">
+            <p class="label ag-m-k">01 · The original</p>
+            <p class="ag-m-text">It starts with an experiment that has already been run with people. Participants set prices and make offers, and they don&rsquo;t all know the same things. The job is to reproduce that setting, not to improve on it.</p>
+          </div>
+          <div class="ag-m-pane" id="ag-m-p2">
+            <p class="label ag-m-k">02 · Write the rules</p>
+            <p class="ag-m-text">The pricing and market rules go into Python: what each seat sees, what counts as a valid offer, and how offers become a price. People fill gaps in instructions sensibly; code needs every one written down.</p>
+          </div>
+          <div class="ag-m-pane" id="ag-m-p3">
+            <p class="label ag-m-k">03 · Seat four agents</p>
+            <p class="ag-m-text">Four AI agents take the participants&rsquo; seats. Each one is told only what its seat would know, which is where the information asymmetry comes in.</p>
+          </div>
+          <div class="ag-m-pane" id="ag-m-p4">
+            <p class="label ag-m-k">04 · Run the rounds</p>
+            <p class="ag-m-text">Each round, every agent sends an offer and the rules turn the offers into a price. A trial is a full run of the market under one version of the rules.</p>
+            <a class="ag-m-link" href="#ag-play">Try a toy version <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="ag-m-pane" id="ag-m-p5">
+            <p class="label ag-m-k">05 · Analyze the results</p>
+            <p class="ag-m-text">After each trial, the results are analyzed: what the agents did, and the prices that came out.</p>
+            <a class="ag-m-link" href="#ag-rp">Scrub through a toy replay <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="ag-m-pane" id="ag-m-p6">
+            <p class="label ag-m-k">06 · Review and revise</p>
+            <p class="ag-m-text">The results go to faculty, the rules get revised, and the market runs again. That loop, from the rules to the review and back, ran across 20+ trials.</p>
+          </div>
+          <div class="ag-m-pane" id="ag-m-p7">
+            <p class="label ag-m-k">07 · Compare with people <span class="ag-m-badge">Open question</span></p>
+            <p class="ag-m-text">The question underneath all of it: where do AI agents behave like the people they stand in for, and where don&rsquo;t they? I don&rsquo;t have that answer yet.</p>
+          </div>
+        </div>
+
+        <div class="ag-m-nav">
+          <button type="button" class="btn ag-m-btn" data-m="prev"><span aria-hidden="true">←</span> Prev</button>
+          <span class="label ag-m-count" aria-hidden="true">Step 1 of 7</span>
+          <button type="button" class="btn ag-m-btn" data-m="next">Next <span aria-hidden="true">→</span></button>
+        </div>
+      </figure>
+    </div>
+  </section>
+
   <!-- ============ Playground (signature interactive) ============ -->
   <section class="ag-play-sec" aria-labelledby="ag-play-h">
     <div class="wrap">
       <div class="sect-head" data-reveal="fade">
-        <span class="num">§ 02</span><span class="title">Market playground</span><span class="sect-sub">— a toy version you can run</span><span class="fill"></span>
+        <span class="num">§ 03</span><span class="title">Market playground</span><span class="sect-sub">— a toy version you can run</span><span class="fill"></span>
       </div>
       <div class="ag-play-intro">
         <h2 class="h3" id="ag-play-h" data-reveal>Four agents, one price. Widen the gap and watch the price drift.</h2>
-        <p class="body" data-reveal style="--d:.08s">A1 and A2 see a hidden value clearly. A3 and A4 start in the fog and lean on the last price instead. Move any agent across the line and see what it does to the price. Each round, every agent sends an offer; the rules turn those offers into a price.</p>
+        <p class="body" data-reveal style="--d:.08s">A1 and A2 see a hidden value clearly. A3 and A4 start in the fog and lean on the last price instead. Move any agent across the line and see what it does to the price. Each round, every agent sends an offer; the rules turn those offers into a price.<sup class="ak-fn"><a href="#fn-2" id="fnref-2" data-fn>2</a></sup></p>
       </div>
 
       <figure class="cs-figure ag-play" id="ag-play" data-observe>
@@ -90,13 +154,7 @@
               <div><span class="label">Mispricing</span><b class="figure" data-ro="miss">0.00</b></div>
               <p class="ag-fogline label"><span>Clear: <b data-fog="clear">A1 A2</b></span><span>In fog: <b data-fog="fog">A3 A4</b></span></p>
             </div>
-            <div class="ag-chart-wrap">
-              <canvas class="ag-chart" role="img" aria-label="Line chart of the toy market price against the hidden value across rounds."></canvas>
-            </div>
-            <div class="ag-legend label" aria-hidden="true">
-              <span><i class="sw sw-price"></i>Market price</span>
-              <span><i class="sw sw-value"></i>Hidden value</span>
-            </div>
+            <div class="ag-chart-host"></div>
           </div>
         </div>
 
@@ -131,13 +189,120 @@
     </div>
   </section>
 
+  <!-- ============ Replay (illustrative pricing game) ============ -->
+  <section class="ag-replay-sec" aria-labelledby="ag-rp-h">
+    <div class="wrap">
+      <div class="sect-head" data-reveal="fade">
+        <span class="num">§ 04</span><span class="title">Replay</span><span class="sect-sub">— four agents, 24 rounds</span><span class="fill"></span>
+      </div>
+      <div class="ag-play-intro">
+        <h2 class="h3" id="ag-rp-h" data-reveal>Watch four agents settle on a price.</h2>
+        <p class="body" data-reveal style="--d:.08s">A second toy, closer to a pricing game. Each round every agent posts a price, buyers lean toward the cheaper ones, and each agent moves part of the way toward the price that would have paid best against what it saw. A1 and A2 see rivals&rsquo; prices exactly; A3 and A4 see them through noise. Play it, scrub it, or change an assumption.</p>
+      </div>
+
+      <figure class="ag-rp" id="ag-rp" aria-labelledby="ag-rp-cap">
+        <div class="ag-rp-top">
+          <span class="ag-badge">Illustrative</span>
+          <span class="label ag-rp-what">A toy model, not the study&rsquo;s data</span>
+          <span class="ag-rp-seedbox"><span class="label">Seed</span> <b class="figure" data-seed>2026</b>
+            <button type="button" class="btn ag-rp-seed">New seed</button></span>
+        </div>
+
+        <div class="ag-rp-stage">
+          <div class="ag-rp-chart"></div>
+          <div class="ag-mk" data-metric="p">
+            <div class="ag-mk-head">
+              <p class="ag-mk-title"><span class="label">Market</span> <b class="figure" data-mk="round">Opening</b></p>
+              <fieldset class="ag-seg ag-mk-metric">
+                <legend class="sr-only">Bars show</legend>
+                <div class="ag-seg-row">
+                  <input type="radio" name="ag-rp-metric" id="ag-rp-m1" value="p" checked><label for="ag-rp-m1">Price</label>
+                  <input type="radio" name="ag-rp-metric" id="ag-rp-m2" value="u"><label for="ag-rp-m2">Sold</label>
+                  <input type="radio" name="ag-rp-metric" id="ag-rp-m3" value="pi"><label for="ag-rp-m3">Profit</label>
+                </div>
+              </fieldset>
+            </div>
+            <ul class="ag-mk-rows" aria-label="This round, agent by agent"></ul>
+            <p class="ag-mk-key label" aria-hidden="true"><span><i class="k-nash"></i>Competitive</span><span><i class="k-jp"></i>Joint-profit</span></p>
+            <dl class="ag-mk-sum">
+              <div><dt class="label">Average price</dt><dd class="figure" data-sum="avg">0.00</dd></div>
+              <div><dt class="label">Spread</dt><dd class="figure" data-sum="spread">0.00</dd></div>
+              <div><dt class="label">Competitive</dt><dd class="figure" data-sum="nash">0.00</dd></div>
+              <div><dt class="label">Joint-profit</dt><dd class="figure" data-sum="jp">0.00</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="ag-tp">
+          <div class="ag-tp-btns">
+            <button type="button" class="ag-tp-btn" data-tp="back" aria-label="Back one round"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v10M13 3 6 8l7 5z"/></svg></button>
+            <button type="button" class="btn btn--solid ag-tp-play" aria-pressed="false"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11L13.5 8z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><span class="ag-tp-pl">Play</span></button>
+            <button type="button" class="ag-tp-btn" data-tp="fwd" aria-label="Forward one round"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3v10M3 3l7 5-7 5z"/></svg></button>
+          </div>
+          <div class="ag-tp-scrub">
+            <label for="ag-rp-t" class="sr-only">Round</label>
+            <div class="ag-tp-ticks" aria-hidden="true"></div>
+            <input type="range" id="ag-rp-t" min="0" max="24" step="1" value="0">
+          </div>
+          <output class="figure ag-tp-out" for="ag-rp-t">00 / 24</output>
+          <fieldset class="ag-seg ag-tp-speed">
+            <legend class="label">Speed</legend>
+            <div class="ag-seg-row">
+              <input type="radio" name="ag-rp-speed" id="ag-rp-s1" value="0.5"><label for="ag-rp-s1">½×</label>
+              <input type="radio" name="ag-rp-speed" id="ag-rp-s2" value="1" checked><label for="ag-rp-s2">1×</label>
+              <input type="radio" name="ag-rp-speed" id="ag-rp-s3" value="2"><label for="ag-rp-s3">2×</label>
+              <input type="radio" name="ag-rp-speed" id="ag-rp-s4" value="4"><label for="ag-rp-s4">4×</label>
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset class="ag-assume">
+          <legend class="ag-assume-h"><span class="label">Change the assumption</span><span class="note">These change the illustration, not the study.</span></legend>
+          <div class="ag-assume-grid">
+            <div class="ag-as">
+              <div class="ag-ctl-head"><label for="ag-as-lr" class="label">Learning rate</label><output for="ag-as-lr" class="figure">0.35</output></div>
+              <input type="range" id="ag-as-lr" data-as="lr" min="0.05" max="0.9" step="0.05" value="0.35" aria-describedby="ag-as-lr-d">
+              <p class="note" id="ag-as-lr-d">How far an agent moves toward its best reply each round.</p>
+            </div>
+            <div class="ag-as">
+              <div class="ag-ctl-head"><label for="ag-as-mem" class="label">Memory</label><output for="ag-as-mem" class="figure">2 rounds</output></div>
+              <input type="range" id="ag-as-mem" data-as="mem" min="1" max="6" step="1" value="2" aria-describedby="ag-as-mem-d">
+              <p class="note" id="ag-as-mem-d">How many past rounds an agent averages to guess its rivals&rsquo; prices.</p>
+            </div>
+            <div class="ag-as">
+              <div class="ag-ctl-head"><label for="ag-as-alpha" class="label">Price sensitivity</label><output for="ag-as-alpha" class="figure">0.60</output></div>
+              <input type="range" id="ag-as-alpha" data-as="alpha" min="0.3" max="1.2" step="0.05" value="0.6" aria-describedby="ag-as-alpha-d">
+              <p class="note" id="ag-as-alpha-d">How strongly buyers move toward the cheaper agents.</p>
+            </div>
+            <div class="ag-as">
+              <div class="ag-ctl-head"><label for="ag-as-cost" class="label">Unit cost</label><output for="ag-as-cost" class="figure">6.0</output></div>
+              <input type="range" id="ag-as-cost" data-as="cost" min="2" max="10" step="0.5" value="6" aria-describedby="ag-as-cost-d">
+              <p class="note" id="ag-as-cost-d">What each sale costs an agent. No one prices below it.</p>
+            </div>
+            <div class="ag-as">
+              <div class="ag-ctl-head"><label for="ag-as-gap" class="label">Information gap</label><output for="ag-as-gap" class="figure">0.50</output></div>
+              <input type="range" id="ag-as-gap" data-as="gap" min="0" max="1" step="0.05" value="0.5" aria-describedby="ag-as-gap-d">
+              <p class="note" id="ag-as-gap-d">How noisy A3 and A4&rsquo;s view of rival prices is.</p>
+            </div>
+            <div class="ag-as ag-as-end">
+              <button type="button" class="ag-reset label ag-as-reset">Reset assumptions</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <p class="sr-only ag-rp-live" aria-live="polite"></p>
+        <figcaption class="note ag-note" id="ag-rp-cap"><span class="ag-badge">Illustrative</span> A seeded toy model: the same seed and assumptions always replay the same way. Dashed lines are the agents with a noisy view; dotted lines are reference prices from the toy&rsquo;s demand curve.<sup class="ak-fn"><a href="#fn-3" id="fnref-3" data-fn>3</a></sup> Not the research code, its data or its results.</figcaption>
+      </figure>
+    </div>
+  </section>
+
   <!-- ============ Sticky scene — Iteration ============ -->
   <section class="ag-iter" data-scene aria-labelledby="ag-iter-h">
     <div class="ag-iter-sticky">
       <div class="wrap ag-iter-grid">
         <div class="ag-iter-copy">
           <div class="sect-head ag-iter-head">
-            <span class="num">§ 03</span><span class="title">Iteration</span><span class="sect-sub">— how feedback changed the design</span><span class="fill"></span>
+            <span class="num">§ 05</span><span class="title">Iteration</span><span class="sect-sub">— how feedback changed the design</span><span class="fill"></span>
           </div>
           <h2 class="h2" id="ag-iter-h">The same loop, run again and again.</h2>
           <ol class="ag-loop" aria-label="Research loop">
@@ -165,7 +330,7 @@
   <section class="ag-chapter ag-learned" aria-labelledby="ag-learn-h">
     <div class="wrap">
       <div class="sect-head" data-reveal="fade">
-        <span class="num">§ 04</span><span class="title">What I learned</span><span class="fill"></span>
+        <span class="num">§ 06</span><span class="title">What I learned</span><span class="fill"></span>
       </div>
       <h2 class="h2 ag-learn-title" id="ag-learn-h" data-split>Lessons from the rulebook.</h2>
       <ol class="ag-lessons">
@@ -182,7 +347,7 @@
         <li data-reveal style="--d:.16s">
           <span class="figure accent">03</span>
           <h3 class="h3">Feedback is a loop, not a checkpoint.</h3>
-          <p class="body">Results went to faculty; revised rules came back. Over 20+ trials, the design improved by iteration rather than by one good idea &mdash; which is slower, and more honest.</p>
+          <p class="body">Results went to faculty; revised rules came back. Over 20+ trials,<sup class="ak-fn"><a href="#fn-4" id="fnref-4" data-fn>4</a></sup> the design improved by iteration rather than by one good idea &mdash; which is slower, and more honest.</p>
         </li>
       </ol>
     </div>
@@ -202,20 +367,39 @@
   <section class="ag-takeaways" aria-labelledby="ag-take-h">
     <div class="wrap">
       <div class="sect-head" data-reveal="fade">
-        <span class="num">§ 05</span><span class="title" id="ag-take-h">Takeaways</span><span class="sect-sub">— the short version</span><span class="fill"></span>
+        <span class="num">§ 07</span><span class="title" id="ag-take-h">Takeaways</span><span class="sect-sub">— the short version</span><span class="fill"></span>
       </div>
       <ul class="ag-take-list">
         <li data-reveal><span class="label">Built</span><p>A Python pricing simulation in which four AI agents replicate a human-participant economics experiment.</p></li>
         <li data-reveal style="--d:.06s"><span class="label">Implemented</span><p>The pricing and market rules used to evaluate AI-agent decisions under information asymmetry.</p></li>
         <li data-reveal style="--d:.12s"><span class="label">Iterated</span><p>Analyzed trial results and revised the rules across <span class="figure">20+</span> trials after faculty feedback.</p></li>
         <li data-reveal style="--d:.18s"><span class="label">Kept</span><p>A habit: treat rule design as model design, and expect to rewrite it.</p></li>
-        <li data-reveal style="--d:.24s"><span class="label">Still asking</span><p>Where do AI agents behave like the people they stand in for, and where don&rsquo;t they? I don&rsquo;t have that answer yet. If you&rsquo;ve run something similar, I&rsquo;d like to compare notes.</p></li>
+        <li data-reveal style="--d:.24s"><span class="label">Still asking</span><p>Where do AI agents behave like the people they stand in for, and where don&rsquo;t they? I don&rsquo;t have that answer yet.<sup class="ak-fn"><a href="#fn-5" id="fnref-5" data-fn>5</a></sup> If you&rsquo;ve run something similar, I&rsquo;d like to compare notes.</p></li>
       </ul>
     </div>
   </section>
 
+  <!-- ============ Notes ============ -->
+  <section class="ag-notes-sec" aria-labelledby="ag-notes-h">
+    <div class="wrap">
+      <div class="sect-head">
+        <span class="title" id="ag-notes-h">Notes</span><span class="fill"></span>
+      </div>
+      <ol class="ak-notes">
+        <li id="fn-1">Information asymmetry here just means that participants don&rsquo;t all know the same things. The playground draws it as fog and the replay as noise on rivals&rsquo; prices; both are my illustrations, not the study&rsquo;s design. <a class="ak-fn-back" href="#fnref-1" aria-label="Back to text">↩</a></li>
+        <li id="fn-2">The &ldquo;agents&rdquo; in the playground and the replay are a few lines of arithmetic that run in your browser, not language models. They show the setting; they are not the research code. <a class="ak-fn-back" href="#fnref-2" aria-label="Back to text">↩</a></li>
+        <li id="fn-3">Both reference prices come from the toy demand curve. The competitive price is where no agent gains by changing its own price alone; the joint-profit price is the single price that would make the four agents&rsquo; combined profit largest. They describe the toy, not any real market. <a class="ak-fn-back" href="#fnref-3" aria-label="Back to text">↩</a></li>
+        <li id="fn-4">A trial is one full run of the simulation under one version of the rules. The replay&rsquo;s rounds are a smaller unit: one set of posted prices. <a class="ak-fn-back" href="#fnref-4" aria-label="Back to text">↩</a></li>
+        <li id="fn-5">This page shows no results from the study. Every number on it comes from the two toy models. <a class="ak-fn-back" href="#fnref-5" aria-label="Back to text">↩</a></li>
+      </ol>
+    </div>
+  </section>
+
 </main>
-<script src="../assets/js/site.js?v=19" defer></script>
-<script src="../assets/js/agents.js?v=8" defer></script>
+<script src="../assets/js/site.js?v=20" defer></script>
+<script src="../assets/js/agents-chart.js?v=1" defer></script>
+<script src="../assets/js/agents.js?v=9" defer></script>
+<script src="../assets/js/agents-replay.js?v=1" defer></script>
+<script src="../assets/js/agents-method.js?v=1" defer></script>
 </body>
 </html>

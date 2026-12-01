@@ -8,7 +8,7 @@
      6. Figure sources: where each number comes from ([data-prov])
      7. Prefetch on intent
      8. Live facts about this visit (footer)
-     9. Nav highlight on a spring, print preparation
+     9. Print preparation
    No dependencies. Everything is optional: the pages work the same without this file.
    Styles: assets/css/craft.css
    ========================================================= */
@@ -328,7 +328,7 @@
   const mod = AK.isMac ? "⌘" : "Ctrl";
   const KEYS = [
     ["Find", [[[mod, "K"], "Search pages, projects and figures"], [["/"], "Same thing, one key"], [["?"], "This sheet"]]],
-    ["Go to", [[["G", "H"], "Index"], [["G", "W"], "Work"], [["G", "R"], "Record"], [["G", "A"], "About"], [["G", "C"], "Colophon"], [["G", "G"], "Top of the page"]]],
+    ["Go to", [[["G", "H"], "Home"], [["G", "W"], "Work"], [["G", "R"], "Record"], [["G", "A"], "About"], [["G", "C"], "Colophon"], [["G", "G"], "Top of the page"]]],
     ["On the page", [[["J"], "Next section"], [["K"], "Previous section"], [["T"], "Light or dark theme"], [["C"], "Copy my email address"], [["Esc"], "Close whatever is open"]]],
   ];
   let help = null, helpOpener = null;
@@ -380,7 +380,7 @@
     else if (e.key === "?") { e.preventDefault(); openHelp(); }
     else if (k === "g") {
       gOn = true;
-      toast(`<kbd>G</kbd><span class="ak-then">then</span><kbd>H</kbd> Index <kbd>W</kbd> Work <kbd>R</kbd> Record <kbd>A</kbd> About <kbd>C</kbd> Colophon`, 1600);
+      toast(`<kbd>G</kbd><span class="ak-then">then</span><kbd>H</kbd> Home<kbd>W</kbd> Work <kbd>R</kbd> Record <kbd>A</kbd> About <kbd>C</kbd> Colophon`, 1600);
       gT = setTimeout(() => { gOn = false; }, 1600);
     }
     else if (k === "j") { e.preventDefault(); stepSection(1); }
@@ -544,22 +544,8 @@
   if (document.readyState === "complete") setTimeout(paintVitals, 300);
   else addEventListener("load", () => setTimeout(paintVitals, 300));
 
-  /* ---------- 9. Nav highlight on a spring; print preparation ---------- */
-  const nav = document.querySelector(".site-header .nav");
-  if (nav && !reduce && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    const pill = el(`<i class="nav-pill" aria-hidden="true"></i>`);
-    nav.prepend(pill);
-    let on = false;
-    const px = spring((x) => { pill.style.transform = `translateX(${x.toFixed(2)}px)`; }, { stiffness: 380, damping: 30 });
-    const pw = spring((w) => { pill.style.width = w.toFixed(2) + "px"; }, { stiffness: 380, damping: 30, from: 100 });
-    nav.querySelectorAll("a:not(.btn)").forEach((a) => a.addEventListener("pointerenter", () => {
-      if (innerWidth <= 860) return;
-      const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect();
-      px.set(r.left - n.left, !on); pw.set(r.width, !on);
-      on = true; pill.classList.add("on");
-    }));
-    nav.addEventListener("pointerleave", () => { on = false; pill.classList.remove("on"); });
-  }
+  /* ---------- 9. Print preparation ----------
+     (The nav highlight that used to live here is now the sliding indicator in detail.js, which also rests on the current page.) */
   // Paper has no scroll position: show everything that was waiting to be scrolled into view.
   addEventListener("beforeprint", () => { hideProv(); hideToast(); if (AK.revealAll) AK.revealAll(); });
 

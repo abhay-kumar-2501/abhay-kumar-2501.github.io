@@ -101,3 +101,53 @@ html:not(.js) .traj { display: none; }
   .traj .cue::before { animation: none; }
   .traj-card, .traj-card.is-open { transition: opacity .01s, visibility 0s; }
 }
+
+/* ---------- Playhead (trajectory.js): a line on one month, a row to drag it along, Replay ---------- */
+.traj-play { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px 0 10px; border: 1px solid var(--rule); border-radius: 999px;
+  font-size: 13px; font-weight: 500; color: var(--ink-2); transition: color .25s var(--ease), border-color .25s var(--ease), background .25s var(--ease); }
+.traj-play:hover { color: var(--accent); border-color: var(--accent); }
+.traj-play[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.traj-play-i { position: relative; width: 10px; height: 10px; flex: none; }
+.traj-play-i::before { content: ""; position: absolute; inset: 0; background: currentColor; clip-path: polygon(10% 0, 100% 50%, 10% 100%); }
+.traj-play[aria-pressed="true"] .traj-play-i::before { clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0); }
+
+.traj-scrub { position: relative; width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--max) - 2 * var(--gutter)); margin: 8px auto 0; height: 24px;
+  touch-action: pan-y; cursor: col-resize; -webkit-tap-highlight-color: transparent; border-bottom: 1px solid var(--rule); }
+.traj-scrub::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--accent); transform-origin: 0 50%;
+  transform: scaleX(0); opacity: .5; transition: transform .3s var(--ease); }
+.traj.is-scrubbing .traj-scrub::before { transform: scaleX(var(--php, 0)); }
+.traj-now { position: absolute; left: 0; top: 3px; max-width: min(64%, 520px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--mono); font-size: 12px; letter-spacing: .02em; color: var(--ink-3); pointer-events: none;
+  transform: translateX(calc(var(--phx, 0px) + 10px)); }
+.traj-scrub.is-flip .traj-now { transform: translateX(calc(var(--phx, 0px) - 100% - 10px)); text-align: right; }
+.traj-now-d { font-weight: 500; color: var(--accent); }
+.traj.is-scrubbing .traj-now-r { color: var(--ink-2); }
+.traj-ph { position: absolute; left: 0; top: 0; width: 44px; height: 32px; margin-left: -22px; touch-action: none; cursor: ew-resize; z-index: 2; outline: none; }
+.traj-ph::before { content: ""; position: absolute; left: 50%; top: 4px; width: 12px; height: 16px; margin-left: -6px; border-radius: 3px 3px 6px 6px;
+  background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); transition: transform .2s var(--ease); }
+.traj-ph:hover::before, .traj.is-dragging-ph .traj-ph::before { transform: scale(1.15); }
+.traj-ph:focus-visible::before { box-shadow: 0 0 0 3px var(--accent-soft); outline: 2px solid var(--accent); outline-offset: 3px; }
+.traj-line { position: absolute; left: 0; top: 0; bottom: 0; width: 1.5px; margin-left: -.75px; background: var(--accent); opacity: .35; z-index: 2; pointer-events: none;
+  transition: opacity .3s var(--ease); }
+.traj.is-scrubbing .traj-line { opacity: 1; }
+.traj.ph-off .traj-ph, .traj.ph-off .traj-line, .traj.ph-off .traj-now { visibility: hidden; }
+.traj-lanes { cursor: col-resize; }
+.traj-bar { cursor: pointer; }
+.traj-bar { transition: opacity .3s var(--ease), color .3s var(--ease); }
+.traj.is-scrubbing .traj-bar.is-ahead { opacity: .16; }
+.traj.is-scrubbing .traj-bar.is-past { color: var(--ink-3); opacity: .6; }
+.traj.is-scrubbing .traj-bar.is-run, .traj.is-scrubbing .traj-bar.is-run .tb-l { color: var(--accent); }
+/* Pinned in the ledger for comparison: a plum ring, the visitor's own mark */
+.traj-bar.is-pinned::after { outline: 2px solid var(--play); outline-offset: 2px; }
+.traj-bar.is-pinned .tb-l { color: var(--play); }
+
+@media (max-width: 700px) {
+  .traj-tools { gap: 10px; }
+  .traj-play { min-height: 30px; padding: 0 10px 0 8px; font-size: 12px; }
+  .traj-scrub { height: 22px; }
+  .traj-now { font-size: 11px; max-width: 72%; top: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .traj-bar, .traj-line, .traj-ph::before, .traj-scrub::before { transition: none; }
+}
+@media print { .traj-scrub, .traj-play, .traj-line { display: none !important; } }

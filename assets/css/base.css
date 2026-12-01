@@ -139,12 +139,26 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5p
 .nav a:hover, .nav a[aria-current="page"] { color: var(--ink); }
 .nav a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 1px; background: var(--accent); }
 .nav .btn { height: 36px; padding: 0 14px; font-size: 13px; margin-left: 8px; }
-.theme-toggle { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); margin-left: 4px; }
-.theme-toggle:hover { color: var(--ink); background: var(--accent-soft); }
-.theme-toggle svg { transition: transform .8s var(--spring-bounce); }
-.theme-toggle[aria-pressed="true"] svg { transform: rotate(180deg); }
-.theme-toggle:active svg { transform: scale(.86); transition-duration: .09s; }
-.theme-toggle[aria-pressed="true"]:active svg { transform: rotate(180deg) scale(.86); }
+/* Theme switch: a small physical switch. --k is the knob's travel, 0 (light) → 1 (dark). Without JS the
+   attribute sets it; detail.js drives it on a spring (overshoot, a detent at the middle, a draggable knob). */
+.theme-toggle { --k: 0; --sv: 0; width: 52px; height: 36px; border-radius: 999px; display: grid; place-items: center; color: var(--ink-2);
+  margin-left: 4px; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.theme-toggle[aria-pressed="true"] { --k: 1; }
+.tt-track { position: relative; display: block; width: 42px; height: 24px; border-radius: 999px; border: 1px solid var(--rule);
+  background: color-mix(in oklab, var(--accent) calc(var(--k) * 22%), var(--paper-3));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); transition: border-color .25s; }
+.theme-toggle:hover .tt-track { border-color: color-mix(in oklab, var(--accent) 55%, var(--rule)); }
+.tt-knob { position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--paper-2);
+  border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 25%, transparent), inset calc(var(--k) * -4px) calc(var(--k) * -2px) 0 calc(var(--k) * -1px) color-mix(in oklab, var(--accent) 40%, transparent);
+  translate: calc(var(--k) * 18px) 0; scale: calc(1 + var(--sv)) calc(1 - var(--sv) * .5);
+  transition: translate .6s var(--spring-bounce), box-shadow .4s var(--ease); }
+.theme-toggle.is-live .tt-knob { transition: box-shadow .4s var(--ease); }
+.theme-toggle:active .tt-knob { scale: 1.08 .94; }
+.theme-toggle.is-held .tt-knob { cursor: grabbing; }
+.tt-ico { position: absolute; top: 5px; width: 12px; height: 12px; fill: none; stroke: var(--ink-3); stroke-width: 1.1; stroke-linecap: round; pointer-events: none; }
+.tt-sun { right: 5px; opacity: calc(1 - var(--k)); }
+.tt-moon { left: 5px; opacity: var(--k); fill: var(--ink-3); stroke: none; }
 .brand-mark { transition: transform .8s var(--spring-bounce), border-color .3s; }
 .brand:hover .brand-mark { transform: rotate(-8deg); border-color: var(--accent); }
 .brand:active .brand-mark { transform: rotate(-8deg) scale(.92); transition-duration: .09s; }
@@ -154,10 +168,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5p
 .kbtn:hover { color: var(--accent); border-color: var(--accent); }
 .kbtn:active { transform: scale(.96); transition-duration: .25s, .25s, .09s; }
 .kbtn kbd { border-radius: 999px; padding: 4px 7px; }
-/* Hover highlight that springs between nav links (craft.js) */
-.nav-pill { position: absolute; left: 0; top: 50%; height: 32px; margin-top: -16px; width: 100px; border-radius: 999px; background: var(--accent-soft);
-  opacity: 0; transition: opacity .25s; pointer-events: none; transform-origin: 0 50%; }
-.nav-pill.on { opacity: 1; }
+/* The sliding indicator between nav links lives in detail.css (detail.js adds it). */
 @media (min-width: 861px) { .nav { position: relative; } }
 /* Skip link: first stop for keyboard visitors */
 .skip-link { position: fixed; left: 12px; top: 10px; z-index: 120; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--paper);
@@ -178,8 +189,10 @@ main:focus { outline: none; }
   body.menu-open .nav { opacity: 1; pointer-events: auto; visibility: visible; transition-delay: 0s; }
   .nav .kbtn { margin: 20px 0 0; height: 46px; padding: 0 16px; font-size: 15px; color: var(--ink-2); }
   .nav .kbtn kbd { display: none; }
-  .nav-pill { display: none; }
   body.menu-open { overflow: hidden; }
+  /* A backdrop filter makes the header the containing block for its fixed children, which would squeeze the
+     full-screen menu into the header bar once the page has scrolled. */
+  body.menu-open .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .brand-name { display: none; }
 }
 
@@ -218,6 +231,38 @@ main:focus { outline: none; }
 .site-vitals[hidden] { display: none; }
 .site-vitals b { font-weight: 500; color: var(--ink-2); }
 .site-vitals a { color: var(--ink-2); }
+/* Back-to-top cord (site.js puts it in the footer; detail.js gives it a spring). It hangs from the footer's top rule,
+   in room the footer keeps free for it, so nothing moves when it arrives. */
+.site-footer .wrap { position: relative; padding-right: calc(var(--gutter) + 52px); }
+.ak-rope { position: absolute; top: -28px; right: var(--gutter); width: 44px; height: 66px; color: var(--ink-3);
+  touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; border-radius: 10px; }
+.ak-rope::before { content: ""; position: absolute; left: 17px; top: -1px; width: 10px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ink-3); }
+.ak-rope-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.ak-rope-cord { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.ak-rope-bead { position: absolute; left: 15px; top: 27px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper-2);
+  border: 1.5px solid var(--ink-2); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 20%, transparent); pointer-events: none;
+  transition: border-color .2s, background-color .2s, scale .35s var(--spring); }
+.ak-rope-t { position: absolute; left: 0; right: 0; top: 46px; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--ink-3); pointer-events: none; transition: color .2s, opacity .2s; }
+.ak-rope:hover { color: var(--ink-2); }
+.ak-rope:hover .ak-rope-bead, .ak-rope.is-held .ak-rope-bead { border-color: var(--accent); scale: 1.12; }
+.ak-rope.is-held { cursor: grabbing; }
+.ak-rope.is-held .ak-rope-t { opacity: 0; }
+.ak-rope.is-ready .ak-rope-bead { background: var(--accent); border-color: var(--accent); }
+.ak-rope.is-ready, .ak-rope.is-ready .ak-rope-t { color: var(--accent); }
+
+/* ---------- Footnotes ----------
+   <sup class="ak-fn"><a data-fn href="#fn-1" id="fnref-1">1</a></sup> … <ol class="ak-notes"><li id="fn-1">… <a class="ak-fn-back" href="#fnref-1">↩</a></li></ol>
+   Layout here (so nothing shifts when the tactile layer arrives); the slip and its states are in detail.css. */
+sup.ak-fn { font-size: .62em; line-height: 0; vertical-align: super; margin-left: .08em; }
+sup.ak-fn a { display: inline-block; min-width: 1.6em; padding: .1em .32em; font-family: var(--mono); font-weight: 500; text-align: center;
+  color: var(--accent); border-radius: 999px; line-height: 1.2; }
+ol.ak-notes { list-style: none; counter-reset: ak-n; margin: clamp(32px, 5vw, 56px) 0 0; padding: 16px 0 0; border-top: 1px solid var(--rule); max-width: 68ch; }
+ol.ak-notes > li { counter-increment: ak-n; position: relative; padding: 6px 0 6px 2.4em; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+ol.ak-notes > li::before { content: counter(ak-n); position: absolute; left: 0; top: 7px; min-width: 1.7em; font-family: var(--mono); font-size: 11px;
+  color: var(--mark); text-align: right; }
+ol.ak-notes a:not(.ak-fn-back) { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.ak-fn-back { margin-left: 4px; font-family: var(--mono); font-size: 12px; color: var(--accent); }
 .print-head, .call-print { display: none; }
 
 /* ---------- Page curtain (transitions between pages) ---------- */
@@ -272,14 +317,25 @@ html.js [data-reveal="rule"].in { transform: scaleX(1); }
 
 /* ---------- View transitions ----------
    Between pages (cross-document, where supported): the header holds still and the page content hands over.
+   Moving forward along the reading order (Home → Work → cases → Record → About → Colophon) slides the new
+   page in from the right; moving back, from the left; anything else fades up. site.js on the page being left
+   picks the direction, the arriving page's head script sets html[data-vt] before its first frame.
    site.js keeps the curtain for browsers without it. Reduced motion opts out entirely. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   .site-header { view-transition-name: ak-header; }
   main { view-transition-name: ak-main; }
+  ::view-transition-group(root) { animation-duration: .32s; }
   ::view-transition-old(ak-main) { animation: ak-vt-out .18s cubic-bezier(.4, 0, 1, 1) both; }
   ::view-transition-new(ak-main) { animation: ak-vt-in .5s var(--ease) .06s both; }
+  html[data-vt="fwd"]::view-transition-old(ak-main) { animation: ak-vt-out-l .22s cubic-bezier(.4, 0, 1, 1) both; }
+  html[data-vt="fwd"]::view-transition-new(ak-main) { animation: ak-vt-in-r .55s var(--ease) .05s both; }
+  html[data-vt="back"]::view-transition-old(ak-main) { animation: ak-vt-out-r .22s cubic-bezier(.4, 0, 1, 1) both; }
+  html[data-vt="back"]::view-transition-new(ak-main) { animation: ak-vt-in-l .55s var(--ease) .05s both; }
   ::view-transition-group(ak-main) { animation: none; }
+  /* The header is one element on both pages: it holds still, and its contents simply cross over. */
+  ::view-transition-group(ak-header) { animation-duration: .3s; }
+  ::view-transition-old(ak-header), ::view-transition-new(ak-header) { animation-duration: .2s; }
   ::view-transition-old(ak-header):only-child { animation: none; }
   /* Theme change: the new palette opens as an iris from the control that asked for it. */
   html.theme-switching, html.theme-switching * { transition: none !important; }
@@ -289,9 +345,13 @@ html.js [data-reveal="rule"].in { transform: scaleX(1); }
 }
 @keyframes ak-vt-out { to { opacity: 0; transform: translateY(-8px); } }
 @keyframes ak-vt-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes ak-vt-out-l { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes ak-vt-out-r { to { opacity: 0; transform: translateX(24px); } }
+@keyframes ak-vt-in-r { from { opacity: 0; transform: translateX(36px); } }
+@keyframes ak-vt-in-l { from { opacity: 0; transform: translateX(-36px); } }
 @keyframes ak-iris { from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0px)); } to { clip-path: circle(var(--tr, 150vmax) at var(--tx, 50%) var(--ty, 0px)); } }
 
 @media (forced-colors: active) {
   :focus-visible { outline-color: Highlight; }
-  .btn, .kbtn, .card, .tag { border-color: CanvasText; }
+  .btn, .kbtn, .card, .tag, .tt-track, .tt-knob { border-color: CanvasText; }
 }

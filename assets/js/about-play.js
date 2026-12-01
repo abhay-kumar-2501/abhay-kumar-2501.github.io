@@ -46,6 +46,34 @@
   const btnKeys = (node, fn) => node.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); }
   });
+  // Shared motion (about.js): AK.detail's loop and springs when up, a local twin otherwise.
+  // A minimal stand-in keeps every toy working if about.js somehow didn't run.
+  const M = AK.abMotion || (() => {
+    const tasks = new Set();
+    let raf = 0, last = 0;
+    const loop = (now) => {
+      const dt = Math.min(0.064, Math.max(0.001, (now - last) / 1000)); last = now;
+      for (const t of [...tasks]) if (!t(dt, now)) tasks.delete(t);
+      raf = tasks.size ? requestAnimationFrame(loop) : 0;
+    };
+    const run = (t) => { tasks.add(t); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+    const halt = (t) => tasks.delete(t);
+    const spring = (o = {}) => {
+      const s = { x: o.from || 0, v: 0, target: o.from || 0 }, draw = o.onFrame || (() => {});
+      s.set = (t) => { s.target = s.x = t; s.v = 0; draw(t, 0); return s; };
+      s.kick = () => s; s.jump = (x) => { s.x = x; draw(x, 0); return s; }; s.stop = () => {};
+      return s;
+    };
+    return { run, halt, spring, painter: (fn) => () => run(() => { fn(); return false; }), reduced: () => reduce };
+  })();
+  // A small chip row that floats inside a toy's stage, so adding controls never changes a tile's height.
+  const chipBar = (stage, cls) => h("div", "toy-bar " + (cls || ""), stage);
+  const chip = (bar, text, label) => {
+    const b = h("button", "toy-chip", bar, text);
+    b.type = "button";
+    if (label) b.setAttribute("aria-label", label);
+    return b;
+  };
 
   /* ---------- Shared chrome: stage, readout, reset ---------- */
   const chrome = (tile) => {
@@ -102,6 +130,18 @@
     return (Math.atan2(y, x) / RAD + 360) % 360;
   };
 
+  // Cruise speeds (true airspeed, no wind) for the time readout. Rounded, typical figures.
+  const CRAFT = [
+    { id: "C172", kt: 110, name: "Cessna 172" },
+    { id: "PC-12", kt: 280, name: "Pilatus PC-12" },
+    { id: "A320", kt: 450, name: "Airbus A320" },
+  ];
+  const hmin = (hrs) => {
+    const m = Math.max(0, Math.round(hrs * 60));
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} m`;
+  };
+  const unit = (lat, lon) => [Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD)];
+
   const initFly = (tile) => {
     const c = chrome(tile), svg = c.svg;
     const plane = svg.querySelector(".fly-plane");
@@ -113,10 +153,25 @@
     const bx = [16, 304], by = [16, 112];
     const s = Math.min((bx[1] - bx[0]) / (X1 - X0), (by[1] - by[0]) / (Y1 - Y0));
     const ox = bx[0] + ((bx[1] - bx[0]) - (X1 - X0) * s) / 2, oy = by[0] + ((by[1] - by[0]) - (Y1 - Y0) * s) / 2;
+    const proj = (lat, lon) => ({ x: ox + (lon * kx - X0) * s, y: oy + (-lat - Y0) * s });
     const P = {};
-    ids.forEach((id) => (P[id] = { x: ox + (X(id) - X0) * s, y: oy + (Y(id) - Y0) * s }));
+    ids.forEach((id) => (P[id] = proj(AIRPORTS[id][0], AIRPORTS[id][1])));
+    // The true great circle between two fields (slerp on the unit sphere), projected onto the chart.
+    // It bows a little toward the pole, which is the shortest way round.
+    const gc = (a, b) => {
+      const A = AIRPORTS[a], B = AIRPORTS[b], u = unit(A[0], A[1]), v = unit(B[0], B[1]);
+      const om = Math.acos(clamp(-1, 1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2])), so = Math.sin(om) || 1, n = 32, pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, s1 = om ? Math.sin((1 - t) * om) / so : 1 - t, s2 = om ? Math.sin(t * om) / so : t;
+        const w = [u[0] * s1 + v[0] * s2, u[1] * s1 + v[1] * s2, u[2] * s1 + v[2] * s2];
+        const p = proj(Math.atan2(w[2], Math.hypot(w[0], w[1])) / RAD, Math.atan2(w[1], w[0]) / RAD);
+        pts.push(`${p.x.toFixed(2)} ${p.y.toFixed(2)}`);
+      }
+      return "M" + pts.join(" L");
+    };
 
     const gLegs = el("g", { class: "fly-legs" }, svg);
+    const trail = el("path", { class: "fly-trail" }, svg);
     const band = el("line", { class: "fly-band" }, svg);
     const gAp = el("g", {}, svg);
     svg.append(plane);
@@ -137,7 +192,20 @@
       nodes[id] = g;
     });
 
-    let route = ["KUNV"], legs = [], stop = () => {};
+    // Aircraft + replay chips float in the chart's lower left.
+    const bar = chipBar(c.stage, "fly-bar");
+    let craft = 2;
+    const acBtn = chip(bar, "");
+    const goBtn = chip(bar, "▶ Fly it", "Fly the whole route again");
+    goBtn.hidden = true;
+    // The visible readout counts while the plane flies; screen readers get the summary once.
+    c.read.removeAttribute("aria-live");
+    const sr = h("span", "sr-only", c.art);
+    sr.setAttribute("aria-live", "polite");
+
+    let route = ["KUNV"], legs = [], fl = null;
+    const legNm = (i) => nm(AIRPORTS[route[i]], AIRPORTS[route[i + 1]]);
+    const kt = () => CRAFT[craft].kt;
     const place = (path, k) => {
       const L = path.getTotalLength();
       const p = path.getPointAtLength(L * k);
@@ -150,46 +218,96 @@
       else plane.setAttribute("transform", `translate(${P.KUNV.x.toFixed(1)} ${P.KUNV.y.toFixed(1)})`);
     };
     park();
-    const arc = (a, b) => {
-      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-      let nx = dy / len, ny = -dx / len;
-      if (ny > 0) { nx = -nx; ny = -ny; }
-      const off = Math.min(18, len * 0.18);
-      const cx = (a.x + b.x) / 2 + nx * off, cy = (a.y + b.y) / 2 + ny * off;
-      return `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+    const summary = () => {
+      if (!legs.length) return "";
+      let d = 0;
+      for (let i = 0; i < legs.length; i++) d += legNm(i);
+      let hdg = Math.round(bearing(AIRPORTS[route[0]], AIRPORTS[route[1]]));
+      if (hdg === 0) hdg = 360;
+      const n = legs.length;
+      return `${route.join(" → ")} · ${n} leg${n > 1 ? "s" : ""} · ${Math.round(d).toLocaleString("en-US")} nm great circle · ${hmin(d / kt())} at ${kt()} kt, no wind · first heading ${String(hdg).padStart(3, "0")}°`;
     };
     const update = () => {
       ids.forEach((id) => nodes[id].classList.toggle("is-on", route.includes(id)));
       tile.classList.toggle("has-route", legs.length > 0);
-      if (!legs.length) { c.say(""); return; }
-      let d = 0;
-      for (let i = 1; i < route.length; i++) d += nm(AIRPORTS[route[i - 1]], AIRPORTS[route[i]]);
-      let hdg = Math.round(bearing(AIRPORTS[route[0]], AIRPORTS[route[1]]));
-      if (hdg === 0) hdg = 360;
-      const n = legs.length;
-      c.say(`${route.join(" → ")} · ${n} leg${n > 1 ? "s" : ""} · ${Math.round(d).toLocaleString("en-US")} nm · first heading ${String(hdg).padStart(3, "0")}°`);
+      acBtn.textContent = `${CRAFT[craft].id} · ${kt()} kt`;
+      acBtn.setAttribute("aria-label", `Aircraft: ${CRAFT[craft].name}, ${kt()} knots cruise. Press to change.`);
+      goBtn.hidden = !legs.length;
+      if (fl) return;
+      const t = summary();
+      c.say(t); sr.textContent = t;
     };
+
+    /* The flight: one task on the shared loop. Each leg's time on the chart scales with its length,
+       eased like a climb and a descent; the readout counts real distance and time at cruise. */
+    const setTrail = (path, pos) => {
+      const L = path.getTotalLength(), tl = Math.min(46, L * 0.6);
+      trail.style.strokeDasharray = `${tl.toFixed(1)} ${(L + tl).toFixed(1)}`;
+      trail.style.strokeDashoffset = (tl - pos).toFixed(1);
+    };
+    const task = (dt) => {
+      if (!fl || fl.task !== task) return false;
+      fl.t += dt * 1000;
+      const k = Math.min(1, fl.t / fl.dur), e = ease(k), path = legs[fl.i];
+      if (!path) { fl = null; return false; }
+      place(path, e);
+      setTrail(path, path.getTotalLength() * e);
+      const d = legNm(fl.i), done = d * e;
+      c.say(`${route[fl.i]} → ${route[fl.i + 1]} · ${Math.round(done)} of ${Math.round(d)} nm · ${hmin(done / kt())} of ${hmin(d / kt())} at ${kt()} kt`);
+      if (k < 1) return true;
+      path.classList.remove("is-draft");
+      if (fl.i < fl.end) { startLeg(fl.i + 1, fl.end); return true; }
+      fl = null;
+      trail.classList.add("is-fading");
+      update();
+      return false;
+    };
+    const startLeg = (i, end) => {
+      const path = legs[i];
+      trail.setAttribute("d", path.getAttribute("d"));
+      trail.classList.remove("is-fading");
+      fl = { i, end, t: 0, dur: clamp(700, 2600, 450 + legNm(i) * 2.8), task };
+    };
+    const stopFlight = (finish) => {
+      if (!fl) return;
+      const end = fl.end;
+      M.halt(task);
+      fl = null;
+      if (finish) { for (let j = 0; j <= end && j < legs.length; j++) legs[j].classList.remove("is-draft"); }
+      trail.classList.add("is-fading");
+      park();
+    };
+    const fly = (from, to) => {
+      stopFlight(true);
+      if (M.reduced() || document.hidden) { for (let j = from; j <= to; j++) legs[j].classList.remove("is-draft"); park(); update(); return; }
+      startLeg(from, to);
+      M.run(task);
+    };
+
     const removeLast = () => {
       if (!legs.length) return;
-      stop();
+      stopFlight(true);
       legs.pop().remove();
       route.pop();
       park();
       update();
     };
     const add = (id) => {
-      stop(true);
+      stopFlight(true);
       c.touched();
       const end = route[route.length - 1];
       if (id === end) { removeLast(); return; }
       if (legs.length >= 4) { c.say("Four legs is a long day. ↺ to refile."); return; }
-      const path = el("path", { class: "fly-leg is-draft", d: arc(P[end], P[id]) }, gLegs);
+      const path = el("path", { class: "fly-leg is-draft", d: gc(end, id) }, gLegs);
       legs.push(path);
       route.push(id);
       band.classList.remove("is-on");
       update();
-      stop = tween(900, (k) => place(path, ease(k)), () => { path.classList.remove("is-draft"); stop = () => {}; });
+      fly(legs.length - 1, legs.length - 1);
     };
+    acBtn.addEventListener("click", () => { craft = (craft + 1) % CRAFT.length; c.touched(); update(); });
+    goBtn.addEventListener("click", () => { if (!legs.length) return; c.touched(); legs.forEach((p) => p.classList.add("is-draft")); fly(0, legs.length - 1); });
+    update();
 
     if (fine) {
       svg.addEventListener("pointermove", (e) => {
@@ -202,7 +320,7 @@
       svg.addEventListener("pointerleave", () => band.classList.remove("is-on"));
     }
     c.art.addEventListener("keydown", (e) => { if (e.key === "Backspace") { e.preventDefault(); removeLast(); } });
-    c.onReset(() => { stop(); legs.forEach((p) => p.remove()); legs = []; route = ["KUNV"]; park(); update(); });
+    c.onReset(() => { stopFlight(); legs.forEach((p) => p.remove()); legs = []; route = ["KUNV"]; trail.removeAttribute("d"); park(); update(); });
   };
 
   /* =========================================================
@@ -213,12 +331,16 @@
     const START = [[40, 70], [70, 104], [132, 48], [196, 92], [262, 66]];
     const DEF = [[108, 96], [214, 50], [244, 102]];
     const GOAL = { x: 310, y0: 58, y1: 82 };
+    const PITCH = { x0: 12, x1: 308, y0: 12, y1: 128 };
+    const FRICTION = 520;   // rolling deceleration, chart units per s²
+    const BR = 3.4;         // ball radius
     let pos = START.map(([x, y]) => ({ x, y }));
-    let holder = 0, passes = 0, shot = false, busy = false, stop = () => {};
+    let holder = 0, passes = 0, shot = false, busy = false, mode = "held", rollTask = null;
 
     el("rect", { class: "goal", x: 310, y: GOAL.y0, width: 6, height: GOAL.y1 - GOAL.y0 }, svg);
-    el("path", { class: "keeper", d: "M305 64 V76" }, svg);
+    const keeper = el("path", { class: "keeper", d: "M305 64 V76" }, svg);
     DEF.forEach(([x, y]) => el("circle", { class: "def", cx: x, cy: y, r: 5 }, svg));
+    const gMap = el("g", { class: "pass-map" }, svg);
     const gLines = el("g", { class: "ball-lines" }, svg);
     const goalBtn = el("g", { class: "goal-btn", role: "button", tabindex: "0", "aria-label": "Shoot" }, svg);
     el("rect", { class: "goal-hit", x: 288, y: 46, width: 30, height: 48 }, goalBtn);
@@ -229,13 +351,65 @@
       el("text", { class: "plr-num", y: -9, "text-anchor": "middle" }, g).textContent = i + 1;
       return g;
     });
-    const ball = el("circle", { class: "ball", r: 3 }, svg);
-
-    const ballAt = (x, y) => { ball.setAttribute("cx", x.toFixed(1)); ball.setAttribute("cy", y.toFixed(1)); };
+    // The ball: a circle and a seam, so you can see it roll.
+    const ballG = el("g", { class: "ball-g" }, svg);
+    el("circle", { class: "ball", r: BR }, ballG);
+    el("path", { class: "ball-seam", d: "M-2.2 -1.2 L2.2 1.2" }, ballG);
+    const B = { x: 0, y: 0, spin: 0 };
+    const drawB = () => ballG.setAttribute("transform", `translate(${B.x.toFixed(2)} ${B.y.toFixed(2)}) rotate(${(B.spin % 360).toFixed(1)})`);
     const held = (i) => ({ x: pos[i].x + 5, y: pos[i].y + 4 });
+
+    // At the feet, the ball sits on a pair of underdamped springs: drag a player and it trails, then catches up.
+    const hx = M.spring({ k: 240, c: 12, from: held(0).x, onFrame: (x) => { if (mode === "held") { B.x = x; drawB(); } } });
+    const hy = M.spring({ k: 240, c: 12, from: held(0).y, onFrame: (y) => { if (mode === "held") { B.y = y; drawB(); } } });
+    const receive = (i, vx, vy) => {
+      mode = "held";
+      const t = held(i);
+      hx.x = B.x; hy.x = B.y;
+      if (!M.reduced()) { hx.v = vx * 0.55; hy.v = vy * 0.55; }
+      hx.set(t.x); hy.set(t.y);
+    };
+    const snapHeld = () => { mode = "held"; const t = held(holder); hx.set(t.x, true); hy.set(t.y, true); B.x = t.x; B.y = t.y; drawB(); };
+    // Keeper: a spring on its vertical offset.
+    const kp = M.spring({ k: 260, c: 16, onFrame: (y) => keeper.setAttribute("transform", `translate(0 ${y.toFixed(2)})`) });
+
+    /* ---------- Pass map: who passed to whom, accumulated across moves until reset ---------- */
+    const links = new Map();
+    let moves = 0, mapOn = false;
+    const bar = chipBar(c.stage, "ball-bar");
+    const mapBtn = chip(bar, "Pass map");
+    mapBtn.setAttribute("aria-pressed", "false");
+    mapBtn.hidden = true;
+    const drawMap = () => {
+      gMap.textContent = "";
+      links.forEach((n, key) => {
+        const [i, j] = key.split("-").map(Number), a = pos[i], b = pos[j];
+        el("line", { class: "map-line", x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1), "stroke-width": Math.min(7, 1 + (n - 1) * 1.4).toFixed(1) }, gMap);
+        if (mapOn) {
+          const t = el("text", { class: "map-n", x: ((a.x + b.x) / 2).toFixed(1), y: ((a.y + b.y) / 2 - 3).toFixed(1), "text-anchor": "middle" }, gMap);
+          t.textContent = n;
+        }
+      });
+    };
+    const mapLine = () => {
+      let total = 0, best = null, bn = 0;
+      links.forEach((n, k) => { total += n; if (n > bn) { bn = n; best = k; } });
+      if (!total) return "Pass map: nothing yet. Make a pass.";
+      const [i, j] = best.split("-").map(Number);
+      return `Pass map · ${total} pass${total === 1 ? "" : "es"} over ${moves + 1} move${moves ? "s" : ""} · busiest lane ${i + 1} ↔ ${j + 1} (${bn})`;
+    };
+    mapBtn.addEventListener("click", () => {
+      mapOn = !mapOn;
+      mapBtn.setAttribute("aria-pressed", String(mapOn));
+      tile.classList.toggle("show-map", mapOn);
+      drawMap();
+      c.say(mapOn ? mapLine() : passes ? status() : "");
+    });
+
     const render = () => {
       players.forEach((g, i) => g.setAttribute("transform", `translate(${pos[i].x.toFixed(1)} ${pos[i].y.toFixed(1)})`));
-      if (!shot && !busy) { const b = held(holder); ballAt(b.x, b.y); }
+      if (mode === "held" && !shot) { const b = held(holder); hx.set(b.x); hy.set(b.y); }
+      if (links.size) drawMap();
     };
     const chance = () => {
       const p = pos[holder], d = Math.hypot(GOAL.x - p.x, (GOAL.y0 + GOAL.y1) / 2 - p.y);
@@ -245,57 +419,138 @@
     };
     const status = () => `${passes} pass${passes === 1 ? "" : "es"} · chance ${chance().toFixed(2)}`;
     const line = (a, b) => el("path", { class: "ball-line is-draft", d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}` }, gLines);
-    const travel = (a, b, dur, done) => {
-      busy = true;
-      stop = tween(dur, (k) => { const e = ease(k); ballAt(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e); }, () => { busy = false; stop = () => {}; done(); });
-    };
     const segDist = (a, b, p) => {
       const vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy || 1;
       const t = clamp(0, 1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L2);
-      return Math.hypot(a.x + vx * t - p.x, a.y + vy * t - p.y);
+      return { d: Math.hypot(a.x + vx * t - p.x, a.y + vy * t - p.y), t };
     };
     const clear = () => { gLines.textContent = ""; };
-    const fresh = () => { clear(); holder = 0; passes = 0; shot = false; render(); };
+
+    /* ---------- Physics ----------
+       roll(): a kick sized so friction brings the ball to `to` still moving at vEnd.
+       loose(): free rolling with friction, bouncing off the box it's given. */
+    const cancelRoll = () => { if (rollTask) { M.halt(rollTask); rollTask = null; } busy = false; };
+    const roll = (to, vEnd, arrive) => {
+      cancelRoll();
+      mode = "roll"; busy = true;
+      const x0 = B.x, y0 = B.y, dx = to.x - x0, dy = to.y - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      if (M.reduced() || document.hidden) { B.x = to.x; B.y = to.y; drawB(); busy = false; arrive(ux * vEnd, uy * vEnd); return; }
+      let s = 0, v = Math.sqrt(2 * FRICTION * d + vEnd * vEnd);
+      const task = (dt) => {
+        if (rollTask !== task) return false;
+        v = Math.max(vEnd, v - FRICTION * dt);
+        s += v * dt;
+        B.spin += (v * dt / BR) * (180 / Math.PI);
+        if (s >= d) { B.x = to.x; B.y = to.y; drawB(); rollTask = null; busy = false; arrive(ux * v, uy * v); return false; }
+        B.x = x0 + ux * s; B.y = y0 + uy * s; drawB();
+        return true;
+      };
+      rollTask = task;
+      M.run(task);
+    };
+    const loose = (vx, vy, box, fr, settle) => {
+      cancelRoll();
+      mode = "roll"; busy = true;
+      if (M.reduced() || document.hidden) {
+        const sp = Math.hypot(vx, vy) || 1, reach = (sp * sp) / (2 * fr);
+        B.x = clamp(box.x0, box.x1, B.x + (vx / sp) * reach); B.y = clamp(box.y0, box.y1, B.y + (vy / sp) * reach); drawB();
+        busy = false; settle(); return;
+      }
+      const task = (dt) => {
+        if (rollTask !== task) return false;
+        const sp = Math.hypot(vx, vy);
+        if (sp < 6) { rollTask = null; busy = false; settle(); return false; }
+        const k = Math.max(0, sp - fr * dt) / sp;
+        vx *= k; vy *= k;
+        B.x += vx * dt; B.y += vy * dt;
+        if (B.x < box.x0) { B.x = box.x0; vx = -vx * 0.6; } else if (B.x > box.x1) { B.x = box.x1; vx = -vx * 0.6; }
+        if (B.y < box.y0) { B.y = box.y0; vy = -vy * 0.6; } else if (B.y > box.y1) { B.y = box.y1; vy = -vy * 0.6; }
+        B.spin += (sp * dt / BR) * (180 / Math.PI);
+        drawB();
+        return true;
+      };
+      rollTask = task;
+      M.run(task);
+    };
+
+    let gen = 0;
+    const fresh = () => { gen++; cancelRoll(); clear(); holder = 0; passes = 0; shot = false; kp.set(0); snapHeld(); render(); };
 
     const pass = (i) => {
       if (busy) return;
       c.touched();
-      if (shot) fresh();
+      if (shot) { moves++; fresh(); }
       if (i === holder) { c.say(passes ? status() : ""); return; }
       const a = held(holder), b = held(i);
-      let hit = null, best = 9;
-      DEF.forEach(([x, y]) => { const d = segDist(pos[holder], pos[i], { x, y }); if (d < best) { best = d; hit = { x, y }; } });
+      let hit = null, best = 9, bt = 0;
+      DEF.forEach(([x, y]) => { const r = segDist(pos[holder], pos[i], { x, y }); if (r.d < best) { best = r.d; bt = r.t; hit = { x, y }; } });
       if (hit) {
-        const ln = line(a, hit);
+        // Roll to the defender's shin, deflect off it, then the move restarts from player 1.
+        const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+        const along = clamp(0, L, bt * L - 7);
+        const contact = { x: a.x + ux * along, y: a.y + uy * along };
+        const ln = line(a, contact);
         c.say("Read by the defender. Try another lane.");
-        travel(a, hit, 300, () => setTimeout(() => {
-          clear(); gLines.append(ln); holder = 0; passes = 0; render();
-        }, reduce ? 0 : 450));
+        roll(contact, 150, (vx, vy) => {
+          let nx = contact.x - hit.x, ny = contact.y - hit.y; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+          const dot = vx * nx + vy * ny;
+          let rx = (vx - 2 * dot * nx) * 0.55, ry = (vy - 2 * dot * ny) * 0.55;
+          rx += (Math.random() - 0.5) * 40; ry += (Math.random() - 0.5) * 40;
+          const g0 = gen;
+          loose(rx, ry, PITCH, FRICTION, () => setTimeout(() => {
+            if (g0 !== gen) return;
+            clear(); gLines.append(ln); holder = 0; passes = 0;
+            roll(held(0), 40, (vx2, vy2) => receive(0, vx2, vy2));
+          }, M.reduced() ? 0 : 300));
+        });
         return;
       }
       const ln = line(a, b);
-      travel(a, b, 350, () => { ln.classList.remove("is-draft"); holder = i; passes++; c.say(status()); render(); });
+      roll(b, 70, (vx, vy) => {
+        ln.classList.remove("is-draft");
+        const key = Math.min(holder, i) + "-" + Math.max(holder, i);
+        links.set(key, (links.get(key) || 0) + 1);
+        holder = i; passes++;
+        receive(i, vx, vy);
+        mapBtn.hidden = false;
+        drawMap();
+        c.say(mapOn ? mapLine() : status());
+      });
     };
     const shoot = () => {
       if (busy || shot) return;
       c.touched();
       const p = chance(), goal = Math.random() < p, st = status();
       const a = held(holder);
-      const b = goal ? { x: 314, y: GOAL.y0 + 4 + Math.random() * (GOAL.y1 - GOAL.y0 - 8) } : { x: 303, y: 70 };
-      const ln = line(a, b);
+      const aimY = GOAL.y0 + 4 + Math.random() * (GOAL.y1 - GOAL.y0 - 8);
+      const ln = line(a, { x: goal ? 314 : 303, y: aimY });
       shot = true;
-      travel(a, b, 450, () => { ln.classList.remove("is-draft"); c.say(`${st} · ${goal ? "Goal." : "Saved. Variance."}`); });
+      if (goal) {
+        kp.set(clamp(-6, 6, (aimY > 70 ? -1 : 1) * 5));                 // dives the wrong way
+        roll({ x: 312, y: aimY }, 140, (vx, vy) => {
+          ln.classList.remove("is-draft");
+          // The net takes it: a small box with heavy friction.
+          loose(vx, vy, { x0: 311, x1: 316.5, y0: GOAL.y0 + 2, y1: GOAL.y1 - 2 }, FRICTION * 6, () => {});
+          c.say(`${st} · Goal.`);
+        });
+      } else {
+        kp.set(clamp(-6, 6, aimY - 70));                                  // gets across
+        roll({ x: 302, y: aimY }, 170, (vx, vy) => {
+          ln.classList.remove("is-draft");
+          loose(-vx * 0.5, vy * 0.6 + (Math.random() - 0.5) * 60, PITCH, FRICTION, () => {});
+          c.say(`${st} · Saved. Variance.`);
+        });
+      }
     };
 
     players.forEach((g, i) => {
-      const hit = g; // the whole player (hit ring, dot, number) is the handle
       let drag = null;
-      hit.addEventListener("pointerdown", (e) => {
+      g.addEventListener("pointerdown", (e) => {
         if (e.button) return;
         drag = { x0: e.clientX, y0: e.clientY, moved: false };
-        hit.setPointerCapture(e.pointerId);
+        try { g.setPointerCapture(e.pointerId); } catch (_) {}
       });
-      hit.addEventListener("pointermove", (e) => {
+      g.addEventListener("pointermove", (e) => {
         if (!drag) return;
         if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
         drag.moved = true;
@@ -307,10 +562,10 @@
         if (!drag) return;
         const moved = drag.moved;
         drag = null;
-        if (moved) { c.touched(); if (passes && !shot) c.say(status()); } else pass(i);
+        if (moved) { c.touched(); if (passes && !shot) c.say(mapOn ? mapLine() : status()); } else pass(i);
       };
-      hit.addEventListener("pointerup", up);
-      hit.addEventListener("pointercancel", () => { drag = null; });
+      g.addEventListener("pointerup", up);
+      g.addEventListener("pointercancel", () => { drag = null; });
       g.addEventListener("keydown", (e) => {
         const m = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] }[e.key];
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pass(i); return; }
@@ -319,13 +574,19 @@
         pos[i] = { x: clamp(14, 306, pos[i].x + m[0]), y: clamp(14, 126, pos[i].y + m[1]) };
         c.touched();
         render();
-        if (passes && !shot) c.say(status());
+        if (passes && !shot) c.say(mapOn ? mapLine() : status());
       });
     });
     goalBtn.addEventListener("click", shoot);
     btnKeys(goalBtn, shoot);
+    snapHeld();
     render();
-    c.onReset(() => { stop(); busy = false; pos = START.map(([x, y]) => ({ x, y })); fresh(); });
+    c.onReset(() => {
+      cancelRoll(); pos = START.map(([x, y]) => ({ x, y }));
+      links.clear(); moves = 0; mapOn = false; mapBtn.hidden = true; mapBtn.setAttribute("aria-pressed", "false");
+      tile.classList.remove("show-map"); gMap.textContent = "";
+      kp.set(0, true); fresh();
+    });
   };
 
   /* =========================================================
@@ -350,13 +611,16 @@
     [["chicken"], "just protein (high conviction)", true],
     [["guac"], "guac, extra (yes, it's extra)", true],
   ];
+  // Per serving: [kcal, protein g, carbs g, fat g]. Rounded from typical published figures;
+  // shown as illustrative, not as nutrition advice.
+  const MACRO = { rice: [210, 4, 40, 4], beans: [130, 8, 22, 1.5], chicken: [180, 32, 0, 7], salsa: [25, 0, 4, 0], guac: [230, 2, 8, 22], cheese: [110, 6, 1, 8] };
   const glyph = (name, size) => `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="${ING[name]}"/></svg>`;
 
   const initCook = (tile) => {
     const c = chrome(tile), svg = c.svg;
     svg.setAttribute("preserveAspectRatio", "xMaxYMid meet");
     // Move the bowl to the right; the item rail sits on the left.
-    const pot = el("g", { class: "cook-pot", transform: "translate(182 16) scale(.72) translate(-84 0)" });
+    const pot = el("g", { class: "cook-pot", transform: "translate(194 8) scale(.64) translate(-84 0)" });
     svg.querySelectorAll(".steam, .pot").forEach((n) => pot.append(n));
     svg.append(pot);
     el("path", { class: "steam steam--x", d: "M106 70 C 96 56, 116 48, 106 34" }, pot);
@@ -370,6 +634,9 @@
       el("path", { d: ING[k] }, g);
       inPot[k] = g;
     });
+    // The bowl rocks on a spring when something lands in it.
+    const POT_T = pot.getAttribute("transform");
+    const rock = M.spring({ k: 320, c: 9, eps: 0.005, onFrame: (r) => pot.setAttribute("transform", Math.abs(r) < 0.005 ? POT_T : `${POT_T} rotate(${r.toFixed(3)} 160 122)`) });
     const lid = el("g", { class: "cook-lid" }, pot);
     el("path", { d: "M90 76 H230 M100 76 C112 62 208 62 220 76 M152 66 H168" }, lid);
     el("path", { class: "puff", d: "M86 72c-5-2-3-7-8-9M234 72c5-2 3-7 8-9" }, pot);
@@ -398,6 +665,32 @@
     lidBtn.type = "button";
     lidBtn.setAttribute("aria-pressed", "false");
 
+    /* Running totals, counted on springs; a stacked bar shows where the calories come from. */
+    const mac = h("div", "cook-mac", c.stage);
+    mac.setAttribute("aria-hidden", "true");
+    mac.innerHTML = `<p class="cook-mac-k"><b>0</b> kcal</p><p class="cook-mac-g">P <b>0</b> · C <b>0</b> · F <b>0</b> g</p>` +
+      `<span class="cook-mac-bar"><i class="m-p"></i><i class="m-c"></i><i class="m-f"></i></span><p class="cook-mac-n">approx. · illustrative</p>`;
+    const [kOut, pOut, cOut, fOut] = mac.querySelectorAll("b");
+    const segs = mac.querySelectorAll(".cook-mac-bar i");
+    const mv = { k: 0, p: 0, c: 0, f: 0 };
+    const paintMac = M.painter(() => {
+      kOut.textContent = Math.round(mv.k); pOut.textContent = Math.round(mv.p); cOut.textContent = Math.round(mv.c); fOut.textContent = Math.round(mv.f);
+      const pk = mv.p * 4, ck = mv.c * 4, fk = mv.f * 9, tot = pk + ck + fk || 1;
+      segs[0].style.flexGrow = (pk / tot).toFixed(4); segs[1].style.flexGrow = (ck / tot).toFixed(4); segs[2].style.flexGrow = (fk / tot).toFixed(4);
+    });
+    const ms = {};
+    Object.keys(mv).forEach((k) => (ms[k] = M.spring({ k: 90, c: 17, eps: 0.2, onFrame: (x) => { mv[k] = Math.max(0, x); paintMac(); } })));
+    const totals = () => {
+      const t = [0, 0, 0, 0];
+      set.forEach((k) => MACRO[k].forEach((v, i) => (t[i] += v)));
+      return t;
+    };
+    const countMac = () => {
+      const t = totals();
+      ms.k.set(t[0]); ms.p.set(t[1]); ms.c.set(t[2]); ms.f.set(t[3]);
+      tile.classList.toggle("has-macro", set.size > 0);
+    };
+
     const dish = () => {
       const has = (a) => a.every((k) => set.has(k));
       for (const [need, name, exact] of DISH) if (has(need) && (!exact || set.size === need.length)) return name;
@@ -412,35 +705,58 @@
       const names = [...Object.keys(ING)].filter((k) => set.has(k));
       const list = names.length ? names.join(", ").replace(/^./, (m) => m.toUpperCase()) : "Empty bowl";
       const d = dish();
-      c.say(`${list} · ${HEAT[heat]}${d ? ` → ${d}?` : ""}`);
+      const t = totals();
+      c.say(`${list} · ${HEAT[heat]}${d ? ` → ${d}?` : ""}${set.size ? ` · ≈ ${t[0]} kcal, illustrative` : ""}`);
+      countMac();
     };
-    const fly = (k, done) => {
-      if (reduce || document.hidden) { done(); return; }
+    /* The drop: a ballistic throw from the chip to the item's slot in the bowl (gravity, a solved
+       launch velocity), a damped bounce or two on landing, a spin that reverses on impact, and the
+       bowl rocks on its spring. Reduced motion: it simply appears. */
+    const KEYS = Object.keys(ING);
+    const drops = new Set();
+    const drop = (k, done) => {
+      if (M.reduced() || document.hidden) { done(); return; }
       const sr = c.stage.getBoundingClientRect(), from = btn[k].querySelector("svg").getBoundingClientRect();
-      const pt = svg.createSVGPoint(); pt.x = 160; pt.y = 96;
+      const i = KEYS.indexOf(k);
+      const pt = svg.createSVGPoint(); pt.x = 106 + i * 17 + 7.6; pt.y = 90 + 7.6;
       const to = pt.matrixTransform(pot.getScreenCTM());
       const g = h("span", "cook-fly", c.stage);
       g.innerHTML = glyph(k, 16);
-      const x0 = from.left - sr.left, y0 = from.top - sr.top, x1 = to.x - sr.left - 8, y1 = to.y - sr.top - 8;
-      const mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 30;
-      const anim = g.animate([
-        { transform: `translate(${x0}px, ${y0}px)` },
-        { transform: `translate(${mx}px, ${my}px)`, offset: 0.5 },
-        { transform: `translate(${x1}px, ${y1}px) scale(.8)` },
-      ], { duration: 400, easing: "ease-in-out" });
-      anim.onfinish = anim.oncancel = () => { g.remove(); done(); };
+      let x = from.left - sr.left, y = from.top - sr.top;
+      const x1 = to.x - sr.left - 8, y1 = to.y - sr.top - 8, G = 1900, T = 0.52;
+      let vx = (x1 - x) / T, vy = (y1 - y - 0.5 * G * T * T) / T, rot = 0, vr = (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 300), hits = 0;
+      const put = () => { g.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`; };
+      put();
+      const finish = () => { M.halt(task); drops.delete(finish); g.remove(); done(); };
+      const task = (dt) => {
+        if (!g.isConnected) return false;
+        vy += G * dt; x += vx * dt; y += vy * dt; rot += vr * dt;
+        if (hits) x += (x1 - x) * Math.min(1, dt * 12);   // settle into the slot after the first touch
+        if (vy > 0 && y >= y1) {
+          y = y1; hits++;
+          if (hits === 1) rock.kick((i < 3 ? -1 : 1) * Math.min(60, vy * 0.05));   // lands left of centre, tips left
+          vy = -vy * 0.3; vx = 0; vr *= -0.45;
+          if (Math.abs(vy) < 80 || hits > 2) { put(); finish(); return false; }
+        }
+        put();
+        return true;
+      };
+      drops.add(finish);
+      M.run(task);
     };
     const toggle = (k) => {
       c.touched();
       const on = !set.has(k);
       btn[k].setAttribute("aria-pressed", String(on));
-      if (on) { set.add(k); sync(); fly(k, () => { if (set.has(k)) inPot[k].classList.add("is-on"); }); }
+      if (on) { set.add(k); sync(); drop(k, () => { if (set.has(k)) inPot[k].classList.add("is-on"); }); }
       else { set.delete(k); inPot[k].classList.remove("is-on"); sync(); }
     };
     range.addEventListener("input", () => { heat = +range.value; c.touched(); sync(); });
     lidBtn.addEventListener("click", () => { lidOn = !lidOn; lidBtn.setAttribute("aria-pressed", String(lidOn)); c.touched(); sync(); });
     c.onReset(() => {
       set.clear(); heat = 0; lidOn = false; range.value = 0;
+      [...drops].forEach((f) => f());
+      countMac();
       Object.keys(ING).forEach((k) => { btn[k].setAttribute("aria-pressed", "false"); inPot[k].classList.remove("is-on"); });
       lidBtn.setAttribute("aria-pressed", "false");
       tile.classList.remove("is-played", "lid-on", "heat-0", "heat-1", "heat-2", "heat-3");
@@ -470,6 +786,55 @@
     const bars = [...svg.querySelectorAll("rect")];
     const N = bars.length, X0 = 20, X1 = 300;
     const baseH = bars.map((r) => +r.getAttribute("height"));
+    /* Live layers over the bars: a soft mirrored envelope traced through the bar tops, peak caps
+       that hang and then fall under gravity, and a low glow that breathes with the bass. */
+    const MID = 70, HALF = 48;
+    const env = el("path", { class: "wv-env" });
+    svg.insertBefore(env, bars[0]);
+    const cx = bars.map((r) => +r.getAttribute("x") + +r.getAttribute("width") / 2);
+    const caps = bars.map((r) => {
+      const a = { x: r.getAttribute("x"), width: r.getAttribute("width"), height: 1.4, y: MID, rx: 0.6 };
+      return [el("rect", { class: "wv-cap", ...a }, svg), el("rect", { class: "wv-cap", ...a }, svg)];
+    });
+    const lvl = new Float32Array(N), peak = new Float32Array(N), pv = new Float32Array(N);
+    let lastT = 0, bassS = 0;
+    const smooth = (pts) => {
+      // Catmull-Rom through the points, as cubic Béziers.
+      let d = "";
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+        d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      }
+      return d;
+    };
+    const drawLive = (dt) => {
+      const top = [], bot = [];
+      let bass = 0;
+      for (let i = 0; i < N; i++) {
+        const y = lvl[i];
+        if (y >= peak[i]) { peak[i] = y; pv[i] = 0; } else { pv[i] += 2.4 * dt; peak[i] = Math.max(y, peak[i] - pv[i] * dt); }
+        caps[i][0].setAttribute("y", (MID - HALF * peak[i] - 3).toFixed(2));
+        caps[i][1].setAttribute("y", (MID + HALF * peak[i] + 1.6).toFixed(2));
+        bars[i].style.opacity = (0.45 + 0.55 * y).toFixed(3);
+        top.push([cx[i], MID - HALF * y - 1.5]);
+        bot.push([cx[i], MID + HALF * y + 1.5]);
+        if (i < 5) bass += y / 5;
+      }
+      bot.reverse();
+      env.setAttribute("d", `M${top[0][0].toFixed(1)} ${MID}` + ` L${top[0][0].toFixed(1)} ${top[0][1].toFixed(1)}` + smooth(top) +
+        ` L${bot[0][0].toFixed(1)} ${bot[0][1].toFixed(1)}` + smooth(bot) + " Z");
+      bassS += (bass - bassS) * Math.min(1, dt * 10);
+      c.stage.style.setProperty("--bass", bassS.toFixed(3));
+    };
+    const clearLive = () => {
+      env.removeAttribute("d");
+      peak.fill(0); pv.fill(0); lvl.fill(0); bassS = 0; lastT = 0;
+      caps.forEach(([a, b]) => { a.setAttribute("y", MID); b.setAttribute("y", MID); });
+      bars.forEach((r) => (r.style.opacity = ""));
+      c.stage.style.setProperty("--bass", "0");
+    };
     svg.setAttribute("role", "slider");
     svg.setAttribute("tabindex", "0");
     svg.setAttribute("aria-label", "Position in preview");
@@ -528,9 +893,11 @@
     }).catch(() => {}));
     const urlFor = (s) => (fresh && fresh[s.id]) || s.url;
 
-    const loop = () => {
+    const loop = (now) => {
       raf = 0;
       if (!playing || document.hidden) return;
+      const dt = lastT ? Math.min(0.064, Math.max(0.001, (now - lastT) / 1000)) : 1 / 60;
+      lastT = now;
       if (an && live) {
         an.getByteFrequencyData(data);
         const top = Math.floor(data.length * 0.75);
@@ -542,7 +909,9 @@
           // Square to widen the dynamic range; lift the treble, which carries less energy.
           const y = clamp(0.05, 1, Math.pow(v / 255, 2) * (0.75 + 0.9 * i / (N - 1)));
           bars[i].style.transform = `scaleY(${y.toFixed(3)})`;
+          lvl[i] = y;
         }
+        drawLive(dt);
         if (sum > 0) zeroT = -1;
         else if (zeroT >= 0 && audio.currentTime > 0.5) { live = false; liveMode(false); tile.classList.add("is-fallback"); }
       }
@@ -552,6 +921,7 @@
     const kick = () => { if (!raf && playing && !document.hidden) raf = requestAnimationFrame(loop); };
     const liveMode = (on) => {
       tile.classList.toggle("is-live", on);
+      if (!on) clearLive();
       bars.forEach((r, i) => {
         if (on) { r.setAttribute("y", 22); r.setAttribute("height", 96); }
         else { r.setAttribute("y", (70 - baseH[i] / 2).toFixed(2)); r.setAttribute("height", baseH[i].toFixed(2)); r.style.transform = ""; }

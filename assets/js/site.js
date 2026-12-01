@@ -15,7 +15,7 @@
 
   // Reading order of the site. "Next chapter" links follow this sequence.
   const PAGES = [
-    { id: "home",   n: "01", label: "Index",  title: "Index",           href: "index.html",      sub: "Where it starts" },
+    { id: "home",   n: "01", label: "Home",   title: "Home",         href: "index.html",      sub: "Where it starts" },
     { id: "work",   n: "02", label: "Work",   title: "Selected Work",   href: "work/index.html", sub: "Questions I tested, and what I built to answer them" },
     { id: "record", n: "03", label: "Record", title: "The Record",      href: "record.html",     sub: "Experience, leadership and service, in order" },
     { id: "about",  n: "04", label: "About",  title: "About & Contact", href: "about.html",      sub: "Who I am, and how to ask me anything" },
@@ -88,8 +88,12 @@
           <span class="kbtn-t">Search</span><kbd aria-hidden="true">${isMac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
         <a class="btn" href="${RESUME}" target="_blank" rel="noopener" data-no-curtain>Résumé <span class="arr">↗</span></a>
-        <button class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme (T)">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+        <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Light or dark: click, or slide the knob">
+          <span class="tt-track" aria-hidden="true">
+            <svg class="tt-ico tt-sun" viewBox="0 0 12 12"><circle cx="6" cy="6" r="2.2"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M2.3 9.7l1-1M8.7 3.3l1-1"/></svg>
+            <svg class="tt-ico tt-moon" viewBox="0 0 12 12"><path d="M9.6 7.6A4.2 4.2 0 0 1 4.4 2.4a4.2 4.2 0 1 0 5.2 5.2z"/></svg>
+            <span class="tt-knob"></span>
+          </span>
         </button>
       </nav>
     </div>`;
@@ -149,6 +153,11 @@
         <a href="${root}colophon.html" ${page === "colophon" ? 'aria-current="page"' : ""}>Colophon</a>
       </nav>
       <p class="site-vitals mono" data-ak-vitals hidden></p>
+      <button class="ak-rope" type="button" aria-label="Back to the top of the page" title="Pull the cord, or click it, to go back to the top">
+        <svg class="ak-rope-svg" width="44" height="160" viewBox="0 0 44 160" aria-hidden="true"><path class="ak-rope-cord" d="M22 0 L22 34"/></svg>
+        <span class="ak-rope-bead" aria-hidden="true"></span>
+        <span class="ak-rope-t" aria-hidden="true">Top</span>
+      </button>
     </div>`;
   (document.querySelector(".next") || main || body.lastElementChild).after(footer);
   // Printed pages get a letterhead instead of the header (print.css shows it; hidden on screen).
@@ -160,7 +169,7 @@
   body.prepend(ph);
   if (skip) body.prepend(skip); // first stop in the tab order
   // Craft layer (command palette, shortcuts, figure sources, prefetch) and the print sheet.
-  [["craft.css?v=2", ""], ["print.css?v=1", "print"]].forEach(([f, media]) => {
+  [["craft.css?v=2", ""], ["print.css?v=2", "print"]].forEach(([f, media]) => {
     const l = document.createElement("link");
     l.rel = "stylesheet"; l.href = root + "assets/css/" + f;
     if (media) { l.media = media; l.id = "ak-print-css"; }
@@ -180,7 +189,7 @@
     body.append(sc);
   }
   // detail.js (the tactile layer: magnets, tilt, scrubbable figures, the reading rail, § slips, citations) everywhere.
-  [["craft.js?v=4", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=1", true]].forEach(([f, on]) => {
+  [["craft.js?v=5", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=2", true]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;
@@ -230,6 +239,25 @@
     const t = e.viewTransition;
     if (t) [t.ready, t.finished, t.updateCallbackDone].forEach((p) => p && p.catch(() => {}));
   }));
+  // Direction between pages: moving along the reading order slides the page in from the right, moving back
+  // slides it in from the left, anything else just fades. The leaving page decides (it knows both addresses)
+  // and leaves a note in sessionStorage; the arriving page's inline head script turns it into html[data-vt]
+  // before its first frame, which is what base.css keys the animation on.
+  const ORDER = ["index.html", "work/index.html", "work/sentiment.html", "work/agents.html", "record.html", "about.html", "colophon.html"];
+  const rank = (href) => {
+    try {
+      const p = new URL(href, location.href).pathname.replace(/\/$/, "/index.html");
+      const hit = [...ORDER].sort((a, b) => b.length - a.length).find((h) => p.endsWith("/" + h));
+      return hit ? ORDER.indexOf(hit) : -1;
+    } catch (e) { return -1; }
+  };
+  addEventListener("pageswap", (e) => {
+    if (!e.viewTransition || !e.activation || !e.activation.entry) return;
+    const a = rank(location.href), b = rank(e.activation.entry.url);
+    const dir = a < 0 || b < 0 || a === b ? "side" : b > a ? "fwd" : "back";
+    try { sessionStorage.setItem("ak-vt", dir); } catch (err) {}
+  });
+  if (doc.dataset.vt) setTimeout(() => { delete doc.dataset.vt; }, 1400);
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a");
     if (!a || reduce || nativeVT) return;
@@ -268,6 +296,8 @@
   const themeBtn = header.querySelector(".theme-toggle");
   themeBtn.setAttribute("aria-pressed", doc.dataset.theme === "dark");
   // The new theme opens as an iris from wherever it was asked for (View Transitions; plain swap otherwise).
+  // `from` is an element (the iris opens from its centre) or a point { x, y } in viewport pixels.
+  let switching = false;
   const toggleTheme = (from) => {
     const nextTheme = (doc.dataset.theme || "light") === "dark" ? "light" : "dark";
     const apply = () => {
@@ -277,19 +307,36 @@
       dispatchEvent(new CustomEvent("ak:theme", { detail: nextTheme }));
       themeColor();
     };
-    if (reduce || !document.startViewTransition || document.hidden) { apply(); return nextTheme; }
-    const r = (from && from.getBoundingClientRect && from.getBoundingClientRect()) || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
-    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    // Reduced motion, no API, a hidden tab, or a switch already running (a second click mid-iris): swap at once.
+    if (reduce || !document.startViewTransition || document.hidden || switching) { apply(); return nextTheme; }
+    let x, y;
+    if (from && typeof from.x === "number" && typeof from.y === "number") { x = from.x; y = from.y; }
+    else {
+      const r = (from && from.getBoundingClientRect && from.getBoundingClientRect()) || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+      x = r.left + r.width / 2; y = r.top + r.height / 2;
+    }
+    x = clamp(x, 0, innerWidth); y = clamp(y, 0, innerHeight);
     doc.style.setProperty("--tx", x + "px");
     doc.style.setProperty("--ty", y + "px");
     doc.style.setProperty("--tr", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+    // .theme-switching takes the header and main out of the page-to-page transition, so only the root iris runs.
     doc.classList.add("theme-switching");
-    const done = () => doc.classList.remove("theme-switching");
-    try { document.startViewTransition(apply).finished.then(done, done); } catch (e) { apply(); done(); }
-    setTimeout(done, 1500);
+    switching = true;
+    let t = 0;
+    const done = () => { clearTimeout(t); switching = false; doc.classList.remove("theme-switching"); };
+    try {
+      const vt = document.startViewTransition(apply);
+      [vt.ready, vt.updateCallbackDone].forEach((p) => p && p.catch(() => {}));
+      vt.finished.then(done, done);
+    } catch (e) { apply(); done(); }
+    t = setTimeout(done, 1500);
     return nextTheme;
   };
-  themeBtn.addEventListener("click", () => toggleTheme(themeBtn));
+  // A pointer click opens the iris from the exact point pressed; a keyboard press from the switch's centre.
+  themeBtn.addEventListener("click", (e) => toggleTheme(e.detail && e.clientX + e.clientY > 0 ? { x: e.clientX, y: e.clientY } : themeBtn));
+  // The footer cord: detail.js gives it a spring and a pull. Without that layer it is still a plain "back to top".
+  const rope = footer.querySelector(".ak-rope");
+  if (rope) rope.addEventListener("click", () => { if (!doc.classList.contains("ak-detail")) { scrollTo({ top: 0 }); if (mainEl) mainEl.focus({ preventScroll: true }); } });
   // Keep the browser chrome colour in step with the paper in either theme.
   const themeColor = () => {
     const m = document.querySelector('meta[name="theme-color"]');

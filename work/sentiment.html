@@ -13,13 +13,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2eadb">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/base.css?v=12">
+<link rel="stylesheet" href="../assets/css/base.css?v=13">
 <link rel="stylesheet" href="../assets/css/work.css?v=17">
 <link rel="stylesheet" href="../assets/css/surface.css?v=1">
 <link rel="stylesheet" href="../assets/css/sentiment-play.css?v=1">
+<link rel="stylesheet" href="../assets/css/sentiment-explore.css?v=1">
 </head>
 <body data-page="case" data-root="../" data-next="agents" class="cs-sentiment">
 <main id="main">
@@ -58,11 +59,64 @@
     </div>
     <div class="cs-chapter-body">
       <p class="body" data-reveal>Markets react to headlines. That part isn&rsquo;t controversial. The useful question is narrower: <strong>if you score the tone of the news each day, can you trade on it the next — and beat simply holding the index?</strong></p>
-      <p class="body" data-reveal>Mohammed Almasbah and I tested it for our Data Science for Finance class project. We scored roughly <strong>6.5 million US-economy news stories</strong> (Alexandria Technology&rsquo;s AE@USA feed, 2000–2023) and lined them up against daily S&amp;P 500 close-to-close returns.</p>
-      <p class="body" data-reveal>Timing is where a study like this can fool itself, so we drew a hard line at <strong>4 PM Eastern</strong> — timezone- and daylight-saving-aware. A story counts only toward a return a trader could actually have acted on; after-close, weekend and holiday stories (502,298 of them) roll forward to the next real trading day.</p>
+      <p class="body" data-reveal>Mohammed Almasbah and I tested it for our Data Science for Finance class project. We scored roughly <strong>6.5 million US-economy news stories</strong> (Alexandria Technology&rsquo;s AE@USA feed, 2000–2023) and lined them up against daily S&amp;P 500 close-to-close returns.<sup class="ak-fn"><a href="#fn-1" id="fnref-1" data-fn>1</a></sup></p>
+      <p class="body" data-reveal>Timing is where a study like this can fool itself, so we drew a hard line at <strong>4 PM Eastern</strong> — timezone- and daylight-saving-aware. A story counts only toward a return a trader could actually have acted on; after-close, weekend and holiday stories (502,298 of them) roll forward to the next real trading day.<sup class="ak-fn"><a href="#fn-2" id="fnref-2" data-fn>2</a></sup></p>
       <p class="body" data-reveal>Each day became 15 features across six families: sentiment level, dispersion, volume and attention, probability and confidence, topic-level tone for the Fed and markets, and momentum. Rolling features were shifted so no day could see its own future.</p>
       <p class="body" data-reveal>We tried LASSO, Ridge and Elastic Net, and kept one to do the translating: an <strong>Elastic Net</strong>. It blends LASSO&rsquo;s habit of zeroing out weak inputs with Ridge&rsquo;s steadiness when inputs move together — and fifteen sentiment measures are mostly cousins of each other. We tuned it with GridSearchCV over a five-fold TimeSeriesSplit, trained on 2000 to March 2019 and validated on March 2019 to 2023. We never shuffled the data, and we fit the scaler on training data only.</p>
-      <p class="body" data-reveal>Then we locked it and pointed it at two years it had never seen.</p>
+      <p class="body" data-reveal>Then we locked it and pointed it at two years it had never seen.<sup class="ak-fn"><a href="#fn-3" id="fnref-3" data-fn>3</a></sup></p>
+    </div>
+
+    <!-- The method, one step at a time (sentiment-explore.js). Without JS every step reads as a list. -->
+    <div class="sx-method cs-wide" id="method" data-reveal>
+      <div class="sx-method-head">
+        <span class="label">The method, one step at a time</span>
+        <span class="note">Six steps</span>
+      </div>
+      <ol class="sx-nodes" aria-label="Method steps">
+        <li><button type="button" class="sx-node" aria-controls="mstep-1"><span class="sx-node-n">01</span><span class="sx-node-t">News in</span></button></li>
+        <li><button type="button" class="sx-node" aria-controls="mstep-2"><span class="sx-node-n">02</span><span class="sx-node-t">Score &amp; time</span></button></li>
+        <li><button type="button" class="sx-node" aria-controls="mstep-3"><span class="sx-node-n">03</span><span class="sx-node-t">Features</span></button></li>
+        <li><button type="button" class="sx-node" aria-controls="mstep-4"><span class="sx-node-n">04</span><span class="sx-node-t">Elastic Net</span></button></li>
+        <li><button type="button" class="sx-node" aria-controls="mstep-5"><span class="sx-node-n">05</span><span class="sx-node-t">Validate, then lock</span></button></li>
+        <li><button type="button" class="sx-node" aria-controls="mstep-6"><span class="sx-node-n">06</span><span class="sx-node-t">Trade the sign</span></button></li>
+      </ol>
+      <div class="sx-mpanels" aria-live="polite">
+        <div class="sx-mpanel" id="mstep-1">
+          <span class="label">Step 1 · Data</span>
+          <h3 class="h3">Roughly 6.5 million stories, and one return a day</h3>
+          <p>US-economy news from Alexandria Technology&rsquo;s AE@USA feed, 2000–2023, lined up against daily S&amp;P 500 close-to-close returns. Nothing clever yet — just two tables that have to agree on what &ldquo;a day&rdquo; means.</p>
+        </div>
+        <div class="sx-mpanel" id="mstep-2">
+          <span class="label">Step 2 · Sentiment scoring and timing</span>
+          <h3 class="h3">Every story gets a tone, and a trading day</h3>
+          <p>Each story carries a tone score and how likely it is to read as positive or negative. The harder part is the clock: a story counts toward a day only if it landed before the 4 PM Eastern close. After-close, weekend and holiday stories — 502,298 of them — roll to the next real trading day.</p>
+        </div>
+        <div class="sx-mpanel" id="mstep-3">
+          <span class="label">Step 3 · Features</span>
+          <h3 class="h3">Fifteen ways to describe a news day</h3>
+          <p>Six families: sentiment level, dispersion, volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum. Rolling features are shifted by a day, so no row can peek at its own future.</p>
+        </div>
+        <div class="sx-mpanel" id="mstep-4">
+          <span class="label">Step 4 · The model</span>
+          <h3 class="h3">An Elastic Net, tuned without shuffling</h3>
+          <p>We compared LASSO, Ridge and Elastic Net and kept the Elastic Net. GridSearchCV over a five-fold TimeSeriesSplit picked alpha = 6×10⁻⁵ and l1_ratio = 0.95; the scaler saw training data only. It kept six of fifteen features (§ 03).</p>
+        </div>
+        <div class="sx-mpanel" id="mstep-5">
+          <span class="label">Step 5 · Validation, then the holdout</span>
+          <h3 class="h3">Train, validate, then stop touching it</h3>
+          <p>Trained on January 2000 to March 2019, validated on March 2019 to December 2023, then locked. The holdout — 522 trading days from January 2024 — was scored once, with no refitting. This is a single split, not a rolling walk-forward refit.</p>
+        </div>
+        <div class="sx-mpanel" id="mstep-6">
+          <span class="label">Step 6 · Strategy</span>
+          <h3 class="h3">Long if it expects up, short if it expects down</h3>
+          <p>Each day the strategy takes the side of the model&rsquo;s next-day forecast and is compared with simply holding the index. Results are before trading costs. On the holdout: −12.95% against +47.09%.</p>
+        </div>
+      </div>
+      <div class="sx-mnav">
+        <button type="button" class="sx-btn sx-prev"><span aria-hidden="true">←</span> Previous</button>
+        <span class="note sx-mcount" aria-hidden="true"></span>
+        <button type="button" class="sx-btn sx-next">Next <span aria-hidden="true">→</span></button>
+      </div>
     </div>
   </section>
 
@@ -120,10 +174,94 @@
               </dl>
             </div>
           </div>
-          <figcaption><span class="label">Fig. 1</span> <span class="cap">Growth of $1: validation, then the 2024–26 holdout, with rolling 60-day accuracy beneath.</span> <span class="note">Traced from our charts; figures from the final report.</span></figcaption>
+          <figcaption><span class="label">Fig. 1</span> <span class="cap">Growth of $1: validation, then the 2024–26 holdout, with rolling 60-day accuracy beneath.</span> <span class="note">Traced from our charts; figures from the final report. <a class="link-u" href="#explore">Open it up ↓</a></span></figcaption>
         </figure>
       </div>
     </div>
+  </section>
+
+  <!-- ============ §02b The same result, opened up (sentiment-explore.js) ============ -->
+  <section class="cs-chapter wrap sx-chapter" id="explore" aria-labelledby="chx">
+    <div class="cs-chapter-head">
+      <span class="cs-num">§ 02b</span>
+      <h2 class="h2" id="chx" data-split>Check it yourself</h2>
+      <p class="cs-sub" data-reveal>The same curves, on one timeline, for reading closely.</p>
+    </div>
+    <div class="cs-chapter-body">
+      <p class="body" data-reveal>Fig. 1 tells the result in order. This version lets you read any point, zoom into a stretch, and move the line between &ldquo;what we judged the model on&rdquo; and &ldquo;what came next.&rdquo; The stored data covers the validation and holdout windows only; the 2000–2019 training years aren&rsquo;t in it, so they aren&rsquo;t drawn.<sup class="ak-fn"><a href="#fn-4" id="fnref-4" data-fn>4</a></sup></p>
+    </div>
+
+    <figure class="cs-figure sx-fig cs-wide" id="sx" data-ak-still>
+      <div class="sx-bar">
+        <div class="sx-series" role="group" aria-label="Series shown">
+          <button type="button" class="sx-chip sx-r-bh" data-s="bh" aria-pressed="true"><i aria-hidden="true"></i>Buy &amp; hold</button>
+          <button type="button" class="sx-chip sx-r-st" data-s="st" aria-pressed="true"><i aria-hidden="true"></i>Strategy</button>
+          <button type="button" class="sx-chip sx-r-wi" data-s="wi" aria-pressed="false"><i aria-hidden="true"></i>What-if</button>
+          <button type="button" class="sx-chip sx-r-acc" data-s="acc" aria-pressed="true"><i aria-hidden="true"></i>60-day accuracy</button>
+        </div>
+        <div class="sx-scale" role="radiogroup" aria-label="Where each curve starts at $1">
+          <button type="button" role="radio" class="sx-seg" data-scale="rep" aria-checked="true">Each window from $1</button>
+          <button type="button" role="radio" class="sx-seg" data-scale="edge" aria-checked="false" tabindex="-1">From the left edge</button>
+        </div>
+      </div>
+
+      <div class="sx-frame" tabindex="0" role="group" aria-label="Fig. 4, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the traced points." aria-describedby="sx-help">
+        <canvas class="sx-base" aria-hidden="true"></canvas>
+        <canvas class="sx-over" aria-hidden="true"></canvas>
+        <div class="sx-read" aria-hidden="true"></div>
+        <div class="sx-split" role="slider" tabindex="0" aria-label="Dividing line between judged on and came next" aria-orientation="horizontal"><span class="sx-split-grip" aria-hidden="true"></span><span class="sx-split-tag" aria-hidden="true"><span>Judged on</span><span>Came next</span></span></div>
+        <p class="sx-status note" role="status">Loading the curves&hellip;</p>
+      </div>
+
+      <div class="sx-under">
+        <div class="sx-strip" aria-label="Zoom strip, the whole period">
+          <canvas aria-hidden="true"></canvas>
+          <div class="sx-win" role="slider" tabindex="0" aria-label="Zoomed window position"></div>
+          <div class="sx-h sx-h0" role="slider" tabindex="0" aria-label="Zoom start"></div>
+          <div class="sx-h sx-h1" role="slider" tabindex="0" aria-label="Zoom end"></div>
+        </div>
+        <div class="sx-under-row">
+          <span class="note sx-range" aria-live="polite">Showing everything stored</span>
+          <button type="button" class="sx-btn sx-reset" disabled>Reset zoom</button>
+        </div>
+      </div>
+      <p class="sx-help note" id="sx-help">Read a point by hovering, dragging sideways on touch, or focusing the chart and using the arrow keys. Zoom by dragging across the chart (on touch, press and hold, then drag) or with the strip; double-click or Reset zoom to go back. Drag the dividing line, or focus it and use the arrow keys.</p>
+      <p class="sx-scale-note note" aria-live="polite"></p>
+
+      <div class="sx-split-panel">
+        <div class="sx-split-head"><span class="label">The dividing line</span><button type="button" class="sx-btn sx-split-reset">Put it back at Jan 2024</button></div>
+        <div class="sx-sides" aria-live="polite"></div>
+      </div>
+
+      <div class="sx-whatif">
+        <div class="sx-whatif-head">
+          <span class="label">Change one assumption</span>
+          <p class="sx-whatif-note">A what-if on the stored curves, not a re-fit model: the forecasts stay exactly as they were.<sup class="ak-fn"><a href="#fn-5" id="fnref-5" data-fn>5</a></sup> We didn&rsquo;t keep the daily positions, so long-only versus long/short can&rsquo;t be replayed here.</p>
+        </div>
+        <div class="sx-controls">
+          <div class="sx-ctl">
+            <div class="row"><label class="label" for="sx-w">Share in the strategy</label><output id="sx-w-out" for="sx-w">100%</output></div>
+            <input class="cs-range" type="range" id="sx-w" min="0" max="100" step="5" value="100">
+            <div class="ends"><span class="note">0 · all buy &amp; hold</span><span class="note">100 · all strategy</span></div>
+          </div>
+          <div class="sx-ctl">
+            <div class="row"><label class="label" for="sx-c">Cost per position change</label><output id="sx-c-out" for="sx-c">0 bps</output></div>
+            <input class="cs-range" type="range" id="sx-c" min="0" max="25" step="1" value="0">
+            <div class="ends"><span class="note">0 · as reported</span><span class="note">25 bps</span></div>
+          </div>
+          <div class="sx-ctl">
+            <div class="row"><label class="label" for="sx-f">Days the position changes (assumed)</label><output id="sx-f-out" for="sx-f">50%</output></div>
+            <input class="cs-range" type="range" id="sx-f" min="0" max="100" step="5" value="50">
+            <div class="ends"><span class="note">never</span><span class="note">every day</span></div>
+          </div>
+        </div>
+        <div class="sx-wsum" aria-live="polite"></div>
+        <div class="sx-wfoot"><p class="sx-wmsg note"></p><button type="button" class="sx-btn sx-wreset" disabled>Back to the study&rsquo;s settings</button></div>
+      </div>
+      <p class="sr-only sx-live" aria-live="polite"></p>
+      <figcaption><span class="label">Fig. 4</span> <span class="cap">Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout.</span> <span class="note">Traced from our charts; the dashed ochre line is the study&rsquo;s split.</span></figcaption>
+    </figure>
+    <p class="sx-nojs note cs-wide">This figure needs JavaScript. The figures in Fig. 1 and the text stand without it.</p>
   </section>
 
   <!-- ============ §03 What the model kept ============ -->
@@ -135,7 +273,7 @@
     </div>
     <div class="cs-chapter-body">
       <p class="body" data-reveal>Tuning landed on <strong>alpha = 6×10⁻⁵</strong> and an <strong>l1_ratio of 0.95</strong> — an Elastic Net that is almost pure LASSO. It kept six of the fifteen features and set the other nine to exactly zero.</p>
-      <p class="body" data-reveal>Read the signs and the story is consistent: good news about the market is already in the price. Pick a feature to see what its sign says.</p>
+      <p class="body" data-reveal>Read the signs and the story is consistent: good news about the market is already in the price. Pick a feature to see what its sign says.<sup class="ak-fn"><a href="#fn-6" id="fnref-6" data-fn>6</a></sup></p>
     </div>
 
     <div class="cs-sent-reg" data-reveal>
@@ -168,7 +306,7 @@
     </div>
 
     <div class="cs-chapter-body" style="margin-top:clamp(24px,4vw,48px)">
-      <p class="body" data-reveal>The penalty did its job: it kept the model small and honest inside the sample. It couldn&rsquo;t make the inputs predictive. On the holdout the results are what the efficient-markets view predicts — by the time a story is published, its sentiment is in the price. <strong>Daily news sentiment alone is not a basis for trading.</strong></p>
+      <p class="body" data-reveal>The penalty did its job: it kept the model small and honest inside the sample. It couldn&rsquo;t make the inputs predictive. On the holdout the results are what the efficient-markets view predicts — by the time a story is published, its sentiment is in the price.<sup class="ak-fn"><a href="#fn-7" id="fnref-7" data-fn>7</a></sup> <strong>Daily news sentiment alone is not a basis for trading.</strong></p>
 
       <p class="body" data-reveal>What I took from it: the result I most want to be true is the one to check hardest. The validation run looked like skill. The holdout said otherwise, and the holdout is the result. The study also left me with questions it couldn&rsquo;t answer — they&rsquo;re listed below. If you&rsquo;ve worked on any of them, I&rsquo;d like to hear how you approached it.</p>
     </div>
@@ -176,7 +314,7 @@
     <!-- The coin test (coin.js). Without JS the sentence and the 50% read-out stand on their own. -->
     <div class="coin" id="coin">
       <div class="coin-text" data-reveal>
-        <p class="body coin-q">Was 66% ever evidence? Flip a <span class="coin-dial"><span class="coin-val">50%</span></span> coin 522 times and track its 60-day hit rate, the way we tracked the model.</p>
+        <p class="body coin-q">Was 66% ever evidence? Flip a <span class="coin-dial"><span class="coin-val">50%</span></span> coin 522 times and track its 60-day hit rate, the way we tracked the model.<sup class="ak-fn"><a href="#fn-8" id="fnref-8" data-fn>8</a></sup></p>
         <p class="coin-read" id="coin-read" aria-live="polite">About <strong>1 fair coin in 4</strong> has a 60-day stretch at 66% or better somewhere in 522 days. About 1 in 4 has one at 34% or worse. Over all 522 days a fair coin lands between 45.7% and 54.3%. The model: 49.81%.</p>
         <button class="btn" type="button" id="coin-flip" hidden>Flip a coin</button>
       </div>
@@ -225,10 +363,26 @@
     <p class="cs-sent-ask body" data-reveal>Not posted publicly. I&rsquo;m happy to send either and walk through it. If you see a flaw in the method, tell me: <a class="link-u" href="mailto:codeabhay3@gmail.com" data-no-curtain>codeabhay3@gmail.com</a>.</p>
   </section>
 
+  <!-- ============ Notes ============ -->
+  <section class="wrap cs-sent-notes" aria-labelledby="notes-h">
+    <h2 class="label" id="notes-h">Notes</h2>
+    <ol class="ak-notes">
+      <li id="fn-1">The news is Alexandria Technology&rsquo;s AE@USA feed of US-economy stories, 2000–2023, about 6.5 million of them. Market returns are daily S&amp;P 500 close-to-close. The raw data isn&rsquo;t posted here. <a class="ak-fn-back" href="#fnref-1" aria-label="Back to text">↩</a></li>
+      <li id="fn-2">The cutoff is the main guard against lookahead: 4 PM Eastern, timezone- and daylight-saving-aware, so a story only counts toward a return someone could have traded on. We also shifted rolling features by a day, never shuffled rows, and fit the scaler on training data only. These guard the obvious leaks; they don&rsquo;t prove there are none. <a class="ak-fn-back" href="#fnref-2" aria-label="Back to text">↩</a></li>
+      <li id="fn-3">One fit, one split: trained on January 2000 to March 2019, tuned on March 2019 to December 2023, then scored on the holdout with no refitting. A rolling walk-forward refit would be a different test, and we didn&rsquo;t run one. <a class="ak-fn-back" href="#fnref-3" aria-label="Back to text">↩</a></li>
+      <li id="fn-4">The curves on this page are traced from the charts in our deck, so they are close, not exact. The traced holdout ends at about −12.6% for the strategy and +47.0% for buy-and-hold; the report&rsquo;s exact figures are −12.95% and +47.09%. Wherever a figure has two decimals, it is the report&rsquo;s. <a class="ak-fn-back" href="#fnref-4" aria-label="Back to text">↩</a></li>
+      <li id="fn-5">The study&rsquo;s results are before trading costs. The what-if works only on the traced curves: the blend rebalances at each traced point (roughly every four trading days in validation, every day or two in the holdout), and the cost is charged on the strategy&rsquo;s share as cost × the assumed share of days the position changes, per trading day. Both the cost and that share are your assumptions, not measurements from the study. <a class="ak-fn-back" href="#fnref-5" aria-label="Back to text">↩</a></li>
+      <li id="fn-6">The model saw standardised features, so the coefficients compare like with like. The magnitudes in Fig. 2 are read off our coefficient chart and shown relative to the largest; the signs are exact. <a class="ak-fn-back" href="#fnref-6" aria-label="Back to text">↩</a></li>
+      <li id="fn-7">On the holdout: information coefficient −0.02 (t = −0.47), directional accuracy 49.81%, out-of-sample R² of about −0.01. The information coefficient measures how well the daily signal lined up with the next day&rsquo;s return; this one isn&rsquo;t distinguishable from zero. <a class="ak-fn-back" href="#fnref-7" aria-label="Back to text">↩</a></li>
+      <li id="fn-8">The coins in Fig. 3 are simulated in your browser: 2,000 seeded coins of 522 flips each, so the first coin is the same for everyone. The 522-day range is p ± 1.96·√(p(1−p)/522). It treats days as independent, which daily returns only roughly are. <a class="ak-fn-back" href="#fnref-8" aria-label="Back to text">↩</a></li>
+    </ol>
+  </section>
+
 </main>
-<script src="../assets/js/site.js?v=19" defer></script>
+<script src="../assets/js/site.js?v=20" defer></script>
 <script src="../assets/js/sentiment.js?v=10" defer></script>
 <script src="../assets/js/coin.js?v=1" defer></script>
+<script src="../assets/js/sentiment-explore.js?v=1" defer></script>
 <script src="../assets/js/surface.js?v=1" defer></script>
 </body>
 </html>
