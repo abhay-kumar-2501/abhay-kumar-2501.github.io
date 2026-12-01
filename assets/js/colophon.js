@@ -56,11 +56,14 @@
     if (r.initiatorType === "img" || r.initiatorType === "image") return "image";
     return "other";
   };
+  const FAMILY = { fraunces: "Fraunces", instrumentsans: "Instrument Sans", jetbrainsmono: "JetBrains Mono" };
+  // Short names for a narrow screen, where "Stylesheet" would crowd the column.
+  const KIND_S = { html: "Page", css: "CSS", js: "JS", font: "Font", image: "Image", data: "Data", other: "Other" };
   const PHASE = { wait: "queued", dns: "name lookup", con: "connecting", req: "waiting for the server", res: "downloading" };
   const readFiles = () => {
     const nav = performance.getEntriesByType("navigation")[0];
     const all = (nav ? [nav] : []).concat(performance.getEntriesByType("resource"));
-    return all.map((r, i) => {
+    const out = all.map((r, i) => {
       let path = r.name, host = "", name = r.name;
       try {
         const u = new URL(r.name, location.href);
@@ -83,17 +86,31 @@
           if (b - a > 0.05) { segs.push([k, a, b]); ph[k] += b - a; }
         });
       }
-      return { i, name, host, url: r.name, kind: kindOf(r, path, host), bytes, cached, hidden, start, end, took: end - start, segs, ph };
+      const kind = kindOf(r, path, host);
+      // A font file is named by a hash; say which typeface it is instead (Google's path carries the family).
+      if (kind === "font") {
+        const fam = /\/s\/([a-z0-9]+)\//i.exec(path);
+        if (fam) name = FAMILY[fam[1].toLowerCase()] || fam[1].replace(/^./, (c) => c.toUpperCase());
+      } else if (host === "fonts.googleapis.com") name = "Font list (Google Fonts)";
+      return { i, name, host, url: r.name, kind, bytes, cached, hidden, start, end, took: end - start, segs, ph };
     });
+    // Several files of one typeface (its subsets and styles) are numbered in the order they arrived.
+    const seen = {};
+    out.filter((f) => f.kind === "font").forEach((f) => { seen[f.name] = (seen[f.name] || 0) + 1; });
+    const nth = {};
+    out.filter((f) => f.kind === "font" && seen[f.name] > 1).sort((a, b) => a.start - b.start).forEach((f) => { nth[f.name] = (nth[f.name] || 0) + 1; f.name = `${f.name} · file ${nth[f.name]}`; });
+    return out;
   };
 
-  const st = { files: [], k: "size", dir: -1, q: "", kind: "", hot: -1, focus: -1, t: null, T: 1000 };
+  const st = { files: [], k: "size", dir: -1, q: "", kind: "", until: null, hot: -1, focus: -1, t: null, T: 1000 };
   const tbody = $("#col-files"), wfRows = $("#col-wf-rows"), wfIn = $("#col-wf-in"), wfAxis = $("#col-wf-axis"), wfX = $("#col-wf-x");
   const wfT = $("#col-wf-t"), wfAt = $("#col-wf-at"), wfRead = $("#col-wf-read"), wfBox = $("#col-wf");
   const qIn = $("#col-q"), countOut = $("#col-count");
   const READ_HINT = wfRead ? wfRead.textContent : "";
 
-  const matches = (f) => (!st.kind || f.kind === st.kind) && (!st.q || (f.name + " " + f.host + " " + f.url).toLowerCase().includes(st.q));
+  const matches = (f) => (!st.kind || f.kind === st.kind) && (st.until == null || f.start <= st.until) && (!st.q || (f.name + " " + f.host + " " + f.url).toLowerCase().includes(st.q));
+  // A filter chosen by hand replaces the one a vitals tile set.
+  const untile = () => { st.until = null; document.querySelectorAll(".col-vitals > div.is-on").forEach((t) => t.classList.remove("is-on")); };
   const cmp = {
     name: (a, b) => a.name.localeCompare(b.name, "en"),
     kind: (a, b) => KIND[a.kind].localeCompare(KIND[b.kind], "en") || b.bytes - a.bytes,
@@ -125,8 +142,10 @@
     setText($("#col-unmeasured"), bits.length ? bits.join("; ") + "." : "");
     const hosts = [...new Set(files.map((f) => f.host).filter(Boolean))];
     // Say what each outside host was for; anything unrecognised is listed as-is rather than explained away.
-    const why = (h) => (/^fonts\.(googleapis|gstatic)\.com$/.test(h) ? `${h} (the typefaces)` : h === "api.github.com" ? `${h} (the latest commit: asked for on this page, and elsewhere only when you press the footer’s “updated” date)` : h);
-    setText($("#col-third"), (hosts.length ? `On this load: ${hosts.map(why).join(", ")}.` : "None on this load.") + " No analytics and no trackers.");
+    const why = (h) => (/^fonts\.(googleapis|gstatic)\.com$/.test(h) ? `${h} (the typefaces)` : h === "api.github.com" ? `${h} (the latest commit: asked for on this page, and elsewhere only when you press the footer’s “updated” date)` : /(^|\.)apple\.com$/.test(h) ? `${h} (song previews)` : h);
+    // Not on this load, but on the site: say so, and say when it happens.
+    const elsewhere = " Elsewhere on the site, only when you ask: the About page’s 30-second song previews (The Weeknd) come from Apple’s iTunes servers (itunes.apple.com and audio-ssl.itunes.apple.com), fetched only when you press play; nothing is fetched from Apple before that.";
+    setText($("#col-third"), (hosts.length ? `On this load: ${hosts.map(why).join(", ")}.` : "None on this load.") + elsewhere + " No analytics and no trackers.");
     // Counts on the kind buttons.
     $$(".col-kind").forEach((b) => {
       const k = b.dataset.kind, n = k ? files.filter((f) => f.kind === k).length : files.length;
@@ -144,7 +163,7 @@
     tbody.innerHTML = rows.length ? rows.map((f) => {
       const name = f.name.length > 34 ? f.name.slice(0, 16) + "…" + f.name.slice(-14) : f.name;
       return `<tr data-i="${f.i}" id="col-f-${f.i}" tabindex="-1"${f.i === st.hot ? ' class="is-hot"' : ""}><th scope="row" title="${esc(f.url)}"><span class="col-fn">${esc(name)}</span>${f.host ? `<span class="col-host">${esc(f.host)}</span>` : ""}</th>
-        <td>${KIND[f.kind]}</td><td class="col-r figure">${sizeCell(f)}</td><td class="col-r figure">${fmtMs(f.start)}</td><td class="col-r figure">${fmtMs(f.took)}</td>
+        <td class="col-k"><span class="col-k-l">${KIND[f.kind]}</span><span class="col-k-s" aria-hidden="true">${KIND_S[f.kind]}</span></td><td class="col-r figure">${sizeCell(f)}</td><td class="col-r figure">${fmtMs(f.start)}</td><td class="col-r figure">${fmtMs(f.took)}</td>
         <td class="col-bar" aria-hidden="true"><i style="--w:${(f.bytes / max).toFixed(4)}"></i></td></tr>`;
     }).join("") : `<tr><td colspan="6" class="note col-none">No file matches${st.q ? ` “${esc(st.q)}”` : ""}${st.kind ? ` among the ${esc(KIND[st.kind].toLowerCase())} files` : ""}.</td></tr>`;
     $$("thead th[data-k]").forEach((th) => {
@@ -179,7 +198,7 @@
     st.files = readFiles();
     const shown = st.files.filter(matches);
     paintVitals(); paintMeta(); paintTable(shown); paintWaterfall(shown);
-    setText(countOut, `Showing ${shown.length} of ${st.files.length} files · ${fmtBytes(shown.reduce((s, f) => s + f.bytes, 0))}${shown.some((f) => f.hidden) ? " or more" : ""}`);
+    setText(countOut, `Showing ${shown.length} of ${st.files.length} files${st.until != null ? `, the ones started before the page was ready at ${fmtMs(st.until)}` : ""} · ${fmtBytes(shown.reduce((s, f) => s + f.bytes, 0))}${shown.some((f) => f.hidden) ? " or more" : ""}`);
   };
   let renderT = 0;
   const schedule = (ms = 160) => { clearTimeout(renderT); renderT = setTimeout(render, ms); };
@@ -229,6 +248,7 @@
     }));
     qIn.addEventListener("input", () => { st.q = qIn.value.trim().toLowerCase(); schedule(60); });
     $$(".col-kind").forEach((b) => b.addEventListener("click", () => {
+      untile();
       st.kind = b.dataset.kind;
       $$(".col-kind").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       render();
@@ -845,4 +865,71 @@
   if (mod) mod.textContent = AK.isMac ? "⌘K" : "Ctrl K";
   const pr = $("#col-print");
   if (pr) pr.addEventListener("click", () => print());
+  // Every shortcut as a key to press: each does what it says, through the same code the keyboard uses (AK.craft).
+  $$(".col-kbd-m").forEach((k) => { k.textContent = AK.isMac ? "⌘" : "Ctrl"; });
+  const keyRun = (what) => {
+    const sc = AK.craft && AK.craft.shortcuts;
+    if (!sc) return null;
+    for (const g of sc) for (const r of g.rows) if (r.what === what && r.run) return r.run;
+    return null;
+  };
+  $$(".col-key").forEach((b) => b.addEventListener("click", () => {
+    const run = keyRun(b.dataset.what);
+    b.classList.remove("is-hit"); void b.offsetWidth; b.classList.add("is-hit");
+    if (run) run(); else toast("That one needs the page’s keyboard layer, which hasn’t loaded.");
+  }));
+
+  /* ---------- § 5.1 tiles: each vital shows its files in the table ----------
+     Requests: every file, in the order asked for. Weight: heaviest first. Ready in: only what started before the
+     page could be used, with the timeline's crosshair on that moment. Elements: the page itself, which they came in. */
+  const VT = {
+    requests: { kind: "", k: "start", dir: 1, until: null, say: "Every file, in the order it was asked for" },
+    bytes: { kind: "", k: "size", dir: -1, until: null, say: "Every file, heaviest first" },
+    ready: { kind: "", k: "start", dir: 1, until: "ready", say: "Only the files that started before the page was ready" },
+    nodes: { kind: "html", k: "size", dir: -1, until: null, say: "The page itself: every element came in this file" },
+  };
+  const frameEl = $(".col-files-frame");
+  $$(".col-vitals > div[data-vt]").forEach((tile) => tile.addEventListener("click", (e) => {
+    const v = VT[tile.dataset.vt];
+    if (!v || !tbody) return;
+    const nav = performance.getEntriesByType("navigation")[0];
+    st.kind = v.kind; st.k = v.k; st.dir = v.dir; st.q = ""; if (qIn) qIn.value = "";
+    st.until = v.until === "ready" && nav ? nav.domContentLoadedEventEnd : null;
+    $$(".col-kind").forEach((x) => x.setAttribute("aria-pressed", String((x.dataset.kind || "") === st.kind)));
+    $$(".col-vitals > div[data-vt]").forEach((t) => t.classList.toggle("is-on", t === tile));
+    render();
+    if (st.until != null) setCross(st.until);
+    toast(esc(v.say) + (st.until != null ? ` · <b>${esc(fmtMs(st.until))}</b>` : ""));
+    if (frameEl) {
+      frameEl.scrollIntoView({ block: "nearest", behavior: mqReduce.matches ? "auto" : "smooth" });
+      frameEl.classList.remove("is-flash"); void frameEl.offsetWidth; frameEl.classList.add("is-flash");
+    }
+    if (e.detail === 0 && tbody.querySelector("tr[data-i]")) { const tr = tbody.querySelector("tr[data-i]"); tr.focus({ preventScroll: true }); }
+  }));
+
+  /* ---------- § 5.1 on a phone: the table scrolls sideways, and says so ---------- */
+  const fwrap = $(".col-files-wrap");
+  if (frameEl && fwrap) {
+    const edge = () => {
+      const more = fwrap.scrollWidth - fwrap.clientWidth - fwrap.scrollLeft > 4;
+      frameEl.classList.toggle("has-more", more);
+      frameEl.classList.toggle("has-less", fwrap.scrollLeft > 4);
+    };
+    let told = false;
+    try { told = sessionStorage.getItem("ak-col-swipe") === "1"; } catch (e) {}
+    const done = () => { if (told) return; told = true; frameEl.classList.remove("is-telling"); try { sessionStorage.setItem("ak-col-swipe", "1"); } catch (e) {} };
+    fwrap.addEventListener("scroll", () => { edge(); if (fwrap.scrollLeft > 12) done(); }, { passive: true });
+    addEventListener("resize", edge, { passive: true });
+    new MutationObserver(edge).observe(tbody || fwrap, { childList: true });
+    edge();
+    // The label shows the first time the table comes into view, while there is more to the right.
+    if (!told && "IntersectionObserver" in window) {
+      const io2 = new IntersectionObserver((ens) => {
+        if (!ens.some((en) => en.isIntersecting)) return;
+        io2.disconnect();
+        if (frameEl.classList.contains("has-more")) { frameEl.classList.add("is-telling"); setTimeout(done, 6000); }
+      }, { threshold: 0.4 });
+      io2.observe(frameEl);
+    }
+  }
 })();

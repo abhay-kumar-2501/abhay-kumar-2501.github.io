@@ -5,6 +5,9 @@
    remembers (the memory). A1 and A2 see rivals' prices exactly; A3 and A4 see them through noise
    (the information gap). Seeded, so the same seed and assumptions always replay the same way.
    This is a toy written for this page: not the research code, its data or its results.
+   It starts paused at the opening prices. By default only the chart, Play and the seed show;
+   "More controls" opens the rest (step, scrub, speed, the market panel, the assumptions).
+   On phones the transport docks to the bottom of the figure with a 40px mini-chart.
    ========================================================= */
 (() => {
   "use strict";
@@ -102,7 +105,7 @@
      ======================================================= */
   const P = { ...DEF };
   let seed = 2026, sim = simulate(seed, P);
-  let t = 0, playing = false, speed = 1, visible = false, played = false, acc = 0, metric = "p";
+  let t = 0, playing = false, speed = 1, visible = false, played = false, pulsed = false, acc = 0, metric = "p";
   const SEC = 0.95;                                      // seconds per round at 1×
 
   const q = (s) => fig.querySelector(s);
@@ -196,10 +199,27 @@
     if (!playing) playBtn.querySelector(".ag-tp-pl").textContent = t >= N ? "Replay" : "Play";
   };
 
+  // Mini-chart in the docked transport (phones): every agent's price up to now, 40px tall.
+  const miniSvg = q(".ag-mini svg"), miniT = q(".ag-mini-t");
+  const renderMini = () => {
+    if (!miniSvg || !miniSvg.getClientRects().length) return;
+    const te = tEff(), k = Math.floor(te), f = te - k;
+    let lo = Infinity, hi = -Infinity;
+    sim.rounds.forEach((r) => r.p.forEach((v) => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+    const sp = Math.max(0.5, hi - lo), X = (i) => 2 + (i / N) * 116, Y = (v) => 37 - ((v - lo) / sp) * 34;
+    miniSvg.innerHTML = AG.map((a, i) => {
+      let d = "";
+      for (let r = 0; r <= k; r++) d += (r ? "L" : "M") + X(r).toFixed(1) + " " + Y(sim.rounds[r].p[i]).toFixed(1);
+      if (k < N && f > 0) d += "L" + X(k + f).toFixed(1) + " " + Y(lerp(sim.rounds[k].p[i], sim.rounds[k + 1].p[i], f)).toFixed(1);
+      return `<path d="${d}" style="stroke:var(${a.color})"${a.informed ? "" : ' stroke-dasharray="3 2"'}/>`;
+    }).join("");
+    if (miniT) miniT.textContent = `R${pad2(Math.min(N, Math.floor(t + 1e-6)))} / ${N}`;
+  };
   const render = (direct) => {
     if (direct) chart.draw(); else chart.request();
     renderMarket();
     renderTransport();
+    renderMini();
   };
 
   const describe = (k) => {
@@ -241,6 +261,7 @@
 
   playBtn.addEventListener("click", () => {
     played = true;
+    playBtn.classList.remove("is-pulse");
     if (playing) { setPlaying(false); live.textContent = "Paused. " + describe(Math.floor(t)); return; }
     if (t >= N) t = 0;
     setPlaying(true);
@@ -304,13 +325,46 @@
   });
 
   /* =======================================================
+     More controls, the assumptions disclosure, plain-language tips
+     ======================================================= */
+  const moreB = q(".ag-more-b"), asB = q(".ag-assume-b"), asGrid = q("#ag-assume-grid");
+  const setMore = (v) => {
+    fig.classList.toggle("is-more", v);
+    moreB.setAttribute("aria-expanded", String(v));
+    moreB.querySelector(".ag-more-t").textContent = v ? "Fewer" : "More";
+    chart.request(); renderMarket();
+  };
+  if (moreB) { moreB.addEventListener("click", () => setMore(!fig.classList.contains("is-more"))); setMore(false); }
+  const setAs = (v) => {
+    asGrid.hidden = !v;
+    asB.setAttribute("aria-expanded", String(v));
+    asB.classList.toggle("is-open", v);
+  };
+  if (asB && asGrid) { asB.addEventListener("click", () => setAs(asGrid.hidden)); setAs(false); }
+
+  // Toggletips: a press (or a hover with a mouse) shows the plain-language meaning; Escape or a press elsewhere hides it.
+  const tips = [...fig.querySelectorAll(".ag-q")].map((b) => ({ b, tip: document.getElementById(b.getAttribute("aria-controls")) })).filter((o) => o.tip);
+  const showTip = (o, v) => {
+    if (v) tips.forEach((x) => { if (x !== o) showTip(x, false); });
+    o.tip.hidden = !v; o.b.setAttribute("aria-expanded", String(v));
+  };
+  tips.forEach((o) => {
+    o.b.addEventListener("click", (e) => { e.preventDefault(); showTip(o, o.tip.hidden); });
+    o.b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") showTip(o, true); });
+    o.b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") showTip(o, false); });
+    o.b.addEventListener("keydown", (e) => { if (e.key === "Escape" && !o.tip.hidden) { e.stopPropagation(); showTip(o, false); } });
+  });
+  if (tips.length) document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".ag-q, .ag-qtip")) tips.forEach((o) => showTip(o, false)); });
+
+  /* =======================================================
      Visibility, first play, teardown
      ======================================================= */
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     visible = e.isIntersecting;
     if (visible) {
-      if (!played && !reduceNow()) { played = true; t = 0; setPlaying(true); }
-      else if (playing) wake(task, "agents · replay");
+      // Paused until asked. The first time it comes into view, Play pulses once.
+      if (!played && !pulsed && !reduceNow()) { pulsed = true; playBtn.classList.add("is-pulse"); setTimeout(() => playBtn.classList.remove("is-pulse"), 2200); }
+      if (playing) wake(task, "agents · replay");
       render();
     }
   }), { threshold: 0.25 });
@@ -319,8 +373,6 @@
   addEventListener("pageshow", (e) => { if (e.persisted) io.observe(fig); });
 
   seedOut.textContent = String(seed);
-  // Without motion there is no first play: show the whole replay, ready to scrub.
-  if (reduceNow()) { t = N; played = true; }
   render();
   setPlaying(false);
 })();

@@ -16,33 +16,56 @@
 <script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=13">
-<link rel="stylesheet" href="assets/css/record.css?v=13">
+<link rel="stylesheet" href="assets/css/base.css?v=14">
+<link rel="stylesheet" href="assets/css/record.css?v=14">
 <link rel="stylesheet" href="assets/css/live-dialog.css?v=1">
-<link rel="stylesheet" href="assets/css/trajectory.css?v=4">
+<link rel="stylesheet" href="assets/css/trajectory.css?v=5">
 </head>
 <body data-page="record" data-root="" >
 <main id="main">
 
+  <!-- ===================== Hero ===================== -->
+  <section class="rec-hero">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>03 — The Record</p>
+      <h1 class="display rec-title" data-split>The Record</h1>
+      <div class="rec-hero-foot">
+        <p class="lede" data-reveal style="--d:.25s">Two years of work, in the order it happened. Research, leadership and service — with plenty still to learn.</p>
+        <dl class="rec-period" data-reveal style="--d:.4s">
+          <div><dt class="label">Period covered</dt><dd class="figure" id="rec-period-v">Oct 2024 – present</dd></div>
+          <div><dt class="label">Entries</dt><dd class="figure" id="rec-entries-v">8</dd></div>
+          <div><dt class="label">Status</dt><dd class="figure"><a class="rec-status" href="about.html#now" title="What I’m working on now: the status board on the About page"><span class="rec-live" aria-hidden="true"></span>Ongoing<span class="sr-only"> (see the status board on the About page)</span></a></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================== Timeline strip (assets/js/trajectory.js) =====================
        One lane per ledger entry, drawn from the data-from / data-to dates on the entries below.
+       It starts folded to a slim ruler; "See it as a timeline" (or touching the ruler) opens the lanes.
        The brackets on the ruler choose a window; the hero figures and the ledger follow it. -->
-  <section class="traj" aria-label="The record as a timeline: one lane per entry. Move the two brackets on the ruler to choose a window; the ledger below follows.">
+  <section class="traj is-slim" aria-label="The record as a timeline: one lane per entry. Move the two brackets on the ruler to choose a window; the ledger below follows.">
     <div class="wrap traj-top">
-      <p class="traj-read" aria-live="polite"><span class="traj-read-p">Oct 2024 – Nov 2026</span></p>
+      <p class="traj-read" aria-live="polite"><span class="traj-read-p">Oct 2024 – present</span></p>
       <span class="traj-tools">
         <span class="cue traj-cue" aria-hidden="true">Drag the brackets</span>
         <button type="button" class="traj-whole" hidden>Whole period</button>
         <button type="button" class="traj-play" aria-pressed="false"><span class="traj-play-i" aria-hidden="true"></span><span class="traj-play-t">Replay</span></button>
+        <button type="button" class="traj-speed" aria-pressed="false" aria-label="Replay speed: 1×. Press for 2×">1×</button>
+        <button type="button" class="traj-open" aria-expanded="false" aria-controls="traj-body">See it as a timeline</button>
       </span>
     </div>
-    <!-- Playhead: drag along this row (or the lanes) to stand on a month; Replay walks it across the window. -->
-    <div class="traj-scrub">
-      <span class="traj-now" aria-hidden="true"><b class="traj-now-d">Now</b><span class="traj-now-r"></span></span>
-      <span class="traj-ph" role="slider" tabindex="0" aria-label="Playhead: stand on a month of the record"></span>
-      <span class="sr-only traj-ph-live" aria-live="polite"></span>
+    <div class="traj-body" id="traj-body">
+      <div class="traj-body-in">
+        <!-- Playhead: drag along this row (or the lanes) to stand on a month; Replay walks it across the window. -->
+        <div class="traj-scrub">
+          <span class="traj-now" aria-hidden="true"><b class="traj-now-d">Now</b><span class="traj-now-r"></span></span>
+          <span class="traj-ph" role="slider" tabindex="0" aria-label="Playhead: stand on a month of the record"></span>
+          <span class="sr-only traj-ph-live" aria-live="polite"></span>
+        </div>
+        <div class="traj-lanes" role="group" aria-label="Entries in the window"><i class="traj-line" aria-hidden="true"></i></div>
+      </div>
     </div>
-    <div class="traj-lanes" role="group" aria-label="Entries in the window"><i class="traj-line" aria-hidden="true"></i></div>
     <div class="traj-ruler">
       <div class="traj-mini" aria-hidden="true"></div>
       <div class="traj-ticks" aria-hidden="true"></div>
@@ -59,27 +82,11 @@
     </div>
   </section>
 
-  <!-- ===================== Hero ===================== -->
-  <section class="rec-hero">
-    <div class="wrap">
-      <p class="eyebrow" data-reveal>03 — The Record</p>
-      <h1 class="display rec-title" data-split>The Record</h1>
-      <div class="rec-hero-foot">
-        <p class="lede" data-reveal style="--d:.25s">Two years of work, in the order it happened. Research, leadership and service — with plenty still to learn.</p>
-        <dl class="rec-period" data-reveal style="--d:.4s">
-          <div><dt class="label">Period covered</dt><dd class="figure" id="rec-period-v">Oct 2024 – Nov 2026</dd></div>
-          <div><dt class="label">Entries</dt><dd class="figure" id="rec-entries-v">8</dd></div>
-          <div><dt class="label">Status</dt><dd class="figure"><span class="rec-live" aria-hidden="true"></span>Ongoing</dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
-
   <!-- ===================== Education (statement header) ===================== -->
   <section class="rec-edu" aria-labelledby="edu-h">
     <div class="wrap">
       <div class="sect-head" data-reveal>
-        <span class="num">§ 3.1</span><span class="title">Statement of Education</span><span class="sect-plain">Where and what I study</span><span class="fill"></span><span class="aside">Expected May 2028</span>
+        <span class="num">§ 3.1</span><span class="title">Education</span><span class="sect-plain">Where and what I study</span><span class="fill"></span><span class="aside">Expected May 2028</span>
       </div>
 
       <article class="stmt" data-reveal>
@@ -89,9 +96,9 @@
             <h2 class="h2" id="edu-h">The Pennsylvania State University</h2>
             <p class="stmt-loc">University Park, PA</p>
           </div>
-          <div class="stmt-stamp" aria-hidden="true">
-            <span>Expected</span><b>May 2028</b>
-          </div>
+          <button type="button" class="stmt-stamp" aria-label="Expected graduation: May 2028">
+            <span aria-hidden="true">Expected</span><b aria-hidden="true">May 2028</b>
+          </button>
         </header>
 
         <div class="stmt-degrees">
@@ -110,12 +117,12 @@
         <div class="stmt-figs">
           <div class="stmt-fig">
             <p class="label">Cumulative GPA</p>
-            <p class="stmt-gpa"><span class="figure" data-prov="As stated on the résumé: cumulative, four semesters completed." data-prov-href="assets/docs/Abhay_Kumar_Resume.pdf" data-prov-link="Open the résumé">3.99</span><span class="stmt-of figure">/ 4.00</span></p>
+            <p class="stmt-gpa"><span class="figure" data-scrub data-scrub-label="Cumulative GPA" data-prov="As stated on the résumé: cumulative, four semesters completed." data-prov-href="assets/docs/Abhay_Kumar_Resume.pdf" data-prov-link="Open the résumé">3.99</span><span class="stmt-of figure">/ 4.00</span></p>
           </div>
           <div class="stmt-fig">
             <p class="label">Dean&rsquo;s List</p>
-            <div class="deans" data-observe role="img" aria-label="Dean’s List in 4 of 4 semesters">
-              <i></i><i></i><i></i><i></i>
+            <div class="deans" data-observe role="group" aria-label="Dean’s List in 4 of 4 semesters">
+              <button type="button" class="dsq" data-sem="Fall 2024" aria-label="Fall 2024: Dean’s List"><i aria-hidden="true">F24</i></button><button type="button" class="dsq" data-sem="Spring 2025" aria-label="Spring 2025: Dean’s List"><i aria-hidden="true">S25</i></button><button type="button" class="dsq" data-sem="Fall 2025" aria-label="Fall 2025: Dean’s List"><i aria-hidden="true">F25</i></button><button type="button" class="dsq" data-sem="Spring 2026" aria-label="Spring 2026: Dean’s List"><i aria-hidden="true">S26</i></button>
               <span class="figure deans-n">4 / 4 semesters</span>
             </div>
           </div>
@@ -127,7 +134,7 @@
             <ul>
               <li>Corporation Finance</li>
               <li>Financial Management of the Business Enterprise</li>
-              <li>Data Science for Finance</li>
+              <li><a class="stmt-link" href="work/sentiment.html">Data Science for Finance <span class="arr" aria-hidden="true">→</span><span class="sr-only"> (the class project from it)</span></a></li>
             </ul>
           </div>
           <div>
@@ -155,14 +162,15 @@
   <section class="rec-time" aria-labelledby="time-h">
     <div class="wrap">
       <div class="sect-head" data-reveal>
-        <span class="num">§ 3.2</span><span class="title" id="time-h">Ledger of Experience</span><span class="sect-plain">What I&rsquo;ve done, in order</span><span class="fill"></span><span class="aside">Oldest → newest</span>
+        <span class="num">§ 3.2</span><span class="title" id="time-h">Experience</span><span class="sect-plain">What I&rsquo;ve done, in order</span><span class="fill"></span><span class="aside">Oldest → newest</span>
       </div>
 
       <div class="filter" role="group" aria-label="Filter entries" data-reveal>
         <span class="label filter-l">Show</span>
         <button class="chip" aria-pressed="true" data-filter="all">All <span class="figure">8</span></button>
+        <button class="chip" aria-pressed="false" data-filter="work">Work <span class="figure">1</span></button>
         <button class="chip" aria-pressed="false" data-filter="research">Research <span class="figure">4</span></button>
-        <button class="chip" aria-pressed="false" data-filter="leadership">Leadership <span class="figure">3</span></button>
+        <button class="chip" aria-pressed="false" data-filter="leadership">Leadership <span class="figure">4</span></button>
         <button class="chip" aria-pressed="false" data-filter="service">Service <span class="figure">3</span></button>
         <span class="filter-status sr-only" aria-live="polite"></span>
       </div>
@@ -170,7 +178,7 @@
       <div class="tl">
         <div class="tl-year" aria-hidden="true">
           <div class="tl-year-in">
-            <span class="label">Fiscal year</span>
+            <span class="label">Year</span>
             <span class="tl-year-num figure"><span>2024</span></span>
           </div>
         </div>
@@ -179,11 +187,11 @@
           <div class="spine" aria-hidden="true"><i class="spine-fill"></i><b class="spine-head"></b></div>
 
           <ol class="tl-list">
-            <li class="entry" id="r-dining" data-from="2024-10" data-to="present" data-short="Dining manager" data-year="2024" data-cat="leadership">
+            <li class="entry" id="r-dining" data-from="2024-10" data-to="present" data-short="Dining manager" data-year="2024" data-cat="work leadership">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Oct 2024 – Present</span>
-                <span class="entry-cat">Leadership</span>
+                <span class="entry-cat">Work · Leadership</span>
               </div>
               <div class="entry-main">
                 <p class="entry-org">Penn State Auxiliary &amp; Business Services</p>
@@ -215,11 +223,11 @@
               <div class="entry-fig"><span class="figure">28</span><span class="label">committee members, administrative lead</span></div>
             </li>
 
-            <li class="entry" id="r-nmaa" data-from="2025-09" data-to="2026-05" data-short="Nittany Markets" data-year="2025" data-cat="research">
+            <li class="entry" id="r-nmaa" data-from="2025-09" data-to="2026-05" data-short="Nittany Markets" data-year="2025" data-cat="research leadership">
               <span class="node" aria-hidden="true"></span>
               <div class="entry-meta">
                 <span class="figure entry-date">Sep 2025 – May 2026</span>
-                <span class="entry-cat">Research</span>
+                <span class="entry-cat">Research · Leadership</span>
               </div>
               <div class="entry-main">
                 <p class="entry-org">Nittany Markets Analysis Association</p>
@@ -327,7 +335,6 @@
             </li>
           </ol>
 
-          <p class="tl-end label" aria-hidden="true">Balance carried forward —</p>
         </div>
       </div>
     </div>
@@ -337,7 +344,7 @@
   <section class="rec-notes" aria-labelledby="notes-h">
     <div class="wrap">
       <div class="sect-head" data-reveal>
-        <span class="num">§ 3.3</span><span class="title" id="notes-h">Notes to the Record</span><span class="sect-plain">Honors, skills and the rest</span><span class="fill"></span><span class="aside">Unaudited, but verifiable</span>
+        <span class="num">§ 3.3</span><span class="title" id="notes-h">Notes</span><span class="sect-plain">Honors, skills and the rest</span><span class="fill"></span><span class="aside">Unaudited, but verifiable</span>
       </div>
 
       <div class="notes">
@@ -353,7 +360,7 @@
 
         <div class="note-blk" data-reveal style="--d:.1s">
           <p class="note-n figure">Note 2</p>
-          <h3 class="h3">Technical skills</h3>
+          <h3 class="h3">Skills</h3>
           <table class="skills">
             <caption class="sr-only">Technical skills and stated scope</caption>
             <thead><tr><th scope="col" class="label">Tool</th><th scope="col" class="label">As stated on résumé</th></tr></thead>
@@ -369,11 +376,12 @@
 
         <div class="note-blk" data-reveal style="--d:.2s">
           <p class="note-n figure">Note 3</p>
-          <h3 class="h3">Also on file</h3>
+          <h3 class="h3">Also</h3>
           <dl class="also">
             <div><dt>Consultant Training Program, Smeal</dt><dd>Case structuring and hypothesis-driven analysis.</dd></div>
             <div><dt>Happy Valley Communications</dt><dd>Client marketing research in a five-member team.</dd></div>
           </dl>
+          <a class="note-go link-u" href="work/index.html#also">Also on file, on the Work page <span aria-hidden="true">→</span></a>
         </div>
       </div>
 
@@ -394,10 +402,12 @@
           <div class="constel-loose" role="group" aria-label="Skills not named in an entry"></div>
         </div>
         <p class="constel-read" aria-hidden="true"></p>
+        <p class="constel-count figure" aria-hidden="true">links lit: <b>0</b> of <span>19</span></p>
         <p class="sr-only constel-live" aria-live="polite"></p>
       </div>
 
       <div class="rec-dl" data-reveal>
+        <div class="rdl-fig">
         <a class="rdl-sheet" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener" data-no-curtain data-resume aria-label="Résumé, one page (PDF, opens in a new tab)">
           <span class="rdl-under" aria-hidden="true"><span>PDF</span><span>↗</span></span>
           <span class="rdl-page" aria-hidden="true">
@@ -407,16 +417,18 @@
           </span>
           <span class="rdl-fold" aria-hidden="true"></span>
         </a>
-        <p class="body">The full statement, on one page. <span class="rdl-hint">Lift the corner for a look underneath.</span></p>
+        <span class="rdl-cap" aria-hidden="true">Lift the corner</span>
+        </div>
+        <p class="body">The full statement, on one page.</p>
         <a class="btn btn--solid" href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener" data-no-curtain data-resume>Download résumé (PDF) <span class="arr">↗</span></a>
       </div>
     </div>
   </section>
 
 </main>
-<script src="assets/js/site.js?v=21" defer></script>
+<script src="assets/js/site.js?v=22" defer></script>
 <script src="assets/js/live-dialog.js?v=3" defer></script>
-<script src="assets/js/record.js?v=13" defer></script>
-<script src="assets/js/trajectory.js?v=6" defer></script>
+<script src="assets/js/record.js?v=14" defer></script>
+<script src="assets/js/trajectory.js?v=7" defer></script>
 </body>
 </html>

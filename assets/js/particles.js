@@ -6,7 +6,8 @@
 
    Touch: drag turns it with inertia; sliding the pointer leaves a wake (particles pushed along
    the direction of motion, scaled by speed, with a little side swirl) and a fading plum trail;
-   a tap sends a shockwave ring out. Everything springs back into the current shape.
+   a tap sends a shockwave ring out and is counted ("taps: n"); a double-tap (or the count, pressed)
+   scatters the whole cloud. Everything springs back into the current shape.
 
    Engineering: struct-of-arrays in typed arrays; fixed 60 Hz simulation step with interpolated
    rendering; a screen-space spatial hash for the pointer neighbourhood; adaptive quality (fewer
@@ -500,10 +501,37 @@
     if (!drag || drag.id !== e.pointerId) return;
     const d = drag; drag = null;
     fig.classList.remove("is-dragging");
-    if (!d.moved && e.type === "pointerup" && performance.now() - d.t0 < 500 && !reduce) {
-      waves.push({ x: d.x, y: d.y, t0: simT }); if (waves.length > 4) waves.shift();
+    if (!d.moved && e.type === "pointerup" && performance.now() - d.t0 < 500) {
+      const now = performance.now();
+      tapCount(1);
+      const dbl = lastTap && now - lastTap.t < 340 && Math.hypot(d.x - lastTap.x, d.y - lastTap.y) < 40;
+      lastTap = dbl ? null : { t: now, x: d.x, y: d.y };
+      if (dbl) scatter(d.x, d.y);
+      else if (!reduce) { waves.push({ x: d.x, y: d.y, t0: simT }); if (waves.length > 4) waves.shift(); }
     } else if (d.moved && !reduce) yawV = Math.max(-6, Math.min(6, d.v));
     if (e.pointerType === "touch") ptr = null;
+    kick();
+  };
+  /* Taps are counted (a small readout); a double-tap scatters the cloud and it gathers again, as a wave. */
+  const tapsBtn = fig.querySelector(".wi-cloud-taps"), tapsN = tapsBtn && tapsBtn.querySelector("b");
+  let taps = 0, lastTap = null;
+  const tapCount = (k) => {
+    taps += k;
+    if (tapsN) tapsN.textContent = String(taps);
+    if (tapsBtn && !reduce) { tapsBtn.classList.remove("is-bump"); void tapsBtn.offsetWidth; tapsBtn.classList.add("is-bump"); }
+  };
+  const scatter = (x, y) => {
+    if (tapsBtn) { tapsBtn.classList.remove("is-scatter"); void tapsBtn.offsetWidth; tapsBtn.classList.add("is-scatter"); }
+    if (reduce) return;   // reduced motion: the count still answers; the points stay put
+    const r = rng((taps * 7919) >>> 0 || 1);
+    for (let i = 0; i < N; i++) {
+      let dx = PX[i] + (r() - 0.5) * 0.6, dy = PY[i] + (r() - 0.5) * 0.6, dz = PZ[i] + (r() - 0.5) * 0.6;
+      const d = Math.hypot(dx, dy, dz) || 1, sp = 5 + r() * 4;
+      VX[i] += (dx / d) * sp; VY[i] += (dy / d) * sp; VZ[i] += (dz / d) * sp;
+      DL[i] = 0.35 + (i / N) * 0.5 + r() * 0.1;   // hang apart a moment, then gather top to bottom
+      HP[i] = Math.min(1, 0.6 + r() * 0.4);
+    }
+    if (x != null) { waves.push({ x, y, t0: simT }); if (waves.length > 4) waves.shift(); }
     kick();
   };
   const onLeave = (e) => { if (e.pointerType === "mouse") { ptr = null; tiltGX = tiltGY = 0; kick(); } };
@@ -542,6 +570,7 @@
       const host = el.closest("[data-live-name]"), k = BY_NAME[(host.dataset.liveName || "").toLowerCase()];
       if (k) bindNamed(el, k, sig);
     });
+    if (tapsBtn) tapsBtn.addEventListener("click", () => { lastTap = null; scatter(W / 2, H / 2); }, sig);
     fig.addEventListener("click", (e) => { // "See it ↓": bring the tool's ring card forward
       const a = e.target.closest("[data-cloud-go]");
       if (!a) return;

@@ -16,8 +16,8 @@
 <script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=13">
-<link rel="stylesheet" href="assets/css/about.css?v=17">
+<link rel="stylesheet" href="assets/css/base.css?v=14">
+<link rel="stylesheet" href="assets/css/about.css?v=18">
 <link rel="stylesheet" href="assets/css/live-dialog.css?v=1">
 </head>
 <body data-page="about" data-root="" >
@@ -48,6 +48,7 @@
           <svg class="plate-line" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 62 L28 58 L52 64 L80 48 L104 52 L130 38 L156 44 L182 30 L208 34 L236 20 L262 24 L300 10" pathLength="1"/>
           </svg>
+          <p class="plate-n" aria-hidden="true">plucks: <b>0</b></p>
           <p class="plate-foot"><span class="plate-name">Abhay Kumar</span><span class="label">Finance · Economics</span></p>
         </div>
         <figcaption class="note">Fig. 4.1 — The author, in monogram. <span class="plate-hint" aria-hidden="true"></span></figcaption>
@@ -153,7 +154,7 @@
   </section>
 
   <!-- ===================== Currently ===================== -->
-  <section class="ab-now" aria-labelledby="now-h">
+  <section class="ab-now" id="now" aria-labelledby="now-h">
     <div class="wrap">
       <div class="sect-head" data-reveal>
         <span class="num">§ 4.2</span><span class="title" id="now-h">Currently</span><span class="fill"></span><span class="aside">Status board</span>
@@ -168,17 +169,17 @@
           <div class="board-row">
             <dt>Studying</dt>
             <dd>
-              <span>Security Analysis &amp; Portfolio Management</span>
-              <span>Game Theory</span>
-              <span>Lean Six Sigma</span>
+              <span><a class="board-go" href="record.html#edu-h">Security Analysis &amp; Portfolio Management<span class="sr-only"> (coursework, on the Record)</span></a></span>
+              <span><a class="board-go" href="record.html#edu-h">Game Theory<span class="sr-only"> (coursework, on the Record)</span></a></span>
+              <span><a class="board-go" href="record.html#edu-h">Lean Six Sigma<span class="sr-only"> (coursework, on the Record)</span></a></span>
             </dd>
           </div>
           <div class="board-row">
             <dt>Asking</dt>
             <dd>
-              <span>Is there a news-sentiment edge at intraday speed?</span>
-              <span>Where do AI agents stop behaving like people?</span>
-              <span>What does an index fund owe to AI data centers?</span>
+              <span><a class="board-go" href="index.html#ask-title">Is there a news-sentiment edge at intraday speed?<span class="sr-only"> (the open questions, on Home)</span></a></span>
+              <span><a class="board-go" href="index.html#ask-title">Where do AI agents stop behaving like people?<span class="sr-only"> (the open questions, on Home)</span></a></span>
+              <span><a class="board-go" href="index.html#ask-title">What does an index fund owe to AI data centers?<span class="sr-only"> (the open questions, on Home)</span></a></span>
             </dd>
           </div>
           <div class="board-row">
@@ -187,7 +188,7 @@
           </div>
           <div class="board-row">
             <dt>Open to</dt>
-            <dd><span>Opportunities in finance, consulting and research, including internships</span><span class="board-flag up">● Open to conversations and advice</span></dd>
+            <dd><span><a class="board-go" href="#subj" data-to-subject>Opportunities in finance, consulting and research, including internships<span class="sr-only"> (pick an email subject below)</span></a></span><span class="board-flag up">● Open to conversations and advice</span></dd>
           </div>
           <div class="board-row">
             <dt>Graduating</dt>
@@ -249,19 +250,18 @@
           </div>
           <div class="ccard-ctl">
             <button class="ccard-flip" type="button" aria-pressed="false"><span aria-hidden="true">↻</span> <span class="ccard-flip-t">Flip for channels</span></button>
-            <span class="ccard-how" aria-hidden="true"></span>
           </div>
         </div>
 
         <div class="compose">
-          <fieldset class="compose-set">
+          <fieldset class="compose-set" id="subj">
             <legend class="label">Subject line</legend>
             <label class="compose-chip"><input type="radio" name="ab-subj" value="" checked><span>None</span></label>
             <label class="compose-chip"><input type="radio" name="ab-subj" value="A question"><span>A question</span></label>
             <label class="compose-chip"><input type="radio" name="ab-subj" value="A correction"><span>A correction</span></label>
             <label class="compose-chip"><input type="radio" name="ab-subj" value="Hello"><span>Just hello</span></label>
           </fieldset>
-          <p class="compose-note">Every email link on this page picks it up.</p>
+          <p class="compose-note">Pick one and every email link here uses it.</p>
           <p class="compose-time"><span class="compose-dot" aria-hidden="true"></span><span data-there>It&rsquo;s --:-- in University Park.</span></p>
         </div>
       </div>
@@ -288,9 +288,9 @@
 
   <div class="toast" role="status" aria-live="polite"></div>
 </main>
-<script src="assets/js/site.js?v=21" defer></script>
+<script src="assets/js/site.js?v=22" defer></script>
 <script src="assets/js/live-dialog.js?v=3" defer></script>
-<script src="assets/js/about.js?v=11" defer></script>
-<script src="assets/js/about-play.js?v=7" defer></script>
+<script src="assets/js/about.js?v=12" defer></script>
+<script src="assets/js/about-play.js?v=8" defer></script>
 </body>
 </html>

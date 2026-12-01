@@ -14,3 +14,15 @@
 .surf figcaption { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); line-height: 1.5; }
 @media (pointer: coarse) { .surf-ctl button { height: 44px; min-width: 44px; } .surf-ctl button[data-turn] { width: 44px; } }
 @media (max-width: 600px) { .surf canvas { height: 230px; } .surf-read { text-align: left; margin-left: 0; flex-basis: 100%; } }
+/* Collapsed by default; the read-out sits in the frame's empty left third on wide screens */
+.surf-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 20px; }
+.surf-lead .body { margin: 0; }
+.surf-open { min-height: 40px; }
+.surf[hidden] { display: none; }
+.surf-stage { position: relative; }
+.surf-read { margin: 10px 0 0; text-align: left; flex: none; display: flex; flex-direction: column; gap: 4px; min-height: 4.2em; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.surf-read b { font-weight: 500; color: var(--ink); }
+.surf-read .surf-play { color: var(--play); }
+.surf-read-v { display: block; font-family: var(--mono); font-size: 13px; }
+.surf-read-v.is-down { color: var(--down); } .surf-read-v.is-up { color: var(--up); }
+.surf-block.is-wide .surf-read { position: absolute; left: 4px; top: 10px; width: 26%; margin: 0; pointer-events: none; }

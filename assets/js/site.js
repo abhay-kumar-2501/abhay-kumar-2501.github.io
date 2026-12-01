@@ -83,9 +83,12 @@
       <button class="menu-btn" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="nav" id="site-nav" aria-label="Primary">
         ${PAGES.map(p => `<a href="${root}${p.href}" ${p.id === navGroup ? 'aria-current="page"' : ""}><span class="n">${p.n}</span>${p.label}</a>`).join("")}
-        <button class="kbtn" type="button" data-ak-open="palette" aria-haspopup="dialog" aria-label="Search the site" title="Search pages, projects and figures">
+        <button class="kbtn" type="button" data-ak-open="palette" aria-haspopup="dialog" aria-label="Search the site" title="Search · ${isMac ? "⌘K" : "Ctrl K"}">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
           <span class="kbtn-t">Search</span><kbd aria-hidden="true">${isMac ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
+        <button class="kbtn kbtn-help" type="button" data-ak-open="help" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts · ?">
+          <kbd aria-hidden="true">?</kbd><span class="kbtn-t">Keyboard shortcuts</span>
         </button>
         <a class="btn" href="${RESUME}" target="_blank" rel="noopener" data-no-curtain>Résumé <span class="arr">↗</span></a>
         <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Light or dark: click, or slide the knob">
@@ -145,13 +148,14 @@
   footer.className = "site-footer";
   footer.innerHTML = `
     <div class="wrap">
-      <span class="mono">© ${new Date().getFullYear()} Abhay Kumar · University Park, PA</span>
+      <span class="mono"><button class="ak-top-b" type="button" title="Back to the top of the page">© ${new Date().getFullYear()} Abhay Kumar · University Park, PA</button></span>
       <nav aria-label="Footer">
         <a href="mailto:${EMAIL}" data-no-curtain>Email me a question</a>
         <a href="${LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>
         <a href="${RESUME}" target="_blank" rel="noopener">Résumé (PDF)</a>
         <a href="${root}colophon.html" ${page === "colophon" ? 'aria-current="page"' : ""}>Colophon</a>
       </nav>
+      <p class="ak-touch-line"><button class="ak-showme" type="button"><span class="ak-showme-t"><b class="ak-showme-n">Some</b> things on this page respond</span><span class="ak-showme-sep" aria-hidden="true">·</span><span class="ak-showme-go">Show me</span></button><span class="ak-showme-say sr-only" role="status" aria-live="polite"></span></p>
       <p class="site-vitals mono" data-ak-vitals hidden></p>
       <button class="ak-rope" type="button" aria-label="Back to the top of the page" title="Pull the cord, or click it, to go back to the top">
         <svg class="ak-rope-svg" width="44" height="160" viewBox="0 0 44 160" aria-hidden="true"><path class="ak-rope-cord" d="M22 0 L22 34"/></svg>
@@ -169,7 +173,7 @@
   body.prepend(ph);
   if (skip) body.prepend(skip); // first stop in the tab order
   // Craft layer (command palette, shortcuts, figure sources, prefetch) and the print sheet.
-  [["craft.css?v=2", ""], ["print.css?v=3", "print"]].forEach(([f, media]) => {
+  [["craft.css?v=3", ""], ["print.css?v=3", "print"]].forEach(([f, media]) => {
     const l = document.createElement("link");
     l.rel = "stylesheet"; l.href = root + "assets/css/" + f;
     if (media) { l.media = media; l.id = "ak-print-css"; }
@@ -189,7 +193,7 @@
     body.append(sc);
   }
   // detail.js (the tactile layer: magnets, tilt, scrubbable figures, the reading rail, § slips, citations) everywhere.
-  [["craft.js?v=5", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=3", true]].forEach(([f, on]) => {
+  [["craft.js?v=6", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=4", true]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;
@@ -222,7 +226,7 @@
     setTimeout(() => doc.classList.remove("is-entering"), 20);
     setTimeout(() => curtain.classList.remove("out"), 1200);
   };
-  setTimeout(lift, 2500); // safety net if fonts never settle
+  setTimeout(lift, 1000); // safety net if fonts never settle
 
   const describe = (url) => {
     const path = url.pathname.replace(/\/$/, "/index.html");
@@ -337,6 +341,13 @@
   // The footer cord: detail.js gives it a spring and a pull. Without that layer it is still a plain "back to top".
   const rope = footer.querySelector(".ak-rope");
   if (rope) rope.addEventListener("click", () => { if (!doc.classList.contains("ak-detail")) { scrollTo({ top: 0 }); if (mainEl) mainEl.focus({ preventScroll: true }); } });
+  // The copyright line is a button too: back to the top on the same spring as the cord.
+  const topB = footer.querySelector(".ak-top-b");
+  if (topB) topB.addEventListener("click", (e) => {
+    const D = window.AK && window.AK.detail;
+    if (D && D.toTop && doc.classList.contains("ak-detail")) D.toTop({ focus: e.detail === 0 });
+    else { scrollTo({ top: 0 }); if (mainEl && e.detail === 0) mainEl.focus({ preventScroll: true }); }
+  });
   // Keep the browser chrome colour in step with the paper in either theme.
   const themeColor = () => {
     const m = document.querySelector('meta[name="theme-color"]');
@@ -354,20 +365,31 @@
   });
 
   let instant = false; // set while printing: counters land on their final value at once
+  // Counted figures always land on their value: the count is driven by the clock, not by frames, a timer
+  // finishes it if rAF stalls (a background tab, a hidden pane), and a hidden page gets the value at once.
+  const counting = new Map(); // el → finish()
   const countUp = (el) => {
     const end = parseFloat(el.dataset.count);
     const dec = parseInt(el.dataset.decimals || "0", 10);
     const pre = el.dataset.prefix || "", suf = el.dataset.suffix || "";
-    if (reduce || instant) { el.textContent = pre + end.toFixed(dec) + suf; return; }
+    const show = (v) => { el.textContent = pre + v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf; };
+    if (!isFinite(end)) return;
+    if (reduce || instant || document.hidden) { show(end); return; }
     const dur = 1600, t0 = performance.now();
-    const step = (t) => {
-      const k = instant ? 1 : clamp((t - t0) / dur);
-      const v = end * (1 - Math.pow(1 - k, 4));
-      el.textContent = pre + v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
-      if (k < 1) requestAnimationFrame(step);
+    let done = false, safety = 0;
+    const finish = () => { if (done) return; done = true; clearTimeout(safety); counting.delete(el); show(end); };
+    const step = () => {
+      if (done) return;
+      const k = instant ? 1 : clamp((performance.now() - t0) / dur);
+      if (k >= 1) { finish(); return; }
+      show(end * (1 - Math.pow(1 - k, 4)));
+      requestAnimationFrame(step);
     };
+    counting.set(el, finish);
+    safety = setTimeout(finish, dur + 150);
     requestAnimationFrame(step);
   };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) [...counting.values()].forEach((f) => f()); });
 
   const pending = new Set();
   const reveal = (el) => {
@@ -382,15 +404,21 @@
     entries.forEach((en) => { if (en.isIntersecting) reveal(en.target); });
   }, { rootMargin: "0px 0px -12% 0px", threshold: 0.01 });
   const observe = (scope = document) => scope.querySelectorAll("[data-reveal], .split, [data-count], [data-observe]").forEach((el) => { pending.add(el); io.observe(el); });
+  // The first screen is never left blank: whatever starts in view is marked .ak-fold, which base.css reveals quickly
+  // (the name and the line under it within 300 ms) and forces visible at 1 s by a CSS animation, even with no JS frame.
+  if (!/^#./.test(location.hash)) document.querySelectorAll("[data-reveal], .split").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.top < innerHeight && r.bottom > -1) el.classList.add("ak-fold");
+  });
   observe();
   // Safety net: if the observer or rAF stalls (background tab, hidden pane), anything at or above the
-  // viewport becomes visible after 2.5s, and from then on a plain timer-driven scroll check keeps up.
+  // viewport becomes visible after 1 s, and from then on a plain timer-driven scroll check keeps up.
   const sweep = () => pending.forEach((el) => { if (el.getBoundingClientRect().top < innerHeight) reveal(el); });
   let sweepT = 0;
   setTimeout(() => {
     sweep();
     addEventListener("scroll", () => { clearTimeout(sweepT); sweepT = setTimeout(sweep, 400); }, { passive: true });
-  }, 2500);
+  }, 1000);
 
   /* ---------- Scroll scenes ----------
      <section data-scene style="height:300vh"><div class="sticky">…</div></section>
@@ -423,7 +451,18 @@
   /* ---------- Ticker: duplicate content for seamless loop ---------- */
   document.querySelectorAll(".ticker-track").forEach((t) => { t.innerHTML += t.innerHTML; });
 
+  // AK.register(el, label): "this responds to the visitor". Queued until detail.js (AK.detail.register) is up,
+  // so a page script can call it at any time; the footer's "N things on this page respond" counts it.
+  const touchQ = [];
+  const register = (el, label) => {
+    const D = window.AK && window.AK.detail;
+    if (D && D.register) return D.register(el, label);
+    touchQ.push([el, label]);
+    return el;
+  };
+
   window.AK = { clamp, lerp, onScene, observe, reduce, root, page, EMAIL, LINKEDIN, RESUME, REPO, PAGES, CASES, spring, toggleTheme, closeMenu, isMac, nativeVT,
+    register, _touchQ: touchQ,
     // Print, and anything else that needs the page whole: reveal everything and settle every counter on its value.
     revealAll: () => {
       instant = true;
@@ -437,6 +476,7 @@
 
   const start = () => { lift(); try { frame(); } catch (e) { console.error(e); } };
   if (document.fonts && document.fonts.ready) {
-    Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 600))]).then(start);
+    // Never wait long for the fonts: the curtain lifts within 250 ms whatever they are doing.
+    Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 250))]).then(start);
   } else start();
 })();

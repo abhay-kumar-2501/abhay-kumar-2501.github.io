@@ -16,10 +16,10 @@
 <script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/base.css?v=13">
-<link rel="stylesheet" href="../assets/css/work.css?v=19">
+<link rel="stylesheet" href="../assets/css/base.css?v=14">
+<link rel="stylesheet" href="../assets/css/work.css?v=20">
 <link rel="stylesheet" href="../assets/css/live-dialog.css?v=1">
-<link rel="stylesheet" href="../assets/css/particles.css?v=1">
+<link rel="stylesheet" href="../assets/css/particles.css?v=2">
 </head>
 <body data-page="work" data-root="../" >
 <main id="main">
@@ -30,16 +30,16 @@
     <div class="wi-hero-foot">
       <p class="lede" data-reveal style="--d:.2s">Each of these started with something I wanted to know. The cases show the question, the method and the answer — including when the answer was no. The tools are what I built to find out the rest. If you see a mistake in any of it, tell me.</p>
       <ul class="wi-summary" data-reveal style="--d:.3s" aria-label="Index summary">
-        <li><b class="figure" data-count="2">0</b><a class="label wi-sum-a" href="#exhibits" data-counts="cases">Case studies <span aria-hidden="true">↓</span></a></li>
-        <li><b class="figure" data-count="6">0</b><a class="label wi-sum-a" href="#shipped" data-counts="tools">Tools built <span aria-hidden="true">↓</span></a></li>
-        <li><b class="figure" data-count="3">0</b><a class="label wi-sum-a" href="#also" data-counts="also">Also on file <span aria-hidden="true">↓</span></a></li>
-        <li><b class="figure">’25–’26</b><span class="label">Period</span></li>
+        <li><b class="figure" data-scrub>2</b><a class="label wi-sum-a" href="#exhibits" data-counts="cases">Case studies<span aria-hidden="true">↓</span></a></li>
+        <li><b class="figure" data-scrub>6</b><a class="label wi-sum-a" href="#shipped" data-counts="tools">Tools built<span aria-hidden="true">↓</span></a></li>
+        <li><b class="figure" data-scrub>3</b><a class="label wi-sum-a" href="#also" data-counts="also">Also on file<span aria-hidden="true">↓</span></a></li>
+        <li><b class="figure">’25–’26</b><a class="label wi-sum-a wi-sum-rec" href="../record.html" aria-label="Period: 2025 to 2026. See it in the Record">Period<span aria-hidden="true">→</span></a></li>
       </ul>
     </div>
     <figure class="wi-cloud" data-cloud data-reveal="fade" style="--d:.45s" aria-label="The six tools drawn as a cloud of points">
       <canvas aria-hidden="true"></canvas>
       <figcaption>
-        <span class="label wi-cloud-hint"><span>Six tools, as shapes</span><span>Drag · swipe · tap</span></span>
+        <span class="label wi-cloud-hint"><span>Six tools, as shapes</span><span>Drag · tap · double-tap</span><button type="button" class="wi-cloud-taps" aria-label="Scatter the cloud" title="Double-tap the cloud, or press here, to scatter it">taps: <b>0</b></button></span>
         <p class="wi-cloud-cap">Each tool I built, drawn in points. Pick a name to see its shape and what it does.</p>
         <div class="wi-cloud-keys" role="group" aria-label="Show a tool as a shape">
           <button type="button" data-k="meridian" aria-pressed="false"><span>A.1</span>MERIDIAN</button>
@@ -60,12 +60,13 @@
 
     <div class="wi-filters" role="group" aria-label="Filter work by type" data-reveal>
       <span class="label">Filter</span>
-      <button class="wi-chip" data-filter="all" aria-pressed="true">All <span class="c">11</span></button>
-      <button class="wi-chip" data-filter="tools" aria-pressed="false">Tools <span class="c">6</span></button>
-      <button class="wi-chip" data-filter="research" aria-pressed="false">Research <span class="c">5</span></button>
-      <button class="wi-chip" data-filter="markets" aria-pressed="false">Markets <span class="c">4</span></button>
-      <button class="wi-chip" data-filter="consulting" aria-pressed="false">Consulting <span class="c">4</span></button>
+      <button class="wi-chip" data-filter="all" aria-pressed="true" data-tip="Show everything" aria-describedby="wi-filter-note">All <span class="c">8</span></button>
+      <button class="wi-chip" data-filter="tools" aria-pressed="false" data-tip="Things I built that you can use" aria-describedby="wi-filter-note">Tools <span class="c">6</span></button>
+      <button class="wi-chip" data-filter="research" aria-pressed="false" data-tip="Work that sets out to answer a question with data" aria-describedby="wi-filter-note">Research <span class="c">5</span></button>
+      <button class="wi-chip" data-filter="markets" aria-pressed="false" data-tip="About markets, companies or investing" aria-describedby="wi-filter-note">Markets <span class="c">3</span></button>
+      <button class="wi-chip" data-filter="consulting" aria-pressed="false" data-tip="Business problems of the kind consultants work on" aria-describedby="wi-filter-note">Consulting <span class="c">2</span></button>
     </div>
+    <p class="note wi-filter-note" id="wi-filter-note" data-reveal>A piece can sit under more than one tag.</p>
 
     <div class="wi-colhead label" aria-hidden="true">
       <span>No.</span><span>Exhibit</span><span>Type</span><span>Year</span><span></span>
@@ -125,10 +126,10 @@
             <span class="ttl">
               <strong>MERIDIAN</strong>
               <small>Every US industry, county by county: how many businesses, how big, what a typical one takes in. 970 industries on Census data.</small>
-              <span class="wi-mobile-meta">Market screen · Live</span>
+              <span class="wi-mobile-meta">Market lookup · Live</span>
               <span class="tags"><span class="tag">TypeScript</span><span class="tag">Census data</span><span class="tag">Static site</span></span>
             </span>
-            <span class="type">Market screen</span>
+            <span class="type">Market lookup</span>
             <span class="yr">Live</span>
             <span class="go" aria-hidden="true">↗</span>
           </a>
@@ -141,10 +142,10 @@
             <span class="ttl">
               <strong>VERITAS</strong>
               <small>Do a company&rsquo;s claims match its own numbers? Type a stock symbol and compare its filings with its figures, every claim linked to its source.</small>
-              <span class="wi-mobile-meta">Filing screen · Live</span>
+              <span class="wi-mobile-meta">Filing checker · Live</span>
               <span class="tags"><span class="tag">Python</span><span class="tag">SEC EDGAR</span><span class="tag">XBRL</span></span>
             </span>
-            <span class="type">Filing screen</span>
+            <span class="type">Filing checker</span>
             <span class="yr">Live</span>
             <span class="go" aria-hidden="true">↗</span>
           </a>
@@ -224,16 +225,18 @@
     </div>
     <ul class="wi-also-grid wi-ship-grid" id="wi-ship">
       <li class="wi-card card" data-cat="tools consulting markets" data-reveal data-live="https://abhay-kumar-2501.github.io/meridian-site/" data-live-name="MERIDIAN">
-        <div class="top"><span class="label">A.1 · Market screen</span><span class="label">Live</span></div>
+        <div class="top"><span class="label">A.1 · Market lookup</span><span class="label">Live</span></div>
         <h3 class="h3">MERIDIAN</h3>
+        <p class="wi-one">Every US industry, county by county, on Census data.</p>
         <p>Pick any US industry and see it county by county: how many businesses, how big they are, what a typical one takes in, and the best towns to buy one. 970 industries, built on Census data.</p>
         <p class="wi-stat">Under the hood: six-digit NAICS codes from Census County Business Patterns, read through seven lenses. Every number opens its formula, inputs and source; one click builds a 12-slide deck and an Excel databook.</p>
         <div class="tags"><span class="tag">TypeScript</span><span class="tag">Census data</span><span class="tag">Static site</span></div>
         <div class="wi-links"><a class="link-u" href="https://abhay-kumar-2501.github.io/meridian-site/" target="_blank" rel="noopener" data-no-curtain>Open MERIDIAN ↗</a></div>
       </li>
       <li class="wi-card card" data-cat="tools research" data-reveal style="--d:.08s" data-live="https://veritas-sec.streamlit.app/?embed=true" data-live-open="https://veritas-sec.streamlit.app/" data-live-name="VERITAS" data-live-kind="streamlit">
-        <div class="top"><span class="label">A.2 · Filing screen</span><span class="label">Live</span></div>
+        <div class="top"><span class="label">A.2 · Filing checker</span><span class="label">Live</span></div>
         <h3 class="h3">VERITAS</h3>
+        <p class="wi-one">Do a company&rsquo;s claims match its own numbers?</p>
         <p>Type a stock code or tap an example. It checks what managers said against the company&rsquo;s own numbers, flags changes in the fine print and in how executives are paid, and links every flag to its source, in plain English.</p>
         <p class="wi-stat">Under the hood: the MD&amp;A against receivables, inventory, accruals, capitalization and recurring “one-time” charges, plus a year-over-year footnote redline and a proxy pay check, rolled into a capped 0–100 consistency score and a two-page PDF tear-sheet.</p>
         <div class="tags"><span class="tag">Python</span><span class="tag">SEC EDGAR</span><span class="tag">XBRL</span><span class="tag">Streamlit</span></div>
@@ -242,6 +245,7 @@
       <li class="wi-card card" data-cat="tools consulting" data-reveal style="--d:.16s" data-live="https://tie-out.streamlit.app/?embed=true" data-live-open="https://tie-out.streamlit.app/" data-live-name="Tie-Out" data-live-kind="streamlit">
         <div class="top"><span class="label">A.3 · M&amp;A tool</span><span class="label">Live</span></div>
         <h3 class="h3">Tie-Out</h3>
+        <p class="wi-one">How much of a merger&rsquo;s purchasing saving holds up.</p>
         <p>When two companies merge, they expect to save by buying supplies together. Tie-Out goes through both companies&rsquo; purchase records and shows how much of that saving actually holds up, every dollar traced to a source row.</p>
         <p class="wi-stat">Demo merger: a $32M quick estimate becomes $6–13M that holds up. Under the hood: vendor matching at 99.6% precision vs 3.3% for a naive baseline.</p>
         <div class="tags"><span class="tag">Python</span><span class="tag">Entity matching</span><span class="tag">Streamlit</span></div>
@@ -250,6 +254,7 @@
       <li class="wi-card card" data-cat="tools research markets" data-reveal style="--d:.24s" data-live="https://abhay-kumar-2501.github.io/lookthrough/" data-live-name="Lookthrough">
         <div class="top"><span class="label">A.4 · Research tool</span><span class="label">Live</span></div>
         <h3 class="h3">Lookthrough</h3>
+        <p class="wi-one">How much of your retirement fund rides on AI&rsquo;s data centers.</p>
         <p>How much of your retirement fund is riding on AI&rsquo;s data centers? Pick your fund, enter your balance and see it in dollars. Then, if you want, read what the six companies building them have promised to pay.</p>
         <p class="wi-stat">Borrowing plus leases, including leases signed but not started: $1.7 trillion promised. An S&amp;P 500 fund holds 16 cents of each dollar in the six.</p>
         <div class="tags"><span class="tag">Python</span><span class="tag">SEC filings</span><span class="tag">Lease analysis</span></div>
@@ -258,6 +263,7 @@
       <li class="wi-card card" data-cat="tools research" data-reveal style="--d:.32s" data-live="https://riverbank-ashen.vercel.app/" data-live-name="Riverbank">
         <div class="top"><span class="label">A.5 · Decision tool</span><span class="label">Live</span></div>
         <h3 class="h3">Riverbank</h3>
+        <p class="wi-one">A poker helper: your chance to win, and what to do next.</p>
         <p>A poker helper for home games and practice. Record the hand as it&rsquo;s played, typed or read from a photo of the cards, and it shows your chance to win, what each opponent&rsquo;s betting suggests, and whether to fold, call or raise, with the reason.</p>
         <p class="wi-stat">Under the hood: simulated odds with a 95% error margin (±0.6 pts at 30,000 deals, shown under Expert numbers); a learned layer trained on 543,000 simulated decisions, checked against 10,000 real ones.</p>
         <div class="tags"><span class="tag">TypeScript</span><span class="tag">Next.js</span><span class="tag">Monte Carlo</span><span class="tag">Bayesian ranges</span></div>
@@ -266,6 +272,7 @@
       <li class="wi-card card" data-cat="tools" data-reveal style="--d:.4s" data-live="https://abhay-kumar-2501.github.io/flight-deck/" data-live-name="Flight Deck" data-live-note="Large 3D models: give it a few seconds.">
         <div class="top"><span class="label">A.6 · Simulator</span><span class="label">Live</span></div>
         <h3 class="h3">Flight Deck</h3>
+        <p class="wi-one">Aircraft systems, simulated in the browser.</p>
         <p>A browser simulator of aircraft electrical, hydraulic, fuel and engine systems. Six aircraft, with checkrides.</p>
         <p class="wi-stat">Under the hood: large 3D models running entirely in the browser, so give it a few seconds to load.</p>
         <div class="tags"><span class="tag">3D</span><span class="tag">Simulation</span><span class="tag">Static site</span></div>
@@ -273,7 +280,7 @@
       </li>
     </ul>
     <p class="wi-empty" id="wi-empty-ship" hidden>No tools under this filter.</p>
-    <p class="note wi-ship-ask" data-reveal="fade">All six are live. If one gives you a number that looks wrong, I&rsquo;d like to hear about it: <a class="link-u" href="mailto:codeabhay3@gmail.com" data-no-curtain>codeabhay3@gmail.com</a>.</p>
+    <p class="note wi-ship-ask" data-reveal="fade">All six are live. If one gives you a number that looks wrong, I&rsquo;d like to hear about it: <a class="link-u" href="mailto:codeabhay3@gmail.com" data-no-curtain>email me</a>. <button class="copy-mail copy-mail--line" type="button" aria-label="Copy my email address"><span class="cm-l cm-a" aria-hidden="true">Copy my email</span><span class="cm-l cm-b" aria-hidden="true"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.4 5 8.8 9.6 3.4" pathLength="1"/></svg>Copied</span></button><span class="sr-only wi-say" aria-live="polite"></span></p>
   </section>
 
 <section class="wi-also wrap" id="also" aria-labelledby="also-title" data-flick>
@@ -286,18 +293,21 @@
         <h3 class="h3">Nittany Markets Analysis Association</h3>
         <p>Market outlooks presented to 100+ members at general body meetings — macro and equity trend analysis.</p>
         <div class="tags"><span class="tag">Macro</span><span class="tag">Equities</span><span class="tag">Presenting</span></div>
+        <a class="link-u wi-rec" href="../record.html#r-nmaa">In the Record <span aria-hidden="true">→</span></a>
       </li>
       <li class="wi-card card" data-cat="consulting" data-reveal style="--d:.08s">
         <div class="top"><span class="label">B.2 · Consulting</span><span class="label">Smeal</span></div>
         <h3 class="h3">Consultant Training Program</h3>
         <p>Case structuring and hypothesis-driven analysis: frame the problem, test the hypothesis, say what the evidence supports.</p>
         <div class="tags"><span class="tag">Case structure</span><span class="tag">Hypotheses</span></div>
+        <a class="link-u wi-rec" href="../record.html#notes-h">Record, Note 3 <span aria-hidden="true">→</span></a>
       </li>
       <li class="wi-card card" data-cat="consulting" data-reveal style="--d:.16s">
         <div class="top"><span class="label">B.3 · Consulting</span><span class="label">Team of 5</span></div>
         <h3 class="h3">Happy Valley Communications</h3>
         <p>Client marketing research as part of a five-member team.</p>
         <div class="tags"><span class="tag">Marketing research</span><span class="tag">Client work</span></div>
+        <a class="link-u wi-rec" href="../record.html#notes-h">Record, Note 3 <span aria-hidden="true">→</span></a>
       </li>
     </ul>
     <p class="wi-empty" id="wi-empty-also" hidden>Nothing else filed under this heading.</p>
@@ -314,9 +324,9 @@
   </div>
 
 </main>
-<script src="../assets/js/site.js?v=21" defer></script>
+<script src="../assets/js/site.js?v=22" defer></script>
 <script src="../assets/js/live-dialog.js?v=3" defer></script>
-<script src="../assets/js/work-index.js?v=18" defer></script>
-<script src="../assets/js/particles.js?v=1" defer></script>
+<script src="../assets/js/work-index.js?v=19" defer></script>
+<script src="../assets/js/particles.js?v=2" defer></script>
 </body>
 </html>

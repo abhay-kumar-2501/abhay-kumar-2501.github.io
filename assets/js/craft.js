@@ -155,6 +155,8 @@
     add("Actions", "LinkedIn", "linkedin.com/in/abhay-kumar2501", { href: AK.LINKEDIN, ext: true, n: "↗", kw: "contact profile" });
     add("Actions", dark ? "Switch to the light theme" : "Switch to the dark theme", "", { run: () => AK.toggleTheme(), n: "◐", kw: "dark light mode theme colour color appearance", hint: "T" });
     add("Actions", "Print this page", "Set up as a clean document", { run: () => setTimeout(() => print(), 60), n: "⎙", kw: "pdf save paper" });
+    if (AK.detail && AK.detail.showMe) add("Actions", "Show me what responds here", "A ring around everything on screen you can touch", { run: () => setTimeout(() => AK.detail.showMe(), 120), n: "◎", kw: "interactive touch click toys find help" });
+    add("Actions", "Keyboard shortcuts", "Every key this site answers to", { run: () => setTimeout(openHelp, 0), n: "?", kw: "keys help keyboard", hint: "?" });
     add("Actions", "Read the source", "github.com/" + AK.REPO, { href: "https://github.com/" + AK.REPO, ext: true, n: "↗", kw: "code github repo html css js" });
     items.forEach((it) => { it._t = norm(it.title); it._s = norm(it.sub + " " + it.kw + " " + it.group); });
     return items;
@@ -217,8 +219,9 @@
           <button type="button" class="ak-pal-x" aria-label="Close search"><kbd aria-hidden="true">esc</kbd></button>
         </div>
         <div class="ak-pal-scroll"><i class="ak-pal-hi" aria-hidden="true"></i><div class="ak-pal-list" id="ak-pal-list" role="listbox" aria-label="Results"></div></div>
-        <div class="ak-pal-foot" aria-hidden="true">
-          <span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>↵</kbd>open</span>
+        <div class="ak-pal-foot">
+          <span class="ak-pal-hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd>move</span><span class="ak-pal-hint" aria-hidden="true"><kbd>↵</kbd>open</span>
+          <button type="button" class="ak-pal-help" data-pal-help><kbd aria-hidden="true">?</kbd>Shortcuts</button>
         </div>
         <p class="sr-only" role="status" aria-live="polite"></p>
       </div>
@@ -300,6 +303,7 @@
       if (o) runItem(+o.dataset.i, e.metaKey || e.ctrlKey);
     });
     pal.querySelector(".ak-pal-x").addEventListener("click", () => pal.close());
+    pal.querySelector("[data-pal-help]").addEventListener("click", () => { palOpener = null; pal.close(); openHelp(); });
     pal.addEventListener("click", (e) => { if (e.target === pal) pal.close(); }); // the backdrop
     pal.addEventListener("close", () => {
       doc.classList.remove("ak-pal-open");
@@ -327,7 +331,7 @@
   /* ---------- 5. Shortcuts ---------- */
   const mod = AK.isMac ? "⌘" : "Ctrl";
   const KEYS = [
-    ["Find", [[[mod, "K"], "Search pages, projects and figures"], [["/"], "Same thing, one key"], [["?"], "This sheet"]]],
+    ["Find", [[[mod, "K"], "Search pages, projects and figures"], [["/"], "Same thing, one key"], [["?"], "This sheet"]]], // the colophon presses these by their words (RUN, below)
     ["Go to", [[["G", "H"], "Home"], [["G", "W"], "Work"], [["G", "R"], "Record"], [["G", "A"], "About"], [["G", "C"], "Colophon"], [["G", "G"], "Top of the page"]]],
     ["On the page", [[["J"], "Next section"], [["K"], "Previous section"], [["T"], "Light or dark theme"], [["C"], "Copy my email address"], [["Esc"], "Close whatever is open"]]],
   ];
@@ -535,10 +539,39 @@
     if (!out) return;
     const v = vitals();
     if (!v.requests || !v.ready) return;
-    out.innerHTML = `<span>This page, this visit</span><span><b>${v.requests}</b> requests</span><span><b>${fmtBytes(v.bytes)}</b></span><span>ready in <b>${fmtMs(v.ready)}</b></span>` +
-      (v.changed ? `<span>last changed <b>${fmtDate(v.changed)}</b></span>` : "") +
+    // Each fact is a button: requests and weight open the colophon's file list, "ready in" replays the load
+    // along the rule above, "last changed" opens the footer's change slip.
+    const files = AK.page === "colophon" ? "#visit-h" : `${root}colophon.html#visit-h`;
+    out.innerHTML = `<span class="sv-bar" aria-hidden="true"><i></i></span><span>This page, this visit</span>` +
+      `<a class="sv-b" href="${files}" title="See every file in the colophon"><b>${v.requests}</b> requests</a>` +
+      `<a class="sv-b" href="${files}" title="See what weighed what in the colophon"><b>${fmtBytes(v.bytes)}</b></a>` +
+      `<button type="button" class="sv-b" data-sv="ready" title="Replay the load">ready in <b class="sv-ready">${fmtMs(v.ready)}</b></button>` +
+      (v.changed ? `<button type="button" class="sv-b" data-sv="updated" title="The latest change to the site">last changed <b>${fmtDate(v.changed)}</b></button>` : "") +
       (AK.page === "colophon" ? "" : `<span><a class="link-u" href="${root}colophon.html">How it’s made →</a></span>`);
     out.hidden = false;
+    const bar = out.querySelector(".sv-bar"), fill = bar.querySelector("i"), readyB = out.querySelector(".sv-ready");
+    let replayT = 0, raf = 0;
+    out.querySelector('[data-sv="ready"]').addEventListener("click", () => {
+      clearTimeout(replayT); cancelAnimationFrame(raf);
+      const total = v.ready, dur = reduce ? 0 : Math.min(2400, Math.max(600, total)), t0 = performance.now();
+      bar.classList.add("on");
+      const end = () => { fill.style.setProperty("--sv-k", "1"); readyB.textContent = fmtMs(total); replayT = setTimeout(() => bar.classList.remove("on"), 1600); };
+      if (!dur || document.hidden) { end(); return; }
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / dur);
+        fill.style.setProperty("--sv-k", k.toFixed(4));
+        readyB.textContent = fmtMs(total * k);
+        if (k < 1) raf = requestAnimationFrame(step); else end();
+      };
+      fill.style.setProperty("--sv-k", "0"); readyB.textContent = fmtMs(0);
+      raf = requestAnimationFrame(step);
+      replayT = setTimeout(() => { cancelAnimationFrame(raf); end(); }, dur + 200); // lands even if frames stall
+    });
+    const upd = out.querySelector('[data-sv="updated"]');
+    if (upd) upd.addEventListener("click", (e) => {
+      const stamp = document.querySelector(".site-footer .ak-stamp-b");
+      if (stamp) { e.stopPropagation(); stamp.click(); if (e.detail === 0) stamp.focus(); } else go(root + "colophon.html#change-h");
+    });
     dispatchEvent(new CustomEvent("ak:vitals", { detail: v }));
   };
   if (document.readyState === "complete") setTimeout(paintVitals, 300);
@@ -549,5 +582,16 @@
   // Paper has no scroll position: show everything that was waiting to be scrolled into view.
   addEventListener("beforeprint", () => { hideProv(); hideToast(); if (AK.revealAll) AK.revealAll(); });
 
-  AK.craft = { toast, copy, copyEmail, openPalette, openHelp, vitals, fmtBytes, fmtMs, fmtDate, sections, go };
+  // The same shortcuts as things to press (the colophon draws them as keys): what each one does, done on a press.
+  const RUN = {
+    "Search pages, projects and figures": () => openPalette(), "Same thing, one key": () => openPalette(), "This sheet": () => openHelp(),
+    Home: () => go(root + GO.h), Work: () => go(root + GO.w), Record: () => go(root + GO.r), About: () => go(root + GO.a), Colophon: () => go(root + GO.c),
+    "Top of the page": () => (AK.detail && AK.detail.toTop ? AK.detail.toTop() : scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" })),
+    "Next section": () => stepSection(1), "Previous section": () => stepSection(-1), "Light or dark theme": () => AK.toggleTheme(),
+    "Copy my email address": () => copyEmail(),
+    "Close whatever is open": () => { if (document.querySelector("dialog[open]")) document.querySelector("dialog[open]").close(); else toast("Nothing is open just now. Esc closes any slip, sheet or search.", 2600); },
+  };
+  const shortcuts = KEYS.map(([group, rows]) => ({ group, rows: rows.map(([keys, what]) => ({ keys, what, run: RUN[what] || null })) }));
+
+  AK.craft = { toast, copy, copyEmail, openPalette, openHelp, vitals, fmtBytes, fmtMs, fmtDate, sections, go, shortcuts };
 })();

@@ -209,7 +209,15 @@
       pts.forEach((p, i) => { const w = Math.exp(-((p[0] - x) ** 2) / (2 * SIG * SIG)); sp[i].set(p[1] + off * w); });
     };
     const release = () => pts.forEach((p, i) => sp[i].set(p[1]));
+    // "plucks: n" on the plate: every pluck (tap, Enter, ↑ ↓) counts, and the number hops.
+    const countEl = fig.querySelector(".plate-n"), countB = countEl && countEl.querySelector("b");
+    let plucks = 0;
     const pluck = (x, dir) => {
+      if (countB) {
+        countB.textContent = String(++plucks);
+        countEl.classList.add("is-on");
+        countEl.classList.remove("is-tick"); void countEl.offsetWidth; countEl.classList.add("is-tick");
+      }
       if (reduced()) { bendTo(x, baseAt(x) + dir * 22); setTimeout(release, 450); return; }
       pts.forEach((p, i) => { const w = Math.exp(-((p[0] - x) ** 2) / (2 * SIG * SIG)); sp[i].kick(dir * 420 * w); });
     };
@@ -386,7 +394,6 @@
       const s = SEM[k], tag = k === cellNow && today < 8 ? " · now" : k < cellNow ? "" : " · ahead";
       return `${s.name} · semester ${k + 1} of 8 · ${YEAR[Math.floor(k / 2)]} year${tag}`;
     };
-    const pct = Math.round((today / 8) * 100);
     let val = today, settledK = "";
     const draw = (v) => {
       val = v;
@@ -396,7 +403,7 @@
       const k = clamp(0, 7, Math.floor(v)), atToday = Math.abs(v - today) < 0.02, key = k + (atToday ? "t" : "");
       if (key !== settledK) {
         settledK = key;
-        read.textContent = atToday ? `${text(v)} · ${pct}% of the calendar` : text(v);
+        read.textContent = text(v);
         ticks.forEach((li, j) => li.classList.toggle("is-sel", j === k));
         knob.setAttribute("aria-valuenow", String(k + 1));
         knob.setAttribute("aria-valuetext", text(v));
@@ -407,7 +414,7 @@
     const goCell = (k) => { s.set(clamp(0, 7, k) + 0.5); showBack(true); };
     const goToday = () => { s.set(today); showBack(false); };
     draw(today);
-    read.textContent = `${text(today)} · ${pct}% of the calendar`;
+    read.textContent = text(today);
     read.removeAttribute("aria-hidden");
     read.setAttribute("aria-live", "off");
 
@@ -469,6 +476,17 @@
     syncMail();
     const lab = r.closest(".compose-chip");
     if (lab) { lab.classList.remove("is-pop"); void lab.offsetWidth; lab.classList.add("is-pop"); }
+  }));
+
+  /* ---------- "Open to" on the status board goes to the subject chips and hands them focus ---------- */
+  const subjSet = document.getElementById("subj");
+  document.querySelectorAll("[data-to-subject]").forEach((a) => on(a, "click", (e) => {
+    if (!subjSet) return;
+    e.preventDefault();
+    subjSet.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+    const r = subjSet.querySelector("input:checked") || subjSet.querySelector("input");
+    if (r) r.focus({ preventScroll: true });
+    subjSet.classList.remove("is-called"); void subjSet.offsetWidth; subjSet.classList.add("is-called");
   }));
 
   /* ---------- Copy pill: the address flashes, the pill confirms ---------- */

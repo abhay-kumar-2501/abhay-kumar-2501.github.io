@@ -36,7 +36,7 @@
 .ak-scrubbing .ak-prov { visibility: hidden !important; }
 
 /* ---------- rail (reading position) ---------- */
-.ak-rail { position: fixed; top: 0; left: 0; right: 0; height: 10px; z-index: 61; cursor: pointer; touch-action: none; outline: 0; }
+.ak-rail { position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 61; cursor: pointer; touch-action: none; outline: 0; }
 .ak-rail-knob { position: absolute; top: 0; left: calc(var(--p, 0) * 100%); width: 12px; height: 12px; margin: -4px 0 0 -6px;
   border-radius: 50%; background: var(--accent); border: 2px solid var(--paper); opacity: 0; scale: .4;
   transition: opacity .2s var(--ease), scale .4s var(--spring); }
@@ -45,14 +45,22 @@
 .ak-rail:hover .ak-rail-knob, .ak-rail:focus-visible .ak-rail-knob, .ak-rail.is-drag .ak-rail-knob { opacity: 1; scale: 1; }
 .ak-rail:hover::after { opacity: .5; }
 .ak-rail:focus-visible { box-shadow: inset 0 -2px 0 var(--accent); }
-body:has(.ak-rail:hover) .progress, body:has(.ak-rail:focus-visible) .progress, .ak-railing .progress { height: 4px; }
+/* 4 px and fully visible on hover, with the pointer near the top edge, while dragged, and for 2 s after "Show me". */
+body:has(.ak-rail:hover) .progress, body:has(.ak-rail:focus-visible) .progress, .ak-railing .progress, body.ak-rail-near:has(.ak-rail) .progress, .ak-rail-loud .progress { height: 4px; }
+.ak-rail-loud .progress i { box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent); }
 .progress { transition: height .3s var(--ease); }
 .ak-railing { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 
 /* ---------- § slips ---------- */
+/* A § number is a button: dotted underline, a help cursor and a small caret say so before it is touched. */
 .ak-sec { font: inherit; color: inherit; letter-spacing: inherit; padding: 2px 5px; margin: -2px -5px; border-radius: 5px;
-  cursor: pointer; transition: color .25s var(--ease), background-color .25s var(--ease); }
-.ak-sec:hover, .ak-sec[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+  cursor: help; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklab, currentColor 55%, transparent);
+  transition: color .25s var(--ease), background-color .25s var(--ease), text-decoration-color .25s var(--ease); }
+.ak-sec::after { content: "▾"; display: inline-block; margin-left: 3px; font-size: .78em; opacity: .75; transition: rotate .3s var(--spring); }
+.ak-sec:hover, .ak-sec[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); text-decoration-color: currentColor; }
+.ak-sec[aria-expanded="true"]::after { rotate: 180deg; }
+[data-ak-landing]:focus { outline: none; }
 .ak-slip { position: absolute; z-index: 85; width: min(300px, calc(100vw - 24px)); padding: 14px 16px 12px;
   border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink);
   box-shadow: 0 18px 50px -30px color-mix(in srgb, var(--ink) 55%, transparent); opacity: 0; }
@@ -76,6 +84,17 @@ body:has(.ak-rail:hover) .progress, body:has(.ak-rail:focus-visible) .progress, 
 .ak-cite.show { opacity: 1; translate: 0 0; }
 .ak-cite button { border-color: transparent; background: none; padding: 7px 11px; }
 .ak-cite button + button { border-left: 1px solid var(--rule); border-radius: 0 999px 999px 0; }
+
+/* Pull quotes: a visible "Cite" button on the attribution line (or under the quote). Negative margins keep the line's height. */
+.ak-cite-b { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; margin: -8px 0 -8px 10px; padding: 0 11px; vertical-align: middle;
+  border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-2); color: var(--ink-2);
+  font-family: var(--mono); font-size: 11px; font-style: normal; font-weight: 400; letter-spacing: .04em; text-transform: uppercase;
+  transition: border-color .2s var(--ease), color .2s var(--ease), background-color .2s var(--ease); }
+.ak-cite-q { font-family: var(--serif); font-size: 15px; line-height: 0; letter-spacing: -.08em; translate: 0 3px; }
+.ak-cite-b:hover { border-color: var(--accent); color: var(--accent); }
+.ak-cite-b.is-done { border-color: var(--play); color: var(--play); }
+.ak-cite-b.is-alone { margin: 14px 0 0; }
+@media (pointer: coarse) { .ak-cite-b { min-height: 38px; margin-top: -12px; margin-bottom: -12px; } }
 
 /* ---------- flick ---------- */
 .ak-flick { touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none;
@@ -103,7 +122,12 @@ body:has(.ak-rail:hover) .progress, body:has(.ak-rail:focus-visible) .progress, 
 .lost-chart.is-ok .lost-knob::before { border-color: var(--play); }
 .lost-hint { margin: 0; }
 .lost:has(.is-saved) .lost-hint { display: none; }
-.lost-note { margin: 6px 0 0; color: var(--play); }
+.lost-note { margin: 6px 0 0; color: var(--play); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lost-note[hidden] { display: none; }
+.lost-again { min-height: 36px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-2); color: var(--ink-2);
+  font-family: var(--mono); font-size: 12px; transition: border-color .2s, color .2s; }
+.lost-again:hover { border-color: var(--accent); color: var(--accent); }
+.lost-again[hidden] { display: none; }
 
 /* ---------- meters (colophon) ---------- */
 .col-meters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
@@ -195,8 +219,42 @@ ol.ak-notes > li:target { background: var(--accent-soft); }
   transition: text-decoration-color .2s var(--ease), color .2s var(--ease); }
 .ak-when:hover { text-decoration-color: var(--accent); color: var(--accent); }
 
+/* ---------- press: one site-wide rule for chips, tags, steppers, toggles and pills ----------
+   90 ms to scale .96, with a blue wash on anything not already filled in (a pressed or selected chip keeps its ink).
+   It is an animation, not a transition, so it never overrides a control's own transitions; detail.js springs the release.
+   The list matches PRESS in detail.js. */
+:where(.chip, .tag, .peel-tab, .copy-mail, .ag-m-step, .ag-m-btn, .ag-tp-btn, .ag-seg label, .agc-chip, .sx-series > *, .sx-seg, .sx-chip, .sx-btn, .sp-chip, .sp-b,
+  .coin-step, .compose-chip, .cook-chip, .toy-chip, .goal-btn, .tile-reset, .tile-try, .entry-open, .hon, .hon-back-btn, .mchip, .here-chip, .th-tag, .wi-chip,
+  .wi-toggle, .wi-shelf-btn, .cs-tab, .ws-seg > button, .ws-btn, .live-btn, .col-kind, .col-sort, .col-tt-btn, .col-key, .col-v-go, .ak-meter, .ak-slip-b, .ak-stamp-b,
+  .ak-sec, .ak-cite button, .ak-cite-b, .ak-showme, .ak-top-b, .sv-b, .lost-again, .menu-btn):active:not(:disabled):not([aria-disabled="true"]) {
+  animation: ak-press .09s var(--ease) both; -webkit-tap-highlight-color: transparent; }
+:where(.chip, .tag, .peel-tab, .copy-mail, .ag-m-step, .ag-m-btn, .ag-tp-btn, .agc-chip, .sx-series > *, .sx-seg, .sx-chip, .sx-btn, .sp-chip, .sp-b,
+  .coin-step, .compose-chip, .cook-chip, .toy-chip, .goal-btn, .tile-reset, .tile-try, .entry-open, .hon-back-btn, .mchip, .here-chip, .th-tag, .wi-chip,
+  .wi-toggle, .wi-shelf-btn, .cs-tab, .ws-seg > button, .ws-btn, .live-btn, .col-kind, .col-sort, .col-tt-btn, .col-key, .ak-meter, .ak-slip-b, .ak-stamp-b,
+  .ak-sec, .ak-cite button, .ak-cite-b, .ak-showme, .ak-top-b, .sv-b, .lost-again, .menu-btn):active:not(:disabled):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-checked="true"]):not([aria-expanded="true"]) {
+  background-color: var(--accent-soft); }
+@keyframes ak-press { to { scale: .96; } }
+
+/* ---------- Show me: rings around everything touchable in view ---------- */
+.ak-pulses { position: fixed; inset: 0; z-index: 95; pointer-events: none; overflow: hidden; }
+.ak-pulse { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); opacity: 0;
+  animation: ak-pulse 1.2s var(--ease) both; }
+@keyframes ak-pulse {
+  0% { opacity: 0; scale: 1.18; box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 40%, transparent); }
+  18% { opacity: 1; scale: 1; }
+  60% { opacity: 1; box-shadow: 0 0 0 8px color-mix(in oklab, var(--accent) 0%, transparent); }
+  100% { opacity: 0; scale: 1; box-shadow: 0 0 0 8px transparent; } }
+.ak-pulses.is-still .ak-pulse { animation: none; opacity: 1; }
+
 @media (prefers-reduced-motion: reduce) {
   .ak-tip, .ak-cite, .ak-rail-knob, .ak-nav-ind, .ak-nav-ind::after, .ak-ring { transition: none; }
+  :where(.chip, .tag, .peel-tab, .copy-mail, .ag-m-step, .ag-m-btn, .ag-tp-btn, .ag-seg label, .agc-chip, .sx-series > *, .sx-seg, .sx-chip, .sx-btn, .sp-chip, .sp-b,
+    .coin-step, .compose-chip, .cook-chip, .toy-chip, .goal-btn, .tile-reset, .tile-try, .entry-open, .hon, .hon-back-btn, .mchip, .here-chip, .th-tag, .wi-chip,
+    .wi-toggle, .wi-shelf-btn, .cs-tab, .ws-seg > button, .ws-btn, .live-btn, .col-kind, .col-sort, .col-tt-btn, .col-key, .col-v-go, .ak-meter, .ak-slip-b, .ak-stamp-b,
+    .ak-sec, .ak-cite button, .ak-cite-b, .ak-showme, .ak-top-b, .sv-b, .lost-again, .menu-btn):active { animation: none; }
+  .ak-pulse { animation: none; opacity: 1; }
+  .ak-sec::after { transition: none; }
 }
 .ak-cite[hidden], .ak-slip[hidden] { display: none; }
-@media print { .ak-stamp, .ak-tip, .ak-cite, .ak-slip, .ak-rail, .ak-sheen, .lost-knob, .ak-ring, .ak-nav-ind, .lmap-pin { display: none !important; } }
+@media print { .ak-stamp, .ak-tip, .ak-cite, .ak-slip, .ak-rail, .ak-sheen, .lost-knob, .ak-ring, .ak-nav-ind, .lmap-pin, .ak-cite-b, .ak-pulses, .lost-again, .ak-touch-line { display: none !important; }
+  .ak-sec { text-decoration: none; } .ak-sec::after { content: none; } }

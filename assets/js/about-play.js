@@ -180,7 +180,7 @@
       const p = P[id], [dx, dy, anchor] = LBL[id], home = id === "KUNV";
       const g = el("g", { class: "ap" + (home ? " ap--home" : ""), transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})` }, gAp);
       if (!home) {
-        el("circle", { class: "ap-hit", r: 14 }, g);
+        el("circle", { class: "ap-hit", r: 18 }, g);   // ≈ 36–38 px across at phone widths
         g.setAttribute("role", "button");
         g.setAttribute("tabindex", "0");
         g.setAttribute("aria-label", `${id}, ${AIRPORTS[id][2]}`);
@@ -656,10 +656,14 @@
       btn[k] = b;
     });
     const ctl = h("div", "cook-ctl", rail);
-    const lab = h("label", "cook-heat", ctl);
-    h("span", "", lab, "Salsa");
+    const lab = h("div", "cook-heat", ctl);
+    // "Salsa" is a control too: each press turns the heat up one notch, and from hot back to none.
+    const heatBtn = h("button", "cook-heat-b", lab, "Salsa");
+    heatBtn.type = "button";
+    heatBtn.setAttribute("aria-label", "Salsa heat: off. Press to turn it up");
     const range = h("input", "", lab);
     Object.assign(range, { type: "range", min: 0, max: 3, step: 1, value: 0 });
+    range.setAttribute("aria-label", "Salsa heat");
     range.setAttribute("aria-valuetext", "off");
     const lidBtn = h("button", "cook-lidbtn", ctl, "Lid");
     lidBtn.type = "button";
@@ -702,6 +706,8 @@
       tile.classList.toggle("lid-on", lidOn);
       tile.classList.add("is-played");
       range.setAttribute("aria-valuetext", ["off", "low", "medium", "high"][heat]);
+      heatBtn.setAttribute("aria-label", `Salsa heat: ${["off", "low", "medium", "high"][heat]}. Press to turn it ${heat === 3 ? "off" : "up"}`);
+      heatBtn.dataset.heat = String(heat);
       const names = [...Object.keys(ING)].filter((k) => set.has(k));
       const list = names.length ? names.join(", ").replace(/^./, (m) => m.toUpperCase()) : "Empty bowl";
       const d = dish();
@@ -752,9 +758,14 @@
       else { set.delete(k); inPot[k].classList.remove("is-on"); sync(); }
     };
     range.addEventListener("input", () => { heat = +range.value; c.touched(); sync(); });
+    heatBtn.addEventListener("click", () => {
+      heat = (heat + 1) % 4; range.value = heat; c.touched(); sync();
+      heatBtn.classList.remove("is-pop"); void heatBtn.offsetWidth; heatBtn.classList.add("is-pop");
+    });
     lidBtn.addEventListener("click", () => { lidOn = !lidOn; lidBtn.setAttribute("aria-pressed", String(lidOn)); c.touched(); sync(); });
     c.onReset(() => {
       set.clear(); heat = 0; lidOn = false; range.value = 0;
+      heatBtn.dataset.heat = "0"; heatBtn.setAttribute("aria-label", "Salsa heat: off. Press to turn it up");
       [...drops].forEach((f) => f());
       countMac();
       Object.keys(ING).forEach((k) => { btn[k].setAttribute("aria-pressed", "false"); inPot[k].classList.remove("is-on"); });

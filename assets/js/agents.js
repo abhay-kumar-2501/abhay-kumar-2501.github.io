@@ -4,7 +4,10 @@
       two uninformed) sending offers to a market. Illustrative only;
       not the research code or its results. Its price chart is the
       shared explorable chart in agents-chart.js.
-   2) Iteration scene: a stack of trial cards driven by scroll.
+   2) Iteration scene: a stack of trial cards driven by scroll. The loop's rows jump
+      the scene to that phase, and the trial number can be dragged through trials 1–20.
+   0) "20+" never reads as a smaller number with a plus: while a figure is counting or being
+      scrubbed, its "+" steps out (kept in place, so nothing shifts), and returns on the final value.
    ========================================================= */
 (() => {
   const AK = window.AK;
@@ -28,6 +31,15 @@
   readColors();
 
   const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+
+  /* 0) The plus only belongs to the final number */
+  document.querySelectorAll(".ag-plus[data-of]").forEach((plus) => {
+    const num = plus.previousElementSibling;
+    if (!num) return;
+    const sync = () => plus.classList.toggle("is-off", num.textContent.trim() !== plus.dataset.of);
+    new MutationObserver(sync).observe(num, { childList: true, characterData: true, subtree: true });
+    sync();
+  });
 
   const fitCanvas = (cv) => {
     const r = cv.getBoundingClientRect();
@@ -107,9 +119,7 @@
       rnd = mulberry(SEED);
       hist = [{ v: 100, p: 100, offers: [100, 100, 100, 100], rules: rules() }];
       markers = [];
-      const pre = reduce ? 12 : 3;
-      for (let i = 0; i < pre; i++) step();
-      anim = null;
+      anim = null;   // round 0: nothing has run until the visitor asks
       if (chart) chart.reset();
       updateReadouts(1);
       draw();
@@ -117,6 +127,19 @@
     // Reset also puts every agent back where it started (before the market replays).
     const resetPieces = () => { AGENTS.forEach((a) => { a.off = null; a.spring = null; }); };
 
+    // The dock's mini-sparkline (phones): the last rounds of price (accent) and hidden value (dashed),
+    // so a press on Run round shows its result even with the big chart scrolled away.
+    const mini = fig.querySelector(".ag-mini"), miniP = mini && mini.querySelector(".ag-mini-p"), miniV = mini && mini.querySelector(".ag-mini-v"), miniT = mini && mini.querySelector(".ag-mini-t");
+    const updateMini = (p) => {
+      if (!mini) return;
+      const n = hist.length - 1, lo0 = Math.max(0, n - WINDOW), pts = hist.slice(lo0);
+      let lo = Infinity, hi = -Infinity;
+      pts.forEach((h) => { lo = Math.min(lo, h.p, h.v); hi = Math.max(hi, h.p, h.v); });
+      const sp = Math.max(1, hi - lo), X = (i) => (pts.length < 2 ? 60 : 2 + (i / (pts.length - 1)) * 116), Y = (v) => 36 - ((v - lo) / sp) * 32;
+      const path = (k) => pts.map((h, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(h[k]).toFixed(1)).join(" ");
+      miniP.setAttribute("d", path("p")); miniV.setAttribute("d", path("v"));
+      miniT.textContent = `R${pad2(n)} ${p.toFixed(1)}`;
+    };
     const updateReadouts = (k) => {
       const n = hist.length - 1, cur = hist[n], prev = hist[Math.max(0, n - 1)];
       const p = lerp(prev.p, cur.p, k);
@@ -124,6 +147,7 @@
       ro.price.textContent = p.toFixed(2);
       ro.value.textContent = (k >= 1 ? cur.v : prev.v).toFixed(2);
       ro.miss.textContent = Math.abs(p - (k >= 1 ? cur.v : prev.v)).toFixed(2);
+      if (k >= 1 || !anim) updateMini(p);
     };
 
     const runRound = (manual) => {
@@ -445,7 +469,13 @@
 
     // ---- Visibility, autoplay, resize, theme ----
     new IntersectionObserver((es) => es.forEach((e) => { visible = e.isIntersecting; if (visible) kick(); }), { threshold: 0.15 }).observe(fig);
-    fig.addEventListener("ak:in", () => { if (!reduce) setAuto(true); }, { once: true });
+    // It starts paused at round 0. The first time it comes into view, Run round pulses once to say where to start.
+    fig.addEventListener("ak:in", () => {
+      if (reduce || hist.length > 1) return;
+      runBtn.classList.add("is-pulse");
+      setTimeout(() => runBtn.classList.remove("is-pulse"), 2200);
+    }, { once: true });
+    runBtn.addEventListener("click", () => runBtn.classList.remove("is-pulse"));
     if ("ResizeObserver" in window) {
       const rs = new ResizeObserver(() => { if (!raf) draw(); });
       rs.observe(netCv.parentElement);
@@ -496,7 +526,50 @@
         status: el.querySelector(".ag-card-status"), trial: -1 };
     });
 
-    let lastPhase = -1, lastCount = "";
+    let lastPhase = -1, lastCount = "", lastBase = 1;
+
+    // ---- Moving the scene by hand: scroll the page to the progress that shows (trial, phase) ----
+    // The inverse of the mapping below: T = 1 + (p / 0.94) · 19, phase = floor(frac(T) / 0.8 · 4).
+    const pFor = (trial, phase) => {
+      if (trial >= TOTAL) return 0.94 + 0.05 * clamp((phase + 0.5) * 0.2);   // the last trial runs on its own stretch
+      const T = clamp(trial, 1, TOTAL - 1) + (phase + 0.5) * 0.2;
+      return clamp(((T - 1) / (TOTAL - 1)) * 0.94, 0, 0.995);
+    };
+    const scrollToP = (p, smooth) => {
+      const r = scene.getBoundingClientRect(), span = Math.max(1, r.height - innerHeight);
+      const y = scrollY + r.top + p * span;
+      scrollTo({ top: Math.round(y), behavior: smooth && !reduce ? "smooth" : "auto" });
+      // An instant jump can land without a scroll event in some engines; nudge the scene to read the new position.
+      if (!smooth || reduce) dispatchEvent(new Event("scroll"));
+    };
+    loopItems.forEach((li, k) => {
+      const b = li.querySelector(".ag-loop-b");
+      if (b) b.addEventListener("click", () => scrollToP(pFor(lastBase, k), true));
+    });
+    // The trial number: drag it sideways (or up and down), or use the arrow keys.
+    let cd = null, want = null;   // want: the trial just asked for, until the scroll catches up (so key repeats add up)
+    const setTrial = (t) => { t = clamp(Math.round(t), 1, TOTAL); want = t; scrollToP(t === TOTAL ? 0.995 : pFor(t, 0), false); };
+    countN.addEventListener("pointerdown", (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      cd = { x: e.clientX, y: e.clientY, t: lastBase };
+      try { countN.setPointerCapture(e.pointerId); } catch (_) {}
+      countN.classList.add("is-drag");
+    });
+    countN.addEventListener("pointermove", (e) => {
+      if (!cd) return;
+      const d = (e.clientX - cd.x) - (e.clientY - cd.y);   // right or up = later trials
+      setTrial(cd.t + d / 14);
+    });
+    const cEnd = () => { cd = null; countN.classList.remove("is-drag"); };
+    countN.addEventListener("pointerup", cEnd); countN.addEventListener("pointercancel", cEnd); countN.addEventListener("lostpointercapture", cEnd);
+    countN.addEventListener("keydown", (e) => {
+      const m = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key];
+      if (m) { e.preventDefault(); setTrial((want || lastBase) + m); }
+      else if (e.key === "Home") { e.preventDefault(); setTrial(1); }
+      else if (e.key === "End") { e.preventDefault(); setTrial(TOTAL); }
+    });
+
     AK.onScene(scene, (p) => {
       const T = 1 + clamp(p / 0.94) * (TOTAL - 1) + (p >= 0.94 ? 0.999 : 0);
       const base = Math.min(TOTAL, Math.floor(T));
@@ -539,7 +612,17 @@
 
       if (phase !== lastPhase) {
         lastPhase = phase;
-        loopItems.forEach((li, k) => { li.classList.toggle("is-on", k === phase); li.classList.toggle("is-done", phase === 4 || k < phase); });
+        loopItems.forEach((li, k) => {
+          li.classList.toggle("is-on", k === phase); li.classList.toggle("is-done", phase === 4 || k < phase);
+          const b = li.querySelector(".ag-loop-b");
+          if (b) { if (k === phase) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }
+        });
+      }
+      if (want === base) want = null;
+      if (base !== lastBase) {
+        lastBase = base;
+        countN.setAttribute("aria-valuenow", String(base));
+        countN.setAttribute("aria-valuetext", `Trial ${base} of ${TOTAL} shown${base === TOTAL ? ", the last" : ""}`);
       }
       const final = p >= 0.97;
       const label = final ? "20+" : pad2(base);

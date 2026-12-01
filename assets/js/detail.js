@@ -29,6 +29,11 @@
      ring     one focus ring for the whole site that glides between keyboard focus targets
      rope     the footer cord: pull it (or press it) to spring back to the top
      fn       footnotes open as paper slips beside the line that cites them
+     press    chips, tags, steppers and toggles give a little when pressed, and spring back when let go
+     touch    the footer's "N things on this page respond · Show me": a ring around everything touchable in view
+
+   AK.detail.register(el, label): a page script says "this responds" (also AK.register, which queues until this
+   layer is up). The count adds every registered element to what it finds on its own.
 
    AK.detail.live() → { frames, awake, fps, tasks: [{ name, kind, age }] }: what the shared loop is doing now.
    ========================================================= */
@@ -45,7 +50,7 @@
   const still = (el) => !!el.closest("[data-ak-still]");
 
   const css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=3";
+  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=4";
   document.head.append(css);
 
   /* =========================================================
@@ -199,9 +204,95 @@
     } catch (e) { return false; }
   };
 
+  /* ---------- Marks: the page's section titles, in order ----------
+     One list for the reading rail's labels and the § slip's "Next", so the two always agree. A scroll scene's label
+     sits in a sticky box, so its place is the top of the scene itself. */
+  const MARK_SEL = "main h1, main .sect-head .title, main .cs-chapter-head h2, main [data-scene] .label .accent, .next .h1";
+  const marksNow = () => [...document.querySelectorAll(MARK_SEL)]
+    .filter((el) => el.getClientRects().length && !el.closest("[hidden]"))
+    .map((el) => {
+      const sh = el.closest(".sect-head"), sc = !sh && el.closest("[data-scene]"), lab = sc && el.closest(".label");
+      const box = sc || sh || el;
+      const t = (sh ? (sh.querySelector(".num") ? sh.querySelector(".num").textContent.trim() + " " : "") + el.textContent : (lab || el).textContent)
+        .replace(/[→↓]/g, "").trim().replace(/\s+/g, " ");
+      return { el, box, head: sh || null, y: box.getBoundingClientRect().top + scrollY, t: t.length > 46 ? t.slice(0, 44) + "…" : t };
+    }).sort((a, b) => a.y - b.y);
+
   // A drag that moved should not also count as a click on whatever link it started over.
   let swallowUntil = 0;
   const swallowNextClick = () => { swallowUntil = performance.now() + 400; };
+
+  /* ---------- Touch registry: everything on the page that answers a visitor ----------
+     Page scripts and effects call register(el, label); the rest is found by what it is (controls, sliders, counted
+     and sourced figures, footnotes, links that do more than navigate, canvases). The footer counts it, and
+     "Show me" draws a ring around whatever of it is on screen. */
+  const reg = new Map();
+  let touchDirty = () => {};
+  const register = (el, label) => {
+    if (el && el.nodeType === 1) { reg.set(el, label || ""); touchDirty(); }
+    return el;
+  };
+  const TOUCH_SEL = ["button", "summary", "select", "textarea", "input:not([type=hidden])", "[contenteditable=true]", "[tabindex]:not([tabindex^='-'])",
+    "[role=button]", "[role=slider]", "[role=tab]", "[role=switch]", "[role=checkbox]", "[role=radio]", "[role=spinbutton]", "[role=scrollbar]",
+    "[data-count]", "[data-scrub]", "[data-prov]", "[data-fn]", "[data-ak-open]", "[draggable=true]",
+    ".ak-scrub", ".ak-tilt", ".ak-flick", ".ak-when", ".ak-prov-t", "a.link-u", "a.next", ".case-pager a", ".site-header a", ".site-footer a", "canvas", "audio[controls]", "video[controls]"].join(",");
+  const BTN_LIKE = "a[href], button, [role=button], [role=slider], [role=tab], [role=switch], summary, label";
+  const shownEl = (el) => {
+    if (!el.isConnected || el.closest("[hidden], dialog:not([open]), [inert], template, .ak-pulses, .skip-link, .print-head")) return false;
+    if (!reg.has(el) && !el.matches("canvas") && el.closest("[aria-hidden='true']")) return false;
+    try { if (el.checkVisibility && !el.checkVisibility({ visibilityProperty: true })) return false; } catch (e) {}
+    if (!reg.has(el) && getComputedStyle(el).pointerEvents === "none") return false; // drawn, but not touchable
+    const r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2;
+  };
+  const touchables = () => {
+    const set = new Set(document.querySelectorAll(TOUCH_SEL));
+    if (AK.toolFor) document.querySelectorAll("a[href]").forEach((a) => { try { if (AK.toolFor(a.getAttribute("href"))) set.add(a); } catch (e) {} });
+    reg.forEach((_, el) => set.add(el));
+    return [...set].filter((el) => {
+      if (el.matches(".ak-showme")) return false;
+      if (!shownEl(el)) return false;
+      // A control inside another control (a figure inside a button) is one thing to touch, not two.
+      for (let p = el.parentElement; p && p !== body; p = p.parentElement) if (set.has(p) && p.matches(BTN_LIKE)) return false;
+      return true;
+    });
+  };
+  // Show me: a 1.2 s ring around each touchable thing in view, and the reading rail thickens for 2 s.
+  // Reduced motion: the same rings, drawn still, for 2 s.
+  let pulseLayer = null, pulseT = 0, loudT = 0, pulseScroll = null;
+  const clearPulses = () => {
+    clearTimeout(pulseT);
+    if (pulseScroll) { removeEventListener("scroll", pulseScroll); pulseScroll = null; }
+    if (pulseLayer) { pulseLayer.remove(); pulseLayer = null; }
+  };
+  const showMe = () => {
+    clearPulses();
+    const vh = innerHeight, vw = innerWidth;
+    const all = touchables();
+    // In view, and not faded out (a hover card waiting to be shown, a figure not yet revealed).
+    const lit = (el) => { try { return !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); } catch (e) { return true; } };
+    const inView = all.filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw && lit(el); }).slice(0, 200);
+    pulseLayer = document.createElement("div");
+    pulseLayer.className = "ak-pulses" + (core.reduce ? " is-still" : "");
+    pulseLayer.setAttribute("aria-hidden", "true");
+    const x0 = scrollX, y0 = scrollY;
+    inView.forEach((el, i) => {
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el), pad = 3;
+      const ring = document.createElement("i");
+      ring.className = "ak-pulse";
+      const rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 4, Math.min(r.width, r.height) / 2);
+      ring.style.cssText = `left:${(r.left - pad).toFixed(1)}px;top:${(r.top - pad).toFixed(1)}px;width:${(r.width + pad * 2).toFixed(1)}px;height:${(r.height + pad * 2).toFixed(1)}px;border-radius:${(rad + pad).toFixed(1)}px;animation-delay:${Math.min(i * 14, 280)}ms`;
+      pulseLayer.append(ring);
+    });
+    body.append(pulseLayer);
+    // The rings ride along if the page scrolls while they show.
+    pulseScroll = () => { if (pulseLayer) pulseLayer.style.transform = `translate(${x0 - scrollX}px, ${y0 - scrollY}px)`; };
+    addEventListener("scroll", pulseScroll, { passive: true });
+    pulseT = setTimeout(clearPulses, core.reduce ? 2000 : 1200 + 300 + 80);
+    body.classList.add("ak-rail-loud");
+    clearTimeout(loudT); loudT = setTimeout(() => body.classList.remove("ak-rail-loud"), 2000);
+    return { total: all.length, shown: inView.length };
+  };
 
   /* =========================================================
      Effects
@@ -474,15 +565,16 @@
     }
     const knob = rail.firstChild;
     let marks = [];
-    const where = () => {
-      // Section titles in document order, by their top edge.
-      marks = [...document.querySelectorAll("main h1, main .sect-head .title, main .cs-chapter-head h2, main [data-scene] .label .accent, .next .h1")]
-        .map((el) => {
-          const sh = el.closest(".sect-head");
-          const t = (sh ? (sh.querySelector(".num") ? sh.querySelector(".num").textContent.trim() + " " : "") + el.textContent : (el.closest("[data-scene] .label") || el).textContent).trim().replace(/\s+/g, " ");
-          return { y: el.getBoundingClientRect().top + scrollY, t: t.length > 46 ? t.slice(0, 44) + "…" : t };
-        }).sort((a, b) => a.y - b.y);
+    const where = () => { marks = marksNow(); }; // section titles in document order, by their top edge
+    // Near the top edge the hairline thickens, so it reads as something to take hold of before it is touched.
+    let near = false;
+    const nearSub = (p) => {
+      if (p.type !== "mouse") return;
+      const n = p.y >= 0 && p.y < 26;
+      if (n !== near) { near = n; body.classList.toggle("ak-rail-near", n); }
     };
+    moveSubs.add(nearSub);
+    later(() => { moveSubs.delete(nearSub); body.classList.remove("ak-rail-near"); });
     const label = (y) => { let t = marks.length ? marks[0].t : ""; for (const m of marks) if (m.y <= y + innerHeight * 0.35) t = m.t; return t; };
     const max = () => Math.max(1, doc.scrollHeight - innerHeight);
     const sync = () => {
@@ -571,7 +663,11 @@
       const arrived = arrivals.get(sec);
       const id = (h && h.id) || sec.id || "";
       const url = location.origin + location.pathname + (id ? "#" + id : "");
-      const idx = btns.indexOf(b), nxt = btns[idx + 1];
+      // "Next" comes from the same list of section titles as the reading rail, so it never skips a scene.
+      const own = (m) => n.parentElement.contains(m.el) || m.box.contains(b);
+      const ms = marksNow(), here = ms.findIndex(own);
+      const y0 = here > -1 ? ms[here].y : b.getBoundingClientRect().top + scrollY;
+      const nxt = ms.find((m) => !own(m) && m.y > y0 + 4) || null;
       slip.innerHTML = `
         <p class="label ak-slip-k">${b.textContent} · in numbers</p>
         <dl class="ak-slip-dl">
@@ -582,7 +678,8 @@
           <div><dt>To touch</dt><dd class="figure">${toys}</dd></div>
         </dl>
         <p class="ak-slip-p">${!arrived ? "Counted from the page as it is now." : arrived < 2500 ? "It was on screen as the page opened. Counted from the page as it is now." : `You reached it ${ago(arrived)} into your visit. Counted from the page as it is now.`}</p>
-        <p class="ak-slip-acts">${id ? '<button type="button" class="ak-slip-b" data-do="copy">Copy a link to it</button>' : ""}${nxt ? `<button type="button" class="ak-slip-b" data-do="next">Next: ${nxt.textContent} ↓</button>` : ""}</p>`;
+        <p class="ak-slip-acts">${id ? '<button type="button" class="ak-slip-b" data-do="copy">Copy a link to it</button>' : ""}${nxt ? `<button type="button" class="ak-slip-b" data-do="next"></button>` : ""}</p>`;
+      if (nxt) slip.querySelector('[data-do="next"]').textContent = `Next: ${nxt.t} ↓`;
       slip._url = url; slip._next = nxt;
     };
     const place = (b) => {
@@ -617,10 +714,14 @@
         const ok = await copy(slip._url);
         a.textContent = ok ? "Link copied" : "Couldn’t copy"; a.classList.add("is-done");
       } else if (a.dataset.do === "next" && slip._next) {
-        const nb = slip._next; close(false);
-        const r = nb.getBoundingClientRect();
-        scrollTo({ top: r.top + scrollY - (parseFloat(AK.css("--header-h")) || 64) - 24, behavior: core.reduce ? "instant" : "smooth" });
-        nb.focus({ preventScroll: true });
+        const m = slip._next; close(false);
+        const r = m.box.getBoundingClientRect();
+        // A scroll scene starts at its own top (its title is pinned inside it); a heading gets a little air above.
+        const pad = m.box.matches("[data-scene]") ? 0 : (parseFloat(AK.css("--header-h")) || 64) + 24;
+        scrollTo({ top: Math.max(0, r.top + scrollY - pad), behavior: core.reduce ? "instant" : "smooth" });
+        let f = m.head && m.head.querySelector(".ak-sec");
+        if (!f) { f = m.box.matches("[data-scene]") ? m.box : m.el; if (f.tabIndex < 0 && !f.hasAttribute("tabindex")) { f.tabIndex = -1; f.dataset.akLanding = ""; } }
+        f.focus({ preventScroll: true });
       }
     });
     on(document, "pointerdown", (e) => { if (openFor && !slip.contains(e.target) && !e.target.closest(".ak-sec")) close(false); });
@@ -661,15 +762,40 @@
       pill.style.top = end.bottom + scrollY + (ptr.type === "touch" ? 36 : 10) + "px";
       requestAnimationFrame(() => pill.classList.add("show"));
     };
+    const citation = (q) => `“${q}” Abhay Kumar, “${title()},” ${location.host}${location.pathname}, accessed ${today()}.`;
+    // Pull quotes carry a visible "Cite" button too, so the citation is never only a selection away.
+    const made = [];
+    [...document.querySelectorAll("main .pull, main blockquote")].filter((q) => !still(q) && !q.closest("dialog, .ak-slip") && !q.querySelector(".ak-cite-b")).forEach((q) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "ak-cite-b";
+      b.setAttribute("aria-label", "Copy this quote as a citation");
+      b.innerHTML = '<span class="ak-cite-q" aria-hidden="true">“”</span><span class="ak-cite-t">Cite</span>';
+      const line = q.querySelector(":scope > cite, :scope > footer, :scope > figcaption");
+      if (line) { line.append(" "); line.append(b); } else { b.classList.add("is-alone"); q.append(b); }
+      const words = () => {
+        const c = q.cloneNode(true);
+        c.querySelectorAll("cite, footer, figcaption, .ak-cite-b, [aria-hidden='true']").forEach((x) => x.remove());
+        return c.textContent.replace(/\s+/g, " ").trim();
+      };
+      let tm = 0;
+      on(b, "click", async () => {
+        const ok = await copy(citation(words()));
+        b.querySelector(".ak-cite-t").textContent = ok ? "Citation copied" : "Couldn’t copy";
+        b.classList.toggle("is-done", ok);
+        clearTimeout(tm); tm = setTimeout(() => { b.querySelector(".ak-cite-t").textContent = "Cite"; b.classList.remove("is-done"); }, 2400);
+      });
+      register(b, "Cite this quote");
+      made.push(b);
+      later(() => clearTimeout(tm));
+    });
+    later(() => made.forEach((b) => { const p = b.previousSibling; if (p && p.nodeType === 3 && p.textContent === " ") p.remove(); b.remove(); }));
     on(document, "selectionchange", () => { clearTimeout(t); t = setTimeout(check, 160); });
     on(pill, "pointerdown", (e) => e.preventDefault(), { passive: false }); // keep the selection alive
     on(pill, "click", async (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       const url = location.origin + location.pathname + fragment(sel);
-      const text = b.dataset.c === "cite"
-        ? `“${sel}” Abhay Kumar, “${title()},” ${location.host}${location.pathname}, accessed ${today()}.`
-        : url;
+      const text = b.dataset.c === "cite" ? citation(sel) : url;
       const ok = await copy(text);
       b.textContent = ok ? (b.dataset.c === "cite" ? "Citation copied" : "Link copied") : "Couldn’t copy";
       b.classList.toggle("is-done", ok);
@@ -734,6 +860,52 @@
     });
   };
 
+  /* ---------- press: chips, tags, steppers and toggles give when pressed ----------
+     detail.css holds the press itself (one :active rule for all of them, 90 ms to scale .96 with a blue wash);
+     here the release springs back with a little overshoot, instead of snapping. Reduced motion: no spring. */
+  const PRESS = [".chip", ".tag", ".peel-tab", ".copy-mail", ".ag-m-step", ".ag-m-btn", ".ag-tp-btn", ".ag-seg label", ".agc-chip",
+    ".sx-series > *", ".sx-seg", ".sx-chip", ".sx-btn", ".sp-chip", ".sp-b", ".coin-step", ".compose-chip", ".cook-chip", ".toy-chip", ".goal-btn",
+    ".tile-reset", ".tile-try", ".entry-open", ".hon", ".hon-back-btn", ".mchip", ".here-chip", ".th-tag", ".wi-chip", ".wi-toggle", ".wi-shelf-btn",
+    ".cs-tab", ".ws-seg > button", ".ws-btn", ".live-btn", ".col-kind", ".col-sort", ".col-tt-btn", ".col-key", ".col-v-go", ".ak-meter", ".ak-slip-b",
+    ".ak-stamp-b", ".ak-sec", ".ak-cite button", ".ak-cite-b", ".ak-showme", ".ak-top-b", ".sv-b", ".lost-again", ".menu-btn"].join(",");
+  fx.press = () => {
+    let held = null;
+    const bounce = (el) => {
+      if (!el || core.reduce || !el.animate || !el.isConnected) return;
+      try { el.animate([{ scale: "0.96" }, { scale: "1" }], { duration: 340, easing: "cubic-bezier(.3, 1.5, .5, 1)" }); } catch (e) {}
+    };
+    on(document, "pointerdown", (e) => { held = e.button === 0 && e.target.closest ? e.target.closest(PRESS) : null; });
+    on(document, "pointerup", () => { const el = held; held = null; bounce(el); });
+    on(document, "pointercancel", () => { held = null; });
+    on(document, "keyup", (e) => { if ((e.key === " " || e.key === "Enter") && e.target.matches && e.target.matches(PRESS)) bounce(e.target); });
+  };
+
+  /* ---------- touch: "N things on this page respond · Show me" (footer) ---------- */
+  fx.touch = () => {
+    const btn = document.querySelector(".site-footer .ak-showme");
+    const say = document.querySelector(".site-footer .ak-showme-say");
+    let tm = 0, t0 = 0;
+    const count = () => {
+      if (!btn) return 0;
+      const n = touchables().length;
+      const nEl = btn.querySelector(".ak-showme-n");
+      if (nEl) nEl.textContent = String(n);
+      btn.setAttribute("aria-label", `${n} things on this page respond. Show me where`);
+      return n;
+    };
+    touchDirty = () => { clearTimeout(tm); tm = setTimeout(count, 600); };
+    if (btn) {
+      seen(btn, (v) => { if (v) count(); });
+      t0 = setTimeout(count, 1400);
+      on(btn, "click", () => {
+        count();
+        const r = showMe();
+        if (say) say.textContent = r.shown ? `Ringed ${r.shown} of ${r.total} on screen now. Scroll and press again to see more.` : "Nothing to touch on screen just here. Scroll and press again.";
+      });
+    }
+    later(() => { clearTimeout(tm); clearTimeout(t0); touchDirty = () => {}; clearPulses(); clearTimeout(loudT); body.classList.remove("ak-rail-loud"); });
+  };
+
   /* ---------- lost: the 404 line can be pulled back up ---------- */
   fx.lost = () => {
     const box = document.querySelector(".lost-chart");
@@ -754,10 +926,37 @@
       knob.setAttribute("aria-valuetext", y <= OK ? `${pct}%: back on the chart` : `${pct}%: still off the chart`);
     };
     const s = spring({ k: 140, c: 9, from: LOW, eps: 0.05, onFrame: draw, kind: "lost", name: "lost · end of the line" });
-    const settle = () => {
-      if (s.target <= OK || s.x <= OK) { s.set(28); if (!saved) { saved = true; box.classList.add("is-saved"); if (note) note.hidden = false; } }
-      else { s.set(LOW); if (saved) { saved = false; box.classList.remove("is-saved"); if (note) note.hidden = true; } }
+    // Rescued, it can be pushed off again, and the page keeps count (for this visit).
+    let rescues = 0;
+    try { rescues = parseInt(sessionStorage.getItem("ak-lost-n") || "0", 10) || 0; } catch (e) {}
+    let sayEl = null, again = null;
+    if (note) {
+      note.textContent = "";
+      sayEl = document.createElement("span"); sayEl.className = "lost-say";
+      again = document.createElement("button"); again.type = "button"; again.className = "lost-again"; again.textContent = "Push it off again";
+      note.append(sayEl, " ", again);
+      register(again, "Push the line off again");
+    }
+    const times = (n) => `${n} time${n === 1 ? "" : "s"}`;
+    const tell = () => {
+      if (!note) return;
+      note.hidden = !saved && !rescues;
+      sayEl.textContent = saved
+        ? (rescues === 1 ? "Back on the chart. Thank you for the lift." : `Back on the chart. Rescued ${times(rescues)}.`)
+        : `Off the chart again · rescued ${times(rescues)} so far. Pull it back up?`;
+      again.hidden = !saved;
     };
+    const settle = () => {
+      if (s.target <= OK || s.x <= OK) {
+        s.set(28);
+        if (!saved) { saved = true; rescues++; try { sessionStorage.setItem("ak-lost-n", String(rescues)); } catch (e) {} box.classList.add("is-saved"); tell(); }
+      } else { s.set(LOW); if (saved) { saved = false; box.classList.remove("is-saved"); tell(); } }
+    };
+    if (again) on(again, "click", () => {
+      s.set(LOW); s.kick(260);
+      saved = false; box.classList.remove("is-saved"); tell();
+      knob.focus({ preventScroll: true });
+    });
     let drag = null;
     on(knob, "pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -1559,7 +1758,7 @@
   /* =========================================================
      Lifecycle
      ========================================================= */
-  const ORDER = ["sect", "fn", "magnet", "tilt", "letters", "scrub", "rail", "cite", "flick", "sweep", "lost", "map", "meters", "nav", "toggle", "rope", "ring", "stamp", "when", "brand"];
+  const ORDER = ["sect", "fn", "magnet", "tilt", "letters", "scrub", "rail", "cite", "flick", "sweep", "lost", "map", "meters", "nav", "toggle", "rope", "ring", "stamp", "when", "brand", "press", "touch"];
   let running = false;
   const start = () => {
     if (running) return;
@@ -1596,5 +1795,7 @@
   else go();
 
   AK.detail = { core, spring, wake, sleep, ptr, seen, stats: () => ({ frames: core.frames, awake: core.tasks.size }), live: liveView,
-    toTop: (o) => toTop(o) };
+    toTop: (o) => toTop(o), register, touchables, showMe };
+  // Anything a page registered before this layer arrived (AK.register queues it).
+  if (Array.isArray(AK._touchQ)) AK._touchQ.splice(0).forEach(([el, label]) => register(el, label));
 })();

@@ -135,7 +135,7 @@
 .tile-art.is-toy { height: auto; display: flex; flex-direction: column; }
 .tile-stage { position: relative; height: clamp(150px, 12.5vw, 176px); }
 .tile-stage > svg { position: absolute; inset: 0; }
-.tile-read { min-height: 1.5em; margin: 0; padding: 0 12px 8px; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; letter-spacing: .02em;
+.tile-read { min-height: 1.5em; margin: 0; padding: 0 12px 8px; font-family: var(--mono); font-size: 12px; line-height: 1.5; letter-spacing: .02em;
   color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .tile-reset { position: absolute; top: 8px; left: 8px; z-index: 2; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--ink-3);
   border-radius: 50%; background: var(--paper); color: var(--ink-2); font-size: 14px; line-height: 1; cursor: pointer; transition: color .2s, border-color .2s; }
@@ -194,9 +194,19 @@
 .cook-chip svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .cook-chip:hover, .cook-lidbtn:hover { border-color: var(--accent); color: var(--accent); }
 .cook-chip[aria-pressed="true"], .cook-lidbtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
-.cook-ctl { display: flex; align-items: center; gap: 8px; }
+.cook-ctl { display: flex; align-items: center; gap: 6px; }
 .cook-heat { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
-.cook-heat input { flex: 1; min-width: 0; accent-color: var(--accent); }
+/* "Salsa" steps the heat; it looks like the chips beside it because it is one. */
+.cook-heat-b { position: relative; flex: none; display: inline-flex; align-items: center; gap: 3px; min-height: 26px; padding: 0 6px; border: 1px solid var(--ink-3); border-radius: 999px;
+  background: var(--paper-2); color: var(--ink-2); font: inherit; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.cook-heat-b::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--rule); transition: background .2s; }
+.cook-heat-b[data-heat="1"]::after { background: color-mix(in srgb, var(--play) 40%, var(--paper-2)); }
+.cook-heat-b[data-heat="2"]::after { background: color-mix(in srgb, var(--play) 70%, var(--paper-2)); }
+.cook-heat-b[data-heat="3"]::after { background: var(--play); }
+.cook-heat-b:hover { border-color: var(--accent); color: var(--accent); }
+.cook-heat-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cook-heat-b.is-pop { animation: ab-pop .4s var(--spring-bounce, var(--ease)); }
+.cook-heat input { flex: 1; min-width: 28px; accent-color: var(--accent); }
 .cook-fly { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; color: var(--play, var(--accent)); }
 .cook-fly svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .in-pot path { fill: none; stroke: var(--play, var(--accent)); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -317,6 +327,15 @@
 .board-row dd { margin: 0; display: grid; gap: 6px; color: var(--ink); }
 .board-row dd > span:not(.board-flag)::before { content: "› "; color: var(--ink-3); }
 .board-flag { font-size: 12px; }
+/* Board rows go somewhere useful: coursework → the Record, questions → Home, "Open to" → the subject chips. */
+.board-go { color: inherit; text-decoration: underline dotted var(--ink-3); text-decoration-thickness: 1px; text-underline-offset: 4px;
+  transition: color .2s var(--ease), text-decoration-color .2s var(--ease); }
+.board-go:hover, .board-go:focus-visible { color: var(--accent); text-decoration-color: var(--accent); text-decoration-style: solid; }
+.board-go::after { content: " →"; color: var(--ink-3); opacity: 0; transition: opacity .2s var(--ease); }
+.board-go:hover::after, .board-go:focus-visible::after { opacity: 1; color: var(--accent); }
+.ab-now { scroll-margin-top: calc(var(--header-h) + 16px); }
+.compose-set.is-called .compose-chip span { animation: ab-pop .5s var(--spring-bounce, var(--ease)); }
+.compose-set.is-called legend { color: var(--accent); }
 
 @media (max-width: 600px) {
   .board { font-size: 13px; }
@@ -338,7 +357,7 @@
 
 .links { list-style: none; margin: clamp(48px, 6vw, 80px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ink); }
 .links li + li { border-left: 1px solid var(--rule); }
-.links a { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "l arr" "t arr"; gap: 6px 12px; align-items: end; padding: 22px 24px 24px;
+.links a { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "l arr" "t arr"; gap: 6px 12px; align-items: end; min-height: 44px; padding: 22px 24px 24px;
   transition: background .3s var(--ease); }
 .links li:first-child a { padding-left: 0; }
 .links .label { grid-area: l; }
@@ -400,6 +419,13 @@
 .plate-sheen { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: var(--lo, 0);
   background: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), rgb(255 255 255 / .38), transparent 55%); mix-blend-mode: soft-light; }
 .plate-hint { color: var(--ink-3); }
+/* The pluck counter: sits on the plate above the foot rule, out of the flow so nothing moves. */
+.plate .plate-n { position: absolute; left: clamp(18px, 2vw, 28px); bottom: calc(clamp(18px, 2vw, 28px) + 44px); z-index: 2; margin: 0; pointer-events: none;
+  font-family: var(--mono); font-size: 12px; letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.plate .plate-n b { display: inline-block; font-weight: 500; color: var(--ink-2); }
+.plate .plate-n.is-on b { color: var(--play); }
+.plate .plate-n.is-tick b { animation: ab-hop .35s var(--ease); }
+@keyframes ab-hop { 40% { transform: translateY(-4px); } }
 
 /* ---------- Status board: clock button + day arc ---------- */
 .board-clock { display: inline-flex; align-items: center; gap: 6px; margin: -4px -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 999px;
@@ -495,6 +521,12 @@
 @media (max-width: 860px) { .reach { grid-template-columns: 1fr; } .ccard-wrap { max-width: 420px; } }
 @media (pointer: coarse) {
   .ccard-copy { height: 32px; }
+  /* The channel links fill their row, so each is a 36px target. */
+  .ccard-list { gap: 0; }
+  .ccard-list li { min-height: 36px; padding: 0; }
+  .ccard-back { padding-top: 10px; padding-bottom: 4px; }
+  .ccard-list a { display: block; line-height: 36px; }
+  .cook-heat-b { min-height: 40px; }
   .ccard-list li { padding: 3px 0; }
   .compose-chip span { height: 44px; }
   .ccard-flip { height: 44px; }
@@ -526,18 +558,20 @@
 .tile svg text.map-n { font-size: 9px; font-weight: 600; fill: var(--play); paint-order: stroke; stroke: var(--paper-2); stroke-width: 3px; }
 
 /* Chipotle: running macros (illustrative) */
-.cook-mac { position: absolute; right: 10px; bottom: 6px; z-index: 1; width: min(calc(100% - min(46%, 172px) - 34px), 170px); font-family: var(--mono); font-size: 10px; color: var(--ink-2);
+.cook-mac { position: absolute; right: 10px; bottom: 6px; z-index: 1; width: min(calc(100% - min(46%, 172px) - 30px), 190px); font-family: var(--mono); font-size: 12px; color: var(--ink-2);
   text-align: right; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); font-variant-numeric: tabular-nums; }
 .tile--cook.has-macro .cook-mac { opacity: 1; }
 .cook-mac p { margin: 0; line-height: 1.35; }
 .cook-mac b { font-weight: 500; color: var(--ink); }
-.cook-mac-k b { font-size: 13px; }
+.cook-mac-k b { font-size: 14px; }
 .cook-mac-bar { display: flex; height: 4px; margin: 3px 0 2px; border-radius: 2px; overflow: hidden; background: var(--paper-3); }
 .cook-mac-bar i { flex: 0 0 0; }
 .cook-mac-bar .m-p { background: var(--play); }
 .cook-mac-bar .m-c { background: color-mix(in srgb, var(--play) 55%, var(--paper-2)); }
 .cook-mac-bar .m-f { background: color-mix(in srgb, var(--play) 28%, var(--paper-2)); }
-.cook-mac-n { font-size: 9.5px; color: var(--ink-3); }
+.cook-mac-n { font-size: 12px; color: var(--ink-3); }
+/* Phones: the readout under the drawing already says "illustrative", so the box keeps to its figures and clears the bowl. */
+@media (max-width: 600px) { .cook-mac-n { display: none; } }
 
 /* The Weeknd: envelope, falling peak caps, a glow that breathes with the bass */
 .wv-env { display: none; fill: var(--accent); fill-opacity: .08; stroke: var(--accent); stroke-opacity: .45; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
@@ -551,5 +585,6 @@
 @media (prefers-reduced-motion: reduce) {
   .board-clock.is-flip [data-clock], .board-clock.is-flip .board-where, .board-clock.is-flip .board-tz, .compose-chip.is-pop span { animation: none; }
   .fly-trail, .plate-dot, .deg-knob { transition: none; }
+  .plate .plate-n.is-tick b, .cook-heat-b.is-pop, .compose-set.is-called .compose-chip span { animation: none; }
   .tile--wave .tile-stage::before { display: none; }
 }

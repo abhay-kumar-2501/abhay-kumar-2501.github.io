@@ -58,6 +58,59 @@
   /* =======================================================
      1. Method stepper
      ======================================================= */
+  // A ~60px sketch for each method step, drawn from numbers already on the page (the report's figures,
+  // the stored coefficients). Schematic: positions are to scale where a number says so, nothing else is.
+  const NS = "http://www.w3.org/2000/svg";
+  const COEF = [-1, -0.27, 0.22, -0.19, 0.13, -0.04, 0, 0, 0, 0, 0, 0, 0, 0, 0];   // Fig. 3, relative to the largest
+  const sketches = [
+    // 1 · ~6.5M stories (one tick per ~100k), one return a day
+    () => {
+      let s = "";
+      for (let k = 0; k < 65; k++) { const x = 6 + (k % 13) * 7, y = 10 + Math.floor(k / 13) * 9; s += `<path class="sk-ink3" d="M${x} ${y}h4"/>`; }
+      return s + `<path class="sk-ac" d="M104 30h40"/><path class="sk-ac" d="M139 26l5 4-5 4"/><path class="sk-ink" d="M152 40 L166 32 L180 36 L194 24 L208 29 L222 18 L234 22"/>`
+        + `<text x="6" y="58">6.5M stories</text><text x="234" y="58" text-anchor="end">1 return a day</text>`;
+    },
+    // 2 · the 4 PM line: a story after the close rolls to the next trading day
+    () => `<path class="sk-rule" d="M8 30h224"/><path class="sk-ink3" d="M8 25v10M120 25v10M232 25v10"/>`
+      + `<path class="sk-mark" d="M96 12v36"/><circle class="sk-acf" cx="60" cy="30" r="3.5"/><circle class="sk-acf" cx="80" cy="30" r="3.5"/>`
+      + `<circle class="sk-inkf" cx="106" cy="30" r="3.5"/><path class="sk-ac" d="M108 22 Q140 6 170 24"/><path class="sk-ac" d="M165 21l5 3-5 3"/><circle class="sk-acf" cx="176" cy="30" r="3.5"/>`
+      + `<text x="96" y="58" text-anchor="middle">4 PM ET</text><text x="232" y="58" text-anchor="end">502,298 rolled</text><text x="8" y="58">day 1</text>`,
+    // 3 · fifteen features, in six families
+    () => {
+      let s = "";
+      for (let k = 0; k < 15; k++) s += `<rect class="sk-box" x="${8 + k * 15}" y="18" width="11" height="14" rx="2"/>`;
+      return s + `<text x="8" y="50">15 features</text><text x="232" y="50" text-anchor="end">6 families</text>`;
+    },
+    // 4 · the fitted weights: six kept, nine set to zero
+    () => {
+      let s = `<path class="sk-ink3" d="M8 30h224"/>`;
+      COEF.forEach((c, k) => {
+        const x = 12 + k * 15, h = Math.abs(c) * 22;
+        s += c ? `<rect class="${c > 0 ? "sk-acf" : "sk-inkf"}" x="${x - 4}" y="${c > 0 ? 30 - h : 30}" width="8" height="${Math.max(1.5, h).toFixed(1)}" rx="1"/>` : `<circle class="sk-ink3f" cx="${x}" cy="30" r="1.6"/>`;
+      });
+      return s + `<text x="232" y="12" text-anchor="end">6 kept · 9 zeroed</text>`;
+    },
+    // 5 · one split, to scale: train 2000 – Mar 2019, validate to Dec 2023, holdout Jan 2024 – Jan 2026
+    () => {
+      const X = (y) => 8 + ((y - 2000) / 26.05) * 224;
+      return `<rect class="sk-ink3f" x="${X(2000)}" y="22" width="${(X(2019.2) - X(2000)).toFixed(1)}" height="12" rx="2"/>`
+        + `<rect class="sk-box" x="${X(2019.2)}" y="22" width="${(X(2024) - X(2019.2)).toFixed(1)}" height="12" rx="2"/>`
+        + `<rect class="sk-acf" x="${X(2024)}" y="22" width="${(X(2026.05) - X(2024)).toFixed(1)}" height="12" rx="2"/>`
+        + `<path class="sk-mark" d="M${X(2024).toFixed(1)} 14v28"/>`
+        + `<text x="8" y="54">train · 2000–19</text><text x="${(X(2024) - 4).toFixed(1)}" y="54" text-anchor="end">validate</text>`
+        + `<text x="232" y="12" text-anchor="end">holdout · 522 days</text><text x="232" y="54" text-anchor="end">locked</text>`;
+    },
+    // 6 · the holdout result, to scale: −12.95% against +47.09%
+    () => {
+      const z = 80, k = 2.2;
+      return `<path class="sk-ink3" d="M${z} 6v44"/>`
+        + `<rect class="sk-inkf" x="${z}" y="12" width="${(47.09 * k).toFixed(1)}" height="11" rx="2"/>`
+        + `<rect class="sk-acf" x="${(z - 12.95 * k).toFixed(1)}" y="31" width="${(12.95 * k).toFixed(1)}" height="11" rx="2"/>`
+        + `<text x="${(z + 47.09 * k + 6).toFixed(1)}" y="21">+47.09%</text><text x="${(z - 12.95 * k - 6).toFixed(1)}" y="40" text-anchor="end">−12.95%</text>`
+        + `<text x="${z + 6}" y="40">strategy</text><text x="${z - 6}" y="21" text-anchor="end">hold</text>`;
+    },
+  ];
+
   const method = () => {
     const m = document.getElementById("method");
     if (!m) return;
@@ -66,6 +119,14 @@
     const prev = m.querySelector(".sx-prev"), next = m.querySelector(".sx-next"), count = m.querySelector(".sx-mcount");
     const n = nodes.length;
     if (!n || n !== panels.length) return;
+    // Sketches, once (they survive a back/forward round trip with the rest of the DOM).
+    panels.forEach((p, j) => {
+      if (p.querySelector(".sx-sk") || !sketches[j]) return;
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("class", "sx-sk"); svg.setAttribute("viewBox", "0 0 240 60"); svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = sketches[j]();
+      p.querySelector(".label").after(svg);
+    });
     let i = clamp(+(m.dataset.at || 0), 0, n - 1);
     const set = (k, focus) => {
       i = clamp(k, 0, n - 1);
@@ -81,8 +142,9 @@
       prev.disabled = i === 0; next.disabled = i === n - 1;
       if (fp && prev.disabled) next.focus();
       if (fn && next.disabled) prev.focus();
-      if (count) count.textContent = `Step ${i + 1} of ${n}`;
+      if (count) count.innerHTML = `Step ${i + 1} of ${n} <span class="sx-keys"><kbd>←</kbd><kbd>→</kbd> to step</span>`;
       m.style.setProperty("--m", (i / (n - 1)).toFixed(4));
+      m.style.setProperty("--mf", ((i + 1) / n).toFixed(4));
       if (focus) nodes[i].focus();
     };
     m.classList.add("is-live");
@@ -98,9 +160,35 @@
       e.preventDefault();
       set(to, true);
     });
+    // Anywhere else in the stepper (the panels, Previous, Next), ← and → step too.
+    on(m, "keydown", (e) => {
+      if (e.defaultPrevented || e.target.closest(".sx-nodes, a, input") || e.altKey || e.metaKey || e.ctrlKey) return;
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      set(i + d);
+    });
     on(prev, "click", () => set(i - 1));
     on(next, "click", () => set(i + 1));
     set(i);
+
+    // The hero's Tools: each name lights the step it did, and a press goes there.
+    document.querySelectorAll(".cs-tool[data-step]").forEach((t) => {
+      const j = clamp(+t.dataset.step - 1, 0, n - 1);
+      t.setAttribute("aria-label", `${t.textContent}: see method step ${j + 1}, ${nodes[j].querySelector(".sx-node-t").textContent}`);
+      const hint = (v) => nodes[j].classList.toggle("is-hint", v);
+      on(t, "pointerenter", () => hint(true));
+      on(t, "pointerleave", () => hint(false));
+      on(t, "focus", () => hint(true));
+      on(t, "blur", () => hint(false));
+      on(t, "click", () => {
+        set(j);
+        hint(false);
+        nodes[j].focus({ preventScroll: true });
+        m.classList.remove("is-flash"); void m.offsetWidth; m.classList.add("is-flash");
+        m.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+      });
+    });
   };
 
   /* =======================================================
@@ -400,7 +488,7 @@
     if (acc !== null) { dot(x, AY(acc), C.ink2, 2.5); lines.push(`<span>60-day accuracy <b>${Math.round(acc * 100)}%</b></span>`); }
     const seg = D.seg[k] === "v" ? "Validation" : "Holdout";
     const since = S.scale === "rep" ? (D.seg[k] === "v" ? "since Mar 2019" : "since Jan 2024") : `since ${when(S.z[0])}`;
-    const html = `<span class="sx-r-h"><b>${when(D.X[k])}</b> · ${seg} · ${since}</span>${lines.join("")}`;
+    const html = `<span class="sx-r-h"><b>${when(D.X[k])}</b> · ${seg} · ${since}</span>${lines.join("")}<span class="sx-r-n">traced from our charts, so ≈</span>`;
     if (html !== E.read._h) { E.read.innerHTML = html; E.read._h = html; }
     E.read.classList.add("is-on");
     const cw = E.read.offsetWidth;
@@ -523,9 +611,25 @@
       ? "At these settings the what-if is just the strategy as traced, before costs."
       : `Costs at these settings take roughly ${(drag * 100).toFixed(1)}% a year off the whole portfolio. ${S.w < 1 ? `The other ${Math.round((1 - S.w) * 100)}% sits in buy-and-hold.` : ""}`.trim();
     E.wReset.disabled = isStudy && S.flip === 0.5;
+
+    // The best holdout gap against buy-and-hold the visitor has found this visit (their mark, in plum).
+    // Only settings they chose count, so it appears after the first change.
+    if (S.touched) {
+      const g = hEnd - hBh;
+      if (!S.best || g > S.best.g + 1e-9) S.best = { g, w: S.w, bps: S.bps, flip: S.flip, at: 0 };
+      const b = S.best;
+      const just = b.w === 0 ? " That one is simply buy-and-hold." : "";
+      const html = `<span class="label">Best gap you&rsquo;ve found</span> <b>${pts(b.g)}</b> <span class="note">against buy &amp; hold over the holdout, at ${Math.round(b.w * 100)}% in the strategy, ${b.bps} bps, ${Math.round(b.flip * 100)}% of days changing.${just}</span>`;
+      if (html !== E.best._h) {
+        const better = E.best._h && g === b.g;
+        E.best.innerHTML = html; E.best._h = html; E.best.hidden = false;
+        if (better && !reduced()) { E.best.classList.remove("is-new"); void E.best.offsetWidth; E.best.classList.add("is-new"); }
+      }
+    }
   };
   const whatIfChanged = () => {
     S.w = +E.wIn.value / 100; S.bps = +E.cIn.value; S.flip = +E.fIn.value / 100;
+    S.touched = true;
     rebuild();
     if (!S.on.wi) setSeries("wi", true, true);
     renderWhatIf(); base.run(); sidesT.run();
@@ -779,7 +883,7 @@
       stripWrap: q(".sx-strip"), strip: q(".sx-strip canvas"), win: q(".sx-win"), h0: q(".sx-h0"), h1: q(".sx-h1"),
       live: q(".sx-live"), status: q(".sx-status"),
       wIn: q("#sx-w"), cIn: q("#sx-c"), fIn: q("#sx-f"), wOut: q("#sx-w-out"), cOut: q("#sx-c-out"), fOut: q("#sx-f-out"),
-      wSum: q(".sx-wsum"), wMsg: q(".sx-wmsg"), wReset: q(".sx-wreset"),
+      wSum: q(".sx-wsum"), wMsg: q(".sx-wmsg"), wReset: q(".sx-wreset"), best: q(".sx-best"),
     };
   };
 
@@ -810,12 +914,49 @@
     if (st) st.textContent = "The chart data didn’t load here. The figures above and in Fig. 1 still stand.";
   };
 
+  /* ---------- The explorer waits behind one button ----------
+     Closed by default so the page reads as a story first. Links that point into it
+     ("Open it up", "Try a cost") open it on the way, and can hand focus to one control. */
+  const box = document.getElementById("sx-box"), opener = document.querySelector(".sx-open");
+  const setOpen = (v) => {
+    if (!box || !opener) return;
+    box.classList.toggle("is-open", v);
+    opener.setAttribute("aria-expanded", String(v));
+    opener.querySelector(".sx-open-a").innerHTML = v ? `Close the explorer <span class="sx-open-i" aria-hidden="true">↑</span>` : `Open the explorer <span class="sx-open-i" aria-hidden="true">↓</span>`;
+    if (v && D && E) base.run();
+  };
+  const disclosure = () => {
+    if (!box || !opener) return;
+    on(opener, "click", () => setOpen(!box.classList.contains("is-open")));
+    on(document, "click", (e) => {
+      const a = e.target.closest("a[data-open-explorer]");
+      if (!a) return;
+      e.preventDefault();
+      setOpen(true);
+      const id = a.dataset.openExplorer, target = id ? document.getElementById(id) : null;
+      const go = () => {
+        const el = target || document.getElementById("explore");
+        el.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: target ? "center" : "start" });
+        if (target) target.focus({ preventScroll: true });
+        else opener.focus({ preventScroll: true });
+        try { history.replaceState(history.state, "", "#" + (id || "explore")); } catch (_) {}
+      };
+      requestAnimationFrame(go);
+    });
+    const h = location.hash.slice(1);
+    if (["explore", "sx", "sx-box", "sx-c", "sx-w", "sx-f"].includes(h)) {
+      setOpen(true);
+      if (h !== "explore") requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({ block: "center" }); });
+    } else setOpen(box.classList.contains("is-open"));
+  };
+
   /* ---------- Lifecycle ---------- */
   let dataP = null;
   const start = () => {
     if (ac) return;
     ac = new AbortController();
     method();
+    disclosure();
     if (!fig) return;
     if (D) { startExplorer(); return; }
     if (!dataP) dataP = fetch(AK.root + "assets/data/sentiment.json").then((r) => (r.ok ? r.json() : Promise.reject(r.status)));

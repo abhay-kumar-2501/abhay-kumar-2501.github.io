@@ -1,6 +1,6 @@
 /* =========================================================
    work-index.js — Selected Work
-   - Floating cursor preview (desktop): the two case rows draw an animated mini chart; the six tool rows
+   - Docked preview card (desktop; beside the hovered row, never over its title or description): the two case rows draw an animated mini chart; the six tool rows
      mount a small, live, interactive sample of the tool (SVG + HTML, built here from the page's own figures)
    - Expandable rows with the same chart / sample (touch, narrow, and keyboard on desktop)
    - Filter chips: a sliding ink pill, rolling counts, hover-to-preview what a chip would keep
@@ -183,7 +183,7 @@
     /* ---------- MERIDIAN: one industry, a hundred squares ---------- */
     meridian: {
       cap: "Every US industry, county by county. Here is one of the 970, dentist offices, split by size.",
-      note: "Figures from MERIDIAN’s dentist-office screen. Each square is 1% of the offices.",
+      note: "Figures from MERIDIAN’s dentist-office screen. Each square is 1% of the offices.", link: "MERIDIAN’s dentist-office screen",
       hint: "Point at a square · tap to switch group",
       build(body, opt) {
         const TOTAL = 135665, SMALL = 73;
@@ -239,7 +239,7 @@
     /* ---------- VERITAS: a page of text, three flags, a 0–100 gauge ---------- */
     veritas: {
       cap: "Reads what managers said against the company’s own numbers, flags the gaps and rolls them into a 0–100 consistency score.",
-      note: "Illustrative document and score, not a real filing.",
+      note: "Illustrative document and score, not a real filing; the app reads real ones.", link: "the app",
       hint: "Tap a flag to clear it",
       build(body, opt) {
         const FLAGS = [
@@ -328,7 +328,7 @@
     /* ---------- Tie-Out: a waterfall from the quick estimate to what holds up ---------- */
     tieout: {
       cap: "Demo merger: a $32M quick estimate of purchasing savings, of which $6–13M holds up once every dollar is traced to a source row.",
-      note: "Demo figures from the tool. Under the hood: vendor matching at 99.6% precision vs 3.3% for a naive baseline.",
+      note: "Demo figures from the tool. Under the hood: vendor matching at 99.6% precision vs 3.3% for a naive baseline.", link: "the tool",
       hint: "Point at a bar · switch the end of the range",
       build(body, opt) {
         const Q = 32, LO = 6, HI = 13, base = 96, px = 2.5;   // $M → px
@@ -385,7 +385,7 @@
     /* ---------- Lookthrough: a dollar, sixteen cents of it in six companies ---------- */
     lookthrough: {
       cap: "An S&P 500 fund holds 16 cents of each dollar in the six companies building AI’s data centers. Together they have promised $1.7 trillion.",
-      note: "Figures from the tool. The dollar amount is simply your balance × 16¢.",
+      note: "Figures from the tool. The dollar amount is simply your balance × 16¢.", link: "the tool",
       hint: "Drag the balance",
       build(body, opt) {
         const SHARE = 0.16;
@@ -427,7 +427,7 @@
     /* ---------- Riverbank: two cards and an honest chance to win ---------- */
     riverbank: {
       cap: "Two cards and your chance to win, counted over 3,000 simulated deals against random hands.",
-      note: "Computed here, in your browser, with a full hand evaluator. The real tool also reads the betting and says fold, call or raise.",
+      note: "Computed here, in your browser, with a full hand evaluator. The real tool also reads the betting and says fold, call or raise.", link: "The real tool",
       hint: "Deal a new hand · change the table",
       build(body, opt) {
         const N = 3000;
@@ -521,7 +521,7 @@
     /* ---------- Flight Deck: an annunciator panel and an attitude indicator ---------- */
     flightdeck: {
       cap: "Aircraft electrical, hydraulic, fuel and engine systems in the browser. Fail one and the panel answers.",
-      note: "Illustrative panel, not a specific aircraft. The simulator has six aircraft, with checkrides.",
+      note: "Illustrative panel, not a specific aircraft. The simulator has six aircraft, with checkrides.", link: "The simulator",
       hint: "Fail a system · acknowledge the caution · point at the horizon",
       build(body, opt) {
         const grid = hx("div", "ws-fd", "", body);
@@ -645,6 +645,27 @@
     window.open(item.dataset.liveOpen || item.dataset.live, "_blank", "noopener");
   };
 
+  /* A sample's note names its source; that phrase links to the tool itself (AK.openTool, via the live dialog). */
+  const fillNote = (el, item, S, floating) => {
+    el.textContent = "";
+    const at = S.link ? S.note.indexOf(S.link) : -1;
+    if (at < 0) { el.textContent = S.note; return; }
+    el.append(S.note.slice(0, at));
+    const a = hx("a", "link-u ws-note-a", "", el);
+    a.textContent = S.link;
+    a.href = item.dataset.liveOpen || item.dataset.live;
+    a.target = "_blank"; a.rel = "noopener";
+    a.dataset.noCurtain = "";
+    a.setAttribute("aria-haspopup", "dialog");
+    if (floating) a.tabIndex = -1;
+    a.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      e.preventDefault();
+      openFromItem(item, floating ? item.querySelector(".wi-row") : a);
+    });
+    el.append(S.note.slice(at + S.link.length));
+  };
+
   /* Mount a sample (body + footer with its hint and "Try it live") into a host. */
   const mountSample = (item, host, floating) => {
     const key = item.dataset.sample, S = SAMPLES[key];
@@ -683,26 +704,41 @@
   let lmx = 0, lmy = 0, aimUntil = 0, heldScroll = 0;
   const kindOf = (item) => (item.dataset.preview ? "chart" : item.dataset.sample ? "tool" : null);
 
+  /* Docking: the card never covers the hovered row's number, title or description. It sits in the strip to the right of
+     the title column (over Type / Year, or in the page margin when that is wide enough), level with the row; a tool row's
+     "Try a sample here" pill stays clear (the card ends above it, or starts below it). With no room on the right, the card
+     goes below the row (or above it), so it still never lies on the row itself. */
+  const headH = () => parseFloat(AK.css("--header-h")) || 64;
   const place = () => {
     const pw = preview.offsetWidth || 300, ph = preview.offsetHeight || 240;
-    let nx = tx + 28, ny = ty + 20;
-    if (nx + pw > innerWidth - 16) nx = tx - pw - 28;
-    if (ny + ph > innerHeight - 16) ny = innerHeight - ph - 16;
-    // Never sit on the row's own "Try a sample here" pill: the card takes pointer events (so a tool sample can be
-    // used), and the pointer heading for the pill would otherwise be read as heading for the card and held there.
-    const tg = current && current.querySelector(".wi-toggle-tool");
-    if (tg && tg.offsetParent) {
-      const r = tg.getBoundingClientRect(), pad = 12;
-      const hits = (ax, ay) => ax < r.right + pad && ax + pw > r.left - pad && ay < r.bottom + pad && ay + ph > r.top - pad;
-      if (hits(nx, Math.max(8, ny))) {
-        const lx = r.left - pad - pw;
-        const underPointer = tx > lx - 16 && tx < lx + pw + 16;   // moved left, it would land on the pointer itself
-        if (lx >= 8 && !underPointer) nx = lx;
-        else if (r.top - pad - ph >= 8) ny = r.top - pad - ph;
-        else ny = r.bottom + pad;
-      }
+    const minY = headH() + 8, maxY = innerHeight - ph - 12;
+    if (!current) return [x, y];
+    const row = current.querySelector(".wi-row");
+    const rr = row.getBoundingClientRect();
+    const ttl = row.querySelector(".ttl");
+    const tl = rr.left + ttl.offsetLeft;   // layout box (offsetParent is the row), without the hover nudge
+    const colR = tl + ttl.offsetWidth + 10;   // right edge of the title column, plus its 10px hover nudge
+    const minX = colR + 12;
+    let nx = null;
+    if (innerWidth - 12 - pw >= rr.right + 16 && rr.right + 16 >= minX) nx = rr.right + 16;   // a real page margin
+    else if (Math.max(minX, rr.right - pw) + pw <= innerWidth - 8) nx = Math.max(minX, rr.right - pw);
+    const tg = current.querySelector(".wi-toggle-tool");
+    const pr = tg && tg.offsetParent ? tg.getBoundingClientRect() : null;
+    let ny;
+    if (nx != null) {
+      ny = rr.top;
+      if (pr && pr.right > nx - 8 && ny < pr.bottom + 8 && ny + ph > pr.top - 8) {
+        const above = pr.top - 8 - ph, below = pr.bottom + 8;
+        // a short window with room for neither: keep the whole card on screen (it may then sit over the pill, never the title)
+        ny = above >= minY ? above : below <= maxY ? below : Math.min(Math.max(above, minY), Math.max(minY, maxY));
+      } else ny = Math.min(Math.max(ny, minY), Math.max(minY, maxY));
+      return [nx, ny];
     }
-    return [nx, Math.max(8, ny)];
+    // No room on the right: under the row (past its pill), else above it.
+    const bottom = Math.max(rr.bottom, pr ? pr.bottom : 0);
+    nx = Math.min(Math.max(8, tl), innerWidth - pw - 8);
+    ny = bottom + 8 <= maxY ? bottom + 8 : rr.top - 8 - ph >= minY ? rr.top - 8 - ph : bottom + 8;
+    return [nx, ny];
   };
   const follow = () => {
     const [nx, ny] = place();
@@ -744,7 +780,7 @@
         if (kind === "tool") {
           const S = SAMPLES[item.dataset.sample];
           preview.querySelector('[data-p="cap"]').textContent = S.cap;
-          pNote.textContent = S.note;
+          fillNote(pNote, item, S, true);
           if (pKind) pKind.textContent = "Sample · " + item.dataset.liveName;
           clearTimeout(killT);
           if (pInstFor !== item) { if (pInst) pInst.destroy(); pInst = mountSample(item, pTool, true); pInstFor = item; }
@@ -837,7 +873,7 @@
     const panel = hx("div", "wi-detail wi-detail-tool", `<div><div class="wi-detail-in"><div class="wi-sample-host"></div><div class="wi-sample-txt"><p></p><span class="note"></span></div></div></div>`, inner);
     panel.id = id;
     panel.querySelector(".wi-sample-txt p").textContent = S.cap;
-    panel.querySelector(".wi-sample-txt .note").textContent = S.note;
+    fillNote(panel.querySelector(".wi-sample-txt .note"), item, S, false);
     const host = panel.querySelector(".wi-sample-host");
     host.dataset.base = "wi-sample-host";
     let inst = null, t = 0;
@@ -968,10 +1004,16 @@
     if (shownWhy) shownWhy.textContent = "";
   };
 
-  // Chip counts are the rows in the exhibit table, so they always match what is shown. They roll up from zero
-  // the first time the chips come into view.
+  // Chip counts are the rows in the exhibit table, so they always match what is shown.
   const countFor = (f) => items.filter((it) => has(it, f)).length;
-  const chipOdos = chips.map((chip) => { const c = chip.querySelector(".c"); if (!c) return null; const n = countFor(chip.dataset.filter); c.textContent = n; return { o: odometer(c, reduce ? n : 0, String(n).length), n }; });
+  const chipOdos = chips.map((chip) => { const c = chip.querySelector(".c"); if (!c) return null; const n = countFor(chip.dataset.filter); c.textContent = n; return { o: odometer(c, n, String(n).length), n }; });   // final value from the start: never caught at 0
+  // Each chip says what it means and exactly which pieces it keeps (built from the rows, so it can't drift).
+  chips.forEach((chip) => {
+    const f = chip.dataset.filter, tip = chip.dataset.tip || "";
+    const names = items.filter((it) => has(it, f)).map((it) => it.querySelector(".ttl strong").textContent.trim());
+    chip.title = f === "all" ? `${tip}: all ${names.length} rows in the table, and every card below.`
+      : `${tip}. ${names.length} rows: ${names.join(", ")}. The cards below follow the same filter.`;
+  });
   let shownOdo = null, shownWhy = null;
   if (fWrap) {
     // "Showing N of 11"
@@ -980,11 +1022,6 @@
     shown.setAttribute("role", "status");
     shownOdo = odometer(shown.querySelector(".wi-shown-n"), items.length, String(items.length).length);
     shownWhy = shown.querySelector(".wi-shown-why");
-    const rollIn = () => chipOdos.forEach((c, i) => c && setTimeout(() => c.o.set(c.n), reduce ? 0 : 120 + i * 90));
-    if ("IntersectionObserver" in window && !reduce) {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); rollIn(); } }, { threshold: 0.6 });
-      io.observe(fWrap);
-    } else rollIn();
 
     // The ink pill slides (and stretches a little) between chips.
     const ink = hx("span", "wi-chip-ink", "", null);
@@ -1151,6 +1188,37 @@
      Pips jump straight to a tool. Cards stay a real list in DOM order; dimming is visual only.
      Under 700px: native scroll-snap row. */
   const shipGrid = document.getElementById("wi-ship");
+  /* Each shipped card shows its title, one line and "Try it live"; the longer description, the under-the-hood note, the tags
+     and the other links sit behind a "Details" toggle. Without JS the card stays whole. */
+  if (shipGrid) shipGrid.querySelectorAll(".wi-card").forEach((card, i) => {
+    const one = card.querySelector(".wi-one");
+    if (!one) return;
+    const act = hx("div", "wi-act", "", null);
+    one.after(act);
+    const more = hx("div", "wi-more", "<div></div>", null);
+    more.id = "wi-more-" + (i + 1);
+    act.after(more);
+    const inner = more.firstChild;
+    [...card.children].filter((el) => el !== act && el !== more && el !== one && !el.matches(".top, .h3")).forEach((el) => inner.append(el));
+    if (AK.openLive && card.dataset.live) {
+      const b = btn("wi-try", `<span class="wi-try-dot" aria-hidden="true"></span>Try it live`, act, `Try ${card.dataset.liveName} live`);
+      b.setAttribute("aria-haspopup", "dialog");
+      b.addEventListener("click", () => AK.openLive({
+        title: card.dataset.liveName || "App", url: card.dataset.live, openUrl: card.dataset.liveOpen || card.dataset.live,
+        note: card.dataset.liveNote || card.dataset.liveKind === "streamlit", opener: b }));
+    }
+    const t = btn("wi-more-t", `<span class="wi-more-l">Details</span><span class="pm" aria-hidden="true">+</span>`, act);
+    t.setAttribute("aria-expanded", "false");
+    t.setAttribute("aria-controls", more.id);
+    t.setAttribute("aria-label", `${card.querySelector(".h3").textContent}: details`);
+    t.addEventListener("click", () => {
+      const open = t.getAttribute("aria-expanded") !== "true";
+      t.setAttribute("aria-expanded", String(open));
+      more.classList.toggle("is-open", open);
+      buzz();
+      if (shipGrid._shelf && shipGrid._shelf.relayout) shipGrid._shelf.relayout();
+    });
+  });
   if (shipGrid) {
     const cards = [...shipGrid.querySelectorAll(".wi-card")];
     const stage = document.createElement("div");
@@ -1171,12 +1239,12 @@
     const bPause = ctl.querySelector(".wi-shelf-pause"), ppT = bPause.querySelector(".wi-pp-t"), ppI = bPause.querySelector(".wi-pp");
     if (reduce) bPause.hidden = true;   // nothing moves by itself, so nothing to pause
 
-    const CYCLE = 50;                    // seconds per full turn
+    const CYCLE = 96;                    // seconds per full turn: slow enough to read a card as it passes
     const K = 42, C = 12.3, TAU = 1.1;   // spring stiffness/damping for snaps; ease time for speed changes
-    const HOLD = 4000;                   // ms the ring waits after a hand turn before it drifts again
+    const HOLD = 8000;                   // ms the ring waits after any touch, turn or scroll on it before it drifts again
     let mode = "", vis = [], n = 0, idx = 0, pos = 0, v = 0, snap = null, raf = 0, last = 0, prevRun = false;
     let cw = 380, R = 520, step = 72, pitch = 340, holdUntil = 0, holdT = 0, pips = [];
-    let hoverP = false, focusP = false, userP = false, onScreen = true, down = null, dragged = false, touched = false;
+    let hoverP = false, focusP = false, userP = false, onScreen = true, down = null, dragged = false, touched = false, progUntil = 0;
     const wrap = (d) => (n < 2 ? 0 : d - n * Math.round(d / n));
     const dialogOpen = () => !!document.querySelector("dialog[open]");
     const autoV = () => (n > 1 ? n / CYCLE : 0);                  // cards per second
@@ -1249,6 +1317,7 @@
         if (reduce) { pos = ((tgt % n) + n) % n; snap = null; v = 0; render(); } else { snap = tgt; wake(); }
       } else if (mode === "row") {
         idx = j; label();
+        progUntil = performance.now() + 900;
         shipGrid.scrollTo({ left: rowLeft(vis[j]), behavior: reduce ? "auto" : "smooth" });
       }
       if (focus) { const l = vis[j].querySelector("a[href], button"); if (l) l.focus({ preventScroll: true }); }
@@ -1299,6 +1368,7 @@
       } else label();
     };
     shipGrid._shelf = {
+      relayout: () => { if (mode === "ring") layout(); },
       refresh: () => { idx = 0; pos = 0; v = 0; snap = null; if (mode === "row") shipGrid.scrollLeft = 0; layout(); },
       // "Tools built": count them by turning the ring once all the way round, landing where it started.
       tour: () => {
@@ -1306,7 +1376,7 @@
         if (mode === "ring" && !reduce) { hold(); holdUntil += 1500; go(0, false, (snap != null ? Math.round(snap) : Math.round(pos)) + n); }
         else if (mode === "row" && !reduce) {
           let j = 0; const stepT = () => { go(j); j++; if (j < n) setTimeout(stepT, 260); else setTimeout(() => go(0), 420); };
-          touched = true; setPaused(true); stepT();
+          lastAdv = performance.now() + n * 260 + 420; stepT();
         }
         pips.forEach((p, j) => { p.classList.remove("is-count"); setTimeout(() => { p.classList.add("is-count"); setTimeout(() => p.classList.remove("is-count"), 900); }, reduce ? 0 : j * 160); });
       },
@@ -1323,8 +1393,7 @@
     stage.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hoverP = true; wake(); } });
     stage.addEventListener("pointerleave", () => { hoverP = false; wake(); });
     shipGrid.addEventListener("focusin", (e) => {
-      let fv = false; try { fv = e.target.matches(":focus-visible"); } catch (err) { fv = true; }
-      focusP = fv;
+      focusP = true;   // any card focused: the ring holds still
       if (mode === "ring") {
         const j = vis.indexOf(e.target.closest(".wi-card"));
         if (j > -1 && ((j - currentCard()) % n + n) % n) go(j);   // tabbing into a card rotates it to the front
@@ -1341,24 +1410,49 @@
     });
 
     /* Row mode: counter follows native scrolling; auto-advance stops on first touch. */
-    let st;
+    /* The row must never rest between two cards: when scrolling stops (and no finger is down), it settles on the nearest
+       card. Programmatic scrolls (pips, auto-advance) don't count as the visitor touching it. */
+    let st, fingers = 0, lastTouch = 0, lastAdv = 0, fullSince = 0;
+    const nearest = () => {
+      let best = 0, bd = Infinity;
+      vis.forEach((c, j) => { const d = Math.abs(rowLeft(c) - shipGrid.scrollLeft); if (d < bd) { bd = d; best = j; } });
+      return [best, bd];
+    };
+    const settleRow = () => {
+      if (mode !== "row" || fingers || !n) return;
+      const [best, bd] = nearest();
+      idx = best; label();
+      const maxL = shipGrid.scrollWidth - shipGrid.clientWidth;
+      if (bd > 2 && shipGrid.scrollLeft < maxL - 2) shipGrid.scrollTo({ left: rowLeft(vis[best]), behavior: reduce ? "auto" : "smooth" });
+    };
     shipGrid.addEventListener("scroll", () => {
       if (mode !== "row") return;
+      if (performance.now() > progUntil) lastTouch = performance.now();
       clearTimeout(st);
-      st = setTimeout(() => {
-        let best = 0, bd = Infinity;
-        vis.forEach((c, j) => { const d = Math.abs(rowLeft(c) - shipGrid.scrollLeft); if (d < bd) { bd = d; best = j; } });
-        idx = best; label();
-      }, 90);
+      st = setTimeout(settleRow, 160);
     }, { passive: true });
-    ["pointerdown", "touchstart", "wheel"].forEach((ev) => shipGrid.addEventListener(ev, () => { if (mode === "row" && !touched) { touched = true; setPaused(true); } }, { passive: true }));
+    if ("onscrollend" in window) shipGrid.addEventListener("scrollend", () => { clearTimeout(st); st = setTimeout(settleRow, 40); });
+    shipGrid.addEventListener("touchstart", () => { fingers++; lastTouch = performance.now(); }, { passive: true });
+    const lift = (e) => { fingers = Math.max(0, e.touches ? e.touches.length : 0); lastTouch = performance.now(); clearTimeout(st); st = setTimeout(settleRow, 160); };
+    shipGrid.addEventListener("touchend", lift, { passive: true });
+    shipGrid.addEventListener("touchcancel", lift, { passive: true });
+    ["pointerdown", "wheel"].forEach((ev) => shipGrid.addEventListener(ev, () => { lastTouch = performance.now(); }, { passive: true }));
+    // Auto-advance (phones): only while the whole row is in view and nobody has touched it for 6 s.
     const autoT = setInterval(() => {
-      if (mode !== "row" || reduce || userP || focusP || !onScreen || document.hidden || dialogOpen() || n < 2) return;
+      const now = performance.now();
+      if (mode !== "row" || reduce || userP || focusP || !onScreen || document.hidden || dialogOpen() || n < 2 || fingers) { fullSince = 0; return; }
+      const r = shipGrid.getBoundingClientRect();
+      if (r.top < headH() - 1 || r.bottom > innerHeight + 1) { fullSince = 0; return; }
+      if (!fullSince) fullSince = now;
+      if (now - Math.max(fullSince, lastTouch, lastAdv) < 6000) return;
+      lastAdv = now;
       go((idx + 1) % n);
-    }, 4800);
+    }, 500);
     addEventListener("pagehide", (e) => { if (!e.persisted) clearInterval(autoT); });
 
     /* Drag with inertia (ring mode). Capture only once it is really a drag, so taps on links still click. */
+    stage.addEventListener("pointerdown", (e) => { if (mode === "ring" && e.pointerType !== "mouse") hold(); }, { passive: true });
+    stage.addEventListener("wheel", () => { if (mode === "ring") hold(); }, { passive: true });
     stage.addEventListener("pointerdown", (e) => {
       if (mode !== "ring" || e.button !== 0) return;
       down = { x: e.clientX, y: e.clientY, p: pos, id: e.pointerId, vx: 0, lx: e.clientX, lt: performance.now(), drag: false };
@@ -1424,24 +1518,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   }
 
-  /* ---------- Try it live: each shipped tool in a browser-framed dialog (shared: live-dialog.js) ---------- */
-  const liveCards = [...document.querySelectorAll(".wi-card[data-live]")];
-  if (liveCards.length && AK.openLive) {
-    liveCards.forEach((card) => {
-      const links = card.querySelector(".wi-links");
-      if (!links) return;
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "wi-try";
-      b.setAttribute("aria-haspopup", "dialog");
-      b.setAttribute("aria-label", `Try ${card.dataset.liveName} live`);
-      b.innerHTML = `<span class="wi-try-dot" aria-hidden="true"></span>Try it live`;
-      b.addEventListener("click", () => AK.openLive({
-        title: card.dataset.liveName || "App", url: card.dataset.live, openUrl: card.dataset.liveOpen || card.dataset.live,
-        note: card.dataset.liveNote || card.dataset.liveKind === "streamlit", opener: b }));
-      links.prepend(b);
-    });
-  }
+  /* ("Try it live" on each shipped card is built with its Details toggle, above the ring.) */
 
   /* Tool rows in the exhibit table open the same live dialog (the link still works with modifier keys / no JS). */
   document.querySelectorAll(".wi-item[data-live]").forEach((it) => {
@@ -1522,4 +1599,33 @@
       addEventListener("scroll", () => { rect = null; }, { passive: true });
     });
   }
+  /* =========================================================
+     COPY THE EMAIL under the ring: the same pill as the homepage. The address comes from AK.EMAIL and is never printed.
+     ========================================================= */
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.append(ta); ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  };
+  document.querySelectorAll(".wi-ship-ask .copy-mail").forEach((b) => {
+    if (!AK.EMAIL) { b.hidden = true; return; }
+    const sayEl = b.parentElement.querySelector(".wi-say");
+    let t = 0;
+    b.addEventListener("click", async () => {
+      const ok = await copyText(AK.EMAIL);
+      b.classList.remove("is-done", "is-fail");
+      void b.offsetWidth;   // restart the stamp if it is pressed twice
+      b.classList.add(ok ? "is-done" : "is-fail");
+      buzz(ok ? 6 : 12);
+      if (sayEl) { sayEl.textContent = ""; setTimeout(() => { sayEl.textContent = ok ? "Email address copied." : "Couldn’t copy here. The email link opens your mail app instead."; }, 40); }
+      clearTimeout(t);
+      t = setTimeout(() => b.classList.remove("is-done", "is-fail"), ok ? 2600 : 1800);
+    });
+  });
 })();

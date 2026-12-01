@@ -11,7 +11,8 @@
   // Résumé path comes from the shared runtime so it stays in sync.
   if (AK && AK.RESUME) document.querySelectorAll("[data-resume]").forEach((a) => (a.href = AK.RESUME));
 
-  /* ---------- Peek / Site links on selected entries (JS-inserted; no dead buttons without JS) ---------- */
+  /* ---------- "Website ↗" on selected entries (JS-inserted; no dead buttons without JS) ----------
+     Organisations that allow framing open in the live dialog; the rest open in a new tab, as before. */
   const SITES = {
     "r-thon": { name: "Penn State THON", url: "https://thon.org/", peek: true },
     "r-agents": { name: "Smeal College of Business", url: "https://smeal.psu.edu/", peek: true },
@@ -26,21 +27,21 @@
       el = document.createElement("button");
       el.type = "button";
       el.setAttribute("aria-haspopup", "dialog");
-      el.setAttribute("aria-label", `Peek at ${s.name} site`);
+      el.setAttribute("aria-label", `${s.name} website (opens here, in a live window)`);
       el.addEventListener("click", () => AK.openLive({ title: s.name, url: s.url, openUrl: s.url, opener: el }));
-      el.innerHTML = `Peek <span aria-hidden="true">↗</span>`;
+      el.innerHTML = `Website <span aria-hidden="true">↗</span>`;
     } else if (!s.peek) {
       el = document.createElement("a");
       el.href = s.url; el.target = "_blank"; el.rel = "noopener";
-      el.setAttribute("aria-label", `${s.name} site (opens in a new tab)`);
-      el.innerHTML = `Site <span aria-hidden="true">↗</span>`;
+      el.setAttribute("aria-label", `${s.name} website (opens in a new tab)`);
+      el.innerHTML = `Website <span aria-hidden="true">↗</span>`;
     } else return;
     el.className = "entry-site";
     el.dataset.noCurtain = "";
     org.append(" ", el);
   });
 
-  // Entry bullets that point at a live tool get a Peek button of their own.
+  // Entry bullets that point at a live tool get a "Website ↗" button of their own (the live dialog).
   document.querySelectorAll("li[data-peek-url]").forEach((li) => {
     if (!AK || !AK.openLive) return;
     const name = li.dataset.peekName, url = li.dataset.peekUrl;
@@ -49,8 +50,8 @@
     el.className = "entry-site";
     el.dataset.noCurtain = "";
     el.setAttribute("aria-haspopup", "dialog");
-    el.setAttribute("aria-label", `Peek at ${name}`);
-    el.innerHTML = `Peek <span aria-hidden="true">↗</span>`;
+    el.setAttribute("aria-label", `${name} website (opens here, in a live window)`);
+    el.innerHTML = `Website <span aria-hidden="true">↗</span>`;
     el.addEventListener("click", () => AK.openLive({ title: name, url, openUrl: li.dataset.peekOpen || url, note: li.dataset.peekNote || li.dataset.peekKind === "streamlit", opener: el }));
     li.append(" ", el);
   });
@@ -63,7 +64,7 @@
   const yearBox = tl.querySelector(".tl-year-num");
   let year = yearBox.textContent.trim();
 
-  /* ---------- Sticky fiscal-year marker ---------- */
+  /* ---------- Sticky year marker ---------- */
   const setYear = (y) => {
     if (y === year) return;
     year = y;
@@ -93,9 +94,13 @@
     spine.classList.toggle("done", fh >= H - 1);
 
     let active = null, lastAny = null;
+    // Entries show as soon as they are well inside the viewport, so the spine never runs on through empty space;
+    // the line itself still fills at the reading line and marks the entry being read.
+    const seenTop = innerHeight * 0.9 - r.top;
     entries.forEach((e, i) => {
       const on = fh >= nodeY[i] - 2;
       e.classList.toggle("is-reached", on);
+      if (reduce || nodeY[i] <= seenTop) e.classList.add("is-seen");
       if (on) { lastAny = e; if (!e.classList.contains("is-dim")) active = e; }
     });
     active = active || lastAny;
@@ -160,24 +165,27 @@
   });
 
   /* ---------- Idle reset: a filter that someone walks away from drifts back to All ----------
-     ~7s after the last interaction with the chips, the range control or the entries, the page returns to All
-     through the same paths a click on All / "Whole period" uses. A thin accent line on the active chip drains
-     meanwhile (CSS, keyed off data-idle). Hovering or focusing inside the filter area pauses it; scrolling the
-     whole filter area out of view resets at once. */
-  const IDLE = 7000;
+     12 s after the last interaction, the page returns to All through the same paths a click on All /
+     "Whole period" uses. Interaction means a press, a key, a wheel or mouse movement over the chips, the
+     timeline or the ledger, or scrolling while the ledger is on screen; taps on entries count too. A thin
+     accent line on the active chip drains meanwhile (CSS, keyed off data-idle). Leaving the whole filter area
+     behind resets at once. It never resets while an entry that matches the filter is open (its detail
+     expanded) or chosen for Compare: then the line pauses. */
+  const IDLE = 12000;
   const filterEl = document.querySelector(".filter"), trajEl = document.querySelector(".traj"), wholeBtn = document.querySelector(".traj-whole");
   const allChip = chips.find((c) => c.dataset.filter === "all");
   const zones = [filterEl, trajEl, tl].filter(Boolean);
   const isFiltered = () => cat !== "all" || !!range;
-  let timer = 0, resetting = false;
-  const hover = new Set();
-  const held = () => hover.size > 0 || zones.some((z) => z.contains(document.activeElement));
+  let timer = 0, resetting = false, lastArm = 0;
+  // An entry the visitor is using: open, or in the compare tray, and not dimmed by the filter.
+  const held = () => entries.some((e) => !e.classList.contains("is-dim") && (e.classList.contains("is-open") || e.classList.contains("is-pinned")));
   const mark = (v) => {
     [filterEl, wholeBtn].forEach((el) => { if (el) { if (v) el.dataset.idle = v; else delete el.dataset.idle; } });
   };
   const stop = () => { clearTimeout(timer); timer = 0; mark(""); };
   const arm = () => {
     clearTimeout(timer); timer = 0;
+    lastArm = performance.now();
     if (!isFiltered()) { mark(""); return; }
     mark("");
     if (filterEl) void filterEl.offsetWidth;          // restart the drain animation from full
@@ -185,6 +193,8 @@
     mark("run");
     timer = setTimeout(idleReset, IDLE);
   };
+  // Frequent signals (scroll, mouse movement) re-arm at most a few times a second.
+  const nudge = () => { if (isFiltered() && performance.now() - lastArm > 250) arm(); };
   const resetAll = (why) => {
     if (!isFiltered()) return;
     resetting = true;
@@ -199,19 +209,26 @@
   const idleReset = () => { timer = 0; if (held()) { arm(); return; } resetAll("Filter reset to All after a pause."); };
 
   zones.forEach((z) => {
-    ["pointerdown", "keydown", "input", "wheel"].forEach((t) => z.addEventListener(t, () => { if (isFiltered()) arm(); }, { passive: true }));
-    z.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch") return; hover.add(z); if (isFiltered()) arm(); });
-    z.addEventListener("pointerleave", () => { hover.delete(z); if (isFiltered()) arm(); });
+    ["pointerdown", "keydown", "input", "wheel", "click"].forEach((t) => z.addEventListener(t, () => { if (isFiltered()) arm(); }, { passive: true }));
+    z.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") nudge(); }, { passive: true });
     z.addEventListener("focusin", () => { if (isFiltered()) arm(); });
-    z.addEventListener("focusout", () => setTimeout(() => { if (isFiltered()) arm(); }, 0));
   });
+  // Opening or closing a detail, or changing what is in Compare, can hold or release the reset.
+  document.addEventListener("ak:pins", () => { if (isFiltered()) arm(); });
+  document.addEventListener("ak:entry-open", () => { if (isFiltered()) arm(); });
 
-  // Leaving the whole filter area (range control, chips, entries) behind resets immediately.
+  // Leaving the whole filter area (range control, chips, entries) behind resets immediately; scrolling the
+  // ledger while it is on screen counts as reading it.
+  let tlOnScreen = false;
+  addEventListener("scroll", () => { if (tlOnScreen) nudge(); }, { passive: true });
   if ("IntersectionObserver" in window && zones.length) {
     const seen = new Set(zones);
     const io = new IntersectionObserver((list) => {
-      list.forEach((en) => { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
-      if (!seen.size) resetAll("Filter reset to All.");
+      list.forEach((en) => {
+        if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target);
+        if (en.target === tl) tlOnScreen = en.isIntersecting;
+      });
+      if (!seen.size) { if (held()) arm(); else resetAll("Filter reset to All."); }
     });
     zones.forEach((z) => io.observe(z));
   }
@@ -376,7 +393,7 @@
       { v: "20+", of: "trials", vis: { kind: "grid", total: 20, lit: 20 }, say: "Results went to faculty; the design was revised across 20+ trials." },
     ],
     "r-shipped": [
-      { v: "6", of: "tools live", vis: { kind: "names", items: toolNames }, say: "Each one is live; the Peek beside it opens it here." },
+      { v: "6", of: "tools live", vis: { kind: "names", items: toolNames }, say: "Each one is live; the Website button beside it opens it here." },
     ],
     "r-leap": [
       { v: "~70", chip: "2,500", of: "mentees, of 2,500 first-years", vis: { kind: "grid", total: 2500, lit: 70 }, say: "About 70 mentored, out of 2,500 first-year students." },
@@ -615,7 +632,23 @@
      more: each entry opens into a detail card
      ========================================================= */
   let constelSelect = null;     // set by the constellation: (skillId, {scroll, focus}) → void
-  const NOTES = () => (AK.recordNotes || {});
+  // Where an entry sits on the whole record: every entry as a thin lane, this one in accent, and links to the
+  // entries that ran alongside it.
+  const A0 = Math.min(...REC.map((x) => x.s)), A1 = Math.max(NOWM, ...REC.map((x) => x.e)) + 1;
+  const posHTML = (r, k) => {
+    const W = A1 - A0, pct = (m) => (((m - A0) / W) * 100).toFixed(2) + "%";
+    const lanes = REC.map((x) => {
+      const style = x.point ? `left:calc(${pct(x.s)} + ${(50 / W).toFixed(2)}%)` : `left:${pct(x.s)};width:calc(${pct(x.e + 1)} - ${pct(x.s)})`;
+      return `<i class="${x === r ? "is-me" : ""}${x.point ? " is-point" : ""}${x.approx ? " is-approx" : ""}" style="${style}"></i>`;
+    }).join("");
+    const with_ = REC.filter((x) => x !== r && x.s <= r.e && x.e >= r.s);
+    const ends = `<span class="em-ends" aria-hidden="true"><span>${mname(A0)}</span><span>${A1 - 1 === NOWM ? "Now" : mname(A1 - 1)}</span></span>`;
+    const along = with_.length
+      ? `<p class="em-with"><span class="label">Alongside</span> ${with_.map((x) => `<a class="link-u" href="#${x.id}">${esc(x.short)}</a>`).join(", ")}${r.approx || with_.some((x) => x.approx) ? ' <span class="em-approx">(months approximate)</span>' : ""}</p>`
+      : '<p class="em-with"><span class="label">Alongside</span> nothing else on the record at the time</p>';
+    return `<div class="em-pos"><span class="label">On the timeline</span><span class="sr-only">Entry ${k + 1} of ${REC.length} in date order.</span>` +
+      `<div class="em-axis" aria-hidden="true">${lanes}</div>${ends}${along}</div>`;
+  };
   REC.forEach((r, k) => {
     const main = r.li.querySelector(".entry-main");
     if (!main) return;
@@ -625,7 +658,7 @@
     btn.className = "entry-open";
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", pid);
-    btn.innerHTML = '<i class="entry-open-i" aria-hidden="true"></i><span class="entry-open-t">Open the detail</span><span class="sr-only">: ' + esc(r.role) + "</span>";
+    btn.innerHTML = '<i class="entry-open-i" aria-hidden="true"></i><span class="entry-open-t">Dates, figures, skills</span><span class="sr-only">: ' + esc(r.role) + "</span>";
     const panel = document.createElement("div");
     panel.className = "entry-more";
     panel.id = pid;
@@ -642,19 +675,21 @@
     const build = () => {
       built = true;
       const inner = panel.firstChild;
-      const note = NOTES()[r.id];
+      // What the entry's bullets do not already say: its span, where it sits among the others,
+      // its figures as pictures and the skills its words name. The bullets stay in the entry itself.
       const ms = METRICS[r.id] || [];
       const sks = skillsOf(k);
       inner.innerHTML =
-        `<p class="em-span"><span class="label">On the record</span> ${esc(spanLine(r))}</p>` +
-        (note ? `<p class="em-note">${esc(note)}</p>` : "") +
+        `<p class="em-span"><span class="label">Span</span> ${esc(spanLine(r))}</p>` +
+        posHTML(r, k) +
         (ms.length ? '<div class="em-tiles"></div>' : "") +
         (sks.length ? '<div class="em-skills"><span class="label">Named in its words</span></div>' : "");
       const box = inner.querySelector(".em-tiles");
       ms.forEach((m) => {
         const tile = document.createElement("figure");
         tile.className = "em-tile";
-        tile.innerHTML = `<p class="em-v figure">${esc(m.v)}</p><p class="em-of label">${esc(m.of)}</p><div class="em-vis"></div><figcaption>${esc(m.say)}</figcaption>`;
+        tile.setAttribute("aria-label", `${m.v} ${m.of}`);
+        tile.innerHTML = `<p class="em-v figure" aria-hidden="true">${esc(m.v)}</p><p class="em-of label" aria-hidden="true">${esc(m.of)}</p><div class="em-vis"></div>`;
         const vis = buildVis(m.vis, "tile");
         if (vis) tile.querySelector(".em-vis").append(vis.el); else tile.querySelector(".em-vis").remove();
         box.append(tile);
@@ -676,9 +711,10 @@
     const setOpen = (open) => {
       if (open && !built) build();
       btn.setAttribute("aria-expanded", String(open));
-      btn.querySelector(".entry-open-t").textContent = open ? "Close the detail" : "Open the detail";
+      btn.querySelector(".entry-open-t").textContent = open ? "Close the detail" : "Dates, figures, skills";
       panel.inert = !open;
       r.li.classList.toggle("is-open", open);
+      document.dispatchEvent(new CustomEvent("ak:entry-open", { detail: { id: r.id, open } }));
       stopsHere.forEach((s) => s()); stopsHere = [];
       if (open) {
         // Let the card open, then count.
@@ -697,16 +733,18 @@
   /* =========================================================
      pins: compare two entries
      ========================================================= */
-  const PIN_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M6 1.5h4l-.6 4.2 2.6 2.3v1.2H8.6V15h-1.2V9.2H4V8l2.6-2.3z" fill="currentColor"/></svg>';
+  // Two spans, offset: the comparison the tray draws.
+  const PIN_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="1.5" y="4" width="9" height="2.6" rx="1" fill="currentColor"/><rect x="5.5" y="9.4" width="9" height="2.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+  const CMP_TIP = "Choose two entries to compare their dates side by side";
   let pins = [];                        // entry ids, oldest first, at most two
   const pinBtns = new Map();
   const tray = document.createElement("aside");
   tray.className = "cmp";
-  tray.setAttribute("aria-label", "Compare pinned entries");
+  tray.setAttribute("aria-label", "Compare two entries");
   tray.hidden = true;
   tray.innerHTML =
     '<div class="cmp-bar"><p class="cmp-status" aria-live="polite"></p><span class="cmp-acts">' +
-    '<button type="button" class="cmp-min" aria-expanded="true">Fold</button><button type="button" class="cmp-clear">Clear pins</button></span></div>' +
+    '<button type="button" class="cmp-min" aria-expanded="true">Fold</button><button type="button" class="cmp-clear">Clear</button></span></div>' +
     '<div class="cmp-body"><div class="cmp-axis" aria-hidden="true"></div><p class="cmp-verdict"></p><div class="cmp-cols"></div></div>';
   document.body.append(tray);
   const tStatus = tray.querySelector(".cmp-status"), tMin = tray.querySelector(".cmp-min"), tClear = tray.querySelector(".cmp-clear");
@@ -732,7 +770,7 @@
     document.documentElement.classList.toggle("has-cmp", P.length > 0);
     if (!P.length) { tStatus.textContent = ""; return; }
     if (P.length === 1) {
-      tStatus.innerHTML = `Pinned <b>${esc(P[0].short)}</b>. Pin one more entry to compare.`;
+      tStatus.innerHTML = `Comparing <b>${esc(P[0].short)}</b> with… choose <i>Compare</i> on one more entry.`;
       tBody.hidden = true; tMin.hidden = true;
       return;
     }
@@ -761,21 +799,24 @@
     pinBtns.forEach((b, id) => {
       const on = pins.includes(id);
       b.setAttribute("aria-pressed", String(on));
-      b.querySelector(".entry-pin-t").textContent = on ? "Pinned" : "Pin";
+      b.querySelector(".entry-pin-t").textContent = on ? "Comparing" : "Compare";
       recOf(id).li.classList.toggle("is-pinned", on);
     });
     renderTray();
     document.dispatchEvent(new CustomEvent("ak:pins", { detail: { ids: pins.slice() } }));
   };
   REC.forEach((r) => {
-    const meta = r.li.querySelector(".entry-meta");
+    // Compare sits with the entry's other actions, beside "Dates, figures, skills".
+    const meta = r.li.querySelector(".entry-acts") || r.li.querySelector(".entry-meta");
     if (!meta) return;
     const b = document.createElement("button");
     b.type = "button";
     b.className = "entry-pin";
     b.setAttribute("aria-pressed", "false");
-    b.setAttribute("aria-label", `Pin ${r.role} to compare`);
-    b.innerHTML = PIN_SVG + '<span class="entry-pin-t" aria-hidden="true">Pin</span>';
+    b.setAttribute("aria-label", `Compare: ${r.role}`);
+    b.title = CMP_TIP;
+    b.dataset.tip = CMP_TIP;
+    b.innerHTML = PIN_SVG + '<span class="entry-pin-t" aria-hidden="true">Compare</span>';
     b.addEventListener("click", () => {
       if (pins.includes(r.id)) setPins(pins.filter((x) => x !== r.id));
       else setPins([...pins, r.id].slice(-2));
@@ -812,11 +853,14 @@
     const starsEl = blk.querySelector(".constel-stars"), skillsEl = blk.querySelector(".constel-skills");
     const looseEl = blk.querySelector(".constel-loose"), looseFoot = blk.querySelector(".constel-foot");
     const readEl = blk.querySelector(".constel-read"), liveEl = blk.querySelector(".constel-live");
+    const countEl = blk.querySelector(".constel-count");
+    const countN = countEl && countEl.querySelector("b");
     const NS = "http://www.w3.org/2000/svg";
     const linked = SKILLS.filter((sk) => sk.hits.length), loose = SKILLS.filter((sk) => !sk.hits.length);
     if (!loose.length) looseFoot.hidden = true;
     const nLinks = linked.reduce((n, sk) => n + sk.hits.length, 0);
     const restLine = `${linked.length} skills, ${REC.length} entries, ${nLinks} links, each one a word in the ledger. Point at a skill or an entry.`;
+    if (countEl) countEl.querySelector("span").textContent = String(nLinks);
 
     const stars = REC.map((r, k) => {
       const a = document.createElement("a");
@@ -950,6 +994,14 @@
         n.paths.forEach((p) => p.classList.toggle("is-on", hoverStar > -1 ? p.k === hoverStar : on.has(p.skill)));
       });
       stars.forEach((s) => s.el.classList.toggle("is-on", lit.has(s.k)));
+      if (countN) {
+        const n = nodes.reduce((a, nd) => a + nd.paths.filter((p) => p.classList.contains("is-on")).length, 0);
+        if (countN.textContent !== String(n)) {
+          countN.textContent = String(n);
+          countEl.classList.toggle("is-lit", n > 0);
+          countEl.classList.remove("is-tick"); void countEl.offsetWidth; countEl.classList.add("is-tick");
+        }
+      }
       if (hoverStar > -1) {
         const r = REC[hoverStar], ss = skillsOf(hoverStar);
         readEl.textContent = ss.length ? `${r.short}, ${r.date}: its words name ${ss.map((s) => s.name).join(", ")}.` : `${r.short}, ${r.date}: none of the listed skills is named in its words.`;
@@ -1071,17 +1123,23 @@
     const gpa = text(document.querySelector(".stmt-gpa .figure"));
     const dean = text(document.querySelector(".deans-n"));
     const dining = recOf("r-dining");
+    // Each back says only what the page can support: when, where on this page, and a link there.
+    // The President Walker Award has nothing beyond its name on the record, so its card does not turn.
     const BACK = [
-      { line: `${dean.replace(" / ", " of ")} on the list. Cumulative GPA ${gpa} / 4.00.`, href: "#edu-h", go: "See the statement" },
-      { line: "As stated on the résumé.", href: AK.RESUME || "assets/docs/Abhay_Kumar_Resume.pdf", go: "Open the résumé", ext: true },
-      { line: dining ? `From Penn State campus dining. On the record there: ${dining.role}, ${dining.date}.` : "From Penn State campus dining.", href: "#r-dining", go: "Go to that entry" },
+      { line: `Fall 2024 – Spring 2026, ${dean.replace(" / ", " of ")}. Under Education, beside the ${gpa} GPA.`, href: "#edu-h", go: "See Education" },
+      null,
+      { line: dining ? `Campus dining, ${dining.date}. In Experience, as ${dining.role}.` : "From Penn State campus dining.", href: "#r-dining", go: "Go to that entry" },
     ];
     list.classList.add("is-shelf");
     [...list.children].forEach((li, i) => {
       const b = BACK[i];
-      if (!b) return;
       const name = text(li.querySelector("span"));
       const fig = li.querySelector(".figure");
+      if (!b) {
+        li.innerHTML = `<div class="hon hon--still"><div class="hon-face hon-plain"><span class="hon-name">${esc(name)}</span>` +
+          `<a class="hon-src link-u" href="${esc(AK.RESUME || "assets/docs/Abhay_Kumar_Resume.pdf")}" target="_blank" rel="noopener" data-no-curtain>Listed on the résumé <span aria-hidden="true">↗</span><span class="sr-only"> (PDF, opens in a new tab)</span></a></div></div>`;
+        return;
+      }
       li.innerHTML = "";
       const card = document.createElement("div");
       card.className = "hon";
@@ -1214,6 +1272,71 @@
     sheet.addEventListener("pointercancel", end);
     sheet.addEventListener("click", (e) => { if (performance.now() < swallowUntil) e.preventDefault(); });
     sheet.addEventListener("dragstart", (e) => e.preventDefault());
+  })();
+
+  /* =========================================================
+     edu: the statement's small things answer a touch
+       · the "Expected May 2028" stamp presses on a spring and says how far off that is
+       · each Dean's List square names its semester (hover, focus or tap)
+       · coursework rows sweep an underline (CSS); the GPA can be scrubbed (data-scrub, detail.js)
+     ========================================================= */
+  (() => {
+    const tip = document.createElement("div");
+    tip.className = "rec-tip";
+    tip.setAttribute("aria-hidden", "true");
+    tip.innerHTML = '<b class="rec-tip-v"></b><span class="rec-tip-m"></span>';
+    const tipV = tip.firstChild, tipM = tip.lastChild;
+    let tipFor = null, tipT = 0;
+    const showTip = (el, v, m, ms) => {
+      if (!tip.isConnected) document.body.append(tip);
+      tipFor = el; tipV.textContent = v; tipM.textContent = m || "";
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, document.documentElement.clientWidth - w - 8).toFixed(0) + "px";
+      tip.style.top = (r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10).toFixed(0) + "px";
+      tip.classList.add("show");
+      clearTimeout(tipT);
+      if (ms) tipT = setTimeout(hideTip, ms);
+    };
+    const hideTip = (el) => { if (el && el !== tipFor) return; clearTimeout(tipT); tipFor = null; tip.classList.remove("show"); };
+    addEventListener("scroll", () => hideTip(), { passive: true });
+    stops.add(() => hideTip());
+    // Hover with a mouse, focus from the keyboard, a tap for a moment.
+    const tipOn = (el, read, onPress) => {
+      el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { const t = read(); showTip(el, t[0], t[1]); } });
+      el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hideTip(el); });
+      el.addEventListener("focus", () => { if (el.matches(":focus-visible")) { const t = read(); showTip(el, t[0], t[1]); } });
+      el.addEventListener("blur", () => hideTip(el));
+      el.addEventListener("click", () => { const t = read(); showTip(el, t[0], t[1], 2800); if (onPress) onPress(); });
+    };
+
+    // The stamp
+    const stamp = document.querySelector(".stmt-stamp");
+    if (stamp) {
+      const END = 2028 * 12 + 4;          // May 2028, as stated
+      const away = () => {
+        const n = END - NOWM;
+        if (n > 1) return `about ${n} months from now`;
+        if (n === 1) return "next month";
+        if (n === 0) return "this month";
+        return "the expected date has passed";
+      };
+      const sp = mkSpring((x) => stamp.style.setProperty("--press", x.toFixed(4)), { k: 420, c: 14, from: 1, eps: 0.001 });
+      const press = () => sp.set(0.88);
+      const release = () => { sp.set(1); sp.kick(2.4); };
+      stamp.addEventListener("pointerdown", (e) => { if (e.button === 0) press(); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((t) => stamp.addEventListener(t, () => { if (sp.x < 0.999) release(); }));
+      stamp.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) press(); });
+      stamp.addEventListener("keyup", (e) => { if (e.key === "Enter" || e.key === " ") release(); });
+      stamp.setAttribute("aria-label", `Expected graduation: May 2028, ${away()}`);
+      tipOn(stamp, () => ["May 2028", "expected graduation, " + away()]);
+    }
+
+    // Dean's List squares
+    document.querySelectorAll(".deans .dsq").forEach((b) => {
+      tipOn(b, () => [b.textContent.trim(), b.dataset.sem + " · Dean’s List"], () => {
+        b.classList.remove("is-tap"); void b.offsetWidth; b.classList.add("is-tap");
+      });
+    });
   })();
 
   /* =========================================================

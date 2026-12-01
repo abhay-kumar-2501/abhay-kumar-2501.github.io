@@ -1,6 +1,8 @@
 /* Sentiment case: strategy minus buy-and-hold as a wireframe surface,
    by end date (x) and holding window (y), from the holdout rows in sentiment.json.
-   Canvas 2D, orthographic, hidden-line by painter's order. Built only if the data loads. */
+   Canvas 2D, orthographic, hidden-line by painter's order. Built only if the data loads.
+   Collapsed behind "Show the 3D view" so it never dominates the page; the hovered cell's read-out
+   sits in the empty left third of the frame on wide screens, and under the frame on phones. */
 (() => {
   const AK = window.AK, anchor = document.querySelector(".cs-pull");
   if (!AK || !anchor) return;
@@ -30,14 +32,25 @@
     /* ---------- DOM ---------- */
     const block = document.createElement("div");
     block.className = "wrap surf-block";
-    block.innerHTML = `<p class="body surf-lead" data-reveal>One more way to check ourselves: does the result change if you pick a different window?</p>
-      <figure class="surf" data-reveal>
-        <div class="surf-frame" tabindex="0" role="img"><canvas></canvas></div>
-        <div class="surf-ctl"><button type="button" data-turn="-15" aria-label="Turn left">◀</button><button type="button" data-turn="15" aria-label="Turn right">▶</button><button type="button" data-reset>Reset view</button><p class="surf-read note" aria-live="polite">&nbsp;</p></div>
-        <figcaption class="note">Fig. — Strategy minus buy-and-hold over the holdout, for every end date and holding window. Drag to turn it; pull a point to try a what-if. Computed from the traced series, so treat values as approximate.</figcaption>
+    block.innerHTML = `<div class="surf-lead" data-reveal><p class="body">One more way to check ourselves: does the result change if you pick a different window?</p>
+        <button type="button" class="sx-btn surf-open" aria-expanded="false" aria-controls="surf-fig">Show the 3D view <span aria-hidden="true">↓</span></button></div>
+      <figure class="surf" id="surf-fig" hidden>
+        <div class="surf-stage"><div class="surf-frame" tabindex="0" role="img"><canvas></canvas></div>
+          <p class="surf-read" aria-live="polite"><span class="label">Read a cell</span><span class="surf-read-t">Point at the surface (or tap it) to read one window.</span></p></div>
+        <div class="surf-ctl"><button type="button" data-turn="-15" aria-label="Turn left">◀</button><button type="button" data-turn="15" aria-label="Turn right">▶</button><button type="button" data-reset>Reset view</button></div>
+        <figcaption class="note"><span class="label">Fig. 5</span> Strategy minus buy-and-hold over the holdout, for every end date and holding window. Drag to turn it; pull a point to try a what-if. Computed from the traced series, so treat values as approximate.</figcaption>
       </figure>`;
     anchor.after(block);
-    const frame = block.querySelector(".surf-frame"), cv = block.querySelector("canvas"), read = block.querySelector(".surf-read");
+    const frame = block.querySelector(".surf-frame"), cv = block.querySelector("canvas"), read = block.querySelector(".surf-read-t");
+    const surfFig = block.querySelector(".surf"), openBtn = block.querySelector(".surf-open");
+    const IDLE = "Point at the surface (or tap it) to read one window.";
+    openBtn.addEventListener("click", () => {
+      const open = surfFig.hidden;
+      surfFig.hidden = !open;
+      openBtn.setAttribute("aria-expanded", String(open));
+      openBtn.innerHTML = open ? `Hide the 3D view <span aria-hidden="true">↑</span>` : `Show the 3D view <span aria-hidden="true">↓</span>`;
+      if (open) requestAnimationFrame(() => draw());
+    });
     frame.setAttribute("aria-label", `Surface of strategy minus buy-and-hold returns. ${Math.round(100 * below / (NI * NJ))}% of cells are below zero. Best cell: ${cellTxt(best)}. Worst: ${cellTxt(worst)}.`);
     AK.observe(block);
 
@@ -71,7 +84,8 @@
       Z.forEach((row, j) => row.forEach((z, i) => pts.push(proj(U(i), V(j), z * ZS))));
       yaw = y0; pitch = p0;
       const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-      const pad = w < 520 ? [40, 40, 26, 30] : [56, 70, 30, 34]; // l r t b
+      // l r t b. Wide frames keep their left third clear for the cell read-out (surface.css places it there).
+      const pad = w < 520 ? [40, 40, 26, 30] : w >= 700 ? [Math.round(w * 0.3), 104, 30, 34] : [56, 70, 30, 34];
       scale = Math.min((w - pad[0] - pad[1]) / (Math.max(...xs) - Math.min(...xs)), (h - pad[2] - pad[3]) / (Math.max(...ys) - Math.min(...ys)));
       cx = pad[0] - Math.min(...xs) * scale + (w - pad[0] - pad[1] - (Math.max(...xs) - Math.min(...xs)) * scale) / 2;
       cy = pad[2] - Math.min(...ys) * scale + (h - pad[2] - pad[3] - (Math.max(...ys) - Math.min(...ys)) * scale) / 2;
@@ -88,6 +102,7 @@
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.clearRect(0, 0, w, h);
       const small = w < 520, fs = small ? 10 : 11;
+      block.classList.toggle("is-wide", w >= 700);
       fit();
       x.font = `400 ${fs}px ${C["--mono"] || "monospace"}`;
       x.lineWidth = 1; x.lineJoin = "round";
@@ -119,9 +134,10 @@
         const dashed = pull && pull.dz && o.wt > 0.2;
         x.setLineDash(dashed ? [3, 3] : []);
         x.strokeStyle = dashed ? C.play : o.z < 0 ? C["--down"] : C["--up"];
+        x.globalAlpha = dashed ? 1 : 0.6; // the gain/loss wire is muted, so the visitor's own pull (plum) reads first
         x.stroke();
       });
-      x.setLineDash([]); x.lineWidth = 1;
+      x.globalAlpha = 1; x.setLineDash([]); x.lineWidth = 1;
 
       // labels (drawn last so the surface never hides them)
       x.fillStyle = C["--ink-3"]; x.textBaseline = "middle"; x.textAlign = "right";
@@ -152,11 +168,11 @@
       if (!hov) return;
       if (pull && pull.held) {
         const v = Math.round(pull.dz);
-        read.textContent = `Your what-if: ${v < 0 ? "−" : "+"}${Math.abs(v)} pts here. Let go to see what happened.`;
+        read.innerHTML = `<b class="surf-play">Your what-if: ${v < 0 ? "−" : "+"}${Math.abs(v)} pts</b> here. Let go to see what happened.`;
         return;
       }
       const z = Z[hov.j][hov.i], r = Math.round(Math.abs(z));
-      read.textContent = `≈ ${Math.round(L[hov.j][hov.i] * DAYS)}-day window ending ${when(rows[T[hov.i]][0])}: strategy ${r ? `${r} pts ${z < 0 ? "behind" : "ahead of"}` : "level with"} buy-and-hold`;
+      read.innerHTML = `<b>≈ ${Math.round(L[hov.j][hov.i] * DAYS)}-day window</b> ending ${when(rows[T[hov.i]][0])}<span class="surf-read-v ${z < 0 ? "is-down" : "is-up"}">strategy ${r ? `${r} pts ${z < 0 ? "behind" : "ahead of"}` : "level with"} buy-and-hold</span>`;
     };
 
     /* ---------- Animation (only while something moves) ---------- */
@@ -249,7 +265,7 @@
       turnTo(yaw + m[0], pitch + m[1], 0);
     });
     block.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", () => turnTo(yaw + +b.dataset.turn, pitch, 320)));
-    block.querySelector("[data-reset]").addEventListener("click", () => { hov = null; read.innerHTML = "&nbsp;"; turnTo(YAW0, PITCH0, 500); });
+    block.querySelector("[data-reset]").addEventListener("click", () => { hov = null; read.textContent = IDLE; turnTo(YAW0, PITCH0, 500); });
 
     /* ---------- Lifecycle ---------- */
     addEventListener("ak:theme", () => { colors(); draw(); });

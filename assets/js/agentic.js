@@ -41,8 +41,10 @@
   const FINISH = 0.9; // fraction of the scene's real scroll at which this timeline reaches p = 1
 
   const AG = ["", "research", "data", "model", "design", "ship"];
+  const AG_S = ["", "Re", "Da", "Mo", "De", "Sh"];   // phones: the short names from the frame's peer list
+  const phone = matchMedia("(max-width: 699px)");
   const STEPS = [
-    { p: 0,     a: 0, t: "Five agents on standby. Scroll to start the build." },
+    { p: 0,     a: 0, t: "Six steps, five agents on standby. Scroll to start the build." },
     { p: 0.045, a: 4, t: "design agent: blocking out the layout" },
     { p: 0.24,  a: 1, t: "research agent: pulling 6.5M headlines into one line" },
     { p: 0.38,  a: 2, t: "data agent: plotting the 2024–26 holdout" },
@@ -147,6 +149,8 @@
     M.caretH = chars[0].offsetHeight || 30;
     M.plot = rect(plot);
     M.tiles = tiles.map(center);
+    M.tilesTR = tiles.map((el) => { const r = rect(el); return [r.x + r.w - 12, r.y + 8]; });
+    agents.forEach((a) => { a.tw = a.tag.offsetWidth; a.th = a.tag.offsetHeight; });
     M.btns = btns.map(center);
     M.status = center($(".mk-status"));
 
@@ -178,7 +182,7 @@
     const x = drawAt(p) * VW, [px, py] = plotPx([x, yAt(series.bh, x)]);
     return [M.plot.x + px, M.plot.y + py];
   };
-  const tile = (i) => () => M.tiles[i] || [0, 0];
+  const tile = (i) => () => (phone.matches ? M.tilesTR[i] : M.tiles[i]) || [0, 0];
   const btn = (i, dx = 0, dy = 0) => () => { const c = M.btns[i] || [0, 0]; return [c[0] + dx, c[1] + dy]; };
   const status = () => M.status;
 
@@ -243,8 +247,32 @@
     el.style.setProperty("--c", `var(--agent-${n})`);
     el.innerHTML = `<svg viewBox="0 0 15 18"><path d="M1 1 L1 15.2 L4.9 11.6 L7.6 17 L10 15.9 L7.4 10.6 L12.6 10.4 Z"/></svg><span class="ag-tag">${AG[n]}</span>`;
     layer.appendChild(el);
-    return { n, el, kf: SCRIPT[n], sign: n % 2 ? 1 : -1, x: 0, y: 0, o: 1, snap: true,
-      f1: 0.7 + n * 0.13, f2: 1.1 + n * 0.17, ph: n * 1.7 };
+    return { n, el, tag: el.querySelector(".ag-tag"), kf: SCRIPT[n], sign: n % 2 ? 1 : -1, x: 0, y: 0, o: 1, snap: true,
+      f1: 0.7 + n * 0.13, f2: 1.1 + n * 0.17, ph: n * 1.7,
+      gx: 0, gy: 0, gvx: 0, gvy: 0, held: null, tw: 0, th: 0 };
+  });
+  const names = () => agents.forEach((a) => { a.tag.textContent = phone.matches ? AG_S[a.n] : AG[a.n]; a.tw = a.tag.offsetWidth; a.th = a.tag.offsetHeight; });
+  names();
+  if (phone.addEventListener) phone.addEventListener("change", () => { names(); measure(); });
+
+  /* ---------- Tags can be grabbed (mouse) and spring home; they never leave the frame ---------- */
+  agents.forEach((a) => {
+    a.tag.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      a.held = { x: e.clientX - a.gx, y: e.clientY - a.gy, id: e.pointerId };
+      a.el.classList.add("is-held");
+      try { a.tag.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+      start();
+    });
+    a.tag.addEventListener("pointermove", (e) => {
+      if (!a.held || e.pointerId !== a.held.id) return;
+      a.gx = e.clientX - a.held.x; a.gy = e.clientY - a.held.y; a.gvx = a.gvy = 0;
+    });
+    const drop = () => { if (!a.held) return; a.held = null; a.el.classList.remove("is-held"); start(); };
+    a.tag.addEventListener("pointerup", drop);
+    a.tag.addEventListener("pointercancel", drop);
+    a.tag.addEventListener("lostpointercapture", drop);
   });
 
   const ripple = (n, pt) => {
@@ -308,6 +336,7 @@
     btns.forEach((el, i) => setv(el, "--in", smooth(BTN[i][0], BTN[i][1], p)));
     setv(ships, "--in", smooth(0.7, 0.72, p));
     setv(mk, "--live", smooth(LIVE[0], LIVE[1], p));
+    mk.classList.toggle("is-live", p >= DONE || reduce);
     const linksLive = p >= 0.7 || reduce;
     btns.forEach((el) => (el.style.pointerEvents = linksLive ? "" : "none"));
 
@@ -340,12 +369,18 @@
   }
 
   /* ---------- Cursor loop (only while on screen) ---------- */
-  let running = false, raf = 0, tPrev = 0;
+  let running = false, raf = 0, tPrev = 0, replay = null;
   const tick = (now) => {
     raf = 0;
     if (!running) return;
     const dt = Math.min(0.05, tPrev ? (now - tPrev) / 1000 : 0.016);
     tPrev = now;
+    if (replay) {
+      if (!replay.t0) replay.t0 = now;
+      const k = clamp((now - replay.t0) / replay.dur);
+      update(replay.to * (1 - Math.pow(1 - k, 2)));
+      if (k >= 1) replay = null;
+    }
     const k = 1 - Math.exp(-dt * 15), s = now / 1000;
     agents.forEach((a) => {
       const [tx, ty, o] = target(a, P);
@@ -353,8 +388,24 @@
       else { a.x += (tx - a.x) * k; a.y += (ty - a.y) * k; }
       const jx = Math.sin(s * a.f1 + a.ph) * 1.4 + Math.sin(s * a.f2 * 1.9) * 0.5;
       const jy = Math.cos(s * a.f2 + a.ph) * 1.1 + Math.sin(s * a.f1 * 2.3) * 0.5;
-      a.el.style.transform = `translate3d(${(a.x * S + jx).toFixed(2)}px, ${(a.y * S + jy).toFixed(2)}px, 0)`;
-      if (a.o !== o) { a.o = o; a.el.style.opacity = o.toFixed(3); a.el.style.visibility = o < 0.01 ? "hidden" : ""; }
+      const px = a.x * S + jx, py = a.y * S + jy;
+      a.el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
+      // A dropped tag springs home; a held one follows the mouse. Either way the tag stays inside the frame.
+      if (!a.held && (a.gx || a.gy || a.gvx || a.gvy)) {
+        a.gvx += (-260 * a.gx - 18 * a.gvx) * dt; a.gvy += (-260 * a.gy - 18 * a.gvy) * dt;
+        a.gx += a.gvx * dt; a.gy += a.gvy * dt;
+        if (Math.abs(a.gx) + Math.abs(a.gy) < 0.3 && Math.abs(a.gvx) + Math.abs(a.gvy) < 4) a.gx = a.gy = a.gvx = a.gvy = 0;
+      }
+      const fw = W * S, fh = H * S, tx0 = phone.matches ? 11 : 12, ty0 = phone.matches ? 15 : 17;
+      const gx = clamp(px + tx0 + a.gx, 2, Math.max(2, fw - a.tw - 2)) - px - tx0;
+      const gy = clamp(py + ty0 + a.gy, 2, Math.max(2, fh - a.th - 2)) - py - ty0;
+      const tr = Math.abs(gx) + Math.abs(gy) < 0.05 ? "" : `${gx.toFixed(1)}px ${gy.toFixed(1)}px`;
+      if (a.tag.style.translate !== tr) a.tag.style.translate = tr;
+      // Phones: only the agent at work keeps its tag; the others fade back, so a parked cursor never sits on the card's text.
+      const cur = STEPS[stepI] ? STEPS[stepI].a : 0, idle = phone.matches && cur > 0 && a.n !== cur;
+      if (a.idle !== idle) { a.idle = idle; a.el.classList.toggle("is-idle", idle); }
+      const oo = o * (idle ? 0.3 : 1);
+      if (a.o !== oo) { a.o = oo; a.el.style.opacity = oo.toFixed(3); a.el.style.visibility = oo < 0.01 ? "hidden" : ""; }
     });
     raf = requestAnimationFrame(tick);
   };
@@ -370,9 +421,11 @@
   } else {
     measure();
     AK.onScene(sec, (raw) => {
-      // The scene is short (240vh desktop, 200vh phones), so the timeline completes at FINISH of the
+      // The scene is short (240vh desktop, 150vh phones), so the timeline completes at FINISH of the
       // real scroll and the finished card holds, links live, for the last stretch before it unpins.
       const p = clamp(raw / FINISH);
+      // A replay owns the card until the reader scrolls.
+      if (replay) { if (Math.abs(p - replay.to) < 0.01) return; replay = null; }
       // A big jump (anchor link, reload mid-page) snaps cursors instead of flying them across.
       if (Math.abs(p - P) > 0.15) agents.forEach((a) => (a.snap = true));
       update(p);
@@ -383,6 +436,27 @@
     }, { rootMargin: "80px 0px" }).observe(sec);
 
     // Keyboard users tabbing into the card jump to its finished state so the links are visible.
+    // Step rows are buttons: each scrolls the scene to the moment its step starts.
+    const span = () => Math.max(0, sec.offsetHeight - innerHeight);
+    const goTo = (p) => scrollTo({ top: sec.getBoundingClientRect().top + scrollY + span() * FINISH * p, behavior: "smooth" });
+    stepsLi.forEach((li, j) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "bs-b";
+      b.setAttribute("aria-label", `Step ${j + 1}: ${li.querySelector(".bs-t").textContent} (${li.querySelector(".bs-a").textContent} agent). Show this step.`);
+      while (li.firstChild) b.appendChild(li.firstChild);
+      li.appendChild(b); li.classList.add("has-b");
+      b.addEventListener("click", () => { replay = null; goTo(Math.min(DONE, STEPS[j + 1].p + 0.012)); });
+    });
+    // The caption dot replays the build from nothing, up to where the reader is (or, at the very start, scrolls through it).
+    const capBtn = $(".build-cap-btn");
+    if (capBtn) capBtn.addEventListener("click", () => {
+      if (P < 0.05) { goTo(DONE); return; }
+      replay = { to: P, dur: 1200 + 4200 * P, t0: 0 };
+      agents.forEach((a) => (a.snap = true));
+      update(0, true);
+      running = true; start();
+    });
+
     sec.addEventListener("focusin", (e) => {
       if (!e.target.closest(".mk") || P >= DONE) return;
       const r = sec.getBoundingClientRect(), span = sec.offsetHeight - innerHeight;

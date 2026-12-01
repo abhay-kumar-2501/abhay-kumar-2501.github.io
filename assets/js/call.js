@@ -33,7 +33,8 @@
       prompt: "We trained a model on 6.5M news stories, then tested it on 522 trading days it had never seen. Buy-and-hold made +47.09%. Where did our strategy finish?",
       min: -50, max: 75, start: 0, actual: -12.95, actualLabel: MINUS + "12.95%", actualClass: "down",
       fmt: pct, words: pctWords, scale: [MINUS + "50%", "+75%"],
-      help: "Draw where our strategy went next.",
+      help: "Draw where our strategy went next.", helpTouch: "Drag the dot.",
+      off: (d) => d + " pts",
       // `part` is the month the visitor's line first strays 10+ points from ours ("" if it never does, null if unknown).
       reveal: (g, part) => `You drew ${g}. It finished <b class="down">${MINUS}12.95%</b>.` +
         (part ? ` Your line and ours part ways in ${part}.` : part === "" ? " Your line stayed within 10 points of ours the whole way." : "") +
@@ -45,7 +46,8 @@
       prompt: "On those 522 days, how often did the model call the next day’s direction right?",
       min: 30, max: 70, start: 60, actual: 49.81, actualLabel: "49.81%",
       fmt: (v) => v + "%", words: (v) => v + " percent", scale: ["30%", "50%", "70%"],
-      help: "Slide to your guess.",
+      help: "Slide to your guess.", off: (d) => d + " pts",
+      src: { kind: "days", t: "From Reading the News: the 522 held-out trading days" },
       reveal: () => "<b>49.81%.</b> A coin flip. Good news about the market was already in the price by the time it was published.",
       link: ["work/sentiment.html#ch3", "See what the model kept"],
     },
@@ -54,7 +56,8 @@
       prompt: "A merger’s procurement savings add up to $32M on a first pass. How much holds up once every dollar is traced to its source rows?",
       min: 0, max: 32, start: 24, band: [6, 13], actualLabel: "$6–13M",
       fmt: (v) => "$" + v + "M", words: (v) => "$" + v + " million", scale: ["$0", "$16M", "$32M"],
-      help: "Slide to your guess.",
+      help: "Slide to your guess.", off: (d) => "$" + d + "M",
+      src: { kind: "tieout", t: "From Tie-Out’s demo: a merger’s savings, traced to source rows" },
       reveal: () => "<b>$6–13M.</b> I built Tie-Out to walk a figure like this down, one vendor match at a time. If its number looks wrong to you, I’d like to know.",
       link: ["work/index.html#shipped", "Try Tie-Out"],
     },
@@ -63,7 +66,8 @@
       prompt: "Of each dollar in an S&P 500 fund, how many cents sit in the six companies building AI’s data centers?",
       min: 0, max: 50, start: 5, actual: 16, actualLabel: "16¢",
       fmt: (v) => v + "¢", words: (v) => v + " cents", scale: ["0¢", "25¢", "50¢"],
-      help: "Slide to your guess.",
+      help: "Slide to your guess.", off: (d) => d + "¢",
+      src: { kind: "cents", t: "From Lookthrough: one S&amp;P 500 fund dollar, in cents" },
       reveal: () => "<b>16 cents.</b> Those six companies have promised $1.7 trillion in borrowing and leases. What happens to the fund if the build-out doesn’t pay off? I don’t know yet.",
       link: ["work/index.html#shipped", "Try Lookthrough"],
     },
@@ -77,12 +81,14 @@
 
   /* ---------- State (sessionStorage; survives reloads and case-study detours) ---------- */
   const NB = 48;   // round 1: x-buckets across the stretch the visitor draws
-  const fresh = () => ({ mode: "play", r: 0, revealed: false, g: ROUNDS.map(() => null), cur: ROUNDS.map((x) => x.start), d: null });
+  const fresh = () => ({ mode: "play", r: 0, far: 0, revealed: false, g: ROUNDS.map(() => null), cur: ROUNDS.map((x) => x.start), d: null, prev: null });
   let st = fresh();
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY) || "null");
     if (s && ["play", "end", "skip"].includes(s.mode) && s.r >= 0 && s.r < ROUNDS.length && Array.isArray(s.g) && Array.isArray(s.cur)) {
       if (!(Array.isArray(s.d) && s.d.length === NB)) s.d = null;
+      if (!(Array.isArray(s.prev) && s.prev.length === ROUNDS.length)) s.prev = null;
+      if (!(s.far >= 0 && s.far < ROUNDS.length)) s.far = s.r;
       st = s;
     }
   } catch (e) {}
@@ -101,22 +107,78 @@
   panel.innerHTML = `
     <div class="call-head">
       <span class="label call-label"></span>
-      <span class="call-ticks" aria-hidden="true">${ROUNDS.map(() => "<i></i>").join("")}</span>
+      <span class="call-ticks" role="group" aria-label="The four questions">${ROUNDS.map((_, i) => `<button class="call-tk" type="button" data-i="${i}"><i></i><b hidden></b></button>`).join("")}</span>
     </div>
     <div class="call-view"></div>
     <div class="call-print" aria-hidden="true">${skipHTML}</div>`; // paper gets the four answers, not a game (print.css)
   const label = panel.querySelector(".call-label");
-  const ticks = [...panel.querySelectorAll(".call-ticks i")];
+  const tks = [...panel.querySelectorAll(".call-tk")];
+  const coarse = matchMedia("(pointer: coarse), (max-width: 700px)");
   const view = panel.querySelector(".call-view");
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-  const setTicks = (on, done) => ticks.forEach((t, i) => { t.classList.toggle("is-on", i === on); t.classList.toggle("is-done", i < done); });
-  // Keep the panel from shrinking when a round gives way to the end card or the list (side-by-side layout only),
-  // so the hero doesn't jump under the pointer.
-  const holdHeight = () => {
-    panel.style.minHeight = innerWidth > 900 && panel.offsetHeight ? panel.offsetHeight + "px" : "";
+  // The header segments: one per question. A plum tick marks the visitor's call on its own scale;
+  // any question already reached can be opened again.
+  const fnum = (d) => String(+d.toFixed(2));
+  const setTicks = (on) => tks.forEach((b, i) => {
+    const Q = ROUNDS[i], g = st.g[i], done = g != null, reach = done || i <= st.far, m = b.querySelector("b"), bar = b.querySelector("i");
+    bar.classList.toggle("is-on", i === on);
+    bar.classList.toggle("is-done", done);
+    m.hidden = !done;
+    if (done) m.style.setProperty("--g", clamp((g - Q.min) / (Q.max - Q.min)).toFixed(3));
+    b.disabled = !reach || i === on;
+    b.toggleAttribute("aria-current", i === on);
+    b.setAttribute("aria-label", `Question ${i + 1}` + (done ? `: your call ${Q.fmt(g)}, actual ${Q.actualLabel}` : reach ? ", not answered yet" : ", not reached yet") + (i === on ? " (this one)" : ""));
+  });
+  tks.forEach((b, i) => b.addEventListener("click", () => {
+    if (b.disabled) return;
+    morph(() => {
+      st.mode = "play"; st.r = i; st.revealed = st.g[i] != null; save();
+      renderRound({ noPulse: true, focusPrompt: true });
+    });
+  }));
+  // Changing views (skip, start over, the end card, another question) glides the panel to its new height instead of
+  // jumping, and if the panel's top has gone above the screen, brings it back.
+  let morphT = 0;
+  const morph = (fn) => {
+    const h0 = panel.offsetHeight;
+    clearTimeout(morphT);
+    panel.style.transition = ""; panel.style.height = ""; panel.style.overflow = ""; panel.style.minHeight = "";
+    fn();
+    const h1 = panel.offsetHeight;
+    if (!reduce && h0 && Math.abs(h1 - h0) > 2) {
+      panel.style.height = h0 + "px"; panel.style.overflow = "hidden";
+      void panel.offsetHeight;
+      panel.style.transition = "height .38s cubic-bezier(.2,.7,.2,1)";
+      panel.style.height = h1 + "px";
+      morphT = setTimeout(() => { panel.style.transition = ""; panel.style.height = ""; panel.style.overflow = ""; }, 420);
+    }
+    const top = panel.getBoundingClientRect().top, hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 64;
+    if (top < hh) scrollTo({ top: Math.max(0, scrollY + top - hh - 12), behavior: reduce ? "instant" : "smooth" });
   };
   const focus = (el) => { if (el) try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } };
+  const offBy = (Q, g) => {
+    const d = Q.band ? (g < Q.band[0] ? Q.band[0] - g : g > Q.band[1] ? g - Q.band[1] : 0) : Math.abs(g - Q.actual);
+    if (d < 0.005) return Q.band ? "inside the range" : "spot on";
+    return "off by " + Q.off(fnum(d));
+  };
+  // A small sketch of where each slider question comes from, filled in when the answer is shown.
+  const srcSVG = (Q) => {
+    const k = Q.src.kind;
+    let g = "";
+    if (k === "days") {
+      // 50 cells for the 522 days; the model called about half of them right.
+      const on = [1,0,1,1,0,0,1,0,1,0, 0,1,0,1,1,0,1,0,0,1, 1,0,0,1,0,1,1,0,1,0, 0,1,1,0,1,0,0,1,0,1, 1,0,1,0,0,1,0,1,1,0];
+      on.forEach((v, i) => { g += `<rect class="cs-cell${v ? " cs-hit" : ""}" x="${(i % 25) * 5.25}" y="${8 + Math.floor(i / 25) * 6.4}" width="4.4" height="4.4" rx=".8"/>`; });
+    } else if (k === "tieout") {
+      g = `<rect class="cs-frame" x="0" y="6" width="128" height="9" rx="1.5"/><rect class="cs-bar" x="0" y="6" height="9" rx="1.5" width="128"/>` +
+        `<rect class="cs-band" x="${(128 * 6 / 32).toFixed(1)}" y="3" width="${(128 * 7 / 32).toFixed(1)}" height="15" rx="1"/>` +
+        `<text class="cs-t" x="0" y="30">first pass: $32M</text>`;
+    } else {
+      for (let i = 0; i < 100; i++) g += `<rect class="cs-cell${i < 16 ? " cs-hit" : ""}" x="${Math.floor(i / 5) * 6.5}" y="${8 + (i % 5) * 5}" width="4" height="4" rx=".6"/>`;
+    }
+    return `<div class="call-src" aria-hidden="true"><svg viewBox="0 0 132 40">${g}</svg><span class="call-src-t">${Q.src.t}</span></div>`;
+  };
 
   /* ---------- Round view ---------- */
   let cleanup = null;
@@ -125,7 +187,10 @@
     const i = st.r, Q = ROUNDS[i];
     const v0 = st.revealed && st.g[i] != null ? st.g[i] : st.cur[i];
     label.textContent = `Question ${i + 1} of ${ROUNDS.length} · Make the call`;
-    setTicks(i, i + (st.revealed ? 1 : 0));
+    st.far = Math.max(st.far || 0, i);
+    setTicks(i);
+    const ghost = st.prev && st.prev[i] != null ? st.prev[i] : null;
+    const gf = (x) => clamp((x - Q.min) / (Q.max - Q.min)).toFixed(4);
     panel.dataset.round = String(i + 1);
 
     const isChart = Q.kind === "chart";
@@ -156,24 +221,31 @@
           <span class="cc-handle" aria-hidden="true"></span>
         </div>
         <div class="cm cm--chart">
+          <span class="cm-cap" aria-hidden="true">or set the end point here</span>
           <input class="call-range" id="call-ctl" type="range" min="${Q.min}" max="${Q.max}" step="1" value="${v0}" aria-label="Your guess for the strategy’s return" aria-describedby="call-q">
           <div class="cm-scale" aria-hidden="true">${scale}</div>
         </div>
         <p class="note cc-src">Holdout, Jan 2024 – Jan 2026. Traced from the study’s holdout chart; figures from the final report.</p>` : `
         <div class="cm">
           <div class="cm-track">
+            ${ghost != null ? `<span class="cm-ghost" aria-hidden="true" style="--a:${gf(ghost)}"><span>last time</span></span>` : ""}
             <span class="cm-actual" aria-hidden="true"><span class="cm-actual-t">${Q.actualLabel}</span></span>
+            <span class="cm-diff" aria-hidden="true" hidden></span><span class="cm-gm" aria-hidden="true" hidden></span>
             <input class="call-range call-slider" id="call-ctl" type="range" min="${Q.min}" max="${Q.max}" step="1" value="${v0}" aria-label="Your guess" aria-describedby="call-q">
           </div>
           <div class="cm-scale" aria-hidden="true">${scale}</div>
-        </div>`}
+        </div>
+        ${Q.src ? srcSVG(Q) : ""}`}
       </div>
       <div class="call-out" aria-live="polite">
-        <p class="call-help">${Q.help}</p>
+        <p class="call-help">${isChart && coarse.matches && Q.helpTouch ? Q.helpTouch : Q.help}</p>
       </div>
       <div class="call-foot">
         <button class="call-go" type="button">Show me</button>
-        <button class="call-skip" type="button">Skip to the answers</button>
+        <div class="call-skipbox">
+          <span class="call-gist" id="call-gist">Four questions I asked, and what the data said</span>
+          <button class="call-skip" type="button" aria-describedby="call-gist">Skip to the answers</button>
+        </div>
       </div>`;
 
     const stage = view.querySelector(".call-stage");
@@ -188,7 +260,7 @@
     let chart = null;
     if (isChart) {
       // Older saved state has only the end value: the chart rebuilds it as a straight line.
-      chart = makeChart(view.querySelector(".cc"), Q, st.d || (v0 !== Q.start ? v0 : null));
+      chart = makeChart(view.querySelector(".cc"), Q, st.d || (v0 !== Q.start ? v0 : null), ghost);
     }
 
     // src: "ctl" (the native range moved), "key" (PageUp/PageDown), "draw" (a stroke), undefined (first paint).
@@ -230,19 +302,40 @@
       stage.classList.add("is-revealed");
       panel.classList.add("is-revealed");
     };
+    // Slider rounds: a plum marker springs from the visitor's call to the answer, leaving a band for the miss.
+    let missSp = null;
+    const showMiss = (instant) => {
+      if (isChart) return;
+      const g = st.g[i], a = Q.band ? clamp(g, Q.band[0], Q.band[1]) : Q.actual;
+      const diff = view.querySelector(".cm-diff"), gm = view.querySelector(".cm-gm");
+      if (!diff || !gm || Math.abs(a - g) < 0.005) return;
+      diff.hidden = false; gm.hidden = false;
+      const f = (x) => (x - Q.min) / (Q.max - Q.min), fg = f(g), fa = f(a);
+      const draw = (k) => {
+        const m = fg + (fa - fg) * k;
+        diff.style.setProperty("--l", Math.min(fg, m).toFixed(4));
+        diff.style.setProperty("--w", Math.abs(m - fg).toFixed(4));
+        gm.style.setProperty("--m", m.toFixed(4));
+      };
+      if (instant || reduce || !AK.spring) { draw(1); return; }
+      draw(0);
+      missSp = AK.spring((k) => { if (diff.isConnected) draw(k); }, { stiffness: 120, damping: 11, precision: 0.002 });
+      setTimeout(() => { if (diff.isConnected) missSp.set(1); }, 420);
+    };
     const showReveal = (instant) => {
       const g = st.g[i];
       lock();
-      setTicks(i, i + 1);
+      setTicks(i);
+      showMiss(instant);
       const last = i === ROUNDS.length - 1;
-      outBox.innerHTML = `<p class="call-reveal" tabindex="-1">${Q.reveal(Q.fmt(g), chart ? chart.parts() : null)}</p>
+      outBox.innerHTML = `<p class="call-reveal" tabindex="-1"><span class="call-off">${offBy(Q, g)}</span>${Q.reveal(Q.fmt(g), chart ? chart.parts() : null)}</p>
         <a class="call-link link-u" href="${R + Q.link[0]}">${Q.link[1]} <span class="arr" aria-hidden="true">→</span></a>`;
       go.disabled = false;
       go.innerHTML = last ? "Three I can’t answer yet <span class=\"arr\" aria-hidden=\"true\">→</span>" : "Next question <span class=\"arr\" aria-hidden=\"true\">→</span>";
       if (chart) {
         chart.reveal(instant || reduce);
         // Resumed before the data arrived: name the month once it does.
-        if (!data && !dataFailed) dataReady.then(() => { const p = outBox.querySelector(".call-reveal"); if (p && p.isConnected) p.innerHTML = Q.reveal(Q.fmt(g), chart.parts()); });
+        if (!data && !dataFailed) dataReady.then(() => { const p = outBox.querySelector(".call-reveal"); if (p && p.isConnected) p.innerHTML = `<span class="call-off">${offBy(Q, g)}</span>` + Q.reveal(Q.fmt(g), chart.parts()); });
       }
       if (!instant) focus(outBox.querySelector(".call-reveal"));
     };
@@ -261,11 +354,10 @@
     };
     const next = () => {
       if (st.r < ROUNDS.length - 1) {
-        st.r += 1; st.revealed = false; save();
-        renderRound({ focusCtl: true });
+        st.r += 1; st.revealed = st.g[st.r] != null; save();
+        renderRound(st.revealed ? { focusPrompt: true, noPulse: true } : { focusCtl: true });
       } else {
-        st.mode = "end"; save();
-        renderEnd(true);
+        morph(() => { st.mode = "end"; save(); renderEnd(true); });
       }
     };
 
@@ -281,14 +373,15 @@
       chart.onDraw = (v) => { if (!st.revealed) set(v, "draw"); };
     }
     go.addEventListener("click", showMe);
-    skip.addEventListener("click", () => { st.mode = "skip"; save(); renderSkip(true); });
+    skip.addEventListener("click", () => morph(() => { st.mode = "skip"; save(); renderSkip(true); }));
 
     if (isChart && !st.revealed) go.textContent = "Check my line";
     set(value);
     placeActual();
     if (st.revealed && st.g[i] != null) showReveal(true);
     else if (chart && i === 0 && !reduce && !opts.noPulse) chart.el.classList.add("is-pulse");
-    if (opts.focusCtl) focus(ctl);
+    if (opts.focusCtl && !ctl.disabled) focus(ctl);
+    else if (opts.focusPrompt || opts.focusCtl) focus(view.querySelector(".call-prompt"));
     cleanup = () => { if (chart) chart.destroy(); };
   };
 
@@ -296,7 +389,7 @@
      The cut sits a quarter of the way into the holdout (mid-2024, while the strategy was keeping up). The visitor's line is
      NB values, one per x-bucket between the cut and the right edge; the drawn buckets are always a run from the cut. */
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  function makeChart(el, Q, init) {
+  function makeChart(el, Q, init, ghostV) {
     const svg = el.querySelector(".cc-svg"), grid = el.querySelector(".cc-grid"), labels = el.querySelector(".cc-labels");
     const bh = el.querySelector(".cc-bh"), stp = el.querySelector(".cc-st"), gap = el.querySelector(".cc-gap");
     const pen = el.querySelector(".cc-pen"), stub = el.querySelector(".cc-stub"), zone = el.querySelector(".cc-zone");
@@ -359,6 +452,11 @@
       stub.setAttribute("x1", (cutX + 12).toFixed(1)); stub.setAttribute("x2", (cutX + 40).toFixed(1));
       stub.setAttribute("y1", yc); stub.setAttribute("y2", yc);
       zone.style.left = cutX.toFixed(1) + "px";
+      if (ghostV != null) {
+        let gh = el.querySelector(".cc-ghost");
+        if (!gh) { gh = document.createElement("i"); gh.className = "cc-ghost"; gh.setAttribute("aria-hidden", "true"); gh.innerHTML = "<span>last time</span>"; el.appendChild(gh); }
+        put(gh, x1, y(ghostV));
+      }
       const yb = y(47.09), ys = y(-12.95);
       put(dotBh, x1, yb); put(dotSt, x1, ys);
       put(endBh, x1 - 14, yb - 8); put(endSt, x1 - 14, ys + 8);
@@ -483,13 +581,17 @@
     });
     return best > -1 ? ROUNDS[best].name : null;
   };
-  const restart = () => { st = fresh(); save(); panel.style.minHeight = ""; renderRound({ focusCtl: true, noPulse: true }); };
+  // Start over keeps this run's calls as ghosts, so the next run can be compared with it.
+  const restart = () => morph(() => {
+    const prev = st.g.some((x) => x != null) ? st.g.slice() : st.prev;
+    st = fresh(); st.prev = prev; save();
+    renderRound({ focusCtl: true, noPulse: true });
+  });
 
   const renderEnd = (moveFocus) => {
     if (cleanup) { cleanup(); cleanup = null; }
-    if (moveFocus) holdHeight();
     label.textContent = "The open questions · Make the call";
-    setTicks(-1, ROUNDS.length);
+    setTicks(-1);
     panel.dataset.round = "end";
     panel.classList.remove("is-revealed");
     const c = closest();
@@ -512,9 +614,8 @@
   /* ---------- Skipped: the static list, plus a way back in ---------- */
   const renderSkip = (moveFocus) => {
     if (cleanup) { cleanup(); cleanup = null; }
-    if (moveFocus) holdHeight();
     label.textContent = "The four answers · Make the call";
-    setTicks(-1, 0);
+    setTicks(-1);
     panel.dataset.round = "skip";
     panel.classList.remove("is-revealed");
     view.innerHTML = `<div class="call-static">${skipHTML}</div>`;

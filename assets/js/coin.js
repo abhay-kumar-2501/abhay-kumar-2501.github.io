@@ -1,5 +1,5 @@
 /* =========================================================
-   coin.js — Sentiment case, Fig. 3 "The coin test"
+   coin.js — Sentiment case, Fig. 4 "The coin test"
    Was the model's 66% stretch evidence? The visitor sets a coin's hit rate
    (the percentage in the sentence) and flips coins 522 times each. Every
    coin's rolling 60-day hit rate is drawn against the model's real one
@@ -7,7 +7,10 @@
    so the first coin is the same for everyone.
    Read-out: share of 2,000 simulated coins with a 60-day stretch at 66% or
    better (40 of 60) / 34% or worse (20 of 60), and the 95% band for the
-   522-day hit rate, p ± 1.96·√(p(1−p)/522).
+   522-day hit rate, p ± 1.96·√(p(1−p)/522). The read-out is seeded (the same for everyone);
+   the coins the visitor flips are new on every visit, and a tally keeps score of them:
+   how many flipped, how many touched 66% somewhere, and the best stretch any of them had.
+   The 66% rule flashes when a freshly drawn coin crosses it.
    ========================================================= */
 (() => {
   const AK = window.AK;
@@ -22,6 +25,10 @@
   const dial = root.querySelector(".coin-dial");
   const readEl = document.getElementById("coin-read");
   const flipBtn = document.getElementById("coin-flip");
+  const tenBtn = document.getElementById("coin-ten");
+  const clearBtn = document.getElementById("coin-clear");
+  const btns = root.querySelector(".coin-btns");
+  const tallyEl = document.getElementById("coin-tally");
   const fig = root.querySelector(".coin-fig");
   const canvas = document.getElementById("coin-canvas");
   let p = 50, model = null, coins = [], anim = null;
@@ -95,12 +102,31 @@
     }
     return out;
   };
+  // A fresh base seed per visit, so every visit flips different coins.
   let flips = 0;
+  const SEED0 = (Math.random() * 2147483647) | 0;
+  const all = [];          // every coin flipped this visit (its uniforms), for the tally
+  const HIT = 40 / WIN - 1e-9;
+  const peak = (r) => { let m = 0; for (let i = 0; i < r.length; i++) if (r[i] > m) m = r[i]; return m; };
   const addCoin = () => {
-    const rnd = mulberry(1000 + flips++), u = new Float32Array(N);
+    const rnd = mulberry(SEED0 + 7919 * flips++), u = new Float32Array(N);
     for (let i = 0; i < N; i++) u[i] = rnd();
-    coins.push({ u, r: series(u) });
-    if (coins.length > MAXC) coins.shift();
+    const c = { u, r: series(u) };
+    c.pk = peak(c.r);
+    coins.push(c);
+    all.push(c);
+    if (all.length > 2000) all.shift();
+    if (coins.length > MAXC) coins.shift().r = null;   // off the chart: keep its flips (for the tally), not its curve
+    return c;
+  };
+  const tally = () => {
+    if (!tallyEl) return;
+    if (!all.length) { tallyEl.hidden = true; return; }
+    let k = 0, best = 0;
+    all.forEach((c) => { if (c.pk >= HIT) k++; if (c.pk > best) best = c.pk; });
+    tallyEl.hidden = false;
+    tallyEl.innerHTML = `<span class="label">Your coins:</span> <b>${flips.toLocaleString("en-US")}</b> flipped · <b class="coin-k">${k.toLocaleString("en-US")}</b> touched 66% · best <b>${Math.round(best * 100)}%</b>`;
+    if (clearBtn) clearBtn.disabled = false;
   };
 
   /* ---------- Figure ---------- */
@@ -138,8 +164,18 @@
     ctx.setLineDash([1, 3]); ctx.strokeStyle = C.mark;
     [0.66, 0.34].forEach((v) => { const y = Math.round(Y(v)) + .5; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(right, y); ctx.stroke(); });
     ctx.setLineDash([]);
+    // The flash: a coin just crossed the 66% rule. A solid ochre band that fades over ~0.9 s.
+    const fl = flashK();
+    if (fl > 0) {
+      const y = Math.round(Y(0.66)) + .5;
+      ctx.globalAlpha = fl; ctx.strokeStyle = C.mark; ctx.lineWidth = 1 + 2.5 * fl;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(right, y); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.lineWidth = 1;
+    }
     ctx.fillStyle = C.mark; ctx.textAlign = "left";
+    if (fl > 0) ctx.font = `500 ${fs}px ${C.mono}`;
     ctx.fillText("66%", pad.l + 4, Y(0.66) - fs * .75);
+    ctx.font = `400 ${fs}px ${C.mono}`;
     ctx.fillText("34%", pad.l + 4, Y(0.34) + fs * .75);
 
     // Year ticks
@@ -180,11 +216,31 @@
     ctx.fillText("522d", bx + bw / 2, Y(b1) - 6);
   };
 
-  const animateNewest = () => {
-    if (reduce) { draw(1); return; }
+  // Flash timing. With reduced motion the rule still marks the moment (bold for a beat), without the fade.
+  let flashT = -1e9;
+  const FLASH = 900;
+  const flashK = () => { const d = performance.now() - flashT; return d < 0 || d > FLASH ? 0 : reduce ? 1 : 1 - d / FLASH; };
+  const flash = () => {
+    flashT = performance.now();
+    if (tallyEl) { tallyEl.classList.remove("is-hit"); void tallyEl.offsetWidth; tallyEl.classList.add("is-hit"); }
+    if (reduce) { draw(1); setTimeout(() => draw(1), FLASH); }
+  };
+  // Where the newest coin first reaches 40 of 60 (as a fraction of its drawn length), or -1.
+  const crossAt = (c) => { for (let i = 0; i < c.r.length; i++) if (c.r[i] >= HIT) return i / (c.r.length - 1); return -1; };
+
+  const animateNewest = (forceFlash) => {
+    const c = coins[coins.length - 1], at = c ? crossAt(c) : -1;
+    if (reduce) { draw(1); if (forceFlash || at >= 0) flash(); return; }
     cancelAnimationFrame(anim);
     const t0 = performance.now();
-    const step = (t) => { const k = clamp((t - t0) / 400); draw(k); anim = k < 1 ? requestAnimationFrame(step) : null; };
+    let flashed = false;
+    if (forceFlash && at < 0) { flash(); flashed = true; }
+    const step = (t) => {
+      const k = clamp((t - t0) / 400);
+      if (!flashed && at >= 0 && k >= at) { flashed = true; flash(); }
+      draw(k);
+      anim = k < 1 || flashK() > 0 ? requestAnimationFrame(step) : null;
+    };
     anim = requestAnimationFrame(step);
   };
 
@@ -199,6 +255,8 @@
     valEl.setAttribute("aria-valuetext", p === 50 ? "50%, a fair coin" : p + "%");
     root.querySelectorAll(".coin-step").forEach((b) => { b.disabled = (b.dataset.d < 0 && p <= 40) || (b.dataset.d > 0 && p >= 60); });
     coins.forEach((c) => { c.r = series(c.u); });
+    all.forEach((c) => { c.pk = peak(c.r || series(c.u)); });
+    tally();
     stats(p);
     readout();
     cancelAnimationFrame(anim); anim = null;
@@ -237,8 +295,19 @@
       const H = j.holdout.rows;
       G = { y0: 2024, y1: H[H.length - 1][0] };   // 2 Jan 2024 … Jan 2026, the 522 holdout days
       fig.hidden = false;
-      flipBtn.hidden = false;
-      flipBtn.addEventListener("click", () => { addCoin(); animateNewest(); });
+      if (btns) btns.hidden = false; else flipBtn.hidden = false;
+      flipBtn.addEventListener("click", () => { addCoin(); tally(); animateNewest(); });
+      if (tenBtn) tenBtn.addEventListener("click", () => {
+        let hit = false;
+        for (let n = 0; n < 10; n++) { const c = addCoin(); if (n < 9 && c.pk >= HIT) hit = true; }
+        tally(); animateNewest(hit);
+      });
+      if (clearBtn) clearBtn.addEventListener("click", () => {
+        coins = []; all.length = 0; flips = 0;
+        cancelAnimationFrame(anim); anim = null; flashT = -1e9;
+        tally(); clearBtn.disabled = true; draw(1);
+        flipBtn.focus();
+      });
       new ResizeObserver(() => draw(1)).observe(canvas.parentElement);
       addEventListener("ak:theme", () => draw(1));
       draw(1);

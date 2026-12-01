@@ -37,9 +37,24 @@
   };
 
   steps.forEach((b, k) => b.addEventListener("click", () => go(k)));
+
+  // The loop under the diagram is a button too: it follows the loop, step 6 (Review) back to step 2
+  // (Rules), and from anywhere else it goes to step 6, where the loop starts.
+  const loop = root.querySelector(".ag-m-loopb");
+  const syncLoop = () => {
+    if (!loop) return;
+    loop.setAttribute("aria-label", cur === 5 ? "Follow the loop: back from step 6, Review, to step 2, Rules" : "Go to step 6, Review, where the loop back to the rules starts");
+  };
+  if (loop) loop.addEventListener("click", () => {
+    go(cur === 5 ? 1 : 5);
+    syncLoop();
+    loop.classList.remove("is-spin"); void loop.offsetWidth; loop.classList.add("is-spin");
+  });
+  [prev, next, ...steps].forEach((b) => b.addEventListener("click", syncLoop));
   prev.addEventListener("click", () => go(cur - 1));
   next.addEventListener("click", () => go(cur + 1));
   root.classList.add("is-live");
   panel.setAttribute("aria-live", "polite");
   go(0);
+  syncLoop();
 })();

@@ -97,10 +97,12 @@
     pos(tModel, model[M - 1]);
     pos(tAct, act[M - 1]);
 
+    th._s = { hist, model, act, SPLIT, h: 1, m: 1, a: 1, onUpdate: null };
     const update = (p) => {
       const h = lerp(0.62, 1, smooth(0, 0.3, p));   // opens ~35% drawn (of the full width) so the first screen is never empty
       const m = smooth(0.36, 0.62, p);
       const a = smooth(0.68, 0.92, p);
+      th._s.h = h; th._s.m = m; th._s.a = a;
       cH.setAttribute("width", (SPLIT * h + 2).toFixed(1));
       cM.setAttribute("width", ((1000 - SPLIT) * m + 2 * (m > 0)).toFixed(1));
       cA.setAttribute("width", ((1000 - SPLIT) * a + 2 * (a > 0)).toFixed(1));
@@ -135,6 +137,7 @@
       countN.textContent = "0" + (cur + 1);
       ticks.forEach((t, i) => t.style.setProperty("--f", clamp(k - i).toFixed(3)));
       if (cta) cta.classList.toggle("is-on", p > 0.72);   // once statement III ("…even when it says I was wrong") has landed
+      if (th._s.onUpdate) th._s.onUpdate();
     };
 
     if (reduce) {
@@ -259,7 +262,17 @@
   const off = document.querySelector(".off-strip");
   if (off) {
     const path = off.querySelector(".off-path"), plane = off.querySelector(".off-plane");
-    const L = path.getTotalLength ? path.getTotalLength() : 0;
+    let L = path.getTotalLength ? path.getTotalLength() : 0;
+    // Re-filing draws a new route between the same two points, seeded by the flight number.
+    off._refile = (n) => {
+      if (n <= 1) path.setAttribute("d", "M36 98 C 96 4, 222 4, 284 84");
+      else {
+        const r = rng(7919 * n), c1 = [50 + r() * 110, -14 + r() * 74], c2 = [160 + r() * 110, -14 + r() * 80];
+        path.setAttribute("d", `M36 98 C ${c1[0].toFixed(1)} ${c1[1].toFixed(1)}, ${c2[0].toFixed(1)} ${c2[1].toFixed(1)}, 284 84`);
+      }
+      L = path.getTotalLength ? path.getTotalLength() : 0;
+      off._len = L;
+    };
     const put = (k) => {
       off._k = k;
       if (!L) return;
@@ -285,7 +298,7 @@
     off.addEventListener("ak:in", fly);
     // A mouse steers the plane itself (section 5, "Off the clock"); touch and pen get the flight.
     off.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse") fly(); });
-    off._put = put; off._len = L; off._halt = () => cancelAnimationFrame(anim);
+    off._put = put; off._len = L; off._halt = () => cancelAnimationFrame(anim); off._fly = fly;
   }
 
   /* ---------- THON: open the official site in the live dialog ---------- */
@@ -319,7 +332,7 @@
         is released on pagehide and rebuilt when the page returns from the back/forward cache.
 
           copy     "Copy" pills next to the email links; the address is never printed on the page
-          here     a local-time chip for State College, with a converter from the visitor's clock
+          here     a local-time chip for University Park, with a converter from the visitor's clock
           read     the two case charts read out their values under a hairline (mouse, drag, arrows)
           glyphs   each tool in "Built to find out" has a small live glyph that follows the pointer
           measure  each figure in § 05 can be counted out tick by tick (a real slider for keyboards)
@@ -420,7 +433,7 @@
       });
     };
 
-    /* ---------- here: the time in State College, and in yours ---------- */
+    /* ---------- here: the time in University Park, and in yours ---------- */
     mods.here = () => {
       const box = document.querySelector(".hero-here");
       if (!box) return;
@@ -437,7 +450,7 @@
         fmt.formatToParts(d).forEach((p) => { o[p.type] = p.value; });
         return { h: +o.hour % 24, m: +o.minute, s: +o.second, wd: o.weekday, y: +o.year, mo: +o.month, d: +o.day };
       };
-      // Minutes State College is ahead of UTC at instant d (−300 in winter, −240 in summer).
+      // Minutes University Park is ahead of UTC at instant d (−300 in winter, −240 in summer).
       const nyOff = (d) => { const w = wall(d); return Math.round((Date.UTC(w.y, w.mo - 1, w.d, w.h, w.m, w.s) - Math.floor(d.getTime() / 1000) * 1000) / 60000); };
       const hm = (h, m) => `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
       const part = (h) => (h < 5 ? "night" : h < 12 ? "morning" : h < 17 ? "afternoon" : h < 23 ? "evening" : "night");
@@ -462,7 +475,7 @@
       };
       const loop = () => { clearInterval(tick); tick = 0; if (vis && !document.hidden) tick = setInterval(paint, R() ? 15000 : 1000); };
 
-      // The converter: a quarter-hour of the visitor's day → the same instant in State College.
+      // The converter: a quarter-hour of the visitor's day → the same instant in University Park.
       const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
       const convert = () => {
         const q = +range.value, base = midnight();
@@ -475,11 +488,11 @@
         el("b", "figure", out).textContent = yours;
         out.append(" for you is ");
         el("b", "figure", out).textContent = there;
-        out.append(`${when} in State College: ${asleep(w.h) ? "night here, so a reply will likely come in the morning." : part(w.h) + " here."}`);
+        out.append(`${when} in University Park: ${asleep(w.h) ? "night here, so a reply will likely come in the morning." : part(w.h) + " here."}`);
         out.classList.toggle("is-night", asleep(w.h));
-        range.setAttribute("aria-valuetext", `${yours} for you is ${there}${when} in State College`);
+        range.setAttribute("aria-valuetext", `${yours} for you is ${there}${when} in University Park`);
       };
-      // Shade the visitor's day where it is night in State College.
+      // Shade the visitor's day where it is night in University Park.
       const shade = () => {
         const base = midnight().getTime(), stops = [];
         let prev = null;
@@ -502,6 +515,10 @@
           slip.hidden = false;
           if (!touched) { const d = new Date(); range.value = String(Math.min(95, d.getHours() * 4 + Math.round(d.getMinutes() / 15))); }
           shade(); convert(); paint();
+          // Open upward when there's no room below and there is above.
+          slip.classList.remove("is-up");
+          const cr = chip.getBoundingClientRect(), sh = slip.offsetHeight, hh = parseFloat(AK.css("--header-h")) || 64;
+          if (cr.bottom + 8 + sh > innerHeight - 8 && cr.top - 8 - sh > hh) slip.classList.add("is-up");
           requestAnimationFrame(() => slip.classList.add("is-open"));
         } else {
           slip.classList.remove("is-open");
@@ -712,36 +729,118 @@
         const slot = item.querySelector(".ship-glyph");
         const G = slot && GLYPHS[slot.dataset.glyph];
         if (!G) return;
-        if (!slot._draw) { const svg = sv("svg", { viewBox: "0 0 120 34", preserveAspectRatio: "xMinYMid meet", focusable: "false" }, slot); slot._draw = G.build(svg); }
-        const draw = slot._draw;
+        const name = ((item.querySelector(".ship-name") || {}).textContent || "the tool").trim();
+        if (!slot._draw) {
+          const svg = sv("svg", { viewBox: "0 0 120 34", preserveAspectRatio: "xMinYMid meet", focusable: "false", "aria-hidden": "true" }, slot);
+          slot._draw = G.build(svg);
+          // The toy sits outside the links: pressing or dragging it plays with it, and only the name and
+          // "Try it here" open the tool. A play dot beside it runs the sketch end to end.
+          const row = el("div", "ship-toy");
+          slot.before(row); row.append(slot);
+          const pb = el("button", "gl-play", row);
+          pb.type = "button"; pb.innerHTML = "<i></i>";
+          pb.setAttribute("aria-label", `Play the ${name} sketch`);
+          slot.tabIndex = 0;
+          slot.setAttribute("role", "slider");
+          slot.setAttribute("aria-label", `${name}, a small sketch of what it does. Arrow keys move it; Enter plays it.`);
+          slot.setAttribute("aria-valuemin", "0"); slot.setAttribute("aria-valuemax", "100");
+        }
+        const draw = slot._draw, pb = item.querySelector(".gl-play"), lab = () => slot.querySelector(".gl-t");
         const sp = D.spring({ k: 150, c: 17, from: G.rest, eps: 0.0015, onFrame: (t) => draw(t) });
+        let val = G.rest;
+        const go = (t, snap) => {
+          val = clamp(t);
+          sp.set(val, snap || R());
+          const l = lab();
+          slot.setAttribute("aria-valuenow", String(Math.round(val * 100)));
+          // The label is drawn on the next spring frame; read it once it has caught up.
+          setTimeout(() => { const ll = lab(); slot.setAttribute("aria-valuetext", ll && ll.textContent ? ll.textContent : `${Math.round(val * 100)}%`); }, R() ? 0 : 260);
+          return l;
+        };
         draw(G.rest);
-        let shown = false;
+        slot.setAttribute("aria-valuenow", String(Math.round(G.rest * 100)));
+        { const l0 = lab(); slot.setAttribute("aria-valuetext", l0 && l0.textContent ? l0.textContent : `${Math.round(G.rest * 100)}%`); }
+        let shown = false, stopPlay = null, restT = 0;
+        const halt = () => { if (stopPlay) { stopPlay(); stopPlay = null; } pb.classList.remove("is-playing"); };
         const intro = () => {
           if (R()) { sp.set(G.rest, true); return; }
           sp.set(0, true); sp.set(G.rest);
           slot.classList.remove("is-intro"); void slot.offsetWidth; slot.classList.add("is-intro");
         };
+        // The play dot: sweep the whole sketch, then settle back where it rests.
+        const play = () => {
+          halt();
+          if (R()) { go(1, true); clearTimeout(restT); restT = setTimeout(() => go(G.rest, true), 1400); return; }
+          pb.classList.add("is-playing");
+          let t0 = 0;
+          sp.set(0, true);
+          stopPlay = run((dt, now) => {
+            if (!t0) t0 = now;
+            const k = clamp((now - t0) / 2200);
+            const t = k < 0.7 ? easeIO(k / 0.7) : lerp(1, G.rest, smooth(0.7, 1, k));
+            sp.set(t, true); val = t;
+            if (k >= 1) { stopPlay = null; pb.classList.remove("is-playing"); go(G.rest, true); return false; }
+            return true;
+          });
+        };
+        on(pb, "click", play);
+        const fx = (e) => { const r = slot.getBoundingClientRect(); return clamp((e.clientX - r.left) / Math.max(1, r.width)); };
+        // A mouse anywhere over the tool's column steers the sketch, as before.
         on(item, "pointermove", (e) => {
-          if (e.pointerType !== "mouse") return;
-          const r = slot.getBoundingClientRect();
-          sp.set(clamp((e.clientX - r.left) / Math.max(1, r.width)));
+          if (e.pointerType !== "mouse" || held) return;
+          halt(); clearTimeout(restT);
+          sp.set(fx(e));
         });
-        on(item, "pointerleave", (e) => { if (e.pointerType === "mouse") sp.set(G.rest); });
-        on(item, "focus", intro);
+        on(item, "pointerleave", (e) => { if (e.pointerType === "mouse" && !held) sp.set(G.rest); });
+        // On the sketch itself: a press sets it, a sideways drag scrubs it (vertical drags still scroll the page).
+        let held = false, down = null;
+        on(slot, "pointerdown", (e) => {
+          if (e.button > 0) return;
+          halt(); clearTimeout(restT);
+          down = { x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType };
+          if (e.pointerType === "mouse") { held = true; slot.classList.add("is-held"); try { slot.setPointerCapture(e.pointerId); } catch (err) {} go(fx(e)); }
+        });
+        on(slot, "pointermove", (e) => {
+          if (!down || e.pointerId !== down.id) return;
+          if (!held) {
+            const dx = e.clientX - down.x, dy = e.clientY - down.y;
+            if (Math.hypot(dx, dy) < 7) return;
+            if (Math.abs(dy) > Math.abs(dx)) { down = null; return; }
+            held = true; slot.classList.add("is-held");
+            try { slot.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          go(fx(e), down.type !== "mouse");
+        });
+        const up = (e) => {
+          if (!down) return;
+          const touch = down.type !== "mouse";
+          if (touch && !held && e.type === "pointerup") go(fx(e));   // a tap sets it
+          down = null; held = false; slot.classList.remove("is-held");
+          if (touch) { clearTimeout(restT); restT = setTimeout(() => go(G.rest), 1800); }
+        };
+        on(slot, "pointerup", up); on(slot, "pointercancel", up); on(slot, "lostpointercapture", up);
+        on(slot, "keydown", (e) => {
+          const step = e.shiftKey ? 0.2 : 0.05;
+          const to = { ArrowRight: val + step, ArrowUp: val + step, ArrowLeft: val - step, ArrowDown: val - step, Home: 0, End: 1, PageUp: val + 0.2, PageDown: val - 0.2 }[e.key];
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); play(); return; }
+          if (to === undefined) return;
+          e.preventDefault(); halt(); go(to);
+        }, { passive: false });
+        on(slot, "focus", () => { if (!shown) intro(); });
         watch(item, (v) => { if (v && !shown) { shown = true; intro(); } }, { threshold: 0.6 });
-        later(() => { sp.stop(); sp.set(G.rest, true); });
+        later(() => { halt(); clearTimeout(restT); sp.stop(); sp.set(G.rest, true); });
       });
     };
 
     /* ---------- measure: count a figure out, tick by tick ---------- */
+    // say: the small read-out that replaces the label; big: the large figure, counted while measuring.
     const MEASURES = {
-      gpa:    { n: 40, full: 39.9, say: (f) => `${(f / 10).toFixed(2)} of 4.00`, unit: "each tick is a tenth of a grade point" },
-      days:   { n: 24, full: 24, mark: [22, 23], say: (f) => `~${(Math.round(f) * 250).toLocaleString("en-US")} days · ${Math.round(f)} yrs`, unit: "each tick is a year of trading days; the last two are the held-out test" },
-      agents: { n: 24, full: 24, mark: [0, 1, 2, 3], say: (f) => { const c = Math.round(f); return c <= 4 ? `${c} of 4 agents` : `4 agents · ${c - 4} trials`; }, unit: "four ticks for the agents, then one per design trial" },
-      people: { n: 40, full: 40, say: (f) => `${Math.round(f)} of 40+ people`, unit: "each tick is one person on the shift" },
-      shifts: { n: 200, full: 200, say: (f) => `${Math.round(f)} of 200+ shifts`, unit: "each tick is one shift in a week" },
-      thon:   { n: 28, full: 28, say: (f) => `${Math.round(f)} of 28 committee members`, unit: "each tick is one committee member" },
+      gpa:    { n: 40, full: 39.9, say: (f) => `${(f / 10).toFixed(2)} of 4.00`, big: (f) => (f / 10).toFixed(2), unit: "each tick is a tenth of a grade point" },
+      days:   { n: 24, full: 24, mark: [22, 23], say: (f) => `~${(Math.round(f) * 250).toLocaleString("en-US")} days · ${Math.round(f)} yrs`, big: (f) => (Math.round(f) * 250).toLocaleString("en-US") + (Math.round(f) >= 24 ? "+" : ""), unit: "each tick is a year of trading days; the last two are the held-out test" },
+      agents: { n: 24, full: 24, mark: [0, 1, 2, 3], say: (f) => { const c = Math.round(f); return c <= 4 ? `${c} of 4 agents` : `4 agents · ${c - 4} trials`; }, big: (f) => { const c = Math.round(f); return c <= 4 ? String(c) : `4 / ${c - 4}${c >= 24 ? "+" : ""}`; }, unit: "four ticks for the agents, then one per design trial" },
+      people: { n: 40, full: 40, say: (f) => `${Math.round(f)} of 40+ people`, big: (f) => Math.round(f) + (Math.round(f) >= 40 ? "+" : ""), unit: "each tick is one person on the shift" },
+      shifts: { n: 40, full: 40, say: (f) => `${Math.round(f) * 5} of 200+ shifts`, big: (f) => Math.round(f) * 5 + (Math.round(f) >= 40 ? "+" : ""), unit: "each tick is five shifts in a week" },
+      thon:   { n: 28, full: 28, say: (f) => `${Math.round(f)} of 28 committee members`, big: (f) => String(Math.round(f)), unit: "each tick is one committee member" },
     };
     mods.measure = () => {
       document.querySelectorAll(".fig[data-measure]").forEach((fig) => {
@@ -768,7 +867,10 @@
           readEl = el("span", "fm-read");
           readEl.setAttribute("aria-hidden", "true");
           box.after(readEl);
+          const live = el("span", "fig-n-live", nEl);
+          live.setAttribute("aria-hidden", "true");
         }
+        const liveEl = nEl.querySelector(".fig-n-live");
         const W = M.n * 4, clip = box._clip;
         // Sit in the gap between the label and the number, whatever the breakpoint makes of it.
         const place = () => {
@@ -783,6 +885,8 @@
           clip.setAttribute("width", ((v / M.n) * W).toFixed(2));
           const txt = M.say(Math.abs(v - M.full) < 0.06 ? M.full : Math.min(v, M.full));
           if (readEl.textContent !== txt) readEl.textContent = txt;
+          const big = M.big(Math.abs(v - M.full) < 0.06 ? M.full : Math.min(v, M.full));
+          if (liveEl && liveEl.textContent !== big) liveEl.textContent = big;
           box.setAttribute("aria-valuenow", String(Math.round(v)));
           box.setAttribute("aria-valuetext", txt);
         };
@@ -872,7 +976,7 @@
         off._put(kk);
         const p = path.getPointAtLength(off._len * kk);
         const fl = Math.max(0, Math.round((((104 - p.y) / 96) * 390) / 10) * 10);
-        lab.textContent = kk > 0.985 ? "landed, somewhere" : kk < 0.015 ? "KUNV · State College" : `FL ${String(fl).padStart(3, "0")} · ${Math.round(kk * 100)}% of the way`;
+        lab.textContent = kk > 0.985 ? "landed, somewhere" : kk < 0.015 ? "KUNV · University Park" : `FL ${String(fl).padStart(3, "0")} · ${Math.round(kk * 100)}% of the way`;
       } });
       on(off, "pointermove", (e) => {
         if (e.pointerType !== "mouse") return;
@@ -979,7 +1083,9 @@
           const b = el("button", "th-tick");
           b.type = "button";
           b.setAttribute("aria-label", `Go to statement ${NAMES[n] || n + 1}`);
-          i.replaceWith(b); b.append(i);
+          i.replaceWith(b);
+          el("span", "th-tick-l", b).textContent = ["I", "II", "III"][n] || String(n + 1);
+          b.append(i);
         });
         if (!reduce) AK.onScene(th, (p) => {
           let cur = 0;
@@ -1006,6 +1112,311 @@
         a.setAttribute("data-no-curtain", "");
         a.setAttribute("aria-label", `Email me about it: ${a.dataset.ask}`);
       });
+    };
+
+    /* ---------- name: the hero name thickens under the pointer ----------
+       Its own, stronger version of detail.js's letters (the h1 opts out of that one with data-ak-still):
+       wght 400→590 and SOFT 40→100, on a slow, well-damped spring, so it reads clearly but never jumps.
+       Fraunces widens as it gets heavier, so each letter pays its growth back as letter-spacing (fitted as a
+       quadratic in s from three measurements) and the name never reflows. Touch: a tap sends a soft ripple. */
+    mods.name = () => {
+      const h = document.querySelector(".hero-name");
+      if (!h) return;
+      if (!h.dataset.homeLetters) {
+        const spans = [...h.querySelectorAll(".w > span")];
+        if (!spans.length) return;
+        spans.forEach((s) => { s.innerHTML = [...s.textContent].map((c) => `<span class="hn-ch">${c.replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[m])}</span>`).join(""); });
+        h.dataset.homeLetters = "1";
+      }
+      const chs = [...h.querySelectorAll(".hn-ch")];
+      if (!chs.length) return;
+      const WGT = 190, SFT = 60;
+      const fvs = (s, i) => `"SOFT" ${(40 + SFT * s + (i % 2) * 0.01).toFixed(3)}, "WONK" 0, "wght" ${(400 + WGT * s).toFixed(2)}`;
+      let fit = null;   // per-letter [kern, b, c] in em, measured on first use (after the fonts have loaded)
+      const measureFit = () => {
+        const cs = getComputedStyle(h), fs = parseFloat(cs.fontSize) || 80;
+        const base = (cs.letterSpacing === "normal" ? 0 : parseFloat(cs.letterSpacing) / fs) || 0;
+        const widths = () => chs.map((c) => c.getBoundingClientRect().width);
+        const at = (s) => { chs.forEach((c, i) => { c.style.fontVariationSettings = fvs(s, i); }); return widths(); };
+        chs.forEach((c) => { c.style.fontVariationSettings = ""; c.style.letterSpacing = ""; });
+        const wK = widths(), wA = at(0), wH = at(0.5), wF = at(1);
+        chs.forEach((c) => { c.style.fontVariationSettings = ""; });
+        fit = chs.map((c, i) => { const qc = (2 * (wF[i] - 2 * wH[i] + wA[i])) / fs; return [base + (wK[i] - wA[i]) / fs, (wF[i] - wA[i]) / fs - qc, qc]; });
+      };
+      let engaged = false, near = false, centers = null, ripple = null;
+      const paint = (i, t) => {
+        const c = chs[i], s = clamp(t), f = fit[i];
+        c.style.fontVariationSettings = fvs(s, i);
+        c.style.letterSpacing = (f[0] - f[1] * s - f[2] * s * s).toFixed(5) + "em";
+        c.style.color = s < 0.004 ? "" : `color-mix(in oklab, var(--accent) ${(s * 22).toFixed(1)}%, currentColor)`;
+      };
+      const rest = () => { engaged = false; chs.forEach((c) => { c.style.fontVariationSettings = ""; c.style.letterSpacing = ""; c.style.color = ""; }); };
+      const sp = chs.map((c, i) => D.spring({ k: 120, c: 19, eps: 0.003, onFrame: (t) => {
+        if (engaged) paint(i, t);
+        if (engaged && !near && !ripple && sp.every((q) => Math.abs(q.x) < 0.004 && Math.abs(q.target) < 0.004)) rest();
+      } }));
+      const engage = () => { if (engaged) return; if (!fit) measureFit(); engaged = true; };
+      const centersNow = () => { centers = chs.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); };
+      const sigma = () => (parseFloat(getComputedStyle(h).fontSize) || 80) * 0.95;
+      let vis = true;
+      watch(h, (v) => { vis = v; if (!v) { near = false; centers = null; sp.forEach((q) => q.set(0, true)); rest(); } });
+      on(document, "pointermove", (e) => {
+        if (e.pointerType !== "mouse" || !vis || R()) return;
+        const r = h.getBoundingClientRect(), pad = sigma();
+        if (!(e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad)) {
+          if (near) { near = false; centers = null; sp.forEach((q) => q.set(0)); }
+          return;
+        }
+        if (!centers) centersNow();
+        near = true; engage();
+        const s2 = 2 * sigma() ** 2;
+        centers.forEach(([cx, cy], i) => sp[i].set(Math.exp(-((e.clientX - cx) ** 2 + ((e.clientY - cy) * 1.4) ** 2) / s2)));
+      });
+      on(window, "scroll", () => { centers = null; });
+      on(window, "resize", () => { centers = null; fit = null; if (engaged) { sp.forEach((q) => q.set(0, true)); rest(); } });
+      // Touch: a soft ripple from the tap.
+      on(h, "pointerdown", (e) => {
+        if (e.pointerType === "mouse" || R()) return;
+        centersNow(); engage();
+        const x0 = e.clientX, y0 = e.clientY, sg = sigma();
+        let t0 = 0;
+        if (ripple) ripple();
+        ripple = run((dt, now) => {
+          if (!t0) t0 = now;
+          const rad = ((now - t0) / 1000) * sg * 7;
+          centers.forEach(([cx, cy], i) => { const d = Math.hypot(cx - x0, cy - y0); sp[i].set(Math.exp(-((d - rad) ** 2) / (sg * sg)) * 0.9); });
+          if (rad > innerWidth) { sp.forEach((q) => q.set(0)); ripple = null; return false; }
+          return true;
+        });
+      });
+      later(() => { if (ripple) ripple(); ripple = null; near = false; sp.forEach((q) => { q.stop(); q.set(0, true); }); rest(); });
+    };
+
+    /* ---------- grad: "Class of ’28" says how far off it is ---------- */
+    mods.grad = () => {
+      const a = document.querySelector(".hf-grad[data-grad]");
+      if (!a) return;
+      const [y, m] = a.dataset.grad.split("-").map(Number), now = new Date();
+      const n = (y * 12 + m - 1) - (now.getFullYear() * 12 + now.getMonth());
+      const txt = n > 1 ? `graduates in ${n} months · May ${y}` : n === 1 ? `graduates next month · May ${y}` : n === 0 ? `graduates this month` : `graduated May ${y}`;
+      let tip = a.querySelector(".hf-tip");
+      if (!tip) { tip = el("span", "hf-tip", a); tip.id = "hf-grad-tip"; tip.setAttribute("role", "tooltip"); a.setAttribute("aria-describedby", tip.id); }
+      tip.textContent = txt;
+      let t = 0;
+      const show = () => {
+        clearTimeout(t);
+        a.style.setProperty("--tx", "0px");
+        a.classList.add("is-tip");
+        const r = tip.getBoundingClientRect(), edge = 8;
+        const dx = r.left < edge ? edge - r.left : r.right > innerWidth - edge ? innerWidth - edge - r.right : 0;
+        if (dx) a.style.setProperty("--tx", dx.toFixed(1) + "px");
+      };
+      const hide = () => { clearTimeout(t); a.classList.remove("is-tip"); };
+      on(a, "pointerenter", (e) => { if (e.pointerType === "mouse") show(); });
+      on(a, "pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+      on(a, "focus", () => { if (a.matches(":focus-visible")) show(); });
+      on(a, "blur", hide);
+      // Touch: the first tap shows the tip; a second tap within a few seconds follows the link.
+      on(a, "click", (e) => {
+        if (fine.matches || a.classList.contains("is-tip")) return;
+        e.preventDefault(); show(); t = setTimeout(hide, 2600);
+      }, { passive: false });
+      later(() => { clearTimeout(t); hide(); });
+    };
+
+    /* ---------- nudge: the ticker shows once that it can be thrown ---------- */
+    mods.nudge = () => {
+      const tk = document.querySelector(".ticker"), tr = tk && tk.querySelector(".ticker-track"), cue = tk && tk.querySelector(".ticker-cue span");
+      if (!tr || !tr.animate) return;
+      let done = false;
+      try { done = sessionStorage.getItem("ak-tk-nudge") === "1"; } catch (e) {}
+      if (done) return;
+      let t = 0;
+      watch(tk, (v) => {
+        if (!v || done) return;
+        done = true;
+        try { sessionStorage.setItem("ak-tk-nudge", "1"); } catch (e) {}
+        if (R()) return;
+        t = setTimeout(() => {
+          tr.animate([{ translate: "0 0" }, { translate: "-12px 0", offset: 0.35 }, { translate: "2px 0", offset: 0.75 }, { translate: "0 0" }], { duration: 1100, easing: "cubic-bezier(.3,.6,.3,1)" });
+          if (cue && cue.animate) cue.animate([{ translate: "0 0" }, { translate: "-4px 0", offset: 0.35 }, { translate: "0 0" }], { duration: 1100, easing: "ease-out" });
+        }, 500);
+      }, { threshold: 0.9 });
+      later(() => clearTimeout(t));
+    };
+
+    /* ---------- note: the † note points at the two charts it is about ---------- */
+    mods.note = () => {
+      const note = document.querySelector(".cases-note"), cases = document.querySelector(".cases");
+      if (!note || !cases) return;
+      note.classList.add("is-live");
+      let t = 0;
+      const lit = (on_) => { clearTimeout(t); cases.classList.toggle("is-noted", on_); };
+      on(note, "pointerenter", (e) => { if (e.pointerType === "mouse") lit(true); });
+      on(note, "pointerleave", (e) => { if (e.pointerType === "mouse") lit(false); });
+      on(note, "click", () => { lit(true); t = setTimeout(() => lit(false), 2400); });
+      cases.querySelectorAll(".mc-dag").forEach((d) => {
+        on(d, "pointerenter", (e) => { if (e.pointerType === "mouse") lit(true); });
+        on(d, "pointerleave", (e) => { if (e.pointerType === "mouse") lit(false); });
+      });
+      later(() => { clearTimeout(t); cases.classList.remove("is-noted"); });
+    };
+
+    /* ---------- mine: "I'd like to know too", kept for this visit ---------- */
+    mods.mine = () => {
+      const KEY = "ak-mine";
+      let mine;
+      try { mine = new Set(JSON.parse(sessionStorage.getItem(KEY) || "[]")); } catch (e) { mine = new Set(); }
+      const items = [...document.querySelectorAll(".asking-list li")].map((li) => ({ li, a: li.querySelector(".ask-mail[data-ask]") })).filter((x) => x.a);
+      const cta = document.querySelector(".asking-cta a[href^='mailto:']");
+      const base = AK.EMAIL ? "mailto:" + AK.EMAIL : cta ? cta.getAttribute("href").split("?")[0] : "";
+      const sync = () => {
+        items.forEach(({ li, a, b }) => {
+          const q = a.dataset.ask, m = mine.has(q);
+          li.classList.toggle("is-mine", m);
+          if (b) b.setAttribute("aria-pressed", String(m));
+          if (base) a.href = `${base}?subject=${encodeURIComponent((m ? "I’d like to know too: " : "Your open question: ") + q)}`;
+        });
+        if (cta && base) {
+          const list = items.filter((x) => mine.has(x.a.dataset.ask)).map((x) => x.a.dataset.ask);
+          cta.href = list.length ? `${base}?subject=${encodeURIComponent("I’d like to know too: " + list.join("; "))}` : base;
+        }
+        try { sessionStorage.setItem(KEY, JSON.stringify([...mine])); } catch (e) {}
+      };
+      items.forEach((it) => {
+        let b = it.li.querySelector(".ask-me");
+        if (!b) {
+          b = el("button", "ask-me");
+          b.type = "button";
+          b.innerHTML = `<i aria-hidden="true"></i>I’d like to know too`;
+          b.setAttribute("aria-label", `I’d like to know too: ${it.a.dataset.ask}`);
+          it.a.after(b);
+        }
+        it.b = b;
+        on(b, "click", () => {
+          const q = it.a.dataset.ask;
+          if (mine.has(q)) mine.delete(q); else mine.add(q);
+          sync();
+          say(mine.has(q) ? "Marked. The email link for this question now says you’d like to know too." : "Unmarked.");
+        });
+      });
+      sync();
+    };
+
+    /* ---------- thesis: read the illustrative chart; a tag picks out its line ---------- */
+    mods.thesis = () => {
+      const th = document.querySelector(".thesis"), chart = th && th.querySelector(".thesis-chart"), S = th && th._s;
+      if (!chart || !S) return;
+      let zone = chart.querySelector(".th-zone"), hair, read, dots;
+      if (!zone) {
+        chart.removeAttribute("aria-hidden");
+        chart.querySelector("svg").setAttribute("aria-hidden", "true");
+        zone = el("div", "th-zone", chart);
+        zone.tabIndex = 0;
+        zone.setAttribute("role", "slider");
+        zone.setAttribute("aria-label", "Illustrative chart of the thesis: move along it to read the lines");
+        zone.setAttribute("aria-valuemin", "0"); zone.setAttribute("aria-valuemax", "100");
+        el("i", "th-hair", chart).setAttribute("aria-hidden", "true");
+        el("span", "th-read", chart).setAttribute("aria-hidden", "true");
+        ["", "acc", ""].forEach((c) => el("i", "th-rdot " + c, chart).setAttribute("aria-hidden", "true"));
+      }
+      hair = chart.querySelector(".th-hair"); read = chart.querySelector(".th-read"); dots = [...chart.querySelectorAll(".th-rdot")];
+      const lvl = (y) => Math.round((400 - y) / 2.4);
+      const at = (pts, x) => { const x0 = pts[0][0], x1 = pts[pts.length - 1][0], f = clamp((x - x0) / (x1 - x0)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return lerp(pts[i][1], pts[i + 1][1], f - i); };
+      let k = -1, hideT = 0;
+      const show = (kk) => {
+        k = clamp(kk);
+        const x = k * 1000, sp = S.SPLIT, wm = sp + (1000 - sp) * S.m, wa = sp + (1000 - sp) * S.a;
+        read.textContent = "";
+        el("b", "il", read).textContent = "Illustrative";
+        const pts = [];
+        const txt = [];
+        if (x <= sp) {
+          if (x <= sp * S.h + 1) { const y = at(S.hist, x); pts.push([y, 0]); const a = el("span", "", read); a.append("In sample "); el("em", "", a).textContent = String(lvl(y)); txt.push(`in sample ${lvl(y)}`); }
+          else { el("span", "", read).textContent = "not drawn yet"; txt.push("not drawn yet"); }
+        } else {
+          let ym = null, ya = null;
+          if (x <= wm + 1) { ym = at(S.model, x); pts.push([ym, 1]); const a = el("span", "acc", read); a.append("Model "); el("em", "", a).textContent = String(lvl(ym)); txt.push(`model ${lvl(ym)}`); }
+          if (x <= wa + 1) { ya = at(S.act, x); pts.push([ya, 2]); const a = el("span", "", read); a.append("Held-out "); el("em", "", a).textContent = String(lvl(ya)); txt.push(`held-out ${lvl(ya)}`); }
+          if (ym != null && ya != null) { const g = el("span", "", read); g.append("gap "); const gp = lvl(ya) - lvl(ym); el("em", "", g).textContent = (gp > 0 ? "+" : gp < 0 ? MINUS : "") + Math.abs(gp); txt.push(`gap ${gp}`); }
+          if (ym == null && ya == null) { el("span", "", read).textContent = "not drawn yet · keep scrolling"; txt.push("not drawn yet"); }
+        }
+        chart.style.setProperty("--x", (k * 100).toFixed(2) + "%");
+        dots.forEach((d, i) => { const p = pts.find((q) => q[1] === i); d.classList.toggle("is-on", !!p); if (p) { d.style.left = (k * 100).toFixed(2) + "%"; d.style.top = (p[0] / 4).toFixed(2) + "%"; } });
+        const w = chart.clientWidth, rw = read.offsetWidth;
+        read.style.left = clamp(k * w - rw / 2, 0, Math.max(0, w - rw)).toFixed(1) + "px";
+        chart.classList.add("is-reading");
+        zone.setAttribute("aria-valuenow", String(Math.round(k * 100)));
+        zone.setAttribute("aria-valuetext", "Illustrative: " + txt.join(", "));
+      };
+      const hide = () => { chart.classList.remove("is-reading"); k = -1; };
+      const fx = (e) => { const r = chart.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width); };
+      on(zone, "pointermove", (e) => { if (e.pointerType === "mouse") { clearTimeout(hideT); show(fx(e)); } });
+      on(zone, "pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+      let down = null, dragging = false;
+      on(zone, "pointerdown", (e) => { if (e.pointerType !== "mouse") { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; dragging = false; } });
+      on(zone, "pointermove", (e) => {
+        if (!down || e.pointerId !== down.id) return;
+        const dx = e.clientX - down.x, dy = e.clientY - down.y;
+        if (!dragging) {
+          if (Math.hypot(dx, dy) < 8) return;
+          if (Math.abs(dy) > Math.abs(dx)) { down = null; return; }
+          dragging = true;
+          try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        clearTimeout(hideT); show(fx(e));
+      });
+      const up = () => { if (!down) return; if (dragging) { clearTimeout(hideT); hideT = setTimeout(hide, 1600); } down = null; dragging = false; };
+      on(zone, "pointerup", up); on(zone, "pointercancel", up); on(zone, "lostpointercapture", up);
+      on(zone, "keydown", (e) => {
+        const to = { ArrowRight: k + 0.025, ArrowUp: k + 0.025, ArrowLeft: k - 0.025, ArrowDown: k - 0.025, Home: 0, End: 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        show(k < 0 ? (e.key === "Home" ? 0 : 0.5) : to);
+      }, { passive: false });
+      on(zone, "blur", hide);
+      // Keep an open read-out true while the scene draws on.
+      S.onUpdate = () => { if (k >= 0) show(k); };
+      // The tags: hovering or focusing one picks out its line.
+      const TAGS = [["split", ".th-tag-split", "the sample split"], ["model", ".th-tag-model", "the model’s line"], ["act", ".th-tag-act", "the held-out line"]];
+      TAGS.forEach(([key, sel, what]) => {
+        const t = chart.querySelector(sel);
+        if (!t) return;
+        t.tabIndex = 0;
+        t.setAttribute("role", "button");
+        t.setAttribute("aria-label", `${t.textContent.trim()}: pick out ${what}`);
+        const em = (v) => { if (v) chart.dataset.em = key; else if (chart.dataset.em === key) delete chart.dataset.em; };
+        on(t, "pointerenter", () => em(true));
+        on(t, "pointerleave", () => em(false));
+        on(t, "focus", () => em(true));
+        on(t, "blur", () => em(false));
+        on(t, "click", () => { em(true); clearTimeout(t._t); t._t = setTimeout(() => em(false), 2000); });
+      });
+      later(() => { clearTimeout(hideT); hide(); S.onUpdate = null; delete chart.dataset.em; });
+    };
+
+    /* ---------- refile: the "?" re-files the flight on a new route ---------- */
+    mods.refile = () => {
+      const off = document.querySelector(".off-strip"), b = off && off.querySelector(".off-refile"), cnt = off && off.querySelector(".off-count");
+      if (!b || !off._refile) return;
+      let n = 1;
+      try { n = Math.max(1, parseInt(sessionStorage.getItem("ak-flights") || "1", 10) || 1); } catch (e) {}
+      const label = () => { if (cnt) cnt.textContent = `flights: ${n}`; };
+      if (n > 1 && !off._filed) { off._refile(n); if (off._put) off._put(off._k == null ? 1 : off._k); }
+      off._filed = true;
+      b.hidden = false;
+      off.classList.add("has-refile");
+      label();
+      on(b, "click", () => {
+        n += 1;
+        try { sessionStorage.setItem("ak-flights", String(n)); } catch (e) {}
+        if (off._halt) off._halt();
+        off._refile(n);
+        label();
+        if (off._fly) off._fly(); else off._put(1);
+        say(`Flight plan ${n} filed. Destination still pending.`);
+      });
+      later(() => { b.hidden = true; off.classList.remove("has-refile"); });
     };
 
     /* ---------- Lifecycle ---------- */

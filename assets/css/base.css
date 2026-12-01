@@ -108,6 +108,8 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5p
 .sect-head .fill { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-4px); }
 .sect-head .aside { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
 @media (max-width: 600px) { .sect-head .aside { display: none; } }
+/* § numbers become buttons that open a slip (detail.js); the caret is drawn from the start so nothing moves when they do. */
+html.js :is(.sect-head > .num, .cs-chapter-head > .cs-num):not(:has(a, button))::after { content: "▾"; display: inline-block; margin-left: 3px; font-size: .78em; opacity: .75; }
 
 /* ---------- Buttons / links ---------- */
 .btn { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; border: 1px solid var(--ink);
@@ -168,6 +170,12 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5p
 .kbtn:hover { color: var(--accent); border-color: var(--accent); }
 .kbtn:active { transform: scale(.96); transition-duration: .25s, .25s, .09s; }
 .kbtn kbd { border-radius: 999px; padding: 4px 7px; }
+/* "?" beside search: the shortcuts sheet */
+.kbtn-help { margin-left: 4px; padding: 0 6px; }
+.kbtn-help kbd { min-width: 22px; text-align: center; }
+.kbtn-help .kbtn-t { display: none; }
+@media (min-width: 861px) and (max-width: 1040px) { .kbtn:not(.kbtn-help) .kbtn-t { display: none; } .nav a { padding: 8px 9px; } .nav .btn { margin-left: 4px; } }
+.brand-name { white-space: nowrap; }
 /* The sliding indicator between nav links lives in detail.css (detail.js adds it). */
 @media (min-width: 861px) { .nav { position: relative; } }
 /* Skip link: first stop for keyboard visitors */
@@ -189,6 +197,9 @@ main:focus { outline: none; }
   body.menu-open .nav { opacity: 1; pointer-events: auto; visibility: visible; transition-delay: 0s; }
   .nav .kbtn { margin: 20px 0 0; height: 46px; padding: 0 16px; font-size: 15px; color: var(--ink-2); }
   .nav .kbtn kbd { display: none; }
+  .nav .kbtn-help { margin: 8px 0 0; }
+  .nav .kbtn-help kbd { display: inline-block; }
+  .nav .kbtn-help .kbtn-t { display: inline; }
   body.menu-open { overflow: hidden; }
   /* A backdrop filter makes the header the containing block for its fixed children, which would squeeze the
      full-screen menu into the header bar once the page has scrolled. */
@@ -226,11 +237,32 @@ main:focus { outline: none; }
 .site-footer .mono { font-family: var(--mono); font-size: 12px; }
 .site-footer a { transition: color .25s; }
 .site-footer a[aria-current="page"] { color: var(--ink); }
-/* Live facts about this visit (craft.js fills it after load) */
-.site-vitals { flex-basis: 100%; margin: 0; padding-top: 14px; border-top: 1px dotted var(--rule); display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-3); }
+/* The copyright line is a button: back to the top (detail.js springs it). */
+.ak-top-b { font: inherit; letter-spacing: inherit; color: inherit; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; transition: color .2s, background-color .2s; }
+.ak-top-b:hover { color: var(--ink); background: var(--accent-soft); }
+/* "N things on this page respond · Show me" (detail.js counts them and rings the ones in view) */
+.ak-touch-line { flex-basis: 100%; margin: 0; }
+.ak-showme { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-height: 36px; margin: -4px 0 -4px -10px; padding: 4px 12px 4px 10px;
+  border-radius: 999px; font-size: 13px; color: var(--ink-2); text-align: left; transition: color .2s, background-color .2s; }
+.ak-showme-n { font-family: var(--mono); font-weight: 500; font-size: 12.5px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ak-showme-sep { color: var(--ink-3); }
+.ak-showme-go { color: var(--accent); background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+.ak-showme:hover { background: var(--accent-soft); color: var(--ink); }
+/* Live facts about this visit (craft.js fills it after load): quiet, small, and each one a button. */
+.site-vitals { position: relative; flex-basis: 100%; margin: 0; padding-top: 12px; border-top: 1px dotted var(--rule); display: flex; flex-wrap: wrap; align-items: center;
+  gap: 2px 14px; font-size: 11px !important; color: var(--ink-3); }
 .site-vitals[hidden] { display: none; }
-.site-vitals b { font-weight: 500; color: var(--ink-2); }
-.site-vitals a { color: var(--ink-2); }
+.site-vitals b { font-weight: 500; color: var(--ink-3); }
+.site-vitals a { color: var(--ink-3); }
+.sv-b { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 6px; margin: 0 -6px; border-radius: 6px; font: inherit; color: var(--ink-3);
+  text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--ink-3) 45%, transparent); text-underline-offset: 3px; transition: color .2s, background-color .2s; }
+.sv-b:hover, a.sv-b:hover { color: var(--accent); background: var(--accent-soft); text-decoration-color: currentColor; }
+.sv-b b { font-weight: 500; color: inherit; }
+@media (pointer: coarse) { .sv-b { min-height: 36px; } }
+/* "Ready in" replays the load as a line drawn along the rule above the facts. */
+.sv-bar { position: absolute; left: 0; right: 0; top: -1px; height: 2px; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.sv-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--sv-k, 0)); }
+.sv-bar.on { opacity: 1; }
 /* Back-to-top cord (site.js puts it in the footer; detail.js gives it a spring). It hangs from the footer's top rule,
    in room the footer keeps free for it, so nothing moves when it arrives. */
 .site-footer .wrap { position: relative; padding-right: calc(var(--gutter) + 52px); }
@@ -289,6 +321,12 @@ html.js [data-reveal="rule"].in { transform: scaleX(1); }
 .split .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; margin-bottom: -.08em; }
 .split .w > span { display: inline-block; transform: translateY(105%); transition: transform .75s var(--ease); transition-delay: calc(var(--i) * 28ms + var(--d, 0s)); }
 .split.in .w > span { transform: none; }
+/* The first screen (site.js marks it .ak-fold): quick, nearly unstaggered, and never blank. The name and the line
+   under it start within ~150 ms; a CSS animation forces everything there visible at 1 s even if no frame ever runs. */
+html.js .ak-fold[data-reveal] { transition-duration: .5s; transition-delay: min(calc(var(--d, 0s) * .3), .15s); }
+html.js .ak-fold.split .w > span { transition-duration: .55s; transition-delay: calc(min(var(--i) * 16ms, .12s) + min(calc(var(--d, 0s) * .3), .06s)); }
+html.js .ak-fold[data-reveal]:not(.in), html.js .ak-fold.split:not(.in) .w > span { animation: ak-fold-in 0s 1s both; }
+@keyframes ak-fold-in { to { opacity: 1; transform: none; } }
 
 /* Scroll scene: JS writes --p (0 → 1) on [data-scene] as it travels through the viewport (sticky pin). */
 [data-scene] { --p: 0; }

@@ -10,8 +10,11 @@
    Bars are links to their entries; hover / tap shows a card.
    A playhead stands on one month: drag it along its row or across
    the lanes, step it with the keys, or press Replay to walk it
-   through the window. Dispatches `ak:playhead` {month, running,
-   engaged}; record.js rings the running entries in the ledger.
+   through the window (300 ms a month, or 2×; a click on a month
+   while it plays skips there). Dispatches `ak:playhead` {month,
+   running, engaged}; record.js rings the running entries in the ledger.
+   The strip starts folded to a slim ruler (.is-slim): the button
+   "See it as a timeline", or a first touch on the ruler, opens it.
    ========================================================= */
 (() => {
   const AK = window.AK;
@@ -133,7 +136,8 @@
       r.a.style.left = left.toFixed(1) + "px";
       r.a.style.width = width.toFixed(1) + "px";
       // Keep the label on screen: start at the visible edge of the bar, never past the right edge.
-      const lx = d.point ? 30 : Math.min(Math.max(0, -left), Math.max(-left, W - left - r.lw - 2));
+      // A single event's label sits right of its diamond, or left of it near the right edge.
+      const lx = d.point ? (left + 30 + r.lw > W ? 14 - r.lw : 30) : Math.min(Math.max(0, -left), Math.max(-left, W - left - r.lw - 2));
       r.l.style.transform = `translateX(${lx.toFixed(1)}px)`;
     });
     if (active > -1) placeCard(active);
@@ -207,6 +211,7 @@
   const startDrag = (e, kind) => {
     if (e.button > 0) return;
     e.preventDefault();
+    unfold();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
     drag = { kind, id: e.pointerId, m0: monthAt(e.clientX), a0: a, b0: b };
     strip.classList.add("is-dragging");
@@ -238,6 +243,7 @@
     const cur = kind === "a" ? a : b;
     if (step) to = cur + step; else if (e.key === "Home") to = -Infinity; else if (e.key === "End") to = Infinity; else return;
     e.preventDefault();
+    unfold();
     if (kind === "a") a = clamp(to, 0, b - 1); else b = clamp(to, a + 1, N);
     firstUse();
     commit(false);
@@ -330,6 +336,8 @@
   /* ---------- Playhead ---------- */
   const scrubRow = strip.querySelector(".traj-scrub"), ph = strip.querySelector(".traj-ph"), line = lanesEl.querySelector(".traj-line");
   const nowD = strip.querySelector(".traj-now-d"), nowR = strip.querySelector(".traj-now-r"), phLive = strip.querySelector(".traj-ph-live");
+  const nowEl = strip.querySelector(".traj-now");
+  let nowW = 0;
   const playBtn = strip.querySelector(".traj-play"), playT = strip.querySelector(".traj-play-t");
   const reduced = () => (AK.detail ? AK.detail.core.reduce : matchMedia("(prefers-reduced-motion: reduce)").matches);
   const runningAt = (m) => E.map((d, k) => k).filter((k) => E[k].s <= m && m < E[k].e);
@@ -339,7 +347,12 @@
     const vis = x >= -1 && x <= W + 1;
     ph.style.transform = `translateX(${x.toFixed(1)}px)`;
     scrubRow.style.setProperty("--phx", x.toFixed(1) + "px");
-    scrubRow.classList.toggle("is-flip", x > W * 0.5);
+    // The month label rides beside the line, flipping to its left near the right edge and never leaving the strip.
+    const lw = nowW || nowEl.offsetWidth;
+    const flip = x + 10 + lw > W;
+    const nx = flip ? Math.max(0, Math.min(x - 10 - lw, W - lw)) : Math.max(0, x + 10);
+    scrubRow.style.setProperty("--nowx", nx.toFixed(1) + "px");
+    scrubRow.classList.toggle("is-flip", flip);
     scrubRow.style.setProperty("--php", clamp(x / Math.max(1, W), 0, 1).toFixed(4));
     if (line) line.style.transform = `translateX(${x.toFixed(1)}px)`;
     strip.classList.toggle("ph-off", !vis);
@@ -363,6 +376,7 @@
       nowD.textContent = label(b - 1, b) === "Now" ? "Now" : name(b - 1);
       nowR.textContent = " · drag the line, or press Replay";
     }
+    nowW = nowEl ? nowEl.offsetWidth : 0;
     ph.setAttribute("aria-valuemin", String(a));
     ph.setAttribute("aria-valuemax", String(b));
     ph.setAttribute("aria-valuenow", String(engaged ? m : b));
@@ -379,6 +393,18 @@
     engaged = p < b - 0.001;
     showPH();
   };
+  // Replay walks the window at 300 ms a month (150 ms at 2×). Reduced motion steps a whole month at a time.
+  const MS = 300;
+  let speed = 1;
+  const speedBtn = strip.querySelector(".traj-speed");
+  const setSpeed = (v) => {
+    speed = v;
+    if (!speedBtn) return;
+    speedBtn.textContent = v + "×";
+    speedBtn.setAttribute("aria-pressed", String(v > 1));
+    speedBtn.setAttribute("aria-label", `Replay speed: ${v}×. Press for ${v > 1 ? 1 : 2}×`);
+  };
+  if (speedBtn) speedBtn.addEventListener("click", () => setSpeed(speed > 1 ? 1 : 2));
   const setPlaying = (on) => {
     if (on === playing) return;
     playing = on;
@@ -387,6 +413,7 @@
     playT.textContent = on ? "Pause" : "Replay";
     strip.classList.toggle("is-playing", on);
     if (!on) return;
+    unfold();
     firstUse();
     if (!engaged || p >= b - 0.5) setP(a);
     const done = () => {
@@ -394,17 +421,21 @@
       setP(b);
       phLive.textContent = `Replay finished: ${label(a, b)}.`;
     };
-    if (reduced()) {
-      // No glide: one month at a time.
-      const tm = setInterval(() => { if (Math.floor(p) + 1 >= b) { clearInterval(tm); done(); } else setP(Math.floor(p) + 1.5); }, 650);
-      stopPlay = () => clearInterval(tm);
-      return;
-    }
-    const dur = clamp((b - a) * 0.3, 3, 8), rate = (b - a) / dur;
+    let acc = 0;
     const step = (dt) => {
       if (!playing) return false;
-      if (p + rate * dt >= b) { done(); return false; }
-      setP(p + rate * dt);
+      const per = MS / speed / 1000;     // seconds per month
+      if (reduced()) {
+        acc += dt;
+        if (acc < per) return true;
+        acc = 0;
+        if (Math.floor(p) + 1 >= b) { done(); return false; }
+        setP(Math.floor(p) + 1.5);
+        return true;
+      }
+      const nx = p + dt / per;
+      if (nx >= b) { done(); return false; }
+      setP(nx);
       return true;
     };
     if (AK.record && AK.record.run) stopPlay = AK.record.run(step);
@@ -417,12 +448,19 @@
   };
   if (ph && scrubRow && playBtn) {
     playBtn.addEventListener("click", () => setPlaying(!playing));
+    // While a replay runs, a click (or tap) on a month skips there and the replay carries on; a sideways drag
+    // takes the playhead by hand and pauses it.
+    const skipCue = document.createElement("span");
+    skipCue.className = "traj-skip";
+    skipCue.setAttribute("aria-hidden", "true");
+    skipCue.textContent = "Click a month to skip there";
+    playBtn.before(skipCue);
     // Drag along the playhead row, or across empty lane space (bars stay links).
     const monthAtLanes = (clientX) => va + ((clientX - lanesEl.getBoundingClientRect().left) / Math.max(1, W)) * (vb - va);
     let sd = null;
     const sdStart = (e, el) => {
       if (e.button > 0) return;
-      sd = { id: e.pointerId, el, x: e.clientX, live: e.pointerType !== "touch" || el === ph };
+      sd = { id: e.pointerId, el, x: e.clientX, live: el === ph || (e.pointerType !== "touch" && !playing), skip: playing && el !== ph };
       if (sd.live) {
         try { el.setPointerCapture(e.pointerId); } catch (_) {}
         setPlaying(false); firstUse();
@@ -446,8 +484,12 @@
     };
     const sdEnd = (e) => {
       if (!sd || e.pointerId !== sd.id) return;
-      // A tap on the row or empty lane space puts the playhead there.
-      if (!sd.live && e.type === "pointerup") { setPlaying(false); firstUse(); setP(monthAtLanes(e.clientX)); }
+      // A tap on the row or empty lane space puts the playhead there; during a replay it skips there and plays on.
+      if (!sd.live && e.type === "pointerup") {
+        const m = clamp(monthAtLanes(e.clientX), a, b - 0.01);
+        if (sd.skip && playing) { setP(Math.floor(m) + 0.5); phLive.textContent = `Skipped to ${name(Math.floor(m), true)}.`; }
+        else { setPlaying(false); firstUse(); setP(monthAtLanes(e.clientX)); }
+      }
       sd = null;
       strip.classList.remove("is-dragging-ph");
     };
@@ -477,6 +519,22 @@
     const ids = new Set((ev.detail && ev.detail.ids) || []);
     E.forEach((d, k) => bars[k].a.classList.toggle("is-pinned", ids.has(d.id)));
   });
+
+  /* ---------- Fold: the strip starts as a slim ruler ---------- */
+  const openBtn = strip.querySelector(".traj-open"), bodyEl = strip.querySelector(".traj-body");
+  function setFold(slim) {
+    strip.classList.toggle("is-slim", slim);
+    if (bodyEl) bodyEl.inert = slim;
+    if (openBtn) {
+      openBtn.setAttribute("aria-expanded", String(!slim));
+      openBtn.textContent = slim ? "See it as a timeline" : "Fold the timeline";
+    }
+    if (slim) { setPlaying(false); clear(); }
+    else requestAnimationFrame(() => { measure(); paint(); showPH(); });
+  }
+  function unfold() { if (strip.classList.contains("is-slim")) setFold(false); }
+  if (openBtn) openBtn.addEventListener("click", () => setFold(!strip.classList.contains("is-slim")));
+  setFold(strip.classList.contains("is-slim"));
 
   /* ---------- Go ---------- */
   const relayout = () => { measure(); placeRuler(); paint(); };

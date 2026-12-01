@@ -447,9 +447,14 @@
     layer.classList.toggle("is-read", H.read);
     layer.classList.toggle("is-pin", !!pin);
     if (H.read) {
-      const cw = chip.offsetWidth, room = G.w;
-      const cx = x + 12 + cw <= room - 4 ? x + 12 : Math.max(4, x - 12 - cw);
+      // The chart's own labels sit where the lines end, at or right of the playhead (and in the label
+      // column past the plot), so the read-out goes on the playhead's left whenever it fits there.
+      // Near the left edge it flips right, but never past the plot into the label column.
+      const cw = chip.offsetWidth;
+      const left = x - 12 - cw;
+      const cx = left >= 4 ? left : Math.min(x + 12, Math.max(4, G.right - cw));
       tr(chip, cx, G.eqTop + 2);
+      layer.classList.toggle("is-flip", left < 4);
     }
   }
 
@@ -480,14 +485,17 @@
   // Overwritten from sentiment.json when it loads; kept here so the figure works offline.
   const FEATS = [
     ["market_sentiment", -1.0, "Tone of market news", "Positive market news is already priced in. The model leans contrarian: the brighter the coverage, the weaker the next day it expects."],
-    ["prob_pos_minus_neg", -0.27, "Probability positive minus negative", "The same contrarian lean, read from how confidently stories score positive versus negative."],
+    ["prob_pos_minus_neg", -0.27, "Positive vs negative probability", "The same contrarian lean, read from how confidently stories score positive versus negative."],
     ["fed_sentiment", 0.22, "Tone of Fed coverage", "Coverage of the Federal Reserve carries marginal information: the one kept topic whose tone leans the same way as the next day’s return."],
     ["std_sentiment", -0.19, "Disagreement across stories", "Polarized news days carry an uncertainty discount: when stories disagree, the model expects less."],
     ["log_story_count", 0.13, "Number of stories (log)", "High-attention days show a slight momentum effect."],
     ["sentiment_change_1d", -0.04, "One-day change in tone", "Sharp improvements in tone tend to mean-revert. The smallest weight the model kept."],
-    ["mean_sentiment", 0], ["sentiment_momentum_5d", 0], ["volume_surprise", 0], ["pct_positive_minus_negative", 0],
-    ["skew_sentiment", 0], ["confidence_weighted_sentiment", 0], ["sentiment_momentum_20d", 0], ["pct_new_stories", 0],
-    ["novelty_filtered_sentiment", 0],
+    // The nine the penalty zeroed: plain names read from the variable names themselves.
+    ["mean_sentiment", 0, "Average tone of the day"], ["sentiment_momentum_5d", 0, "Five-day trend in tone"],
+    ["volume_surprise", 0, "Unusually many or few stories"], ["pct_positive_minus_negative", 0, "Share positive vs negative"],
+    ["skew_sentiment", 0, "Lopsidedness of tone"], ["confidence_weighted_sentiment", 0, "Tone, weighted by confidence"],
+    ["sentiment_momentum_20d", 0, "Twenty-day trend in tone"], ["pct_new_stories", 0, "Share of stories that are new"],
+    ["novelty_filtered_sentiment", 0, "Tone of new stories only"],
   ];
   const ZERO_TEXT = "Set to exactly zero by the L1 penalty. At our tuned settings the model ignores it.";
 
@@ -502,25 +510,31 @@
   const featCue = document.getElementById("feat-cue");
   const FIT = 95;
 
-  let rows = [], selected = 0;
+  let rows = [], selected = 0, inl = null;
+  const wide = matchMedia("(min-width: 901px)");
   const fmt = (v) => (v === 0 ? "0" : (v > 0 ? "+" : MINUS) + Math.abs(v).toFixed(2));
 
   const build = () => {
     if (!barsEl) return;
-    barsEl.innerHTML = FEATS.map(([name, v], i) => {
+    barsEl.innerHTML = FEATS.map(([name, v, plain], i) => {
       const side = v > 0 ? "pos" : "neg";
       const kept = v !== 0;
       return `<li class="${kept ? "" : "is-zero"}"><button type="button" class="cs-sent-feat" data-i="${i}" aria-pressed="${i === selected}"
-        aria-label="${name}: ${kept ? (v > 0 ? "positive" : "negative") + ", relative weight " + Math.abs(v).toFixed(2) : "zeroed"}">
-        <span class="k">${name}</span>
+        aria-label="${plain || name} (${name}): ${kept ? (v > 0 ? "positive" : "negative") + ", relative weight " + Math.abs(v).toFixed(2) : "zeroed"}">
+        <span class="k"><span class="k-p">${plain || name}</span><span class="k-raw">${name}</span></span>
         <span class="cs-sent-track">${kept ? `<span class="ghost ${side}" style="width:${Math.abs(v) * 50}%"></span>` : ""}<span class="bar ${kept ? side : "mid"}"></span></span>
         <span class="v">${fmt(v)}</span></button></li>`;
     }).join("");
     rows = [...barsEl.children];
+    // On a phone the explanation reads in place, under the row that was tapped (CSS shows it below 900px).
+    inl = document.createElement("li");
+    inl.className = "cs-sent-inl";
+    inl.innerHTML = `<span class="label" data-x="tag"></span><p data-x="text"></p>`;
     rows.forEach((li) => {
       const b = li.querySelector("button");
       const i = +b.dataset.i;
-      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") select(i); });
+      // Hover reads a row only where the explanation sits beside the bars (not where it opens inside the list).
+      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && wide.matches) select(i); });
       b.addEventListener("focus", () => select(i));
       b.addEventListener("click", () => select(i));
     });
@@ -531,10 +545,17 @@
     selected = i;
     const [name, v, plain, text] = FEATS[i];
     rows.forEach((li, j) => { li.classList.toggle("is-sel", j === i); li.querySelector("button").setAttribute("aria-pressed", j === i ? "true" : "false"); });
-    explain.querySelector('[data-x="tag"]').textContent = v === 0 ? "Zeroed · weight 0" : `Kept · ${v > 0 ? "positive" : "negative"} · ${fmt(v)}`;
+    const tag = v === 0 ? "Zeroed · weight 0" : `Kept · ${v > 0 ? "positive" : "negative"} · ${fmt(v)}`;
+    explain.querySelector('[data-x="tag"]').textContent = tag;
     explain.querySelector('[data-x="title"]').textContent = plain || name;
     explain.querySelector('[data-x="text"]').textContent = text || ZERO_TEXT;
     explain.classList.toggle("is-zero", v === 0);
+    if (inl) {
+      inl.querySelector('[data-x="tag"]').textContent = tag;
+      inl.querySelector('[data-x="text"]').textContent = text || ZERO_TEXT;
+      inl.classList.toggle("is-zero", v === 0);
+      rows[i].after(inl);
+    }
     if (featCue && !featCue.classList.contains("is-gone") && i !== 0) { featCue.classList.add("is-gone"); setTimeout(() => featCue.remove(), 600); }
   };
 
@@ -573,6 +594,23 @@
   };
 
   build();
+  // The mix slider is a "what would change" aside, so it waits behind an Adjust button.
+  // Closing it puts the figure back on the fitted result.
+  const adjust = document.querySelector(".cs-sent-adjust"), mixBox = document.getElementById("mix-box");
+  if (adjust && mixBox && range) {
+    mixBox.hidden = true;
+    adjust.addEventListener("click", () => {
+      const open = mixBox.hidden;
+      mixBox.hidden = !open;
+      adjust.setAttribute("aria-expanded", String(open));
+      adjust.textContent = open ? "Done adjusting" : "Adjust the LASSO ↔ Ridge mix";
+      adjust.classList.toggle("is-open", open);
+      if (open) {
+        range.focus({ preventScroll: true });
+        if (!reduce) { range.classList.add("is-nudge"); setTimeout(() => range.classList.remove("is-nudge"), 2400); }
+      } else if (+range.value !== FIT) { range.value = FIT; render(FIT); }
+    });
+  }
   if (rows.length) {
     select(0);
     range.addEventListener("input", () => render(+range.value));
@@ -586,11 +624,102 @@
       let touched = false;
       range.addEventListener("pointerdown", () => { touched = true; range.classList.remove("is-nudge"); });
       reg.addEventListener("ak:in", () => setTimeout(() => {
-        if (touched) return;
+        if (touched || (mixBox && mixBox.hidden)) return;
         range.classList.add("is-nudge"); setTimeout(() => range.classList.remove("is-nudge"), 3400);
       }, 1600), { once: true });
     }
   }
+
+  /* =======================================================
+     4. The four headline figures: each label opens a paper slip with the
+        figure's source (the data-prov attributes already on the number),
+        the same idea as the source tabs on Home's figure tiles.
+     ======================================================= */
+  const slips = [];
+  const closeSlips = (except) => slips.forEach((s) => { if (s !== except) s.set(false); });
+  document.querySelectorAll(".cs-sent-facts li").forEach((li, n) => {
+    const src = li.querySelector("[data-prov]"), lab = li.querySelector(".label");
+    if (!src || !lab) return;
+    const id = "cs-slip-" + (n + 1), num = src.textContent.trim();
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cs-fact-l label";
+    b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", id);
+    b.innerHTML = `<span class="cs-fact-t"></span><span class="cs-fact-src">Source <span aria-hidden="true">↓</span></span>`;
+    b.querySelector(".cs-fact-t").textContent = lab.textContent;
+    if (!src.dataset.scrubLabel) src.dataset.scrubLabel = lab.textContent.trim();   // detail.js names the figure by this while it is dragged
+    lab.replaceWith(b);
+    const slip = document.createElement("div");
+    slip.className = "cs-fact-slip"; slip.id = id; slip.hidden = true;
+    slip.setAttribute("role", "region"); slip.setAttribute("aria-label", `Where ${num} comes from`);
+    slip.innerHTML = `<span class="label">Where <span class="cs-fact-n"></span> comes from</span><p></p>`;
+    slip.querySelector(".cs-fact-n").textContent = num;
+    slip.querySelector("p").textContent = src.dataset.prov;
+    const h = src.dataset.provHref || "";
+    if (h) {
+      const a = document.createElement("a");
+      a.className = "link-u";
+      a.href = h.startsWith("work/sentiment.html#") ? h.slice(h.indexOf("#")) : AK.root + h;
+      a.innerHTML = `<span></span> <span aria-hidden="true">${h.includes("#") ? "→" : "↗"}</span>`;
+      a.firstChild.textContent = src.dataset.provLink || "See it in context";
+      a.addEventListener("click", () => s.set(false));
+      slip.append(a);
+    }
+    li.classList.add("has-slip");
+    li.append(slip);
+    let t = 0;
+    const s = {
+      open: false,
+      set(on) {
+        if (on === s.open) return;
+        s.open = on;
+        clearTimeout(t);
+        b.setAttribute("aria-expanded", String(on));
+        li.classList.toggle("is-slip", on);
+        if (on) { slip.hidden = false; requestAnimationFrame(() => slip.classList.add("is-open")); }
+        else { slip.classList.remove("is-open"); t = setTimeout(() => { slip.hidden = true; }, reduce ? 0 : 220); }
+      },
+    };
+    slips.push(s);
+    b.addEventListener("click", () => { closeSlips(s); s.set(!s.open); });
+  });
+  if (slips.length) {
+    document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".cs-sent-facts li.has-slip")) closeSlips(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const open = slips.find((s) => s.open);
+      if (!open) return;
+      const li = document.activeElement && document.activeElement.closest(".cs-sent-facts li");
+      closeSlips();
+      if (li) { const b = li.querySelector(".cs-fact-l"); if (b) b.focus(); }
+    });
+  }
+
+  /* =======================================================
+     5. Copy the email (the address itself is not printed on the page)
+     ======================================================= */
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.append(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e) { return false; }
+  };
+  let sayEl = null;
+  document.querySelectorAll(".copy-mail").forEach((b) => {
+    let t = 0;
+    b.addEventListener("click", async () => {
+      const ok = AK.EMAIL ? await copyText(AK.EMAIL) : false;
+      b.classList.remove("is-done", "is-fail");
+      void b.offsetWidth;
+      b.classList.add(ok ? "is-done" : "is-fail");
+      if (!sayEl) { sayEl = document.createElement("p"); sayEl.className = "sr-only"; sayEl.setAttribute("aria-live", "polite"); document.body.append(sayEl); }
+      sayEl.textContent = ok ? "Email address copied." : "Couldn’t copy here. The link opens your mail app instead.";
+      clearTimeout(t);
+      t = setTimeout(() => b.classList.remove("is-done", "is-fail"), ok ? 2600 : 1800);
+    });
+  });
 
   /* =======================================================
      3. Data

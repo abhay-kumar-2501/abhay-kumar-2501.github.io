@@ -70,6 +70,101 @@
   .coin-q { font-size: 17px; }
   .coin-fig .coin-frame { height: 260px; }
 }
+/* ---------- 3. Hero: the pull line, tools that point at the method, the outcome link ---------- */
+.cs-hero-pull { margin: clamp(18px, 2.4vw, 28px) 0 0; max-width: 34ch; padding-left: clamp(14px, 2vw, 22px); border-left: 2px solid var(--mark);
+  font-family: var(--serif); font-style: italic; font-size: clamp(19px, 2vw, 25px); line-height: 1.35; color: var(--ink); }
+.cs-hero-pull .label { display: block; margin-bottom: 6px; font-style: normal; color: var(--mark); }
+.cs-tools { font-family: var(--serif); }
+.cs-tool { all: unset; box-sizing: border-box; position: relative; cursor: pointer; color: var(--ink); text-decoration: underline dotted;
+  text-decoration-color: var(--ink-3); text-underline-offset: 4px; transition: color .2s var(--ease), text-decoration-color .2s var(--ease); }
+.cs-tool::before { content: ""; position: absolute; inset: -10px -4px; }   /* a 40px target */
+.cs-tool:hover, .cs-tool:focus-visible { color: var(--accent); text-decoration-color: var(--accent); text-decoration-style: solid; }
+.cs-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.cs-outcome { color: inherit; text-decoration: none; }
+.cs-outcome-go { display: inline-flex; gap: 4px; font-family: var(--mono); font-style: normal; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--accent); white-space: nowrap; padding: 4px 0; }
+.cs-outcome:hover .cs-outcome-go span, .cs-outcome:focus-visible .cs-outcome-go span { transform: translateY(2px); }
+.cs-outcome-go span { display: inline-block; transition: transform .25s var(--ease); }
+.cs-outcome:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
+/* ---------- 4. Headline figures: each label opens its source slip ---------- */
+.cs-sent-facts li.has-slip { position: relative; }
+.cs-fact-l { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 40px; cursor: pointer;
+  font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); line-height: 1.4; }
+.cs-fact-src { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--rule); border-radius: 999px; font-size: 10.5px;
+  color: var(--ink-2); transition: border-color .2s var(--ease), color .2s var(--ease), background .2s var(--ease); }
+.cs-fact-src span { display: inline-block; transition: transform .3s var(--ease); }
+.cs-fact-l:hover .cs-fact-src, .cs-fact-l:focus-visible .cs-fact-src { border-color: var(--accent); color: var(--accent); }
+.cs-fact-l[aria-expanded="true"] .cs-fact-src { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.cs-fact-l[aria-expanded="true"] .cs-fact-src span { transform: rotate(180deg); }
+.cs-fact-l:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.cs-fact-slip { position: absolute; z-index: 5; left: 0; top: calc(100% - 10px); width: min(300px, calc(100vw - 32px)); padding: 12px 14px 14px;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--ink) 45%, transparent);
+  display: flex; flex-direction: column; gap: 8px; transform-origin: 20px 0; opacity: 0; transform: translateY(-6px) scale(.97);
+  transition: opacity .2s var(--ease), transform .3s var(--ease); }
+.cs-fact-slip.is-open { opacity: 1; transform: none; }
+.cs-fact-slip .cs-fact-n { color: var(--ink); font-weight: 500; }
+.cs-fact-slip p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.cs-fact-slip a { align-self: flex-start; font-size: 14px; padding: 4px 0; }
+.cs-sent-facts li:nth-child(even) .cs-fact-slip { left: auto; right: 0; transform-origin: calc(100% - 20px) 0; }
+@media (min-width: 901px) { .cs-sent-facts li:nth-child(2) .cs-fact-slip { left: 20px; right: auto; transform-origin: 20px 0; } }
+
+/* ---------- 5. Fig. 1 steps: the old one fades out (120 ms), then the new one fades in. Never both at once. ---------- */
+.cs-sent-scene:not(.is-static) .cs-sent-step { transition: opacity .12s linear, transform .12s linear; transform: translateY(6px); }
+.cs-sent-scene:not(.is-static) .cs-sent-step.is-on { transition: opacity .26s var(--ease) .12s, transform .32s var(--ease) .12s; transform: none; }
+.sp-layer.is-flip .sp-chip { border-color: color-mix(in srgb, var(--accent) 30%, var(--rule)); }
+
+/* ---------- 6. What the model kept: plain names, the raw name small beneath, 40px rows ---------- */
+.cs-sent-feat { min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+.cs-sent-bars .k { display: flex; flex-direction: column; gap: 1px; white-space: normal; overflow: hidden; }
+.cs-sent-bars .k-p { font-family: var(--sans); font-size: 14px; line-height: 1.25; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-sent-bars .k-raw { font-family: var(--mono); font-size: 10.5px; line-height: 1.3; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-sent-bars li.is-zero .k-p { color: var(--ink-2); }
+.cs-sent-inl { display: none; }
+.cs-sent-adjust { align-self: flex-start; }
+.cs-sent-adjust.is-open { border-color: var(--accent); color: var(--accent); }
+html:not(.js) .cs-sent-adjust { display: none; }
+.cs-sent-lam[hidden] { display: none; }
+@media (max-width: 900px) {
+  /* On a phone the sentence opens under the tapped row instead of above the list */
+  .cs-sent-explain h3, .cs-sent-explain p, .cs-sent-explain [data-x="tag"] { display: none; }
+  .cs-sent-explain { gap: 0; }
+  .cs-sent-inl { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; padding: 10px 12px; border-left: 2px solid var(--accent);
+    background: var(--accent-soft); border-radius: 0 8px 8px 0; animation: cs-inl-in .3s var(--ease); }
+  .cs-sent-inl.is-zero { border-left-color: var(--ink-3); background: var(--paper-3); }
+  .cs-sent-inl .label { color: var(--accent); }
+  .cs-sent-inl.is-zero .label { color: var(--ink-3); }
+  .cs-sent-inl p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink); }
+}
+@keyframes cs-inl-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 600px) {
+  .cs-sent-feat { min-height: 44px; }
+  .cs-sent-bars .k-p { font-size: 13px; }
+}
+
+/* ---------- 7. Coins: buttons, the tally ---------- */
+.coin-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.coin-btns[hidden] { display: none; }
+.coin-btns .btn { min-height: 42px; }
+.coin-clear { min-height: 40px; padding: 0 10px; border: 0; background: none; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink-3); cursor: pointer; transition: color .2s var(--ease); }
+.coin-clear:hover:not(:disabled) { color: var(--ink); }
+.coin-clear:disabled { opacity: .4; cursor: default; }
+.coin-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.coin-tally { margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.coin-tally .label { margin-right: 4px; color: var(--play); }
+.coin-tally b { font-weight: 500; color: var(--play); }
+.coin-tally.is-hit .coin-k { animation: coin-hit .9s var(--ease); }
+@keyframes coin-hit { 0% { color: var(--mark); background: color-mix(in srgb, var(--mark) 22%, transparent); } 100% { background: transparent; } }
+
+/* ---------- 8. "What we still want to know": each card points somewhere ---------- */
+.cs-take-go { display: inline-block; margin-top: 12px; padding: 6px 0; font-size: 14px; color: var(--ink); }
+
 @media (prefers-reduced-motion: reduce) {
   .sp-chip, .sp-grip span { transition: none; }
+  .cs-fact-slip, .cs-fact-src span, .cs-outcome-go span, .cs-tool { transition: none; }
+  .cs-sent-scene .cs-sent-step, .cs-sent-scene .cs-sent-step.is-on { transition: none; }
+  .cs-sent-inl, .coin-tally.is-hit .coin-k { animation: none; }
 }
+/* Footnote back-links: a 32px target */
+.cs-sentiment .ak-fn-back { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; vertical-align: middle; border-radius: 6px; }
