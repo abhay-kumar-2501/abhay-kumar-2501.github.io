@@ -38,10 +38,10 @@
         <span class="num">§ 5.1</span><h2 class="title" id="visit-h">This visit</h2><span class="sect-plain">What your browser just loaded</span><span class="fill"></span><span class="aside">Live</span>
       </div>
       <dl class="col-vitals" data-reveal>
-        <div><dt class="label">Requests</dt><dd class="figure" data-v="requests">—</dd><dd class="col-v-note">files, this page included</dd></div>
-        <div><dt class="label">Weight</dt><dd class="figure" data-v="bytes">—</dd><dd class="col-v-note">as delivered to this browser</dd></div>
-        <div><dt class="label">Ready in</dt><dd class="figure" data-v="ready">—</dd><dd class="col-v-note">until the page could be used</dd></div>
-        <div><dt class="label">Elements</dt><dd class="figure" data-v="nodes">—</dd><dd class="col-v-note">in the page right now</dd></div>
+        <div><dt class="label">Requests</dt><dd class="figure" data-v="requests" data-scrub>—</dd><dd class="col-v-note">files, this page included</dd></div>
+        <div><dt class="label">Weight</dt><dd class="figure" data-v="bytes" data-scrub>—</dd><dd class="col-v-note">as delivered to this browser</dd></div>
+        <div><dt class="label">Ready in</dt><dd class="figure" data-v="ready" data-scrub>—</dd><dd class="col-v-note">until the page could be used</dd></div>
+        <div><dt class="label">Elements</dt><dd class="figure" data-v="nodes" data-scrub>—</dd><dd class="col-v-note">in the page right now</dd></div>
       </dl>
       <div class="col-files-wrap" data-reveal>
         <table class="col-files">
@@ -131,6 +131,8 @@
             <input type="range" id="col-c" min="2" max="60" step="1" value="12">
             <p class="note" id="col-zeta" aria-live="polite"></p>
           </div>
+          <div class="col-meters" role="group" aria-label="Measured now" data-ak-meters></div>
+          <p class="note col-meters-n">Measured only while this part of the page is on screen; the shared loop sleeps when nothing on the page is moving. Press a reading to hold it.</p>
         </div>
         <figure class="col-spring card" data-reveal style="--d:.1s">
           <div class="col-trace-wrap">
@@ -169,7 +171,7 @@
   </section>
 
 </main>
-<script src="assets/js/site.js?v=17" defer></script>
+<script src="assets/js/site.js?v=19" defer></script>
 <script src="assets/js/colophon.js?v=1" defer></script>
 </body>
 </html>

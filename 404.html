@@ -21,13 +21,19 @@
 <main id="main" class="wrap lost">
   <p class="eyebrow">Error 404 · Page not found</p>
   <h1 class="h1">This page fell <em>off the chart.</em></h1>
-  <svg viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 60 L120 52 L220 58 L320 40 L420 46 L520 30 L600 36" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-    <path class="drop" d="M600 36 L640 150" fill="none" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
-  </svg>
+  <div class="lost-chart">
+    <svg viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 60 L120 52 L220 58 L320 40 L420 46 L520 30 L600 36" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+      <path class="drop" d="M600 36 L640 150" fill="none" stroke-width="1.5" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
+      <path class="more" d="M640 28 L720 32 L800 20 L880 24 L1000 10" fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <span class="lost-knob" role="slider" tabindex="0" aria-label="End of the line. Drag it, or use the arrow keys, to pull it back onto the chart." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
+  </div>
+  <p class="note lost-hint">Pull the end of the line back up, if you like.</p>
+  <p class="note lost-note" hidden aria-live="polite">Back on the chart. Thank you for the lift.</p>
   <p class="lede">The link may be old, or the address mistyped. If a link on this site sent you here, that&rsquo;s my mistake; tell me and I&rsquo;ll fix it. The rest of the report is right where it should be.</p>
   <p style="margin-top:32px"><a class="btn btn--solid" href="index.html">Return to the Index <span class="arr">→</span></a></p>
 </main>
-<script src="assets/js/site.js?v=17" defer></script>
+<script src="assets/js/site.js?v=19" defer></script>
 </body>
 </html>

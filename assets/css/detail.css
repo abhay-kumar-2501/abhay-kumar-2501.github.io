@@ -1,0 +1,124 @@
+/* detail.css: the tactile layer (assets/js/detail.js). Loaded by detail.js on every page.
+   Blue (--accent) is anything answering the visitor; plum (--play) is a mark the visitor left. */
+
+/* Selection: a soft wash instead of a solid block, so selected text stays readable in both themes. */
+::selection { background: color-mix(in oklab, var(--accent) 24%, transparent); color: inherit; }
+
+/* ---------- Shared tip ---------- */
+.ak-tip { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; display: flex; align-items: baseline; gap: 8px;
+  max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px;
+  background: var(--paper-2); color: var(--ink); box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--ink) 45%, transparent);
+  opacity: 0; scale: .96; transition: opacity .18s var(--ease), scale .35s var(--spring); }
+.ak-tip.show { opacity: 1; scale: 1; }
+.ak-tip-v { font-family: var(--mono); font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ak-tip-m { font-family: var(--sans); font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ak-tip-m:empty { display: none; }
+
+/* ---------- tilt ---------- */
+.ak-persp { perspective: 1400px; }
+.ak-tilt { transform-style: flat; }
+.ak-sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  opacity: var(--ak-lo, 0);
+  background: radial-gradient(circle at var(--ak-lx, 50%) var(--ak-ly, 30%), var(--ak-glow) 0, transparent 62%); }
+:root { --ak-glow: color-mix(in oklab, var(--accent) 9%, transparent); }
+:root[data-theme="dark"] { --ak-glow: color-mix(in oklab, var(--ink) 8%, transparent); }
+.off-strip.ak-tilt { position: relative; }
+.off-strip.ak-tilt .ak-sheen { border-radius: 14px; }
+
+/* ---------- letters ---------- */
+.ak-letters .ak-ch { transition: none; }
+
+/* ---------- scrub ---------- */
+.ak-scrub { cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none;
+  border-radius: 3px; transition: background-color .3s var(--ease), box-shadow .3s var(--ease); }
+.ak-scrub:hover, .ak-scrub.is-scrubbing { background-color: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ak-scrub.is-scrubbing { color: var(--accent); }
+.ak-scrubbing .ak-prov { visibility: hidden !important; }
+
+/* ---------- rail (reading position) ---------- */
+.ak-rail { position: fixed; top: 0; left: 0; right: 0; height: 10px; z-index: 61; cursor: pointer; touch-action: none; outline: 0; }
+.ak-rail-knob { position: absolute; top: 0; left: calc(var(--p, 0) * 100%); width: 12px; height: 12px; margin: -4px 0 0 -6px;
+  border-radius: 50%; background: var(--accent); border: 2px solid var(--paper); opacity: 0; scale: .4;
+  transition: opacity .2s var(--ease), scale .4s var(--spring); }
+.ak-rail::after { content: ""; position: absolute; top: 0; left: calc(var(--h, 0) * 100%); width: 1px; height: 8px; background: var(--accent); opacity: 0; transition: opacity .2s; }
+.progress i { transition: height .3s var(--ease); }
+.ak-rail:hover .ak-rail-knob, .ak-rail:focus-visible .ak-rail-knob, .ak-rail.is-drag .ak-rail-knob { opacity: 1; scale: 1; }
+.ak-rail:hover::after { opacity: .5; }
+.ak-rail:focus-visible { box-shadow: inset 0 -2px 0 var(--accent); }
+body:has(.ak-rail:hover) .progress, body:has(.ak-rail:focus-visible) .progress, .ak-railing .progress { height: 4px; }
+.progress { transition: height .3s var(--ease); }
+.ak-railing { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+
+/* ---------- § slips ---------- */
+.ak-sec { font: inherit; color: inherit; letter-spacing: inherit; padding: 2px 5px; margin: -2px -5px; border-radius: 5px;
+  cursor: pointer; transition: color .25s var(--ease), background-color .25s var(--ease); }
+.ak-sec:hover, .ak-sec[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+.ak-slip { position: absolute; z-index: 85; width: min(300px, calc(100vw - 24px)); padding: 14px 16px 12px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink);
+  box-shadow: 0 18px 50px -30px color-mix(in srgb, var(--ink) 55%, transparent); opacity: 0; }
+.ak-slip-k { margin: 0 0 10px; color: var(--mark); }
+.ak-slip-dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin: 0; }
+.ak-slip-dl div { min-width: 0; }
+.ak-slip-dl dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+.ak-slip-dl dd { margin: 2px 0 0; font-size: 15px; color: var(--ink); }
+.ak-slip-p { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.ak-slip-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.ak-slip-acts:empty { display: none; }
+.ak-slip-b, .ak-cite button { font-family: var(--sans); font-size: 13px; line-height: 1; padding: 8px 11px; border: 1px solid var(--rule);
+  border-radius: 999px; color: var(--ink); background: var(--paper); transition: border-color .2s, color .2s, background-color .2s; }
+.ak-slip-b:hover, .ak-cite button:hover { border-color: var(--accent); color: var(--accent); }
+.ak-slip-b.is-done, .ak-cite button.is-done { border-color: var(--play); color: var(--play); }
+
+/* ---------- citation pill ---------- */
+.ak-cite { position: absolute; z-index: 86; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--paper-2); box-shadow: 0 12px 34px -20px color-mix(in srgb, var(--ink) 55%, transparent);
+  opacity: 0; translate: 0 -4px; transition: opacity .18s var(--ease), translate .4s var(--spring); }
+.ak-cite.show { opacity: 1; translate: 0 0; }
+.ak-cite button { border-color: transparent; background: none; padding: 7px 11px; }
+.ak-cite button + button { border-left: 1px solid var(--rule); border-radius: 0 999px 999px 0; }
+
+/* ---------- flick ---------- */
+.ak-flick { touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none;
+  transition: border-color .25s var(--ease), color .25s var(--ease); position: relative; }
+.ak-flick:hover { border-color: var(--accent); color: var(--accent); }
+.ak-flick.is-held { cursor: grabbing; z-index: 2; border-color: var(--accent); color: var(--accent); background: var(--paper-2); }
+
+/* ---------- sweep ---------- */
+.link-u.ak-u { background-position: var(--ak-u, 0%) 100%; }
+.link-u:focus-visible { background-size: 100% 1px; }
+
+/* ---------- lost (404) ---------- */
+.lost-chart { position: relative; margin: 32px 0; }
+.lost-chart svg { margin: 0 !important; overflow: visible; }
+.lost-chart .drop { transition: stroke .3s var(--ease); }
+.lost-chart.is-ok .drop { stroke: var(--play); stroke-dasharray: none; }
+.lost-chart .more { stroke: var(--play); stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.2s var(--ease); }
+.lost-chart.is-saved .more { stroke-dashoffset: 0; }
+.lost-knob { position: absolute; left: 64%; top: 93.75%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  touch-action: none; cursor: grab; display: grid; place-items: center; }
+.lost-knob::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--accent);
+  box-shadow: 0 0 0 calc(var(--up, 0) * 6px) var(--accent-soft); transition: scale .4s var(--spring), border-color .3s; }
+.lost-knob:hover::before, .lost-knob.is-held::before { scale: 1.25; }
+.lost-knob.is-held { cursor: grabbing; }
+.lost-chart.is-ok .lost-knob::before { border-color: var(--play); }
+.lost-hint { margin: 0; }
+.lost:has(.is-saved) .lost-hint { display: none; }
+.lost-note { margin: 6px 0 0; color: var(--play); }
+
+/* ---------- meters (colophon) ---------- */
+.col-meters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+.ak-meter { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--rule);
+  border-radius: 999px; background: var(--paper-2); color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+.ak-meter .label { font-size: 10.5px; }
+.ak-meter b { font-weight: 400; font-size: 12.5px; min-width: 6ch; text-align: left; }
+.ak-meter svg { width: 44px; height: 14px; }
+.ak-meter polyline { stroke: var(--accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.ak-meter:hover { border-color: var(--accent); }
+.ak-meter[aria-pressed="true"] { border-color: var(--play); box-shadow: inset 0 0 0 1px var(--play); }
+.ak-meter[aria-pressed="true"] polyline { stroke: var(--play); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ak-tip, .ak-cite, .ak-rail-knob { transition: none; }
+}
+.ak-cite[hidden], .ak-slip[hidden] { display: none; }
+@media print { .ak-tip, .ak-cite, .ak-slip, .ak-rail, .ak-sheen, .lost-knob { display: none !important; } }

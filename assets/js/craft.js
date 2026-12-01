@@ -143,7 +143,9 @@
     add("Pages", "Colophon", "How this site is made, measured live", { href: root + "colophon.html", n: "05", kw: "about site build colors type stack", hint: "G C" });
     AK.CASES.forEach((c) => add("Case studies", c.title, c.sub, { href: root + c.href, n: c.n, kw: "case study research " + c.id }));
     sections.forEach((s) => add("On this page", s.full, "", { run: () => scrollToSection(s, true), n: "§" }));
-    TOOLS.forEach(([t, s, h]) => add("Tools I built", t, s, { href: h, ext: true, n: "↗", kw: "tool app live demo" }));
+    // Enter opens the live dialog (AK.toolFor / live-dialog.js); ⌘/Ctrl+Enter still opens a new tab (see runItem).
+    TOOLS.forEach(([t, s, h]) => add("Tools I built", t, s, { href: h, ext: true, n: "↗", kw: "tool app live demo",
+      run: () => { const tool = AK.toolFor && AK.toolFor(h); if (tool && AK.openTool) AK.openTool(tool); else go(h, true); } }));
     FIGURES.forEach(([t, s, h, kw]) => add("Figures", t, s, { href: root + h, n: "#", kw }));
     RECORD.forEach(([t, s, h]) => add("The Record", t, s, { href: root + h, n: "03" }));
     const dark = doc.dataset.theme === "dark";
@@ -267,7 +269,7 @@
       if (!r) return;
       const it = r.it;
       pal.close();
-      if (it.run) it.run();
+      if (it.run && !(newTab && it.href)) it.run();
       else if (/^mailto:/.test(it.href)) location.href = it.href;
       else go(it.href, it.ext || newTab);
     };

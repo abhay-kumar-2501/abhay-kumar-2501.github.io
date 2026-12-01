@@ -90,6 +90,39 @@
     return { open };
   };
 
+  /* ---------- Tool registry: every link to one of the six tools opens the live dialog ----------
+     Keyed by host + path prefix. embed = what the iframe loads; open = the "Open in new tab" URL; note = true (Streamlit
+     wake-up line) or a string. Copied from work/index.html's data-live* attributes. */
+  AK.TOOLS = [
+    { name: "MERIDIAN",    host: "abhay-kumar-2501.github.io", path: "/meridian-site", embed: "https://abhay-kumar-2501.github.io/meridian-site/", open: "https://abhay-kumar-2501.github.io/meridian-site/", note: false },
+    { name: "VERITAS",     host: "veritas-sec.streamlit.app",  path: "/", embed: "https://veritas-sec.streamlit.app/?embed=true", open: "https://veritas-sec.streamlit.app/", note: true },
+    { name: "Tie-Out",     host: "tie-out.streamlit.app",      path: "/", embed: "https://tie-out.streamlit.app/?embed=true", open: "https://tie-out.streamlit.app/", note: true },
+    { name: "Lookthrough", host: "abhay-kumar-2501.github.io", path: "/lookthrough", embed: "https://abhay-kumar-2501.github.io/lookthrough/", open: "https://abhay-kumar-2501.github.io/lookthrough/", note: false },
+    { name: "Riverbank",   host: "riverbank-ashen.vercel.app", path: "/", embed: "https://riverbank-ashen.vercel.app/", open: "https://riverbank-ashen.vercel.app/", note: false },
+    { name: "Flight Deck", host: "abhay-kumar-2501.github.io", path: "/flight-deck", embed: "https://abhay-kumar-2501.github.io/flight-deck/", open: "https://abhay-kumar-2501.github.io/flight-deck/", note: "Large 3D models: give it a few seconds." },
+  ];
+  AK.toolFor = (href) => {
+    let u;
+    try { u = new URL(href, location.href); } catch (_) { return null; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return AK.TOOLS.find((t) => u.host === t.host && (t.path === "/" || u.pathname === t.path || u.pathname.startsWith(t.path + "/"))) || null;
+  };
+  AK.openTool = (t, opener) => AK.openLive({ title: t.name, url: t.embed, openUrl: t.open, note: t.note, opener });
+
+  // One delegate for the whole site. Plain left-click only: cmd/ctrl/shift/alt/middle-click keep their new-tab behaviour.
+  // Skipped: links inside the live dialog (its "Open in new tab"), anything that already opens the dialog itself
+  // ([data-live] on the Work page, [data-peek-url] on the Record page), and a[data-no-live] as an escape hatch.
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (typeof HTMLDialogElement !== "function") return;
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.closest("dialog.live, [data-live], [data-peek-url], [data-no-live]")) return;
+    const t = AK.toolFor(a.getAttribute("href"));
+    if (!t) return;
+    e.preventDefault();
+    AK.openTool(t, a);
+  });
+
   AK.openLive = (opts) => {
     if (typeof HTMLDialogElement !== "function") { window.open(opts.openUrl || opts.url, "_blank", "noopener"); return; }
     if (!api) api = build();

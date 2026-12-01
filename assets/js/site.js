@@ -168,7 +168,19 @@
   });
   // craft.js; fidget.js (the throwable ticker); peel.js (source slips) only where there are figure tiles.
   // fidget.js and peel.js add their own stylesheets.
-  [["craft.js?v=3", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")]].forEach(([f, on]) => {
+  // The live dialog (and the click delegate that routes tool links into it) belongs on every page, because the palette
+  // and any tool link can open it. Pages that don't load it themselves get it here.
+  if (!document.querySelector('script[src*="live-dialog"]')) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = root + "assets/css/live-dialog.css?v=1";
+    document.head.append(l);
+    const sc = document.createElement("script");
+    sc.src = root + "assets/js/live-dialog.js?v=3";
+    sc.defer = true;
+    body.append(sc);
+  }
+  // detail.js (the tactile layer: magnets, tilt, scrubbable figures, the reading rail, § slips, citations) everywhere.
+  [["craft.js?v=4", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=1", true]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;
