@@ -9,7 +9,7 @@
    - Hero figures link to what they count, and count it out when you arrive
    - Shipped: a rotating 3D ring with flick-and-snap physics, pips, horizontal wheel; snap row on phones
    - "Also on file" cards tilt and catch the light; their tags can be flicked (detail.js, via [data-flick])
-   The "sent" chart draws the study's real holdout curves (traced, loaded from assets/data/sentiment.json);
+   The "sent" chart draws the study's real holdout curves (the instructor's daily results, loaded from assets/data/sentiment.json);
    the "agents" chart is synthetic and labelled illustrative. Tool samples use only figures stated on this
    page or the homepage; anything else is labelled illustrative. Riverbank's odds are computed honestly
    (a Monte Carlo of 3,000 deals with a full seven-card evaluator), in the visitor's browser.
@@ -674,7 +674,9 @@
     host.className = (host.dataset.base || "") + ` ws ws-${key}`;
     const body = hx("div", "ws-body", "", host);
     const foot = hx("div", "ws-foot", "", host);
-    hx("span", "ws-hint", S.hint, foot);
+    // Touch screens have nothing to point with: drop a leading "Point at …" clause from the hint.
+    const hint = hoverDev ? S.hint : S.hint.replace(/^Point at [^·]*·\s*/, "").replace(/^./, (c) => c.toUpperCase());
+    hx("span", "ws-hint", hint, foot);
     const tb = btn("ws-try", `<span class="wi-try-dot" aria-hidden="true"></span>Try it live <span aria-hidden="true">↗</span>`, foot, `Try ${item.dataset.liveName} live`);
     tb.setAttribute("aria-haspopup", "dialog");
     tb.addEventListener("click", () => openFromItem(item, floating ? item.querySelector(".wi-row") : tb));
@@ -1202,7 +1204,7 @@
   }
 
   /* ---------- Real holdout curves for the sentiment chart ---------- */
-  fetch(AK.root + "assets/data/sentiment.json")
+  fetch(AK.root + "assets/data/sentiment.json?v=2")
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((d) => {
       const rows = d.holdout.rows;

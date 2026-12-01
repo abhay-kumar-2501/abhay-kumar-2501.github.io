@@ -25,6 +25,7 @@
 @media (max-width: 560px) {
   .peel-slip { padding: 34px 12px calc(12px + var(--tooth)); }
   .peel-p { font-size: 13px; }
+  .peel-tab-t, .peel-k { font-size: 11.5px; }
   .peel-tab-t { padding: 0 7px; }
 }
 @media print { .peel-tab, .peel-slip { display: none !important; } }

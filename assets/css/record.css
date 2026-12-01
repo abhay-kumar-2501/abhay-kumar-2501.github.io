@@ -5,6 +5,7 @@
 
 /* ---------- Hero ---------- */
 .rec-hero { padding: calc(var(--header-h) + clamp(56px, 10vw, 140px)) 0 clamp(56px, 8vw, 110px); }
+@media (max-width: 700px) { .rec-hero { padding-top: calc(var(--header-h) + 32px); } }   /* one hero top offset on phones, site-wide */
 .rec-title { margin-top: 18px; }
 .rec-hero-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px 48px; margin-top: clamp(28px, 4vw, 48px); }
 .rec-hero-foot .lede { margin: 0; }
@@ -543,4 +544,31 @@ html:not(.js) .constel-blk { display: none; }
 @media print {
   .entry-acts, .entry-more, .entry-pin, .cmp, .constel-blk, .rdl-fig, .mpop, .rec-tip, .entry-site { display: none !important; }
   .mchip { background: none; }
+}
+
+/* =========================================================
+   Phones (≤700px): one calm column.
+   - The sticky year chip floated over the entries; every entry's date already carries its year.
+   - Compare (pins + fixed tray) is a two-up desk tool: on a phone the tray would cover the page, so it is not offered.
+   - The filter chips sit on one swipe row instead of wrapping 3 + 2.
+   ========================================================= */
+@media (max-width: 700px) {
+  .rec-hero { padding-bottom: 48px; }
+  .rec-edu { padding-top: 8px; }
+  .rec-period > div:first-child { flex: 1.9; }
+  .rec-period dd { white-space: nowrap; }
+
+  .tl-year { display: none; }
+  .entry-meta { padding-right: 0; min-height: 0; }
+  .entry-pin, .cmp { display: none !important; }
+  html.has-cmp body { padding-bottom: 0; }
+  .entry-open { min-height: 44px; }
+
+  .filter { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); scroll-padding-inline: var(--gutter);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  .filter::-webkit-scrollbar { display: none; }
+  .filter-l { display: none; }
+  .filter .chip { flex: none; height: 40px; padding: 0 16px; scroll-snap-align: start; }
+  .filter .chip:last-of-type { margin-right: 24px; }
 }

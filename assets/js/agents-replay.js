@@ -136,6 +136,7 @@
     minSpan: 1.5,
     minZoom: 3,
     help: "Hover or tap to read a round; with the chart focused, arrow keys step through rounds. Drag across the chart, or along the strip, to zoom.",
+    helpTouch: "Tap the chart, or drag sideways along it, to read a round. Use the strip below to zoom.",
   });
   const tEff = () => { const k = Math.floor(t), f = t - k; return k >= N ? N : k + (reduceNow() ? 0 : smooth(0.55, 1, f)); };
   // The round every readout names (market title, counter, scrubber, mini-chart): the one the drawing is nearest.

@@ -107,7 +107,7 @@
     const walk = (end, vol) => { const out = [1]; let v = 1; for (let i = 1; i < 120; i++) { v += (end - 1) / 119 + (r() - 0.5) * vol; out.push(v); } out[119] = end; return out; };
     setSeries(walk(1.4709, 0.03), walk(0.8705, 0.03));
   })();
-  fetch((AK.root || "") + "assets/data/sentiment.json")
+  fetch((AK.root || "") + "assets/data/sentiment.json?v=2")
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((d) => {
       const rows = d.holdout.rows, step = Math.max(1, Math.floor(rows.length / 140));
@@ -134,7 +134,7 @@
   function measure() {
     W = canvas.offsetWidth; H = canvas.offsetHeight;
     let s = demo.clientWidth / W;
-    if (!sec.classList.contains("is-static")) {
+    if (!sec.classList.contains("is-static") && !sec.classList.contains("is-flow")) {
       const availH = demo.clientHeight - bar.offsetHeight - cap.offsetHeight - 16;
       if (availH > 80) s = Math.min(s, availH / H);
     }
@@ -412,7 +412,32 @@
   const start = () => { if (!raf && running) { tPrev = 0; raf = requestAnimationFrame(tick); } };
 
   /* ---------- Wire up ---------- */
-  if (reduce) {
+  // Phones: no pin. The section sits in the page like any other and the build plays once, on a clock, when the
+  // card comes into view; the caption button replays it.
+  const flow = !reduce && phone.matches;
+  if (flow) {
+    sec.classList.add("is-flow");
+    STEPS[0].t = "Six steps, five agents.";
+    const play = () => { replay = { to: 1, dur: 7000, t0: 0 }; agents.forEach((a) => (a.snap = true)); update(0, true); running = true; start(); };
+    measure();
+    update(0, true);
+    let played = false;
+    new IntersectionObserver((es) => {
+      running = es[0].isIntersecting || !!replay;
+      if (running) start();
+    }, { rootMargin: "80px 0px" }).observe(sec);
+    new IntersectionObserver((es) => {
+      if (played || !es[0].isIntersecting) return;
+      played = true; play();
+    }, { threshold: 0.55 }).observe(demo);
+    const capBtn = $(".build-cap-btn");
+    if (capBtn) capBtn.addEventListener("click", play);
+    // Tabbing into the card finishes it at once, so its links are visible.
+    sec.addEventListener("focusin", (e) => {
+      if (!e.target.closest(".mk") || P >= DONE) return;
+      played = true; replay = null; update(1, true);
+    });
+  } else if (reduce) {
     sec.classList.add("is-static");
     layer.hidden = true;
     P = 1;

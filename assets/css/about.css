@@ -4,6 +4,7 @@
 
 /* ---------- Hero ---------- */
 .ab-hero { padding: calc(var(--header-h) + clamp(48px, 8vw, 120px)) 0 clamp(80px, 10vw, 140px); }
+@media (max-width: 700px) { .ab-hero { padding-top: calc(var(--header-h) + 32px); } }   /* one hero top offset on phones, site-wide */
 .ab-hero-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(40px, 6vw, 96px); align-items: end; }
 /* First-person greeting, before the aphorism. */
 .ab-hello { margin: 18px 0 0; max-width: 40ch; font-family: var(--serif); font-size: clamp(19px, 1.8vw, 23px); line-height: 1.45; color: var(--ink-2);
@@ -621,6 +622,35 @@
 .tile--wave .tile-stage::before { content: ""; position: absolute; inset: 6% 8%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
   opacity: calc(var(--bass, 0) * 1.5); transform: scale(calc(.8 + var(--bass, 0) * .35)); }
+
+/* =========================================================
+   Phones (≤600px)
+   - The monogram plate is a placeholder: smaller, so the bio and the tiles come sooner.
+   - Soccer's drag-to-pass pitch is too small for a thumb and fights the page scroll; the tile keeps its words.
+     Aviation (tap an airport), Chipotle (tap chips), The Weeknd (play) and Volunteering (tap a dot) stay.
+   - Subject chips sit two by two instead of wrapping 3 + 1.
+   ========================================================= */
+@media (max-width: 600px) {
+  .ab-hero { padding-bottom: 64px; }
+  .ab-hero-grid { gap: 40px; }
+  .portrait { max-width: 100%; }
+  .plate { aspect-ratio: 16 / 10; padding: 16px; }
+  .plate-mono { font-size: 104px; }
+  .plate-line { bottom: 30%; }
+  .plate .plate-n { left: 16px; bottom: 60px; }
+
+  .tile--ball .tile-art { display: none; }
+
+  .ab-off, .ab-now { padding-bottom: 72px; }
+  .compose-set { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .compose-chip span { width: 100%; justify-content: center; }
+
+  /* Small mono labels people have to read or tap: 11.5px, not 10.5 */
+  .cook-chip, .cook-lidbtn, .cook-heat-b, .toy-chip, .deg-ticks { font-size: 11.5px; }
+  .cook-chip, .cook-lidbtn { padding: 0 6px; gap: 4px; letter-spacing: 0; }
+  .deg-ticks { letter-spacing: 0; }
+  .deg-read { text-wrap: pretty; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .board-clock.is-flip [data-clock], .board-clock.is-flip .board-where, .board-clock.is-flip .board-tz, .compose-chip.is-pop span { animation: none; }

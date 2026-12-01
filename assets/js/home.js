@@ -3,7 +3,7 @@
    and (section 5) the tactile layer built on AK.detail.
    Series are illustrative (seeded, deterministic) except the sentiment
    work-card chart, which draws the study's real holdout curves
-   (traced, from assets/data/sentiment.json).
+   (the instructor's daily results, from assets/data/sentiment.json).
    ========================================================= */
 (() => {
   const AK = window.AK;
@@ -141,7 +141,8 @@
       if (th._s.onUpdate) th._s.onUpdate();
     };
 
-    if (reduce) {
+    // Phones: no pin (a full-screen sticky scene is too much of a small screen); the three statements stack over the finished chart.
+    if (reduce || matchMedia("(max-width: 700px)").matches) {
       th.classList.add("is-static");
       update(1);
       ticks.forEach((t) => t.style.setProperty("--f", 1));
@@ -186,8 +187,8 @@
     svg._clip = cid;
 
     if (kind === "sentiment") {
-      // Real holdout curves (Jan 2024 – Jan 2026), traced from the study's chart.
-      fetch((AK.root || "") + "assets/data/sentiment.json")
+      // Real holdout curves (Jan 2024 – Jan 2026): the instructor's daily results, one row per trading day.
+      fetch((AK.root || "") + "assets/data/sentiment.json?v=2")
         .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
         .then((d) => {
           const rows = d.holdout.rows, n = rows.length;
@@ -564,11 +565,10 @@
             const yr = Math.floor(r[0]), mo = Math.min(11, Math.floor((r[0] - yr) * 12));
             x = s.bh[i][0]; ys = [s.bh[i][1], s.st[i][1]];
             el("b", "", read).textContent = `${MON[mo]} ${yr}`;
-            // The last day is the reported result: print it exactly as the card states it (+47.09% / −12.95%),
-            // not the chart's rounded points.
-            const end = i === n - 1;
-            const a = el("span", "", read); a.append("Buy & hold "); el("em", "", a).textContent = end ? "+47.09%" : sgn((r[1] - 1) * 100) + "%";
-            const b = el("span", "acc", read); b.append("Strategy "); el("em", "", b).textContent = end ? MINUS + "12.95%" : sgn((r[2] - 1) * 100) + "%";
+            // The last day is the reported result (+47.09% / −12.95%, which the daily data ends on): two decimals there.
+            const dp = i === n - 1 ? 2 : 1;
+            const a = el("span", "", read); a.append("Buy & hold "); el("em", "", a).textContent = sgn((r[1] - 1) * 100, dp) + "%";
+            const b = el("span", "acc", read); b.append("Strategy "); el("em", "", b).textContent = sgn((r[2] - 1) * 100, dp) + "%";
           } else {
             const j = Math.round(k * (s.rounds - 1));
             const spread = (jj) => { const v = s.perRound.map((ag) => ag[jj]); return Math.max(...v) - Math.min(...v); };
@@ -1092,7 +1092,7 @@
           el("span", "th-tick-l", b).textContent = ["I", "II", "III"][n] || String(n + 1);
           b.append(i);
         });
-        if (!reduce) AK.onScene(th, (p) => {
+        if (!reduce && !th.classList.contains("is-static")) AK.onScene(th, (p) => {
           // The same statement the counter shows (set by the scene's update, which runs first on each frame).
           let cur = typeof th._cur === "number" ? th._cur : 0;
           if (typeof th._cur !== "number") P.forEach((q, n) => { if (p >= q - 0.2) cur = n; });

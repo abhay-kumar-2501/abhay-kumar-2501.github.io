@@ -1,0 +1,115 @@
+/* =========================================================
+   bui.css — a few interface details adapted from beautifului.dev.
+
+   Loaded by site.js right after craft.css. Covers: the hairline-ring cards on Home, the command palette's clear
+   button / empty state / fade-in / pop-in, and the Colophon's file table and filter field. (The live window's
+   loading state lives in live-dialog.css, and credits the same source.) Rules are prefixed with :root so they win
+   over the page stylesheets. Selected states keep the site's blue: blue means "this responds to you".
+
+   Adapted from beautifului.dev — crafted primitives for AI-native interfaces.
+   MIT License
+
+   Copyright (c) 2026 Shane Levine
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+   the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+   to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions
+   of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+   THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+   CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+   IN THE SOFTWARE.
+   ========================================================= */
+
+/* ---------- Tokens: lines are ink at low strength, so they follow either theme ---------- */
+:root {
+  --bui-line: color-mix(in srgb, var(--ink) 10%, transparent);
+  --bui-line-strong: color-mix(in srgb, var(--ink) 17%, transparent);
+  --bui-field: color-mix(in srgb, var(--ink) 5.5%, var(--paper));
+  --bui-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --bui-surface: var(--paper-2);
+  --bui-shade: 36, 26, 10;
+  --bui-xs: 0 0 4px 0 rgba(var(--bui-shade), .05);
+  --bui-sm: 0 18px 47px 0 rgba(var(--bui-shade), .035), 0 7.5px 19px 0 rgba(var(--bui-shade), .025), 0 4px 10.5px 0 rgba(var(--bui-shade), .025),
+    0 2.3px 5.8px 0 rgba(var(--bui-shade), .02), 0 1.2px 3.1px 0 rgba(var(--bui-shade), .02), 0 .5px 1.3px 0 rgba(var(--bui-shade), .02);
+  --bui-md: 0 17.5px 23.4px 0 rgba(var(--bui-shade), .05), 0 9.4px 12.5px 0 rgba(var(--bui-shade), .04), 0 5.25px 7px 0 rgba(var(--bui-shade), .03),
+    0 2.8px 3.7px -2px rgba(var(--bui-shade), .02), 0 1.16px 1.5px 0 rgba(var(--bui-shade), .02);
+  --bui-hair: 0 0 0 1px var(--bui-line);
+  --bui-card: 0 0 0 1px var(--bui-line), var(--bui-sm);
+  --bui-r-chip: 6px; --bui-r-control: 8px; --bui-r-card: 10px;
+  --bui-out: cubic-bezier(.23, 1, .32, 1);        /* ease-out-strong */
+}
+:root[data-theme="dark"] {
+  --bui-line: color-mix(in srgb, var(--ink) 12%, transparent);
+  --bui-line-strong: color-mix(in srgb, var(--ink) 20%, transparent);
+  --bui-field: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  --bui-hover: color-mix(in srgb, var(--ink) 7%, transparent);
+  --bui-shade: 0, 0, 0;
+  --bui-xs: 0 0 4px 0 rgba(0, 0, 0, .25);
+}
+@keyframes bui-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bui-pop-in { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: none; } }
+
+/* ---------- Home: the "Selected work" cards get a hairline ring and a soft shadow stack ----------
+   Hover lifts to the raised stack. The ring is a box-shadow, so it never changes the layout. */
+:root .card { border-color: transparent; box-shadow: var(--bui-card); }
+:root .case { transition: transform .6s var(--ease), box-shadow .35s var(--bui-out), opacity 1s var(--ease); }
+:root .case:hover, :root .case:focus-visible { border-color: transparent; box-shadow: 0 0 0 1px var(--bui-line-strong), var(--bui-md); }
+
+/* ---------- Command palette: clear button, empty state, fade-in, pop-in ---------- */
+:root .ak-pal[open] .ak-pal-box { animation: bui-pop-in .2s var(--bui-out) both; transform-origin: 50% 0; }
+:root .ak-pal-list.is-in .ak-pal-o, :root .ak-pal-list.is-in .ak-pal-g { animation: bui-fade-in .2s ease-out both; }
+:root .ak-pal-clr { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--ink-3);
+  transition: background-color .1s, color .1s; animation: bui-fade-in .15s ease-out both; }
+:root .ak-pal-clr[hidden] { display: none; }
+:root .ak-pal-clr:hover { background: var(--bui-hover); color: var(--ink); }
+:root .ak-pal-none { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; padding: 36px 16px 38px; text-align: center;
+  animation: bui-fade-in .25s ease-out both; }
+:root .ak-pal-none-i { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 8px; border-radius: var(--bui-r-control);
+  background: var(--bui-field); box-shadow: var(--bui-hair); color: var(--ink-3); }
+:root .ak-pal-none-t { margin: 0; font-size: 15px; font-weight: 500; color: var(--ink); }
+:root .ak-pal-none-s { margin: 0; font-size: 13.5px; color: var(--ink-3); }
+@media (max-width: 560px) { :root .ak-pal-clr { width: 40px; height: 40px; } }
+
+/* ---------- Colophon: the file list as a records table; the running tasks get a status dot ---------- */
+:root .col-files-frame { position: relative; border-radius: var(--bui-r-card); background: var(--bui-surface); box-shadow: var(--bui-card); overflow: hidden; }
+:root .col-files-wrap { border-bottom: 0; scrollbar-color: var(--bui-line-strong) transparent; }
+:root .col-files-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:root .col-files th, :root .col-files td { padding: 9px 14px; border-bottom: 1px solid var(--bui-line); }
+:root .col-files th + th, :root .col-files td + td, :root .col-files th + td { border-left: 1px solid var(--bui-line); }
+:root .col-files thead th { background: var(--bui-surface); box-shadow: inset 0 -1px 0 var(--bui-line-strong); }
+:root .col-files tbody tr:hover > * { background: var(--bui-hover); }
+:root .col-files tbody tr.is-hot > * { background: var(--accent-soft); }
+:root .col-sort { padding: 4px 6px; margin: -4px -6px; border-radius: var(--bui-r-chip); transition: background-color .14s var(--bui-out), color .14s var(--bui-out); }
+:root .col-sort:hover { background: var(--bui-hover); }
+:root .col-filter input { border: 0; border-radius: var(--bui-r-control); background: var(--bui-field); box-shadow: inset 0 1px 2px rgba(var(--bui-shade), .1), var(--bui-hair); }
+:root .col-filter input:hover { background: color-mix(in srgb, var(--ink) 3%, var(--paper)); }
+:root .col-filter input:focus-visible { background: var(--bui-surface); }
+/* Each running task gets a status dot. It stays still: colophon.js redraws these rows four times a second,
+   which would restart a pulse before it could finish. */
+:root .col-now-t thead th { border-bottom: 1px solid var(--bui-line-strong); }
+:root .col-now-t th, :root .col-now-t td { border-bottom: 1px solid var(--bui-line); }
+:root .col-now-t tbody th::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; vertical-align: 1px;
+  background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+@media (max-width: 700px) {
+  :root .col-files th, :root .col-files td { padding: 9px 10px; }
+  :root .col-sort { margin: 0 -2px; }
+  :root .col-filter input { height: 40px; }
+}
+
+/* ---------- Reduced motion keeps every state, drops the travel ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root .ak-pal-list.is-in .ak-pal-o, :root .ak-pal-list.is-in .ak-pal-g, :root .ak-pal-none, :root .ak-pal-clr, :root .ak-pal[open] .ak-pal-box { animation: none !important; }
+}
+@media (forced-colors: active) {
+  :root .card, :root .col-files-frame { border: 1px solid CanvasText; }
+}
+@media print {
+  :root .card, :root .col-files-frame { box-shadow: none; border: 1px solid #999; }
+  :root .col-now-t tbody th::before { display: none; }
+}

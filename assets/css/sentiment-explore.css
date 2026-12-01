@@ -236,6 +236,7 @@ html.js .sx-box:not(.is-open) { display: none; }
 /* The visitor's best what-if gap, in plum */
 .sx-best { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; border: 1px dashed color-mix(in srgb, var(--play) 55%, var(--rule));
   border-radius: 10px; background: color-mix(in srgb, var(--play) 7%, transparent); }
+.sx-best[hidden] { display: none; }
 .sx-best .label { color: var(--play); }
 .sx-best b { font: 500 20px/1.2 var(--mono); color: var(--play); font-variant-numeric: tabular-nums; }
 .sx-best .note { flex-basis: 100%; margin: 0; }

@@ -895,7 +895,7 @@
     const linked = SKILLS.filter((sk) => sk.hits.length), loose = SKILLS.filter((sk) => !sk.hits.length);
     if (!loose.length) looseFoot.hidden = true;
     const nLinks = linked.reduce((n, sk) => n + sk.hits.length, 0);
-    const restLine = `${linked.length} skills, ${REC.length} entries, ${nLinks} links. Each link is a word from an entry. Point at a skill or an entry.`;
+    const restLine = `${linked.length} skills, ${REC.length} entries, ${nLinks} links. Each link is a word from an entry. ${matchMedia("(hover: none)").matches ? "Tap" : "Point at"} a skill or an entry.`;
     if (countEl) countEl.querySelector("span").textContent = String(nLinks);
 
     const stars = REC.map((r, k) => {

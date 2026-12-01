@@ -6,6 +6,7 @@
 
 /* ---------- Hero ---------- */
 body.cs-agents .ag-hero { padding: calc(var(--header-h) + clamp(48px, 9vw, 120px)) 0 clamp(56px, 8vw, 104px); position: relative; }
+@media (max-width: 700px) { body.cs-agents .ag-hero { padding-top: calc(var(--header-h) + 32px); } }   /* one hero top offset on phones, site-wide */
 body.cs-agents .ag-back { display: inline-flex; gap: 8px; margin-bottom: clamp(28px, 4vw, 48px); color: var(--ink-3); transition: color .3s; }
 body.cs-agents .ag-back:hover { color: var(--ink); }
 body.cs-agents .ag-hero-eyebrow { color: var(--ink-3); margin: 0 0 20px; }
@@ -32,6 +33,8 @@ body.cs-agents .ag-meta .figure { font-size: .82em; letter-spacing: 0; }
   body.cs-agents .ag-meta > div { border-right: 0; margin-right: 0; padding: 14px 12px 16px 0; border-bottom: 1px solid var(--rule); }
   body.cs-agents .ag-meta > div:first-child { grid-column: 1 / -1; }
   body.cs-agents .ag-meta > div:nth-child(2) { border-right: 1px solid var(--rule); margin-right: 14px; }
+  /* Timeline and Tools share a row (work.css would push Tools onto its own) */
+  body.cs-agents .ag-meta > div:nth-child(3) { grid-column: auto; }
 }
 
 /* ---------- Chapters ---------- */
@@ -451,7 +454,9 @@ body.cs-agents .ag-rp figcaption .ag-badge { height: 18px; margin-right: 6px; fo
   body.cs-agents .ag-assume-grid { grid-template-columns: 1fr; }
   body.cs-agents .ag-mk-row { grid-template-columns: 82px minmax(0, 1fr) 50px; column-gap: 10px; }
   body.cs-agents .ag-rp-chart { --agc-h: 220px; }
-  body.cs-agents .agc-read { padding: 8px 12px; gap: 3px 12px; }
+  /* Read-out: the round on its own line, then the series in two tidy columns */
+  body.cs-agents .agc-read { display: grid; grid-template-columns: 1fr 1fr; padding: 10px 12px; gap: 5px 12px; }
+  body.cs-agents .agc-rx { grid-column: 1 / -1; min-width: 0; }
   body.cs-agents .agc-strip { margin: 2px 12px 0; }
   body.cs-agents .agc-bar { padding: 10px 12px 0; }
   body.cs-agents .agc-help { margin: 8px 12px 12px; }
@@ -491,6 +496,9 @@ body.cs-agents .ag-m-loop { align-items: flex-end; }
 body.cs-agents .ag-m-loop .ag-m-loopb { transform: translateY(50%); }
 body.cs-agents .ag-m-loop .ag-m-loopb .label { transform: none; }
 @media (max-width: 700px) { body.cs-agents .ag-m-loop .ag-m-loopb { transform: none; min-height: 40px; } }
+/* Phones: the loop note wraps as one line of text (not three flex columns), and a section subtitle on its own line drops its leading dash */
+@media (max-width: 700px) { body.cs-agents .ag-m-loop .ag-m-loopb .label { display: inline; line-height: 1.6; } body.cs-agents .ag-m-loopi { margin-left: 4px; } }
+@media (max-width: 600px) { body.cs-agents .sect-head .sect-dash { display: none; } }
 
 /* A one-time pulse on the button that starts each toy */
 body.cs-agents .is-pulse { animation: ag-pulse 1s var(--ease) 2; }
@@ -564,10 +572,10 @@ body.cs-agents .ag-iter-hint { color: var(--ink-3); }
 
 /* Takeaways: the open question links home; footnote back-links get a 32px box and a 44px hit area */
 body.cs-agents .ag-ask-home { display: inline-block; margin-top: 4px; font-family: var(--sans); font-size: 15px; }
-body.cs-agents .ak-fn-back { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; vertical-align: middle; border-radius: 6px; }
+body.cs-agents .ak-fn-back { display: inline-grid; place-items: center; min-width: 28px; min-height: 22px; line-height: 1; vertical-align: 0; border-radius: 6px; }
 body.cs-agents .ak-fn-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 body.cs-agents .ak-fn-back { position: relative; }
-body.cs-agents .ak-fn-back::after { content: ""; position: absolute; inset: -6px; }
+body.cs-agents .ak-fn-back::after { content: ""; position: absolute; inset: -11px -8px; }
 
 /* Phones: each toy's transport docks to the bottom of its figure, with a 40px mini-chart,
    so a press shows its result on screen even when the big chart has scrolled away */
@@ -585,7 +593,7 @@ body.cs-agents .ak-fn-back::after { content: ""; position: absolute; inset: -6px
   body.cs-agents .ag-mini path { fill: none; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   body.cs-agents .ag-mini .ag-mini-p { stroke: var(--accent); stroke-width: 1.8; }
   body.cs-agents .ag-mini .ag-mini-v { stroke: var(--ink-3); stroke-dasharray: 2 3; }
-  body.cs-agents .ag-mini-t { font-weight: 400; font-size: 10px; line-height: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.cs-agents .ag-mini-t { font-weight: 400; font-size: 11px; line-height: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.cs-agents .ag-try { order: 5; }
   body.cs-agents .ag-tp.ag-dock { padding: 10px 14px; gap: 10px 12px; }
   body.cs-agents .ag-tp .ag-mini { max-width: none; flex: 1 1 60px; }
@@ -620,3 +628,26 @@ body.cs-agents .ag-seg label { position: relative; }
   body.cs-agents .ag-tp-speed label::after { top: -9px; bottom: -3px; }   /* stops short of the button under the row */
   body.cs-agents .ag-mk-metric label { padding: 6px 12px; }
 }
+
+/* Narrow phones: the playground dock tightens so the mini read-out ("R06 101.3") is never cut */
+@media (max-width: 380px) {
+  body.cs-agents .ag-btns.ag-dock { padding: 8px 10px; gap: 5px; }
+  body.cs-agents .ag-btns.ag-dock .btn { padding: 0 9px; }
+  body.cs-agents .ag-btns.ag-dock .ag-reset { padding: 10px 2px; }
+}
+
+/* Iteration on upright phones (agents.js adds .is-flow): not pinned. The loop reads as a list with
+   its one-line descriptions, then the trial number and the card stack, like any other figure. */
+body.cs-agents .ag-iter.is-flow { height: auto; padding: 72px 0 32px; }
+body.cs-agents .ag-iter.is-flow .ag-iter-sticky { position: relative; top: auto; height: auto; padding-top: 0; overflow: visible; }
+body.cs-agents .ag-iter.is-flow .ag-loop { display: block; border-top: 1px solid var(--rule); }
+body.cs-agents .ag-iter.is-flow .ag-loop li { border-top: 0; border-bottom: 1px solid var(--rule); padding: 0; }
+body.cs-agents .ag-iter.is-flow .ag-loop li::before { left: 0; right: auto; top: 10px; bottom: 10px; width: 2px; height: auto; transform: scaleY(0); transform-origin: 50% 50%; }
+body.cs-agents .ag-iter.is-flow .ag-loop li.is-on::before { transform: scaleY(1); }
+body.cs-agents .ag-iter.is-flow .ag-loop-b { grid-template-columns: 30px 76px 1fr; gap: 8px; padding: 12px 0 12px 12px; border-top: 0; }
+body.cs-agents .ag-iter.is-flow .ag-loop-t { font-size: 19px; }
+body.cs-agents .ag-iter.is-flow .ag-loop-d { display: block; font-size: 14px; line-height: 1.4; }
+body.cs-agents .ag-iter.is-flow .ag-counter { margin-top: 20px; }
+body.cs-agents .ag-iter.is-flow .ag-stack { height: 230px; margin-top: 30px; }
+body.cs-agents .ag-iter.is-flow .ag-card-spark { height: 56px; }
+body.cs-agents .ag-iter.is-flow .ag-iter-note { position: static; margin-top: 22px; }

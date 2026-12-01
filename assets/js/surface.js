@@ -10,13 +10,14 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
   const when = (y) => MON[Math.min(11, Math.floor((y % 1) * 12))] + " " + Math.floor(y);
-  const VR = 0.62, DAYS = 522 / 363, ZS = 0.011, ZF = -45; // trading days per row; height units per point
+  const VR = 0.62, ZS = 0.011, ZF = -45; // height units per point
 
-  fetch(AK.root + "assets/data/sentiment.json").then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((data) => {
+  fetch(AK.root + "assets/data/sentiment.json?v=2").then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((data) => {
     const rows = data.holdout.rows, B = rows.map((r) => r[1]), S = rows.map((r) => r[2]);
+    const DAYS = 522 / (rows.length - 1);   // trading days per row (1: a $1 start row, then one row per holdout day)
     const W = [], T = [];
-    for (let w = 8; w <= 120; w += 8) W.push(w);
-    for (let t = 6; t < rows.length; t += 6) T.push(t);
+    for (let w = 12; w <= 180; w += 12) W.push(w);   // windows in rows (about 12 to 180 trading days)
+    for (let t = 9; t < rows.length; t += 9) T.push(t);
     const NI = T.length, NJ = W.length;
     // Z[j][i] in percentage points; L[j][i] actual window used (clipped at the holdout start)
     const Z = W.map((w) => T.map((t) => { const a = Math.max(0, t - w); return 100 * ((S[t] / S[a] - 1) - (B[t] / B[a] - 1)); }));
@@ -27,7 +28,7 @@
       if (z > best[0]) best = [z, i, j];
       if (z < worst[0]) worst = [z, i, j];
     }));
-    const cellTxt = (c) => `${Math.round(Math.abs(c[0]))} points ${c[0] < 0 ? "behind" : "ahead"} (≈ ${Math.round(L[c[2]][c[1]] * DAYS)}-day window ending ${when(rows[T[c[1]]][0])})`;
+    const cellTxt = (c) => `${Math.round(Math.abs(c[0]))} points ${c[0] < 0 ? "behind" : "ahead"} (${Math.round(L[c[2]][c[1]] * DAYS)}-day window ending ${when(rows[T[c[1]]][0])})`;
 
     /* ---------- DOM ---------- */
     const block = document.createElement("div");
@@ -38,12 +39,13 @@
         <div class="surf-stage"><div class="surf-frame" tabindex="0" role="img"><canvas></canvas></div>
           <p class="surf-read" aria-live="polite"><span class="label">Read a cell</span><span class="surf-read-t">Point at the surface (or tap it) to read one window.</span></p></div>
         <div class="surf-ctl"><button type="button" data-turn="-15" aria-label="Turn left">◀</button><button type="button" data-turn="15" aria-label="Turn right">▶</button><button type="button" data-reset>Reset view</button></div>
-        <figcaption class="note"><span class="label">Fig. 5</span> Strategy minus buy-and-hold over the holdout, for every end date and holding window. <span class="surf-how">Drag to turn it; pull a point to try a what-if.</span> Computed from the traced series, so treat values as approximate.</figcaption>
+        <figcaption class="note"><span class="label">Fig. 5</span> Strategy minus buy-and-hold over the holdout, for every end date and holding window. <span class="surf-how">Drag to turn it; pull a point to try a what-if.</span> Computed from the instructor&rsquo;s daily holdout results.</figcaption>
       </figure>`;
     anchor.after(block);
     const frame = block.querySelector(".surf-frame"), cv = block.querySelector("canvas"), read = block.querySelector(".surf-read-t");
     const surfFig = block.querySelector(".surf"), openBtn = block.querySelector(".surf-open");
-    const IDLE = "Point at the surface (or tap it) to read one window.";
+    const IDLE = matchMedia("(hover: none) and (pointer: coarse)").matches ? "Tap the surface to read one window." : "Point at the surface (or tap it) to read one window.";
+    read.textContent = IDLE;
     openBtn.addEventListener("click", () => {
       const open = surfFig.hidden;
       surfFig.hidden = !open;
@@ -156,10 +158,10 @@
         const p = proj(U(i), vn * 1.2, ZF * ZS);
         x.fillText(yr % 1 ? "Jul " + Math.floor(yr) : String(yr), p.x, p.y + 6);
       });
-      [8, 64, 120].forEach((wv) => {
+      [12, 96, 180].forEach((wv) => {
         const j = W.indexOf(wv), p = proj(un * 1.08, V(j), ZF * ZS);
         x.textAlign = p.x < cx ? "right" : "left";
-        x.fillText(Math.round(wv * DAYS) + (wv === 120 && !small ? "-day window" : " d"), p.x, p.y + 6);
+        x.fillText(Math.round(wv * DAYS) + (wv === 180 && !small ? "-day window" : " d"), p.x, p.y + 6);
       });
 
       if (hov) {
@@ -177,7 +179,7 @@
         return;
       }
       const z = Z[hov.j][hov.i], r = Math.round(Math.abs(z));
-      read.innerHTML = `<b>≈ ${Math.round(L[hov.j][hov.i] * DAYS)}-day window</b> ending ${when(rows[T[hov.i]][0])}<span class="surf-read-v ${z < 0 ? "is-down" : "is-up"}">strategy ${r ? `${r} pts ${z < 0 ? "behind" : "ahead of"}` : "level with"} buy-and-hold</span>`;
+      read.innerHTML = `<b>${Math.round(L[hov.j][hov.i] * DAYS)}-day window</b> ending ${when(rows[T[hov.i]][0])}<span class="surf-read-v ${z < 0 ? "is-down" : "is-up"}">strategy ${r ? `${r} pts ${z < 0 ? "behind" : "ahead of"}` : "level with"} buy-and-hold</span>`;
     };
 
     /* ---------- Animation (only while something moves) ---------- */

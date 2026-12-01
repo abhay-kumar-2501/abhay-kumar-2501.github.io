@@ -216,6 +216,7 @@
         <div class="ak-pal-top">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
           <input class="ak-pal-in" type="text" role="combobox" aria-expanded="true" aria-controls="ak-pal-list" aria-autocomplete="list" aria-label="Jump to a page, project or figure" placeholder="Jump to a page, project or figure" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          <button type="button" class="ak-pal-clr" aria-label="Clear search" hidden><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
           <button type="button" class="ak-pal-x" aria-label="Close search"><kbd aria-hidden="true">esc</kbd></button>
         </div>
         <div class="ak-pal-scroll"><i class="ak-pal-hi" aria-hidden="true"></i><div class="ak-pal-list" id="ak-pal-list" role="listbox" aria-label="Results"></div></div>
@@ -228,7 +229,7 @@
     </dialog>`);
     body.append(pal);
     const input = pal.querySelector("input"), list = pal.querySelector(".ak-pal-list"), hi = pal.querySelector(".ak-pal-hi"),
-      scroller = pal.querySelector(".ak-pal-scroll"), status = pal.querySelector("[role=status]");
+      scroller = pal.querySelector(".ak-pal-scroll"), status = pal.querySelector("[role=status]"), clr = pal.querySelector(".ak-pal-clr");
     const hiY = spring((y) => { hi.style.transform = `translateY(${y.toFixed(2)}px)`; }, { stiffness: 520, damping: 38 });
     const hiH = spring((h) => { hi.style.height = h.toFixed(2) + "px"; }, { stiffness: 520, damping: 38, from: 44 });
 
@@ -261,8 +262,11 @@
           ${grouped ? (it.hint ? `<kbd class="ak-pal-k" aria-hidden="true">${esc(it.hint)}</kbd>` : "") : `<span class="ak-pal-gr" aria-hidden="true">${esc(it.group)}</span>`}
         </div>`;
       });
-      if (!palShown.length) html = `<p class="ak-pal-none">Nothing here by that name. If it should be, <a class="link-u" href="mailto:${esc(AK.EMAIL)}?subject=Something%20missing%20on%20your%20site" data-no-curtain>tell me</a>.</p>`;
+      // Empty state laid out after beautifului.dev's Search (MIT): an icon tile, a line, and a quieter second line.
+      if (!palShown.length) html = `<div class="ak-pal-none"><span class="ak-pal-none-i" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><p class="ak-pal-none-t">Nothing here by that name.</p><p class="ak-pal-none-s">If it should be, <a class="link-u" href="mailto:${esc(AK.EMAIL)}?subject=Something%20missing%20on%20your%20site" data-no-curtain>tell me</a>.</p></div>`;
       list.innerHTML = html;
+      clr.hidden = !q;
+      list.classList.remove("is-in"); void list.offsetWidth; list.classList.add("is-in");   // rows fade in on each new result set (CSS)
       scroller.scrollTop = 0;
       status.textContent = palShown.length ? `${palShown.length} result${palShown.length === 1 ? "" : "s"}` : "No results";
       setActive(0, true);
@@ -303,6 +307,7 @@
       if (o) runItem(+o.dataset.i, e.metaKey || e.ctrlKey);
     });
     pal.querySelector(".ak-pal-x").addEventListener("click", () => pal.close());
+    clr.addEventListener("click", () => { input.value = ""; render(); input.focus(); });
     pal.querySelector("[data-pal-help]").addEventListener("click", () => { palOpener = null; pal.close(); openHelp(); });
     pal.addEventListener("click", (e) => { if (e.target === pal) pal.close(); }); // the backdrop
     pal.addEventListener("close", () => {

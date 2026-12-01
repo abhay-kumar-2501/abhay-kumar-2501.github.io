@@ -4,6 +4,8 @@
    note: true shows the Streamlit wake-up line, a string shows that text instead.
    The iframe is only created on open and removed on close.
    Styles: assets/css/live-dialog.css
+   The loading state's pixel grid, shimmer and elapsed time are adapted from beautifului.dev
+   (MIT License, Copyright (c) 2026 Shane Levine): see the notice in assets/css/bui.css.
    ========================================================= */
 (() => {
   const AK = (window.AK = window.AK || {});
@@ -25,14 +27,22 @@
       </div>
       <p class="live-note" hidden><span class="live-note-t"></span> If it stalls, <a class="live-note-a" target="_blank" rel="noopener" data-no-curtain>open it in a new tab</a>.</p>
       <div class="live-view">
-        <div class="live-loading" role="status"><span class="live-spin" aria-hidden="true"></span><span class="live-loading-t"></span></div>
+        <div class="live-loading"><span class="live-pix" aria-hidden="true">${"<i></i>".repeat(9)}</span><span class="live-loading-t" role="status"></span><span class="live-el figure" aria-hidden="true">0.0s</span></div>
         <p class="live-wake" hidden><span class="live-wake-i" aria-hidden="true"></span><span class="live-wake-t"></span></p>
       </div>`;
     document.body.append(dlg);
     const $d = (q) => dlg.querySelector(q);
     const view = $d(".live-view"), note = $d(".live-note"), loadT = $d(".live-loading-t");
-    const wake = $d(".live-wake"), wakeT = $d(".live-wake-t");
+    const wake = $d(".live-wake"), wakeT = $d(".live-wake-t"), elT = $d(".live-el");
     let frame = null, opener = null, slow = 0, cur = null, wakeTm = 0;
+    // Elapsed time beside the loader (after beautifului.dev's Loading State, MIT): a true count of how long this load
+    // has taken, so a slow wake-up reads as progress rather than a hang. Ticks ten times a second, only while loading.
+    let elTm = 0, elT0 = 0;
+    const elStop = () => { clearInterval(elTm); elTm = 0; };
+    const elStart = () => {
+      elStop(); elT0 = performance.now(); elT.textContent = "0.0s";
+      elTm = setInterval(() => { elT.textContent = ((performance.now() - elT0) / 1000).toFixed(1) + "s"; }, 100);
+    };
     // A Streamlit app's page "loads" as soon as its empty shell arrives; the app itself can take another 20 s to
     // draw. So after the frame loads, a slim line along the top keeps saying it is still waking, for a while.
     // It never covers the app or catches a click.
@@ -44,7 +54,8 @@
       clearTimeout(slow); unwake();
       view.classList.add("is-loading");
       loadT.textContent = `Loading ${name}…`;
-      frame = document.createElement("iframe");
+      elStart();
+      frame =document.createElement("iframe");
       frame.className = "live-frame";
       frame.title = `${name} — live app`;
       frame.loading = "lazy";
@@ -52,7 +63,7 @@
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       const sleepy = !!(cur && cur.sleepy);
       frame.addEventListener("load", () => {
-        clearTimeout(slow); view.classList.remove("is-loading");
+        clearTimeout(slow); elStop(); view.classList.remove("is-loading");
         if (!sleepy) return;
         wakeT.textContent = "Still waking up. It appears on its own.";
         wake.hidden = false;
@@ -86,7 +97,7 @@
     };
 
     dlg.addEventListener("close", () => {
-      clearTimeout(slow); unwake();
+      clearTimeout(slow); unwake(); elStop();
       if (frame) { frame.remove(); frame = null; }
       view.classList.remove("is-loading");
       document.documentElement.classList.remove("live-lock", "live-lock-gutter");

@@ -106,6 +106,7 @@
   display: flex; flex-direction: column; gap: 8px; transform-origin: 20px 0; opacity: 0; transform: translateY(-6px) scale(.97);
   transition: opacity .2s var(--ease), transform .3s var(--ease); }
 .cs-fact-slip.is-open { opacity: 1; transform: none; }
+.cs-fact-slip[hidden] { display: none; }
 .cs-fact-slip .cs-fact-n { color: var(--ink); font-weight: 500; }
 .cs-fact-slip p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
 .cs-fact-slip a { align-self: flex-start; font-size: 14px; padding: 4px 0; }
@@ -170,11 +171,22 @@ html:not(.js) .cs-sent-adjust { display: none; }
   .cs-sent-inl, .coin-tally.is-hit .coin-k { animation: none; }
 }
 /* Footnote back-links: a 32px box with a 44px hit area */
-.cs-sentiment .ak-fn-back { position: relative; display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; vertical-align: middle; border-radius: 6px; }
-.cs-sentiment .ak-fn-back::after { content: ""; position: absolute; inset: -6px; }
+/* The visible box stays inside the line (no taller last line); the invisible ::after carries a ~44px target */
+.cs-sentiment .ak-fn-back { position: relative; display: inline-grid; place-items: center; min-width: 28px; min-height: 22px; line-height: 1; vertical-align: 0; border-radius: 6px; }
+.cs-sentiment .ak-fn-back::after { content: ""; position: absolute; inset: -11px -8px; }
 
 /* Touch: the dial's value gets a 40px+ hit area (a touch wider, and taller by a pseudo-element; it sits above the steppers) */
 @media (pointer: coarse), (max-width: 800px) {
   .coin-dial.is-live .coin-val { padding: 0 4px; }
   .coin-dial.is-live .coin-val::after { content: ""; position: absolute; left: -2px; right: -2px; top: -9px; bottom: -9px; }
+}
+
+/* Figure 3 cue: touch screens are told to tap, not hover */
+.cue-tap { display: none; }
+@media (hover: none) { .cue-hov { display: none; } .cue-tap { display: inline; } }
+
+/* Phones: the section subtitle sits on its own line, so its leading dash goes (as on About and Record) */
+@media (max-width: 600px) {
+  .cs-sentiment .sect-head .sect-dash { display: none; }
+  .cs-fact-src { font-size: 11px; padding: 3px 9px; }
 }

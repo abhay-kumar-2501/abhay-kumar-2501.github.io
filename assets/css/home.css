@@ -260,7 +260,7 @@
 .thesis.is-static { height: auto; }
 .thesis.is-static .thesis-sticky { position: relative; height: auto; min-height: 100vh; padding-bottom: 46vh; }
 .thesis.is-static .thesis-stage { display: grid; gap: 40px; padding-top: 32px; padding-bottom: 32px; }
-.thesis.is-static .thesis-st { position: static; opacity: 1 !important; transform: none !important; filter: none !important; }
+.thesis.is-static .thesis-st { position: static; opacity: 1 !important; transform: none !important; filter: none !important; visibility: visible !important; }
 .thesis.is-static .thesis-chart { bottom: 64px; height: 36vh; }
 .thesis.is-static .thesis-foot { position: absolute; bottom: 0; left: 0; right: 0; margin: 0 auto; }
 
@@ -793,10 +793,11 @@ html:not(.js) .ticker-cue { display: none; }
 }
 
 /* ---------- Final pass: fixes ---------- */
-/* Make the call: phones drop "Question " from the panel label ("1 of 4 · Make the call"), and it may wrap rather than clip. */
+/* Make the call: phones drop " · Make the call" from the panel label, so it stays on one line. */
 @media (max-width: 700px) {
-  .call-label .cl-long { display: none; }
-  .call-label { white-space: normal; overflow: visible; line-height: 1.35; padding: 6px 0; letter-spacing: .02em; text-wrap: balance; }
+  .call-label .cl-tail { display: none; }   /* "Question 1 of 4" on one line; the card was just opened by "Make the call" */
+  .call-label { letter-spacing: .02em; }
+  .call-gist { display: none; }   /* the folded intro already said it */
 }
 /* "Check my line" before the line is drawn: plainly disabled (no fill, dashed edge), but its words stay readable in both themes. */
 .call .call-go:disabled, .call .call-go:disabled:hover { opacity: 1; background: var(--paper-3); color: var(--ink-2);
@@ -816,3 +817,111 @@ html:not(.js) .ticker-cue { display: none; }
   .hero { align-items: flex-start; padding-top: calc(var(--header-h) + clamp(16px, 9vh - 43px, 80px)); }
   .hero-grid { align-items: start; }
 }
+
+/* =========================================================
+   Phones (≤ 700px): one calm column. The person first, the game one tap away,
+   no pinned scenes, secondary toys put away. Desktop is untouched.
+   ========================================================= */
+.ask-acts { display: inline; }
+/* "Make the call", folded (call.js renders this only on phones, until it is opened). */
+.call-intro { padding: 14px 0 0; }
+.call-intro-t { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 21px; line-height: 1.3; color: var(--ink);
+  font-variation-settings: "SOFT" 40, "WONK" 0; text-wrap: balance; }
+.call-intro-acts { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 16px; }
+.call-intro-acts .call-go { width: 100%; height: 48px; }
+.call-intro-acts .call-skip { align-self: center; }
+.call[data-round="intro"] .call-ticks { display: none; }
+
+@media (max-width: 700px) {
+  /* Hero: name, one line, the ways in, two facts. The clock toy and the facts the eyebrow already gives step aside. */
+  .hero { padding: calc(var(--header-h) + 24px) 0 40px; }
+  .hero-grid { row-gap: 28px; }
+  .hero-eyebrow { font-size: 12px; }
+  .hero-lede { font-size: 20px; line-height: 1.38; max-width: 26ch; }
+  .hero-contact { margin-top: 14px; font-size: 15px; }
+  .hero-open { margin-top: 4px; }
+  .hero-facts { margin-top: 10px; padding-top: 12px; font-size: 13.5px; }
+  .hero-facts .hf-sep, .hero-facts .hf-sep + .hf { display: none; }
+  .hero-here { display: none; }
+  .hero-facts .hf-a { white-space: nowrap; }
+  .copy-mail--hero { width: 30px; height: 30px; margin-left: 4px; border-radius: 50%; }
+  .copy-mail--hero::before { inset: -7px; }
+  .call { --pad: 18px; border-radius: 12px; }
+  .call-head { min-height: 40px; }
+
+  /* The ticker is a desktop toy (it is aria-hidden; nothing in it is lost). */
+  .ticker { display: none; }
+
+  /* Section rhythm: 64 / 28. */
+  .work-prev { padding-top: 24px; padding-bottom: 56px; }
+  .asking { padding-top: 56px; padding-bottom: 64px; }
+  body[data-page="home"] .sect-head { margin-bottom: 28px; }
+
+  /* § 01 cases: shorter charts, no tag chips. */
+  .case { padding: 20px 20px 22px; }
+  .case-chart { height: 128px; margin: 16px 0 30px; }
+  .case-title { margin-top: 12px; font-size: 30px; }
+  .case-q { font-size: 18px; line-height: 1.35; }
+  .case-s { font-size: 15.5px; line-height: 1.55; margin-top: 10px; }
+  .case-tags { display: none; }
+  .case-cta { padding-top: 18px; min-height: 44px; font-size: 15px; }
+  .ship-strip { margin-top: 40px; }
+  .ship-h { row-gap: 2px; }
+  .ship-sub { flex: 1 1 100%; order: 3; font-size: 14px; }
+  .ship-all { min-height: 32px; display: inline-flex; align-items: center; }
+  .ship-d { font-size: 15px; }
+  .ship-live { font-size: 12px; min-height: 40px; }
+  .cases-note { margin-top: 20px; font-size: 12px; }
+
+  /* § 02 open questions: the two links (and "I'd like to know too") sit on their own row under each question. */
+  .asking-list li { padding: 18px 0 16px 34px; }
+  .asking-list li::before { top: 22px; }
+  .asking-list .body { font-size: 16.5px; line-height: 1.55; color: var(--ink); }
+  .asking-list li:first-child { border-top: 0; padding-top: 4px; }
+  .asking-list li:first-child::before { top: 8px; }
+  .ask-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 6px; font-size: 14.5px; }
+  .ask-acts .link-u { display: inline-flex; align-items: center; min-height: 40px; }
+  .ask-acts .ask-sep { display: none; }
+  /* "I'd like to know too" only tunes the email's subject line; on a phone it is one row too many. */
+  .ask-acts .ask-me { display: none; }
+  .asking-cta { font-size: 16px; margin-top: 24px; }
+
+  /* § 03 the thesis: no pin on phones (home.js sets .is-static); three statements, then the finished chart. */
+  .thesis.is-static .thesis-sticky { min-height: 0; padding-bottom: 8px; overflow: visible; }
+  .thesis.is-static .thesis-head { padding-top: 8px; padding-bottom: 0; }
+  .thesis.is-static .thesis-count, .thesis.is-static .thesis-ticks { display: none; }
+  .thesis.is-static .thesis-stage { gap: 20px; padding-top: 22px; padding-bottom: 0; }
+  .thesis.is-static .thesis-st { font-size: clamp(28px, 8.2vw, 34px); line-height: 1.1; max-width: 18ch; }
+  .thesis.is-static .thesis-k { margin-bottom: 8px; font-size: 11.5px; }
+  .thesis.is-static .thesis-chart { position: relative; left: auto; right: auto; bottom: auto; height: 190px; margin: 40px var(--gutter) 0; }
+  .thesis.is-static .thesis-foot { position: relative; bottom: auto; padding-top: 18px; padding-bottom: 0; }
+  .thesis.is-static .thesis-cta { white-space: normal; }
+  .thesis.is-static .th-tag { font-size: 12px; }
+
+  /* § 05 figures: one column; the figure and its label share a line, the note runs under them. The tick ruler is a
+     pointer toy and steps aside; the source tab stays. */
+  .figs { padding-top: 64px; padding-bottom: 64px; }
+  /* The first figure's own top rule stands in for the heading's underline (two rules 28px apart read as a mistake). */
+  body[data-page="home"] .figs .sect-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 14px; }
+  .figs-grid { grid-template-columns: minmax(0, 1fr); row-gap: 28px; }
+  .fig { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-items: center; padding-top: 14px; }
+  .fig-k { grid-column: 1 / -1; font-size: 12px; }
+  .fig-n { grid-column: 1; margin: 6px 0 0; font-size: 42px; }
+  .fig-l { grid-column: 2; margin-top: 6px; font-size: 15.5px; line-height: 1.3; }
+  .fig-c { grid-column: 1 / -1; max-width: none; margin-top: 8px; font-size: 15px; }
+  .fig .fig-try { grid-column: 1 / -1; }
+  .fm, .fm-read { display: none; }
+  .fig.is-measuring .fig-k { opacity: 1; transform: none; }
+
+  /* Off the clock */
+  section.off { padding-bottom: 64px; }
+  .off-strip { padding: 20px; gap: 12px; }
+  .off-art { max-width: 280px; }
+  .off-h { font-size: 21px; }
+}
+@media (max-width: 400px) {
+  /* Narrow phones: the two facts stack cleanly instead of leaving a dangling separator. */
+  .hero-facts .hf:first-child { display: flex; flex-wrap: wrap; column-gap: .9em; }
+  .hero-facts .hf:first-child > .sep { display: none; }
+}
+

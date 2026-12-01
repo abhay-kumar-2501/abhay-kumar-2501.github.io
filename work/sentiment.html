@@ -16,11 +16,11 @@
 <script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/base.css?v=15">
-<link rel="stylesheet" href="../assets/css/work.css?v=23">
+<link rel="stylesheet" href="../assets/css/base.css?v=17">
+<link rel="stylesheet" href="../assets/css/work.css?v=26">
 <link rel="stylesheet" href="../assets/css/surface.css?v=3">
-<link rel="stylesheet" href="../assets/css/sentiment-play.css?v=4">
-<link rel="stylesheet" href="../assets/css/sentiment-explore.css?v=5">
+<link rel="stylesheet" href="../assets/css/sentiment-play.css?v=6">
+<link rel="stylesheet" href="../assets/css/sentiment-explore.css?v=6">
 </head>
 <body data-page="case" data-root="../" data-next="agents" class="cs-sentiment">
 <main id="main">
@@ -46,7 +46,7 @@
     <ul class="cs-facts cs-sent-facts" aria-label="The study in four numbers">
       <li><b class="figure" data-count="6.5" data-decimals="1" data-suffix="M" data-prov="Roughly 6.5 million US-economy news stories from Alexandria Technology’s AE@USA feed, 2000–2023." data-prov-href="work/sentiment.html#ch1" data-prov-link="Where the data came from">6.5M</b><span class="label">News stories, 2000–2023</span></li>
       <li><b class="figure" data-count="522" data-prov="Trading days from 2 January 2024 to January 2026 that the model never saw while it was being fitted." data-prov-href="work/sentiment.html#scene" data-prov-link="See the holdout">522</b><span class="label">Unseen holdout days</span></li>
-      <li><b class="figure" data-count="12.95" data-decimals="2" data-prefix="−" data-suffix="%" data-prov="The report’s exact holdout result. The chart shapes on this page are traced from the study’s own charts; the headline figures are not traced." data-prov-href="work/sentiment.html#scene" data-prov-link="See the holdout">−12.95%</b><span class="label">Strategy · vs +47.09% buy-and-hold</span></li>
+      <li><b class="figure" data-count="12.95" data-decimals="2" data-prefix="−" data-suffix="%" data-prov="The report’s exact holdout result. The holdout curves on this page are the instructor’s daily results and end on these figures; only the 2019–23 validation curves are traced from our charts." data-prov-href="work/sentiment.html#scene" data-prov-link="See the holdout">−12.95%</b><span class="label">Strategy · vs +47.09% buy-and-hold</span></li>
       <li><b class="figure" data-count="49.81" data-decimals="2" data-suffix="%" data-prov="From the final report: on the 522 holdout days the model called the next day’s direction right 49.81% of the time. A fair coin lands near 50%." data-prov-href="work/sentiment.html#coin" data-prov-link="Flip the coin yourself">49.81%</b><span class="label">Days it called the direction right (a coin flip)</span></li>
     </ul>
   </div>
@@ -144,7 +144,7 @@
             <div class="cs-step cs-sent-step" data-step="1">
               <span class="label">Step 2 · Holdout begins, Jan 2024</span>
               <h3 class="h3">Unseen data. At first, it keeps up.</h3>
-              <p>522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, and its rolling 60-day hit rate (how often it called the direction right) touches about 66%.</p>
+              <p>522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, then briefly runs ahead in July, and its rolling 60-day hit rate (how often it called the direction right) touches about 66%.</p>
             </div>
             <div class="cs-step cs-sent-step" data-step="2">
               <span class="label">Step 3 · The break</span>
@@ -176,7 +176,7 @@
               </dl>
             </div>
           </div>
-          <figcaption><span class="label">Fig. 1</span> <span class="cap">Growth of $1: validation, then the 2024–26 holdout, with rolling 60-day accuracy beneath.</span> <span class="note">Traced from our charts; figures from the final report. <a class="link-u" href="#explore" data-open-explorer>Open it up ↓</a></span></figcaption>
+          <figcaption><span class="label">Fig. 1</span> <span class="cap">Growth of $1: validation, then the 2024–26 holdout, with rolling 60-day accuracy beneath.</span> <span class="note">Holdout from the instructor&rsquo;s daily results; validation traced from our charts. <a class="link-u" href="#explore" data-open-explorer>Open it up ↓</a></span></figcaption>
         </figure>
       </div>
     </div>
@@ -210,7 +210,7 @@
         </div>
       </div>
 
-      <div class="sx-frame" data-ak-still tabindex="0" role="group" aria-label="Fig. 2, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the traced points." aria-describedby="sx-help">
+      <div class="sx-frame" data-ak-still tabindex="0" role="group" aria-label="Fig. 2, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the stored points." aria-describedby="sx-help">
         <canvas class="sx-base" aria-hidden="true"></canvas>
         <canvas class="sx-over" aria-hidden="true"></canvas>
         <div class="sx-read" aria-hidden="true"></div>
@@ -232,8 +232,8 @@
       </div>
       <div class="sx-help" data-ak-still>
         <ul class="sx-hchips" aria-label="How to use it">
-          <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M3 8h10"/><circle cx="8" cy="8" r="2.2"/></svg>Point to read</li>
-          <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4v8M14 4v8M5 8h6M5 8l2-2M5 8l2 2M11 8l-2-2M11 8l-2 2"/></svg>Drag across to zoom</li>
+          <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M3 8h10"/><circle cx="8" cy="8" r="2.2"/></svg><span><span class="cue-hov">Point</span><span class="cue-tap">Slide a finger</span> to read</span></li>
+          <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4v8M14 4v8M5 8h6M5 8l2-2M5 8l2 2M11 8l-2-2M11 8l-2 2"/></svg><span><span class="cue-hov">Drag across</span><span class="cue-tap">Hold, then drag</span> to zoom</span></li>
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13"/><rect x="6" y="5" width="4" height="6" rx="2"/></svg>Drag the line</li>
         </ul>
         <details class="sx-hmore">
@@ -275,7 +275,7 @@
         <div class="sx-wfoot" data-ak-still><p class="sx-wmsg note"></p><button type="button" class="sx-btn sx-wreset" disabled>Back to the study&rsquo;s settings</button></div>
       </div>
       <p class="sr-only sx-live" aria-live="polite"></p>
-      <figcaption data-ak-still><span class="label">Fig. 2</span> <span class="cap">Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout.</span> <span class="note">Traced from our charts; the dashed ochre line is the study&rsquo;s split.</span></figcaption>
+      <figcaption data-ak-still><span class="label">Fig. 2</span> <span class="cap">Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout.</span> <span class="note">Holdout from the instructor&rsquo;s daily results; validation traced from our charts. The dashed ochre line is the study&rsquo;s split.</span></figcaption>
     </figure>
     </div>
     <p class="sx-nojs note cs-wide">This figure needs JavaScript. The figures in Fig. 1 and the text stand without it.</p>
@@ -299,7 +299,7 @@
           <span class="label" data-x="tag">Kept · negative</span>
           <h3 class="h3" data-x="title">Tone of market news</h3>
           <p data-x="text">Positive market news is already priced in. The model bets against it: the brighter the coverage, the weaker the next day it expects.</p>
-          <span class="cue" id="feat-cue" aria-hidden="true">Hover or tap a feature to read it</span>
+          <span class="cue" id="feat-cue" aria-hidden="true"><span><span class="cue-hov">Hover or tap</span><span class="cue-tap">Tap</span> a feature to read it</span></span>
         </div>
         <div class="cs-sent-read">
           <div><b id="reg-nz">6/15</b><span class="label" id="reg-nz-l">Features kept</span></div>
@@ -367,7 +367,7 @@
     </ol>
 
     <div class="sect-head" data-reveal>
-      <span class="num">§ 06</span><span class="title">Deliverables</span><span class="sect-sub">— the group report and the deck</span><span class="fill"></span><span class="aside">Available on request</span>
+      <span class="num">§ 06</span><span class="title">Deliverables</span><span class="sect-sub"><span class="sect-dash">— </span>the group report and the deck</span><span class="fill"></span><span class="aside">Available on request</span>
     </div>
     <div class="cs-deliverables">
       <div class="cs-doc card" data-reveal>
@@ -393,8 +393,8 @@
       <li id="fn-1">The news is Alexandria Technology&rsquo;s AE@USA feed of US-economy stories, 2000–2023, about 6.5 million of them. Market returns are daily S&amp;P 500 close-to-close. That was the data we built the model on; the news and returns for the holdout, January 2024 to January 2026, were held back until it had been scored (note 3). The raw data isn&rsquo;t posted here. <a class="ak-fn-back" href="#fnref-1" aria-label="Back to text">↩</a></li>
       <li id="fn-2">The cutoff is the main guard against lookahead, which is using information that wasn&rsquo;t available yet: 4 PM Eastern, timezone- and daylight-saving-aware, so a story only counts toward a return someone could have traded on. We also shifted rolling features by a day, never shuffled rows, and fit the scaler on training data only. These guard the obvious leaks; they don&rsquo;t prove there are none. <a class="ak-fn-back" href="#fnref-2" aria-label="Back to text">↩</a></li>
       <li id="fn-3">One fit, one split: trained on January 2000 to March 2019, tuned on March 2019 to December 2023, then scored on the holdout with no refitting. We never saw the holdout data: our instructor ran our prediction file on it one trading day at a time and sent back the results. A rolling walk-forward refit would be a different test, and we didn&rsquo;t run one. <a class="ak-fn-back" href="#fnref-3" aria-label="Back to text">↩</a></li>
-      <li id="fn-4">The curves on this page are traced from the charts in our deck, so they are close, not exact. The traced holdout ends at about −12.6% for the strategy and +47.0% for buy-and-hold, and its deepest drawdown is about −38.7%; the report&rsquo;s exact figures are −12.95%, +47.09% and −41.08%. The traced validation curves end at about +43% and +68%, but our notebook&rsquo;s final values are $1.33 for the strategy and $1.68 for buy-and-hold, so read the strategy&rsquo;s validation curve as a rough shape, not a result. The trace also misses the strategy&rsquo;s brief fall in the March 2020 crash. The validation rates, 8.31% and 13.17% a year, are the average daily return times 252, not compounded; compounded, $1.33 and $1.68 over those 1,208 trading days come to about 6.2% and 11.4% a year. Wherever a figure has two decimals, it is the report&rsquo;s. <a class="ak-fn-back" href="#fnref-4" aria-label="Back to text">↩</a></li>
-      <li id="fn-5">The study&rsquo;s results are before trading costs. The what-if works only on the traced curves: the blend rebalances at each traced point (roughly every four trading days in validation, every day or two in the holdout), and the cost is charged on the strategy&rsquo;s share as cost × the assumed share of days the position changes, per trading day. Both the cost and that share are your assumptions, not measurements from the study. <a class="ak-fn-back" href="#fnref-5" aria-label="Back to text">↩</a></li>
+      <li id="fn-4">The 2024–26 holdout curves on this page are the instructor&rsquo;s real daily results for our model, compounded from $1, so they end exactly on the report&rsquo;s −12.95% and +47.09%, with the −41.08% drawdown bottoming on 9 April 2025. Only the 2019–23 validation curves are traced from the charts in our deck, so they are close, not exact. They end at about +43% and +68%, but our notebook&rsquo;s final values are $1.33 for the strategy and $1.68 for buy-and-hold, so read the strategy&rsquo;s validation curve as a rough shape, not a result. The trace also misses the strategy&rsquo;s brief fall in the March 2020 crash. The validation rates, 8.31% and 13.17% a year, are the average daily return times 252, not compounded; compounded, $1.33 and $1.68 over those 1,208 trading days come to about 6.2% and 11.4% a year. Wherever a figure has two decimals, it is the report&rsquo;s. <a class="ak-fn-back" href="#fnref-4" aria-label="Back to text">↩</a></li>
+      <li id="fn-5">The study&rsquo;s results are before trading costs. The what-if works only on the stored curves: the blend rebalances at each stored point (roughly every four trading days in the traced validation, every trading day in the holdout), and the cost is charged on the strategy&rsquo;s share as cost × the assumed share of days the position changes, per trading day. Both are your assumptions, not measurements from the study. For scale: in the holdout the real position flipped on about 41% of days. <a class="ak-fn-back" href="#fnref-5" aria-label="Back to text">↩</a></li>
       <li id="fn-6">The model saw standardized features, so the coefficients compare like with like. The magnitudes in Fig. 3 are read off our coefficient chart and shown relative to the largest; the signs are exact. <a class="ak-fn-back" href="#fnref-6" aria-label="Back to text">↩</a></li>
       <li id="fn-7">On the holdout: information coefficient −0.02 (t = −0.47), directional accuracy 49.81%, out-of-sample R² of about −0.01. The information coefficient measures how well the daily signal lined up with the next day&rsquo;s return; this one isn&rsquo;t distinguishable from zero. <a class="ak-fn-back" href="#fnref-7" aria-label="Back to text">↩</a></li>
       <li id="fn-8">The coins in Fig. 4 are simulated in your browser. The read-out uses 2,000 seeded coins of 522 flips each, so its numbers are the same for everyone; the coins you flip are new on every visit. The 522-day range is p ± 1.96·√(p(1−p)/522). It treats days as independent, which daily returns only roughly are. <a class="ak-fn-back" href="#fnref-8" aria-label="Back to text">↩</a></li>
@@ -402,10 +402,10 @@
   </section>
 
 </main>
-<script src="../assets/js/site.js?v=27" defer></script>
-<script src="../assets/js/sentiment.js?v=13" defer></script>
-<script src="../assets/js/coin.js?v=2" defer></script>
-<script src="../assets/js/sentiment-explore.js?v=5" defer></script>
-<script src="../assets/js/surface.js?v=3" defer></script>
+<script src="../assets/js/site.js?v=30" defer></script>
+<script src="../assets/js/sentiment.js?v=16" defer></script>
+<script src="../assets/js/coin.js?v=3" defer></script>
+<script src="../assets/js/sentiment-explore.js?v=7" defer></script>
+<script src="../assets/js/surface.js?v=6" defer></script>
 </body>
 </html>

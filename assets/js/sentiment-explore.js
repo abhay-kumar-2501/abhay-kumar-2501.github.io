@@ -10,10 +10,10 @@
       · a dividing line to drag: left = what you judge on, right = what came next.
         The study's own line (January 2024) is marked. The 2000–2019 training years are not in
         the stored data, so they are not shown.
-      · a what-if on the stored (traced) curves: blend with buy-and-hold, charge a cost per
+      · a what-if on the stored curves: blend with buy-and-hold, charge a cost per
         position change. Not a re-fit model; nothing here changes the study's numbers.
    Uses AK.detail's shared loop and springs when present; plain rAF otherwise.
-   Data: assets/data/sentiment.json (curves traced from our charts).
+   Data: assets/data/sentiment.json (validation traced from our charts; holdout = the instructor's daily results).
    ========================================================= */
 (() => {
   "use strict";
@@ -200,7 +200,8 @@
   let E = null;          // elements
 
   const prep = (j) => {
-    // Each window starts at $1 on its first day; the traced rows begin a few days in.
+    // Each window starts at $1 on its first day (the traced validation rows begin a few days in;
+    // the holdout's $1 start row at 2024.0 is replaced by this one).
     const win = (rows, start, key) => {
       const r = [[start, 1, 1], ...rows.filter((x) => x[0] > start + 1e-6)];
       return { key, x: r.map((q) => q[0]), bh: r.map((q) => q[1]), st: r.map((q) => q[2]) };
@@ -222,7 +223,7 @@
   };
 
   // What-if on one window's stored curve: w in the strategy (rest in buy-and-hold, rebalanced at
-  // each traced point), and a cost on the strategy's share: bps per position change × the
+  // each stored point: a traced point in validation, every trading day in the holdout), and a cost on the strategy's share: bps per position change × the
   // assumed share of trading days on which the position changes.
   const whatIf = (W, w, bps, flip) => {
     const out = [1];
@@ -488,7 +489,7 @@
     if (acc !== null) { dot(x, AY(acc), C.ink2, 2.5); lines.push(`<span>60-day accuracy <b>${Math.round(acc * 100)}%</b></span>`); }
     const seg = D.seg[k] === "v" ? "Validation" : "Holdout";
     const since = S.scale === "rep" ? (D.seg[k] === "v" ? "since Mar 2019" : "since Jan 2024") : `since ${when(S.z[0])}`;
-    const html = `<span class="sx-r-h"><b>${when(D.X[k])}</b> · ${seg} · ${since}</span>${lines.join("")}<span class="sx-r-n">traced from our charts, so ≈</span>`;
+    const html = `<span class="sx-r-h"><b>${when(D.X[k])}</b> · ${seg} · ${since}</span>${lines.join("")}${D.seg[k] === "v" ? `<span class="sx-r-n">traced from our charts, so ≈</span>` : ""}`;
     if (html !== E.read._h) { E.read.innerHTML = html; E.read._h = html; }
     E.read.classList.add("is-on");
     const cw = E.read.offsetWidth;
@@ -610,10 +611,10 @@
     const hSt = D.H.st[D.H.st.length - 1] - 1, vSt = D.V.st[D.V.st.length - 1] - 1;
     const hBh = D.H.bh[D.H.bh.length - 1] - 1;
     E.wSum.innerHTML = `
-      <div><span class="label">Holdout, Jan 2024 → Jan 2026</span><b>${pct(hEnd)}</b><span class="note">strategy as traced ${pct(hSt)} · buy &amp; hold ${pct(hBh)}</span></div>
+      <div><span class="label">Holdout, Jan 2024 → Jan 2026</span><b>${pct(hEnd)}</b><span class="note">strategy ${pct(hSt)} · buy &amp; hold ${pct(hBh)}</span></div>
       <div><span class="label">Validation, Mar 2019 → Dec 2023</span><b>${pct(vEnd)}</b><span class="note">strategy as traced ${pct(vSt)}</span></div>`;
     E.wMsg.textContent = isStudy
-      ? "At these settings the what-if is just the strategy as traced, before costs."
+      ? "At these settings the what-if is just the strategy itself, before costs."
       : `Costs at these settings take roughly ${(drag * 100).toFixed(1)}% a year off the whole portfolio. ${S.w < 1 ? `The other ${Math.round((1 - S.w) * 100)}% sits in buy-and-hold.` : ""}`.trim();
     E.wReset.disabled = isStudy && S.flip === 0.5;
 
@@ -744,7 +745,7 @@
     on(f, "dblclick", (e) => { if (e.target === E.split || E.split.contains(e.target)) return; if (isZoomed()) resetZoom(); });
     on(document, "pointerdown", (e) => { if (!f.contains(e.target) && S.ci !== null) setCross(null); });
 
-    // Keyboard on the focused chart: arrows step one traced point.
+    // Keyboard on the focused chart: arrows step one stored point.
     on(f, "focus", () => { if (!f.matches(":focus-visible")) return; if (S.ci === null) setCross(nearest(S.z[1])); announce(); });
     on(f, "blur", () => setCross(null));
     on(f, "keydown", (e) => {
@@ -984,7 +985,7 @@
     disclosure();
     if (!fig) return;
     if (D) { startExplorer(); return; }
-    if (!dataP) dataP = fetch(AK.root + "assets/data/sentiment.json").then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+    if (!dataP) dataP = fetch(AK.root + "assets/data/sentiment.json?v=2").then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
     dataP.then((j) => { D = prep(j); if (ac) startExplorer(); }).catch(failExplorer);
   };
   const stop = () => {

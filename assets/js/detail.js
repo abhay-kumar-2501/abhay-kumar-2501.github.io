@@ -50,7 +50,7 @@
   const still = (el) => !!el.closest("[data-ak-still]");
 
   const css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=7";
+  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=9";
   document.head.append(css);
 
   /* =========================================================

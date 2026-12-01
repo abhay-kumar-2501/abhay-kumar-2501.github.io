@@ -8,7 +8,7 @@
      answers as a list); this script upgrades it and reuses that
      HTML when the visitor skips.
    - Round 1 draws the study's real holdout curves from
-     assets/data/sentiment.json (traced from the report's chart);
+     assets/data/sentiment.json (the instructor's daily holdout results);
      the visitor draws the strategy's line past mid-2024, then
      sees the real one (styles: assets/css/call-draw.css).
    - Progress is kept in sessionStorage, so a reload or a trip to
@@ -96,7 +96,7 @@
 
   /* ---------- Round 1 data ---------- */
   let data = null, dataFailed = false;
-  const dataReady = fetch(R + "assets/data/sentiment.json")
+  const dataReady = fetch(R + "assets/data/sentiment.json?v=2")
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((d) => { data = d.holdout.rows; })
     .catch(() => { dataFailed = true; });
@@ -186,7 +186,7 @@
     if (cleanup) { cleanup(); cleanup = null; }
     const i = st.r, Q = ROUNDS[i];
     const v0 = st.revealed && st.g[i] != null ? st.g[i] : st.cur[i];
-    label.innerHTML = `<span class="cl-long">Question </span>${i + 1} of ${ROUNDS.length} · Make the call`;   // phones drop "Question " (home.css)
+    label.innerHTML = `<span class="cl-long">Question </span>${i + 1} of ${ROUNDS.length}<span class="cl-tail"> · Make the call</span>`;   // phones drop the tail (home.css)
     st.far = Math.max(st.far || 0, i);
     setTicks(i);
     const ghost = st.prev && st.prev[i] != null ? st.prev[i] : null;
@@ -225,7 +225,7 @@
           <input class="call-range" id="call-ctl" type="range" min="${Q.min}" max="${Q.max}" step="1" value="${v0}" aria-label="Your guess for the strategy’s return" aria-describedby="call-q">
           <div class="cm-scale" aria-hidden="true">${scale}</div>
         </div>
-        <p class="note cc-src">Holdout, Jan 2024 – Jan 2026. Traced from the study’s holdout chart; figures from the final report.</p>` : `
+        <p class="note cc-src">Holdout, Jan 2024 – Jan 2026. The instructor’s daily results for our model; figures from the final report.</p>` : `
         <div class="cm">
           <div class="cm-track">
             ${ghost != null ? `<span class="cm-ghost" aria-hidden="true" style="--a:${gf(ghost)}"><span>last time</span></span>` : ""}
@@ -364,8 +364,11 @@
     };
     const next = () => {
       if (st.r < ROUNDS.length - 1) {
-        st.r += 1; st.revealed = st.g[st.r] != null; save();
-        renderRound(st.revealed ? { focusPrompt: true, noPulse: true } : { focusCtl: true });
+        // Through morph: on a phone the next question is a different height and its top may be above the screen.
+        morph(() => {
+          st.r += 1; st.revealed = st.g[st.r] != null; save();
+          renderRound(st.revealed ? { focusPrompt: true, noPulse: true } : { focusCtl: true });
+        });
       } else {
         morph(() => { st.mode = "end"; save(); renderEnd(true); });
       }
@@ -646,7 +649,36 @@
     if (moveFocus) focus(h);
   };
 
+  /* ---------- Phones: the panel opens folded, so the person comes first and the game is one tap away ---------- */
+  const phoneMQ = matchMedia("(max-width: 700px)");
+  const untouched = () => st.mode === "play" && !st.open && st.r === 0 && st.g.every((x) => x == null);
+  const renderIntro = () => {
+    if (cleanup) { cleanup(); cleanup = null; }
+    label.textContent = "Make the call · 4 questions";
+    setTicks(-1);
+    panel.dataset.round = "intro";
+    panel.classList.remove("is-revealed");
+    view.innerHTML = `
+      <div class="call-intro">
+        <h2 class="call-intro-t">Four questions from my work. Make your call, then see what the data said.</h2>
+        <div class="call-intro-acts">
+          <button class="call-go call-open" type="button">Make the call <span class="arr" aria-hidden="true">→</span></button>
+          <button class="call-skip call-intro-skip" type="button">Skip to the answers</button>
+        </div>
+      </div>`;
+    view.querySelector(".call-open").addEventListener("click", () => {
+      morph(() => { st.open = true; save(); renderRound({ focusPrompt: true }); });
+      // The opened card is taller than what is left of the screen: bring its top up under the header.
+      const r = panel.getBoundingClientRect(), hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 64;
+      if (r.top > hh + 12) scrollTo({ top: Math.max(0, scrollY + r.top - hh - 12), behavior: reduce ? "instant" : "smooth" });
+    });
+    view.querySelector(".call-intro-skip").addEventListener("click", () => morph(() => { st.open = true; st.mode = "skip"; save(); renderSkip(true); }));
+  };
+  const onPhoneChange = () => { if (!phoneMQ.matches && panel.dataset.round === "intro") renderRound({ noPulse: true }); };
+  if (phoneMQ.addEventListener) phoneMQ.addEventListener("change", onPhoneChange); else if (phoneMQ.addListener) phoneMQ.addListener(onPhoneChange);
+
   if (st.mode === "end") renderEnd(false);
   else if (st.mode === "skip") renderSkip(false);
+  else if (phoneMQ.matches && untouched()) renderIntro();
   else renderRound({ noPulse: st.r > 0 || st.cur[0] !== ROUNDS[0].start });
 })();

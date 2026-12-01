@@ -610,7 +610,7 @@
   const init = () => {
     ctl = new AbortController();
     const sig = { signal: ctl.signal }, psig = { signal: ctl.signal, passive: true };
-    alloc(innerWidth < 700 ? 1300 : 2600);
+    alloc(innerWidth < 480 ? 1000 : innerWidth < 700 ? 1300 : 2600);
     formed = false; shape = ""; simT = 0; trail = []; waves = []; wake = null; drag = null; ptr = null;
     perf.ema = 0; perf.over = 0; perf.under = 0; perf.ceil = 0; perf.raised = -1e9; capKey = null; capPending = false;
     readColours(); resize();

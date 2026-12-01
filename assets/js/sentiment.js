@@ -1,8 +1,9 @@
 /* =========================================================
    sentiment.js — Case 02.1 "Reading the News"
-   1. Sticky scroll scene: the study's real (traced) validation and
-      holdout curves, told in four steps (validate → holdout → break → verdict).
-      Data: assets/data/sentiment.json. Headline figures are the report's.
+   1. Sticky scroll scene: the study's validation curves (traced from our deck) and
+      holdout curves (the instructor's daily results), told in four steps
+      (validate → holdout → break → verdict). Data: assets/data/sentiment.json.
+      Headline figures are the report's.
       1b. A playhead on that chart (scrub the revealed range; five event pins).
    2. "What the model kept": the fitted Elastic Net's 15 coefficients
       (relative magnitudes, exact signs) + a LASSO ↔ Ridge mix slider.
@@ -20,7 +21,7 @@
   const pct = (v, d = 0) => (v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v * 100).toFixed(d) + "%";
 
   /* =======================================================
-     1. Scene chart (real traced series)
+     1. Scene chart (traced validation, daily holdout)
      ======================================================= */
   const scene = document.getElementById("scene");
   const canvas = document.getElementById("sent-canvas");
@@ -388,7 +389,7 @@
     // A tap elsewhere puts the read-out away (touch leaves it up after a drag).
     document.addEventListener("pointerdown", (e) => { if (H.read && !frame.contains(e.target)) { H.read = false; placeHead(); } });
 
-    // Keyboard: arrows step one traced row, Home/End jump, PageUp/PageDown jump between pins.
+    // Keyboard: arrows step one stored row (a traced point in validation, a trading day in the holdout), Home/End jump, PageUp/PageDown jump between pins.
     H.grip.addEventListener("focus", () => { if (H.grip.matches(":focus-visible")) { H.read = true; placeHead(); } });
     H.grip.addEventListener("blur", () => { H.read = false; placeHead(); });
     H.grip.addEventListener("keydown", (e) => {
@@ -438,12 +439,12 @@
       if (on) tr(H.pinEls[i], G.X(p.y), bot);
     });
 
-    // Read-out. At the far end use the report's exact figures, not the traced ones.
+    // Read-out. At the far end print the report's figures to two decimals (the daily data ends on the same values).
     const pin = H.PINS.find((p) => p.v === view && Math.abs(p.y - y) < 1e-6);
     const end = view === "h" && y >= D.hDom[1] - 1e-6;
     const bh = end ? D.R.bh_total : at(rows, 1, y) - 1, st = end ? D.R.strategy_total : at(rows, 2, y) - 1;
     const d = end ? 2 : 0;
-    const apart = Math.abs(bh - st) * 100;
+    const apart = Math.abs(+(bh * 100).toFixed(d) - +(st * 100).toFixed(d));   // from the printed figures, so the sum reads right
     const l1 = when(y) + (pin ? " · " + pin.note : "");
     const l2 = `Buy & hold ${pct(bh, d)} · Strategy ${pct(st, d)}`;
     const l3 = `${apart.toFixed(d)} ${apart.toFixed(d) === "1" ? "point" : "points"} apart` + (hasAcc ? ` · 60-day accuracy ${Math.round((pin && pin.acc != null ? pin.acc : at(D.A, 1, y)) * 100)}%` : "");
@@ -476,12 +477,35 @@
       scene.querySelector(".cs-steps").removeAttribute("aria-live");
       P = 1;
     } else {
-      AK.onScene(scene, (p) => {
+      // Phones held upright: the scene stops pinning the whole screen. The chart alone sticks
+      // under the header and the four steps scroll past it as ordinary text; each step's own
+      // position drives its stretch of the chart.
+      const B = [0, 0.27, 0.55, 0.78, 1];
+      const flowQ = matchMedia("(max-width: 800px) and (orientation: portrait)");
+      const flowP = () => {
+        const line = innerHeight * 0.8;   // a step takes over once it is well into view below the chart
+        let i = -1;
+        steps.forEach((s, k) => { if (s.getBoundingClientRect().top < line) i = k; });
+        if (i < 0) return { p: 0, n: 0 };
+        const r = steps[i].getBoundingClientRect();
+        const t = clamp((line - r.top) / Math.max(1, r.height * 0.6));   // its stretch of the chart is done before it scrolls under
+        return { p: B[i] + t * (B[i + 1] - B[i]), n: i };
+      };
+      const onP = (p) => {
         if (stepOn === 99) return;
-        P = p;
-        setStep(p < 0.27 ? 0 : p < 0.55 ? 1 : p < 0.78 ? 2 : 3);
+        if (flowQ.matches) {
+          const f = p >= 0.999 ? { p: 1, n: 3 } : flowP();
+          P = f.p; setStep(f.n);
+        } else {
+          P = p;
+          setStep(p < 0.27 ? 0 : p < 0.55 ? 1 : p < 0.78 ? 2 : 3);
+        }
         draw();
-      });
+      };
+      const syncFlow = () => { scene.classList.toggle("is-flow", flowQ.matches); };
+      syncFlow();
+      flowQ.addEventListener("change", syncFlow);
+      AK.onScene(scene, onP);
     }
     const ro = new ResizeObserver(() => draw());
     ro.observe(canvas.parentElement);
@@ -745,7 +769,7 @@
       stepOn = 99;
     }
   };
-  fetch(AK.root + "assets/data/sentiment.json")
+  fetch(AK.root + "assets/data/sentiment.json?v=2")
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((j) => {
       D = prep(j);

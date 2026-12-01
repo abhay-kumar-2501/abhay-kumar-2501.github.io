@@ -10,7 +10,7 @@
 <script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" id="base-css" href="assets/css/base.css?v=15">
+<link rel="stylesheet" id="base-css" href="assets/css/base.css?v=17">
 <style>
   .lost { min-height: 100svh; display: grid; align-content: center; padding-top: 64px; }
   .lost-chart > svg { width: 100%; height: 160px; margin: 32px 0; color: var(--ink); }
@@ -51,7 +51,13 @@
   .lmap-say { margin: 10px 0 0; min-height: 1.6em; }
   .lmap-say b { font-weight: 500; color: var(--ink); }
   .lmap-go { margin-left: 4px; color: var(--accent); }
-  @media (max-width: 480px) { .lmap { height: 210px; } .lmap-stop span { font-size: 10.5px; } }
+  @media (max-width: 480px) { .lmap { height: 210px; } .lmap-stop span { font-size: 11px; } }
+  /* Phones: the page sits in normal flow (no centring in a full screen) with room above the footer. */
+  @media (max-width: 700px) {
+    .lost { min-height: 0; display: block; padding-top: calc(var(--header-h) + 16px); padding-bottom: 56px; }
+    .lost-chart > svg { height: 140px; margin: 24px 0; }
+    .lost-msg .lede { font-size: 20px; }
+  }
   /* A finger gets a 40 px stop (the dot and its label stay where they are). */
   @media (pointer: coarse) { .lmap-stop a { left: -20px; top: -20px; width: 40px; height: 40px; } .lmap-stop span { top: 32px; } .lmap-stop[data-at="a"] span { bottom: 32px; } }
 </style>
@@ -101,6 +107,6 @@
 
   <p style="margin-top:32px"><a class="btn btn--solid" href="index.html">Return home<span class="arr">→</span></a></p>
 </main>
-<script src="assets/js/site.js?v=27" defer></script>
+<script src="assets/js/site.js?v=30" defer></script>
 </body>
 </html>

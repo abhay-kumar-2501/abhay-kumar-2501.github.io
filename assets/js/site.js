@@ -173,7 +173,7 @@
   body.prepend(ph);
   if (skip) body.prepend(skip); // first stop in the tab order
   // Craft layer (command palette, shortcuts, figure sources, prefetch) and the print sheet.
-  [["craft.css?v=3", ""], ["print.css?v=4", "print"]].forEach(([f, media]) => {
+  [["craft.css?v=3", ""], ["bui.css?v=1", ""], ["print.css?v=4", "print"]].forEach(([f, media]) => {
     const l = document.createElement("link");
     l.rel = "stylesheet"; l.href = root + "assets/css/" + f;
     if (media) { l.media = media; l.id = "ak-print-css"; }
@@ -185,15 +185,15 @@
   // and any tool link can open it. Pages that don't load it themselves get it here.
   if (!document.querySelector('script[src*="live-dialog"]')) {
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = root + "assets/css/live-dialog.css?v=2";
+    l.rel = "stylesheet"; l.href = root + "assets/css/live-dialog.css?v=3";
     document.head.append(l);
     const sc = document.createElement("script");
-    sc.src = root + "assets/js/live-dialog.js?v=5";
+    sc.src = root + "assets/js/live-dialog.js?v=6";
     sc.defer = true;
     body.append(sc);
   }
   // detail.js (the tactile layer: magnets, tilt, scrubbable figures, the reading rail, § slips, citations) everywhere.
-  [["craft.js?v=7", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=9", true]].forEach(([f, on]) => {
+  [["craft.js?v=8", true], ["fidget.js?v=2", true], ["peel.js?v=2", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=11", true]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;

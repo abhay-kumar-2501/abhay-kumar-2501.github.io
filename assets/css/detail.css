@@ -224,11 +224,16 @@ ol.ak-notes > li:target { background: var(--accent-soft); }
 /* Coarse pointers: 40 px to a finger, the same place on the page (negative margins pay the size back). */
 @media (pointer: coarse) {
   .ak-stamp-b { min-height: 40px; margin-top: -12px; margin-bottom: -12px; }
-  .ak-sec { padding: 11px 8px; margin: -11px -8px; }
+  /* The 40px hit area is drawn, not padded, so the § heading row keeps its height (padding on an inline-block shifted its baseline). */
+  .ak-sec { position: relative; }
+  .ak-sec::before { content: ""; position: absolute; inset: -11px -4px; }
 }
 /* Phones: the chip sits on its own line between the copyright and the footer links. A little more room above and
    below, so its 40 px never lies over the copyright button or under the links' own hit areas. */
 @media (pointer: coarse) and (max-width: 520px) { .ak-stamp { margin: 14px 0 6px; } }
+@media (max-width: 700px) { .ak-sec { text-decoration: none; } .ak-sec::after { content: none; } }
+/* Phones: the "page saved" chip is detail for the desk; the footer keeps the copyright line only. */
+@media (max-width: 700px) { .site-footer .ak-stamp { display: none; } }
 /* Footnote numbers are tiny by nature: to a finger (or on a narrow screen) each one answers over 40 px, centred on the
    number. The area is invisible and takes no room, so the line never moves. */
 @media (pointer: coarse), (max-width: 800px) {

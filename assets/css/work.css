@@ -131,6 +131,7 @@
    2. GENERIC CASE STUDY
    ========================================================= */
 .cs-hero { padding-top: calc(var(--header-h) + clamp(40px, 7vw, 110px)); padding-bottom: clamp(40px, 6vw, 80px); }
+@media (max-width: 700px) { .cs-hero { padding-top: calc(var(--header-h) + 32px); } }   /* one hero top offset on phones, site-wide */
 .cs-back { display: inline-flex; gap: 8px; margin-bottom: clamp(28px, 4vw, 48px); transition: color .3s; }
 .cs-back:hover { color: var(--ink); }
 .cs-hero .eyebrow { margin: 0 0 20px; display: flex; gap: 12px; flex-wrap: wrap; }
@@ -294,6 +295,24 @@
   .cs-sent-scene:not(.is-static) .cs-sent-ticks { display: none; }
   .cs-sent-scene:not(.is-static) .cs-sent-step p { font-size: 13px; }
 }
+/* Upright phones (sentiment.js adds .is-flow): no full-screen pin. Heading, then the chart sticks
+   under the header at under half the screen, and the four steps scroll past it as normal text. */
+.cs-sent-scene.is-flow:not(.is-static) { height: auto; margin-top: 56px; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-scene-sticky { position: relative; height: auto; padding: 0; overflow: visible; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-stage { display: flex; flex-direction: column; gap: 0; height: auto; align-items: stretch; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-side { display: contents; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-side > div:first-child { order: -2; margin-bottom: 16px; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-sub { display: block; margin: 8px 0 0; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-ticks { display: none; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-chart { order: -1; position: sticky; top: calc(var(--header-h) + 4px); z-index: 2; height: clamp(250px, 42svh, 360px); min-height: 0;
+  box-shadow: 0 10px 18px -12px rgba(0, 0, 0, .18); }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-chart figcaption .note { display: none; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-legend-acc { display: none; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-steps { display: flex; flex-direction: column; padding: 8px 0 14svh; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-step { opacity: .45; transform: none; pointer-events: auto; padding: 6svh 0; transition: opacity .35s var(--ease); }
+.cs-sent-scene.is-flow:not(.is-static) .cs-step.is-on { opacity: 1; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-step h3 { font-size: 22px; margin: 8px 0; }
+.cs-sent-scene.is-flow:not(.is-static) .cs-sent-step p { font-size: 16px; line-height: 1.55; }
 
 /* Hero meta: six cells (role, team, course, timeline, tools, outcome) on a 3-column grid */
 .cs-sent-meta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -780,3 +799,68 @@ html:not(.js) .copy-mail { display: none; }
 .wi-ship-grid.is-ring .wi-more.is-open > div { animation: wi-more-in .35s var(--ease); }
 @keyframes wi-more-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .wi-ship-grid.is-ring .wi-more.is-open > div { animation: none; } }
+
+/* =========================================================
+   9. PHONES (≤760px): the index reads as a tidy list
+   ========================================================= */
+@media (max-width: 760px) {
+  .wi-hero { padding-top: calc(var(--header-h) + 32px); padding-bottom: 56px; }
+  .wi-hero .eyebrow { margin-bottom: 18px; }
+  .wi-hero .h1 { text-wrap: balance; }
+  .wi-hero-foot { margin-top: 24px; gap: 28px; }
+  .wi-hero-foot .lede { text-wrap: pretty; }
+  /* The four figures: a 2×2 table with hairlines, not a ragged wrap */
+  .wi-hero .wi-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: 100%; border-top: 1px solid var(--rule); }
+  .wi-summary li { padding: 12px 0 10px; border-bottom: 1px solid var(--rule); }
+  .wi-summary li:nth-child(odd) { padding-right: 12px; border-right: 1px solid var(--rule); }
+  .wi-summary li:nth-child(even) { padding-left: 16px; }
+  .wi-summary b { font-size: 28px; }
+
+  /* Filter chips: one swipe row to the screen edges; the count readout and the footnote go (the chips carry the counts) */
+  .wi-filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 6px;
+    margin: 0 calc(-1 * var(--gutter)) 18px; padding: 2px var(--gutter);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .wi-filters::-webkit-scrollbar { display: none; }
+  .wi-filters > .label, .wi-filters .wi-shown, .wi-filter-note { display: none; }
+  .wi-chip { flex: none; height: 40px; padding: 0 14px; }
+
+  /* Rows: number · kind · year on one line, then the title, then one description; tags go */
+  .wi-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "num meta go" "t t t" "d d d"; gap: 8px 12px; align-items: baseline;
+    padding: 22px 0 14px; }
+  .wi-row .ttl { display: contents; }
+  .wi-row .num { grid-area: num; padding-top: 0; font-size: 12px; }
+  .wi-row .wi-mobile-meta { grid-area: meta; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wi-row .go, .wi-item.wi-tool .wi-row .go { grid-area: go; margin: 0; font-size: 18px; line-height: 1; }
+  .wi-row .ttl strong { grid-area: t; font-size: 30px; line-height: 1.05; text-wrap: balance; }
+  .wi-row .ttl small { grid-area: d; font-size: 15px; line-height: 1.45; text-wrap: pretty; }
+  .wi-row .tags { display: none; }
+  .wi-toggle, .wi-toggle.wi-toggle-tool { min-height: 44px; padding: 8px 0 12px; }
+  .wi-detail-in, .wi-detail-tool .wi-detail-in { padding: 6px 0 24px; }
+  .wi-detail canvas { height: 132px; }
+  .wi-detail-tool .wi-sample-txt p { font-size: 17px; text-wrap: pretty; }
+  /* Chart labels inside the samples: about 11px on screen */
+  .wi-detail .ws-axis { font-size: 9px; }
+  .wi-detail .ws-gauge-l { font-size: 9px; }
+  .wi-detail .ws-mc { height: 44px; font-size: 11px; }
+  .wi-detail .ws-ann { height: 44px; }
+  .wi-detail .ws-ann .k { font-size: 11px; }
+  .wi-detail .ws-ann .st { font-size: 10px; }
+
+  /* Built to find out (swipe row): pips and the pause button share one line */
+  .wi-shelf-ctl[data-mode="row"] { flex-wrap: nowrap; gap: 8px; margin-top: 0; }
+  .wi-shelf-ctl[data-mode="row"] .wi-shelf-n { display: none; }
+  .wi-shelf-ctl[data-mode="row"] .wi-pip { width: 34px; }
+  .wi-shelf-ctl[data-mode="row"] .wi-pips { margin-left: -10px; }
+  .wi-shelf-ctl[data-mode="row"] .wi-shelf-pause { margin-left: auto; width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .wi-shelf-ctl[data-mode="row"] .wi-pp-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .wi-ship-grid.is-row > .wi-card { flex-basis: 88%; padding: 20px 18px 18px; }
+  .wi-act { gap: 8px 10px; }
+  .wi-act .wi-try { padding: 0 14px; }
+  .wi-ship-ask { margin-top: 18px; }
+
+  .wi-ship, .wi-also { padding-top: 64px; }
+  .wi-also { padding-bottom: 72px; }
+  .wi-also-grid { gap: 12px; }
+  .wi-also .wi-card { padding: 20px 20px 22px; }
+  .wi-card .h3 { text-wrap: balance; }
+}

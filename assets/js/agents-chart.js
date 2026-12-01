@@ -42,6 +42,7 @@
      minSpan      smallest y range
      minZoom      fewest indices a zoom may show (default 3)
      help         visible one-line help text
+     helpTouch    the same for touch screens (no hover, no keyboard hints)
   */
   window.AgChart = function AgChart(host, o) {
     const id = "agc" + ++uid;
@@ -64,7 +65,9 @@
         <div class="agc-tog" role="group" aria-label="Show or hide lines"></div>
         <button type="button" class="agc-reset label" disabled>Reset zoom</button>
       </div>
-      <p class="agc-help note" id="${id}-help">${o.help || "Hover or tap to read values; with the chart focused, arrow keys step through it. Drag across it, or along the strip below, to zoom."}</p>
+      <p class="agc-help note" id="${id}-help">${matchMedia("(hover: none)").matches
+        ? (o.helpTouch || "Tap the chart, or drag sideways along it, to read values. Use the strip below to zoom.")
+        : (o.help || "Hover or tap to read values; with the chart focused, arrow keys step through it. Drag across it, or along the strip below, to zoom.")}</p>
       <p class="sr-only" aria-live="polite"></p>`;
     const read = host.querySelector(".agc-read");
     const plot = host.querySelector(".agc-plot"), cv = plot.querySelector("canvas");
@@ -305,9 +308,11 @@
     };
 
     // ---- Readout ----
+    // Touch screens have nothing to point with: the idle label says tap.
+    const idleTxt = matchMedia("(hover: none)").matches ? (o.idle || "Point at the chart").replace(/^Point at/, "Tap") : (o.idle || "Point at the chart");
     const readout = () => {
       const i = cross;
-      xSlot.textContent = i == null ? (o.idle || "Point at the chart") : o.xName(i);
+      xSlot.textContent = i == null ? idleTxt : o.xName(i);
       xSlot.classList.toggle("is-idle", i == null);
       S.forEach((s) => {
         const v = i == null ? (s.ref ? s.get(0) : NaN) : s.get(i);

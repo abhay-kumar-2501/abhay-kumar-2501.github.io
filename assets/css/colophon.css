@@ -2,6 +2,7 @@
    colophon.css — "How it's made"
    ========================================================= */
 .col-hero { padding: calc(var(--header-h) + clamp(56px, 10vw, 128px)) 0 clamp(40px, 6vw, 72px); }
+@media (max-width: 700px) { .col-hero { padding-top: calc(var(--header-h) + 32px); } }   /* one hero top offset on phones, site-wide */
 .col-title { margin: 14px 0 0; font-size: clamp(52px, 9.4vw, 144px); }
 .col-lede { margin: clamp(20px, 3vw, 36px) 0 0; max-width: 40ch; }
 .col-sec { padding: clamp(48px, 7vw, 96px) 0; }
@@ -384,4 +385,43 @@
 .col-key .ak-then { margin: 0 2px; }
 @media (max-width: 760px) { .col-keygroups { grid-template-columns: 1fr; gap: 16px; } }
 @media (prefers-reduced-motion: reduce) { .col-files-frame.is-telling .col-swipe-a, .col-key.is-hit kbd, .col-files-frame.is-flash .col-files-wrap { animation: none; } .col-swipe { transition: none; } }
+/* =========================================================
+   Phones (≤700px): keep the facts, drop the desk instruments.
+   - File table: File, Kind, Size only, so it fits without a sideways swipe.
+   - The request waterfall (a 620px plot in its own scroll box) and the live loop monitor are hidden; the table
+     and the vitals above carry the same numbers.
+   - Type tester keeps Size and Weight; the three expert axes stay on larger screens.
+   - The shortcut sheet is for a keyboard, so it is not shown on a phone.
+   ========================================================= */
+@media (max-width: 700px) {
+  .col-sec { padding: 56px 0; }
+  .col-filter { flex: 1 1 100%; }
+  .col-filter input { flex: 1; width: auto; max-width: none; height: 40px; }
+  .col-kinds { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity;
+    margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter); scroll-padding-inline: var(--gutter);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  .col-kinds::-webkit-scrollbar { display: none; }
+  .col-kind { flex: none; height: 40px; scroll-snap-align: start; }
+  .col-kind:last-child { margin-right: 24px; }
+
+  .col-files thead th[data-k="start"], .col-files thead th[data-k="took"],
+  .col-files tbody td:nth-child(4), .col-files tbody td:nth-child(5) { display: none; }
+  .col-files th:last-child, .col-files td:last-child { padding-right: 0; }
+  .col-cache, .col-cmp-sub { font-size: 11px; }
+  .col-files .col-fn { max-width: calc(100vw - 2 * var(--gutter) - 200px); }   /* Kind + Size take about 180px; the name gets the rest, so nothing is cut */
+  .col-files-wrap { height: 360px; }
+  .col-swipe, .col-files-frame::before, .col-files-frame::after { display: none; }
+
+  .col-wf-fig, .col-now, .col-keylist, .col-keys-acts .col-kbd-mod { display: none; }
+
+  .col-tt-row[data-k="opsz"], .col-tt-row[data-k="soft"], .col-tt-row[data-k="wonk"] { display: none; }
+  .col-tt-ctl.col-ctl { min-height: 0; }
+  .col-tt-n { display: none; }   /* it describes the axes hidden above */
+  .col-tt-faces { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .col-tt-face { justify-content: center; }
+  .col-tt-sample { height: 180px; }
+  .col-tt-face, .col-tt-btn, .col-cmp-swap { height: 40px; }
+  .col-cmp-pick select { height: 40px; }
+}
+
 @media print { .col-swipe, .col-v-act, .col-keylist { display: none !important; } .col-files-frame::before, .col-files-frame::after { display: none; } }

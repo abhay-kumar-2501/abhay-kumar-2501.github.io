@@ -230,3 +230,13 @@ html:not(.js) .bw-canvas { position: relative; width: auto; }
   .build-cap-dot { margin-top: 5px; }
   .build-cap-t { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+
+/* ---------- Phones (agentic.js adds .is-flow): no pin; the build plays once on a clock when the card is in view ---------- */
+.build.is-flow { height: auto; }
+.build.is-flow .build-sticky { position: relative; height: auto; padding-bottom: 64px; }
+.build.is-flow .build-head { padding-top: 56px; }
+@media (max-width: 699px) {
+  .build-stage { gap: 20px; }
+  .build-lede { display: block; margin-top: 10px; font-size: 16px; }
+  .build-cap { font-size: 12px; }
+}

@@ -402,6 +402,7 @@
       minSpan: 6,
       minZoom: 4,
       help: "Hover or tap to read a round; with the chart focused, arrow keys step through rounds. Drag across the chart, or along the strip, to zoom into past rounds.",
+      helpTouch: "Tap the chart, or drag sideways along it, to read a round. Use the strip below to zoom.",
     }) : null;
     const drawChart = (k) => {
       if (!chart) return false;
@@ -546,13 +547,22 @@
       // An instant jump can land without a scroll event in some engines; nudge the scene to read the new position.
       if (!smooth || reduce) dispatchEvent(new Event("scroll"));
     };
+    // Upright phones: the scene is not pinned (it would hold the whole screen). It sits in the page
+    // like a figure, starts on the finished loop, and the steps and the trial number move it directly.
+    const flowQ = matchMedia("(max-width: 800px) and (orientation: portrait)");
+    const bar = scene.querySelector(".ag-iter-bar");
+    let flowP = 1, render = null;
+    const goP = (p, smooth) => {
+      if (flowQ.matches) { flowP = p; if (render) render(p); }
+      else scrollToP(p, smooth);
+    };
     loopItems.forEach((li, k) => {
       const b = li.querySelector(".ag-loop-b");
-      if (b) b.addEventListener("click", () => scrollToP(pFor(lastBase, k), true));
+      if (b) b.addEventListener("click", () => goP(pFor(lastBase, k), true));
     });
     // The trial number: drag it sideways (or up and down), or use the arrow keys.
     let cd = null, want = null;   // want: the trial just asked for, until the scroll catches up (so key repeats add up)
-    const setTrial = (t) => { t = clamp(Math.round(t), 1, TOTAL); want = t; scrollToP(t === TOTAL ? 0.995 : pFor(t, 0), false); };
+    const setTrial = (t) => { t = clamp(Math.round(t), 1, TOTAL); want = t; goP(t === TOTAL ? 0.995 : pFor(t, 0), false); };
     countN.addEventListener("pointerdown", (e) => {
       if (e.button > 0) return;
       e.preventDefault();
@@ -574,7 +584,8 @@
       else if (e.key === "End") { e.preventDefault(); setTrial(TOTAL); }
     });
 
-    AK.onScene(scene, (p) => {
+    render = (p) => {
+      if (bar) bar.style.setProperty("--p", p.toFixed(4));
       const T = 1 + clamp(p / 0.94) * (TOTAL - 1) + (p >= 0.94 ? 0.999 : 0);
       const base = Math.min(TOTAL, Math.floor(T));
       const f = base === TOTAL ? clamp((p - 0.94) / 0.05) : T - base;
@@ -636,6 +647,13 @@
         countOf.textContent = final ? "trials" : "of 20+";
         counter.classList.toggle("is-final", final);
       }
-    });
+    };
+    const syncFlow = () => {
+      scene.classList.toggle("is-flow", flowQ.matches);
+      if (flowQ.matches) render(flowP);
+    };
+    syncFlow();
+    flowQ.addEventListener("change", () => { if (!flowQ.matches) { scene.style.removeProperty("--p"); } syncFlow(); dispatchEvent(new Event("resize")); });
+    AK.onScene(scene, (p) => { if (!flowQ.matches) render(p); });
   }
 })();

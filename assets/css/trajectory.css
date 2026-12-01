@@ -179,3 +179,5 @@ html:not(.js) .traj { display: none; }
   .traj-bar, .traj-line, .traj-ph::before, .traj-scrub::before, .traj-body, .traj-open::after { transition: none; }
 }
 @media print { .traj-scrub, .traj-play, .traj-line, .traj-speed, .traj-open, .traj-skip { display: none !important; } }
+/* Phones: the bracket ruler is too narrow to drag with a thumb, and the ledger below already reads in date order. */
+@media (max-width: 700px) { .traj { display: none; } }

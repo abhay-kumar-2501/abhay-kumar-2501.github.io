@@ -28,7 +28,7 @@
   --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-  --gutter: clamp(16px, 4vw, 56px);
+  --gutter: clamp(20px, 4vw, 56px);   /* 20px on phones (was 16px); unchanged from 500px up */
   --max: 1240px;
   --header-h: 64px;
   --ease: cubic-bezier(.2, .7, .1, 1);
@@ -107,7 +107,7 @@ kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 5p
 .sect-head .title { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .sect-head .fill { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-4px); }
 .sect-head .aside { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
-@media (max-width: 600px) { .sect-head .aside { display: none; } }
+@media (max-width: 600px) { .sect-head .aside, .sect-head .fill { display: none; } }   /* the dotted leader shrank to a stub beside long titles */
 /* § numbers become buttons that open a slip (detail.js); the caret is drawn from the start so nothing moves when they do. */
 html.js :is(.sect-head > .num, .cs-chapter-head > .cs-num):not(:has(a, button))::after { content: "▾"; display: inline-block; margin-left: 3px; font-size: .78em; opacity: .75; }
 
@@ -202,12 +202,24 @@ main:focus { outline: none; }
   .nav .kbtn-help .kbtn-t { display: inline; }
   /* The switch lines up with the column: its track (42 px inside the 52 px button) starts on the same left edge, with room above. */
   .nav .theme-toggle { margin: 14px 0 0 -5px; }
+  /* The four pages are full-width rows; Search, Résumé and the theme switch share one tidy row under them. */
+  .nav { flex-flow: row wrap; align-content: center; justify-content: flex-start; column-gap: 10px; }
+  .nav > a:not(.btn) { flex: 0 0 100%; }
+  .nav .kbtn, .nav .kbtn-help, .nav .btn { margin: 28px 0 0; height: 46px; }
+  .nav .theme-toggle { margin: 28px -5px 0 auto; width: 52px; height: 46px; }   /* its 42px track ends on the right gutter */
   body.menu-open { overflow: hidden; }
   /* A backdrop filter makes the header the containing block for its fixed children, which would squeeze the
      full-screen menu into the header bar once the page has scrolled. */
   body.menu-open .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .brand-name { display: none; }
+  /* Phones and tablets: one header band on every page. Nearly opaque (text scrolling under it doesn't ghost through)
+     with a hairline once the page has moved. */
+  .site-header { border-bottom: 1px solid transparent; transition: transform .5s var(--ease), background .3s, border-color .3s; }
+  .site-header.is-solid { background: color-mix(in srgb, var(--paper) 94%, transparent); border-bottom-color: color-mix(in srgb, var(--rule) 70%, transparent); }
+  body.menu-open .site-header { border-bottom-color: transparent; }
 }
+/* Phones: § numbers stay tappable but drop the dotted underline and caret (they read as a dropdown at this size). */
+@media (max-width: 700px) { html.js :is(.sect-head > .num, .cs-chapter-head > .cs-num):not(:has(a, button))::after { content: none; } }
 
 /* Reading progress rule under header */
 .progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; pointer-events: none; }
@@ -397,3 +409,23 @@ html.js .ak-fold[data-reveal]:not(.in), html.js .ak-fold.split:not(.in) .w > spa
   :focus-visible { outline-color: Highlight; }
   .btn, .kbtn, .card, .tag, .tt-track, .tt-knob { border-color: CanvasText; }
 }
+
+/* ---------- Phones (≤ 700px): tidy shared chrome ---------- */
+@media (max-width: 700px) {
+  /* The menu: keyboard shortcuts are a desktop affordance. */
+  .nav .kbtn-help { display: none; }
+  .nav a { font-size: 40px; }
+  /* Next page: same weight, less air. */
+  .next { padding-top: 40px; padding-bottom: 48px; }
+  .next .h1 { display: block; margin-top: 12px; font-size: clamp(36px, 10.5vw, 44px); text-wrap: balance; }
+  .next .h1 .arr { display: inline-block; margin-left: .2em; }
+  .next .sub { font-size: 18px; }
+  /* Footer: copyright, four links in two columns, the "show me" line. The visit facts live in the colophon. */
+  .site-footer { padding: 28px 0 32px; }
+  .site-footer .wrap { gap: 14px 24px; align-items: flex-start; }
+  .site-footer nav { display: grid; grid-template-columns: repeat(2, max-content); gap: 0 28px; flex-basis: 100%; }
+  .site-footer nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0; margin: 0; font-size: 14px; color: var(--ink-2); }
+  .site-vitals { display: none !important; }
+  .site-footer .ak-top-b { display: inline-block; text-align: left; text-wrap: balance; }
+}
+

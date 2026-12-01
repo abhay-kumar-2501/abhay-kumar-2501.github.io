@@ -24,11 +24,22 @@ html.live-lock.live-lock-gutter { scrollbar-gutter: stable; }
 .live-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .live-view { position: relative; flex: 1; min-height: 0; background: var(--paper-2); }
 .live-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--paper-2); }
-.live-loading { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  background: var(--paper); font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.live-loading { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: row; align-items: center; justify-content: center; gap: 10px;
+  background: var(--paper); font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--ink-3); }
 .live-view.is-loading .live-loading { display: flex; }
-.live-spin { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--rule); border-top-color: var(--accent); animation: live-spin .9s linear infinite; }
-@keyframes live-spin { to { transform: rotate(360deg); } }
+/* Loading state after beautifului.dev (MIT, see assets/css/bui.css): a 3 × 3 pixel grid whose cells blink in a
+   staggered wave, the label under a moving shimmer, and the true elapsed time in tabular figures. */
+.live-pix { flex: none; display: grid; grid-template-columns: repeat(3, 5px); gap: 2px; }
+.live-pix i { width: 5px; height: 5px; border-radius: 1px; background: var(--accent); opacity: .15; animation: live-pix .65s ease-in-out infinite; }
+.live-pix i:nth-child(1), .live-pix i:nth-child(5), .live-pix i:nth-child(7) { animation-delay: 90ms; }
+.live-pix i:nth-child(2), .live-pix i:nth-child(6), .live-pix i:nth-child(8) { animation-delay: 180ms; }
+.live-pix i:nth-child(3), .live-pix i:nth-child(9) { animation-delay: 270ms; }
+.live-pix i:nth-child(4) { animation-delay: 0ms; }
+@keyframes live-pix { 0%, 100% { opacity: .15; } 18%, 42% { opacity: 1; } 62% { opacity: .15; } }
+.live-loading-t { color: transparent; background: linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: live-shimmer 1.4s linear infinite; }
+@keyframes live-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.live-el { min-width: 4.5ch; font-family: var(--mono); font-size: 12.5px; font-weight: 400; color: var(--ink-3); }
 /* Streamlit's shell has loaded but the app hasn't drawn yet: a slim line along the top, never in the way. */
 .live-wake { position: absolute; z-index: 2; left: 0; right: 0; top: 0; margin: 0; display: flex; align-items: center; gap: 10px; padding: 7px 14px;
   border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--paper-2) 92%, transparent); pointer-events: none;
@@ -43,7 +54,8 @@ html.live-lock.live-lock-gutter { scrollbar-gutter: stable; }
   /* The tool's name, not its address: the address is one tap away in "open in a new tab". */
   .live-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 16px; padding-left: 4px; }
   .live-bar { gap: 6px; padding: 8px; }
+  .live-btn { min-width: 40px; height: 40px; }
   .live-open { font-size: 0; padding: 0 8px; }
   .live-open span { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .live[open] { animation: none; } .live-spin { animation-duration: 2.4s !important; animation-iteration-count: infinite !important; } .live-wake-i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .live[open] { animation: none; } .live-pix i { animation: none !important; opacity: .55; } .live-loading-t { animation: none !important; color: var(--ink-2); background: none; } .live-wake-i { animation: none; } }

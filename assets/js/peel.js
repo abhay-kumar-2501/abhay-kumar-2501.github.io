@@ -10,7 +10,7 @@
   AK.peel = true;   // craft.js leaves these figures to the slips
   const root = AK.root || "", reduce = !!AK.reduce, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const l = document.createElement("link");
-  l.rel = "stylesheet"; l.href = root + "assets/css/peel.css?v=1";
+  l.rel = "stylesheet"; l.href = root + "assets/css/peel.css?v=2";
   document.head.append(l);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
