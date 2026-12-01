@@ -88,7 +88,7 @@ html:not(.js) .traj { display: none; }
 .traj-h::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 9px; width: 9px; border: 2px solid var(--accent); border-right: 0; border-radius: 2px 0 0 2px;
   background: color-mix(in srgb, var(--paper) 70%, transparent); transition: transform .2s var(--ease); }
 .traj-h--b::before { left: 26px; border: 2px solid var(--accent); border-left: 0; border-radius: 0 2px 2px 0; }
-.traj-h:hover::before, .traj-h:active::before { transform: scaleY(1.08); }
+.traj-h:hover::before, .traj-h.is-held::before { transform: scaleY(1.08); }
 .traj-h:focus-visible { outline: none; }
 .traj-h:focus-visible::before { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
 
@@ -127,6 +127,7 @@ html:not(.js) .traj { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .traj .cue::before { animation: none; }
   .traj-card, .traj-card.is-open { transition: opacity .01s, visibility 0s; }
+  .traj-h::before { transition: none; }
 }
 
 /* ---------- Playhead (trajectory.js): a line on one month, a row to drag it along, Replay ---------- */

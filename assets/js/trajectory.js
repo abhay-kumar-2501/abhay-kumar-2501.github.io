@@ -208,6 +208,21 @@
   };
 
   /* ---------- Dragging: handles and the window body ---------- */
+  // Moving one edge past the other swaps their roles: the brackets cross over and the window carries on on the
+  // far side, so one drag (or one run of key presses) can sweep the window back into an earlier stretch.
+  // hA is always the left edge and hB the right; a crossing hands the move to the other bracket, which jumps to
+  // the edge that was standing still. Returns the edge ("a" or "b") now being moved.
+  // The window never shrinks below one month: when the moving edge meets the other, a pointer waits there until
+  // it is a whole month past; a key step (dir = ±1) jumps straight over, if there is room on the far side.
+  const moveEdge = (kind, x, dir) => {
+    const o = kind === "a" ? b : a;
+    x = clamp(x, 0, N);
+    if (x === o && dir && o + dir >= 0 && o + dir <= N) x = o + dir;
+    if (x === o) { if (kind === "a") a = o - 1; else b = o + 1; return kind; }
+    if (x < o) { a = x; b = o; return "a"; }
+    a = o; b = x; return "b";
+  };
+  const handle = (kind) => (kind === "a" ? hA : hB);
   const monthAt = (clientX) => ((clientX - ruler.getBoundingClientRect().left) / RW) * N;
   let drag = null;
   const startDrag = (e, kind) => {
@@ -215,22 +230,39 @@
     e.preventDefault();
     unfold();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
-    drag = { kind, id: e.pointerId, m0: monthAt(e.clientX), a0: a, b0: b };
+    drag = { kind, id: e.pointerId, el: e.currentTarget, m0: monthAt(e.clientX), a0: a, b0: b };
+    if (kind !== "w") drag.el.classList.add("is-held");
     strip.classList.add("is-dragging");
     firstUse();
+  };
+  // A crossing mid-drag: the pointer (its capture, the held look, and focus if the old bracket had it) moves to
+  // the other bracket, so the drag carries on without a break.
+  const handOver = (to) => {
+    const from = drag.el, el = handle(to);
+    drag.kind = to; drag.el = el;
+    from.classList.remove("is-held"); el.classList.add("is-held");
+    try { if (from.hasPointerCapture(drag.id)) from.releasePointerCapture(drag.id); el.setPointerCapture(drag.id); } catch (_) {}
+    if (document.activeElement === from) el.focus({ preventScroll: true });
   };
   const moveDrag = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const m = monthAt(e.clientX);
-    if (drag.kind === "a") a = clamp(Math.round(m), 0, b - 1);
-    else if (drag.kind === "b") b = clamp(Math.round(m), a + 1, N);
-    else {
+    if (drag.kind === "w") {
       const w = drag.b0 - drag.a0;
       a = clamp(drag.a0 + Math.round(m - drag.m0), 0, N - w); b = a + w;
+    } else {
+      const to = moveEdge(drag.kind, Math.round(m), 0);
+      if (to !== drag.kind) handOver(to);
     }
     commit(false);
   };
-  const endDrag = (e) => { if (drag && e.pointerId === drag.id) { drag = null; strip.classList.remove("is-dragging"); } };
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.el.classList.remove("is-held");
+    try { if (drag.el.hasPointerCapture(drag.id)) drag.el.releasePointerCapture(drag.id); } catch (_) {}
+    drag = null;
+    strip.classList.remove("is-dragging");
+  };
   [[hA, "a"], [hB, "b"], [win, "w"]].forEach(([el, kind]) => {
     el.addEventListener("pointerdown", (e) => startDrag(e, kind));
   });
@@ -238,17 +270,20 @@
   addEventListener("pointermove", moveDrag);
   addEventListener("pointerup", endDrag);
   addEventListener("pointercancel", endDrag);
-  // Keyboard: arrows move one month, PageUp/PageDown a quarter, Home/End to the ends.
+  // Keyboard: arrows move one month, PageUp/PageDown a quarter, Home/End to the ends. A bracket pushed past the
+  // other crosses over like a drag does, and focus follows to the bracket now moving, so the next press keeps going.
   [[hA, "a"], [hB, "b"]].forEach(([el, kind]) => el.addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 3, PageDown: -3 }[e.key];
     let to;
     const cur = kind === "a" ? a : b;
-    if (step) to = cur + step; else if (e.key === "Home") to = -Infinity; else if (e.key === "End") to = Infinity; else return;
+    if (step) to = cur + step; else if (e.key === "Home") to = 0; else if (e.key === "End") to = N; else return;
     e.preventDefault();
+    if (drag) return;
     unfold();
-    if (kind === "a") a = clamp(to, 0, b - 1); else b = clamp(to, a + 1, N);
+    const now = moveEdge(kind, to, Math.sign(to - cur));
     firstUse();
     commit(false);
+    if (now !== kind) handle(now).focus({ preventScroll: true });
   }));
   const resetWhole = () => { a = 0; b = N; commit(false); };
   whole.addEventListener("click", () => { resetWhole(); hA.focus(); });
