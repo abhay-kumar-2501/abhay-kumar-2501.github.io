@@ -84,6 +84,19 @@
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .chip[aria-pressed="true"] .figure { color: var(--paper); opacity: .7; }
 
+/* Idle reset: a thin accent line along the bottom of the active (non-All) chip drains over ~7s, then the page returns to All.
+   record.js sets data-idle="run|paused" on .filter (and on .traj-whole when only a date window is set). */
+.chip, .traj-whole { position: relative; }
+.filter[data-idle] .chip[aria-pressed="true"]:not([data-filter="all"])::after,
+.traj-whole[data-idle]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px;
+  background: var(--accent); transform-origin: 0 50%; animation: idle-drain 7s linear forwards; pointer-events: none; }
+.traj-whole[data-idle]::after { left: 2px; right: 2px; bottom: 2px; height: 1.5px; }
+.filter[data-idle="paused"] .chip[aria-pressed="true"]::after, .traj-whole[data-idle="paused"]::after { animation-play-state: paused; }
+@keyframes idle-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .filter[data-idle] .chip::after, .traj-whole[data-idle]::after { display: none; }
+}
+
 /* ---------- Timeline ---------- */
 .tl { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: clamp(24px, 4vw, 56px); }
 .tl-year { position: relative; }

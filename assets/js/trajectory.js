@@ -231,7 +231,9 @@
     firstUse();
     commit(false);
   }));
-  whole.addEventListener("click", () => { a = 0; b = N; commit(false); hA.focus(); });
+  const resetWhole = () => { a = 0; b = N; commit(false); };
+  whole.addEventListener("click", () => { resetWhole(); hA.focus(); });
+  document.addEventListener("ak:range-reset", resetWhole);   // record.js idle reset: same as "Whole period", without stealing focus
 
   /* ---------- Card ---------- */
   const placeCard = (k) => {

@@ -51,7 +51,7 @@
     el.setAttribute("aria-haspopup", "dialog");
     el.setAttribute("aria-label", `Peek at ${name}`);
     el.innerHTML = `Peek <span aria-hidden="true">↗</span>`;
-    el.addEventListener("click", () => AK.openLive({ title: name, url, openUrl: url, note: li.dataset.peekNote, opener: el }));
+    el.addEventListener("click", () => AK.openLive({ title: name, url, openUrl: li.dataset.peekOpen || url, note: li.dataset.peekNote || li.dataset.peekKind === "streamlit", opener: el }));
     li.append(" ", el);
   });
 
@@ -148,6 +148,7 @@
     cat = chip.dataset.filter;
     chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
     apply();
+    arm();
   }));
   document.addEventListener("ak:range", (ev) => {
     const d = ev.detail || {};
@@ -155,5 +156,63 @@
     if (periodV) periodV.textContent = range ? d.label : periodText;
     if (entriesV) entriesV.textContent = range ? String(entries.filter((e, i) => inRange(i)).length) : entriesText;
     apply();
+    if (!resetting) arm();
   });
+
+  /* ---------- Idle reset: a filter that someone walks away from drifts back to All ----------
+     ~7s after the last interaction with the chips, the range control or the entries, the page returns to All
+     through the same paths a click on All / "Whole period" uses. A thin accent line on the active chip drains
+     meanwhile (CSS, keyed off data-idle). Hovering or focusing inside the filter area pauses it; scrolling the
+     whole filter area out of view resets at once. */
+  const IDLE = 7000;
+  const filterEl = document.querySelector(".filter"), trajEl = document.querySelector(".traj"), wholeBtn = document.querySelector(".traj-whole");
+  const allChip = chips.find((c) => c.dataset.filter === "all");
+  const zones = [filterEl, trajEl, tl].filter(Boolean);
+  const isFiltered = () => cat !== "all" || !!range;
+  let timer = 0, resetting = false;
+  const hover = new Set();
+  const held = () => hover.size > 0 || zones.some((z) => z.contains(document.activeElement));
+  const mark = (v) => {
+    [filterEl, wholeBtn].forEach((el) => { if (el) { if (v) el.dataset.idle = v; else delete el.dataset.idle; } });
+  };
+  const stop = () => { clearTimeout(timer); timer = 0; mark(""); };
+  const arm = () => {
+    clearTimeout(timer); timer = 0;
+    if (!isFiltered()) { mark(""); return; }
+    mark("");
+    if (filterEl) void filterEl.offsetWidth;          // restart the drain animation from full
+    if (held()) { mark("paused"); return; }
+    mark("run");
+    timer = setTimeout(idleReset, IDLE);
+  };
+  const resetAll = (why) => {
+    if (!isFiltered()) return;
+    resetting = true;
+    stop();
+    if (range) document.dispatchEvent(new CustomEvent("ak:range-reset"));   // trajectory.js clears its brackets → ak:range
+    if (range) { range = null; if (periodV) periodV.textContent = periodText; if (entriesV) entriesV.textContent = entriesText; }
+    if (allChip) allChip.click(); else { cat = "all"; apply(); }            // same path as clicking All
+    resetting = false;
+    stop();
+    if (status && why) status.textContent += " " + why;
+  };
+  const idleReset = () => { timer = 0; if (held()) { arm(); return; } resetAll("Filter reset to All after a pause."); };
+
+  zones.forEach((z) => {
+    ["pointerdown", "keydown", "input", "wheel"].forEach((t) => z.addEventListener(t, () => { if (isFiltered()) arm(); }, { passive: true }));
+    z.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch") return; hover.add(z); if (isFiltered()) arm(); });
+    z.addEventListener("pointerleave", () => { hover.delete(z); if (isFiltered()) arm(); });
+    z.addEventListener("focusin", () => { if (isFiltered()) arm(); });
+    z.addEventListener("focusout", () => setTimeout(() => { if (isFiltered()) arm(); }, 0));
+  });
+
+  // Leaving the whole filter area (range control, chips, entries) behind resets immediately.
+  if ("IntersectionObserver" in window && zones.length) {
+    const seen = new Set(zones);
+    const io = new IntersectionObserver((list) => {
+      list.forEach((en) => { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
+      if (!seen.size) resetAll("Filter reset to All.");
+    });
+    zones.forEach((z) => io.observe(z));
+  }
 })();
