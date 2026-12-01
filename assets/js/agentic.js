@@ -77,7 +77,7 @@
   const setTyped = (n) => {
     if (n === typedN) return;
     const lo = Math.min(n, typedN), hi = Math.max(n, typedN);
-    for (let i = lo; i < hi; i++) chars[i].classList.toggle("off", i >= n);
+    for (let i = lo; i < hi; i++) chars[i].classList.toggle("ag-off", i >= n);
     typedN = n;
   };
 

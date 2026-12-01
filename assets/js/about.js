@@ -253,6 +253,7 @@
         ts.rx.set((0.5 - py) * 4); ts.ry.set((px - 0.5) * 5); ts.lx.set(px); ts.ly.set(py); ts.lo.set(1);
       }
       if (!grab) { if (e.pointerType === "mouse") { cursorX = p.x; placeDot(); } return; }
+      grab.far = Math.max(grab.far || 0, Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0));
       if (!grab.moved) {
         if (Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) < 6) return;
         grab.moved = true; plate.classList.add("is-bending");
@@ -265,7 +266,10 @@
       if (!grab) return;
       const g = grab; grab = null;
       plate.classList.remove("is-bending");
-      if (!g.moved && !cancelled) { const p = svgPos(e); cursorX = p.x; pluck(p.x, -1); say("Plucked. It rings, then settles."); }
+      // A press that never travelled 6px from where it began is a pluck, whatever the pointer (a mouse bends the
+      // line on press for feedback, so that bend is let go first and the pluck rings from the rest shape).
+      const still = !cancelled && (g.far || 0) < 6 && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 6;
+      if (still) { const p = svgPos(e); cursorX = p.x; if (g.type === "mouse") release(); pluck(p.x, -1); say("Plucked. It rings, then settles."); }
       else if (bent || g.type === "mouse") { release(); say("Let go, and it finds its own shape again."); }
       bent = false;
       if (g.type !== "mouse") setTimeout(() => { if (!grab) { cursorX = -1; placeDot(); } }, 900);

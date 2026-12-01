@@ -334,7 +334,8 @@
       if (b - a < minZoom) { const m = (a + b) / 2; a = Math.round(m - minZoom / 2); b = a + minZoom; }
       if (a < 0) { b -= a; a = 0; }
       if (b > max) { a -= b - max; b = max; a = Math.max(0, a); }
-      zoom = { a, b };
+      // A range equal to the automatic view is no zoom at all: keep following the live view (and Reset stays off).
+      zoom = a === E.lo && b === E.hi ? null : { a, b };
       yr = o.smoothY && !reduceNow() ? yr : null;
       if (announce) live.textContent = `Zoomed to ${o.xName(a)} to ${o.xName(b)}.`;
       request();
@@ -452,7 +453,7 @@
       else return;
       e.preventDefault();
       setZoom(a, b);
-      clearTimeout(el._t); el._t = setTimeout(() => { if (zoom) live.textContent = `Showing ${o.xName(zoom.a)} to ${o.xName(zoom.b)}.`; }, 200);
+      clearTimeout(el._t); el._t = setTimeout(() => { live.textContent = zoom ? `Showing ${o.xName(zoom.a)} to ${o.xName(zoom.b)}.` : "Showing the full view."; }, 200);
     }));
 
     // ---- Resize + theme ----

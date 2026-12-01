@@ -704,15 +704,31 @@
   let lmx = 0, lmy = 0, aimUntil = 0, heldScroll = 0;
   const kindOf = (item) => (item.dataset.preview ? "chart" : item.dataset.sample ? "tool" : null);
 
-  /* Docking: the card never covers the hovered row's number, title or description. It sits in the strip to the right of
-     the title column (over Type / Year, or in the page margin when that is wide enough), level with the row; a tool row's
-     "Try a sample here" pill stays clear (the card ends above it, or starts below it). With no room on the right, the card
-     goes below the row (or above it), so it still never lies on the row itself. */
+  /* Docking: the card never covers the hovered row's number, title or description, nor a tool row's "Try a sample here" pill.
+     It sits in the strip to the right of the title column (over Type / Year, or in the page margin when that is wide enough),
+     level with the row. If that would put it on the pill, it moves above the pill, else below it, else to the pill's left
+     (when that still clears the title column). On a window too short for any of those, the card goes compact: its caption
+     and note drop out and the sample is capped to the room on the larger side, so it still never lies on the pill.
+     With no room on the right at all, the card goes below the row (or above it), with the same compact fallback. */
   const headH = () => parseFloat(AK.css("--header-h")) || 64;
+  let fullH = 0;   // the card's natural height (measured with the compact mode off), so the choice never flips frame to frame
+  const setCompact = (room) => {
+    const on = room != null;
+    if (on) preview.style.setProperty("--p-max", Math.max(160, Math.floor(room)) + "px");
+    if (preview.classList.contains("is-compact") !== on) preview.classList.toggle("is-compact", on);
+  };
+  const measureFull = () => {
+    const was = preview.classList.contains("is-compact");
+    if (was) preview.classList.remove("is-compact");
+    fullH = preview.offsetHeight || 240;
+    if (was) preview.classList.add("is-compact");
+  };
   const place = () => {
-    const pw = preview.offsetWidth || 300, ph = preview.offsetHeight || 240;
-    const minY = headH() + 8, maxY = innerHeight - ph - 12;
     if (!current) return [x, y];
+    const pw = preview.offsetWidth || 300;
+    if (!fullH) measureFull();
+    const ph = fullH;
+    const minY = headH() + 8, maxY = innerHeight - ph - 12;
     const row = current.querySelector(".wi-row");
     const rr = row.getBoundingClientRect();
     const ttl = row.querySelector(".ttl");
@@ -724,21 +740,31 @@
     else if (Math.max(minX, rr.right - pw) + pw <= innerWidth - 8) nx = Math.max(minX, rr.right - pw);
     const tg = current.querySelector(".wi-toggle-tool");
     const pr = tg && tg.offsetParent ? tg.getBoundingClientRect() : null;
-    let ny;
+    // compact fallback: cap the card to the larger free band above or below [top, bottom], and sit in it
+    const squeeze = (top, bottom) => {
+      const upRoom = top - 8 - minY, downRoom = innerHeight - 12 - (bottom + 8);
+      const room = Math.max(upRoom, downRoom);
+      setCompact(room);
+      const h = Math.min(preview.offsetHeight || room, room);
+      return upRoom >= downRoom ? top - 8 - h : bottom + 8;
+    };
     if (nx != null) {
-      ny = rr.top;
-      if (pr && pr.right > nx - 8 && ny < pr.bottom + 8 && ny + ph > pr.top - 8) {
-        const above = pr.top - 8 - ph, below = pr.bottom + 8;
-        // a short window with room for neither: keep the whole card on screen (it may then sit over the pill, never the title)
-        ny = above >= minY ? above : below <= maxY ? below : Math.min(Math.max(above, minY), Math.max(minY, maxY));
-      } else ny = Math.min(Math.max(ny, minY), Math.max(minY, maxY));
+      let ny = rr.top;
+      if (pr && pr.right > nx - 8 && pr.left < nx + pw + 8 && ny < pr.bottom + 8 && ny + ph > pr.top - 8) {
+        const above = pr.top - 8 - ph, below = pr.bottom + 8, leftX = pr.left - 8 - pw;
+        if (above >= minY) { setCompact(null); ny = above; }
+        else if (below <= maxY) { setCompact(null); ny = below; }
+        else if (leftX >= minX) { setCompact(null); nx = leftX; ny = Math.min(Math.max(rr.top, minY), Math.max(minY, maxY)); }
+        else ny = squeeze(pr.top, pr.bottom);
+      } else { setCompact(null); ny = Math.min(Math.max(ny, minY), Math.max(minY, maxY)); }
       return [nx, ny];
     }
-    // No room on the right: under the row (past its pill), else above it.
+    // No room on the right: under the row (past its pill), else above it, else compact in the larger band.
     const bottom = Math.max(rr.bottom, pr ? pr.bottom : 0);
     nx = Math.min(Math.max(8, tl), innerWidth - pw - 8);
-    ny = bottom + 8 <= maxY ? bottom + 8 : rr.top - 8 - ph >= minY ? rr.top - 8 - ph : bottom + 8;
-    return [nx, ny];
+    if (bottom + 8 <= maxY) { setCompact(null); return [nx, bottom + 8]; }
+    if (rr.top - 8 - ph >= minY) { setCompact(null); return [nx, rr.top - 8 - ph]; }
+    return [nx, squeeze(rr.top, bottom)];
   };
   const follow = () => {
     const [nx, ny] = place();
@@ -792,6 +818,8 @@
         }
         preview.classList.remove("is-held");
         preview.classList.add("is-on");
+        fullH = 0;   // new content: measure its natural height afresh (and again once the width change and sample build settle)
+        clearTimeout(preview._mt); preview._mt = setTimeout(() => { fullH = 0; }, 400);
         markRow(item);
         dropCue();
         if (first || kind === "tool") { const [nx, ny] = place(); if (first) { x = nx; y = ny; } }
@@ -851,9 +879,11 @@
   document.querySelectorAll(".wi-toggle").forEach((b) => {
     const panel = document.getElementById(b.getAttribute("aria-controls"));
     if (!panel) return;
+    const txt = b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild : null, showText = txt ? txt.nodeValue : "";
     b.addEventListener("click", () => {
       const open = b.getAttribute("aria-expanded") !== "true";
       b.setAttribute("aria-expanded", open);
+      if (txt) txt.nodeValue = open ? "Hide summary " : showText;   // the label says what a press will do
       panel.classList.toggle("is-open", open);
       const cv = panel.querySelector("canvas[data-mini]");
       if (open && cv) setTimeout(() => animate(cv, cv.dataset.mini, 1300), reduce ? 0 : 180);
@@ -866,10 +896,13 @@
     const inner = item.querySelector(".wi-inner");
     if (!S || !inner) return;
     const id = "wi-ds-" + item.dataset.sample;
-    const tg = btn("wi-toggle wi-toggle-tool", `<span class="wi-tt">${hoverDev ? "Try a sample here" : "Tap for a sample"}</span><span class="pm" aria-hidden="true">+</span>`, inner);
+    const showT = hoverDev ? "Try a sample here" : "Tap for a sample";
+    const tg = btn("wi-toggle wi-toggle-tool", `<span class="wi-tt">${showT}</span><span class="pm" aria-hidden="true">+</span>`, inner);
+    const ttEl = tg.querySelector(".wi-tt");
+    const labelTg = (open) => { const t = open ? "Hide sample" : showT; ttEl.textContent = t; tg.setAttribute("aria-label", `${t}: ${item.dataset.liveName}`); };   // the name starts with the visible words
     tg.setAttribute("aria-expanded", "false");
     tg.setAttribute("aria-controls", id);
-    tg.setAttribute("aria-label", `${item.dataset.liveName}: a small working sample`);
+    labelTg(false);
     const panel = hx("div", "wi-detail wi-detail-tool", `<div><div class="wi-detail-in"><div class="wi-sample-host"></div><div class="wi-sample-txt"><p></p><span class="note"></span></div></div></div>`, inner);
     panel.id = id;
     panel.querySelector(".wi-sample-txt p").textContent = S.cap;
@@ -880,7 +913,7 @@
     tg.addEventListener("click", () => {
       const open = tg.getAttribute("aria-expanded") !== "true";
       tg.setAttribute("aria-expanded", open);
-      tg.querySelector(".pm").textContent = "+";
+      labelTg(open);
       panel.classList.toggle("is-open", open);
       item.classList.toggle("is-inline", open);
       clearTimeout(t);
@@ -968,7 +1001,11 @@
     if (items.every((it) => !has(it, f))) emptyMain.hidden = false;
 
     // Cards: FLIP so the survivors glide into their new slots.
-    groups.forEach(({ grid, cards, empty }) => {
+    groups.forEach((g) => {
+      const { grid, cards, empty } = g;
+      // A quick second press must not let the first press's pending hide land late: cancel it, and let the
+      // hide (whenever it runs) work from the filter that is current then.
+      clearTimeout(g.t); g.t = 0;
       // Shelf / snap row lay cards out themselves: no FLIP, just show, hide and re-seat.
       if (grid.classList.contains("is-ring") || grid.classList.contains("is-row")) {
         cards.forEach((c) => { c.hidden = !has(c, f); c.classList.remove("is-out"); });
@@ -978,9 +1015,12 @@
       }
       const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
       const leaving = cards.filter((c) => !has(c, f) && !c.hidden);
-      const entering = cards.filter((c) => has(c, f) && c.hidden);
+      cards.forEach((c) => { if (has(c, f) && !c.hidden) c.classList.remove("is-out"); });   // was fading out for an earlier press: back in
       const finish = () => {
-        leaving.forEach((c) => { c.hidden = true; c.classList.remove("is-out"); });
+        g.t = 0;
+        const fz = filterNow;
+        const entering = cards.filter((c) => has(c, fz) && c.hidden);
+        cards.forEach((c) => { if (!has(c, fz)) { c.hidden = true; c.classList.remove("is-out"); } });
         entering.forEach((c) => { c.hidden = false; c.classList.add("is-out"); });
         const shown = cards.filter((c) => !c.hidden);
         empty.hidden = true; grid.closest("section").hidden = shown.length === 0;
@@ -998,7 +1038,7 @@
         requestAnimationFrame(() => requestAnimationFrame(() => entering.forEach((c) => c.classList.remove("is-out"))));
       };
       if (reduce || !leaving.length) finish();
-      else { leaving.forEach((c) => c.classList.add("is-out")); setTimeout(finish, 320); }
+      else { leaving.forEach((c) => c.classList.add("is-out")); g.t = setTimeout(finish, 320); }
     });
     if (shownOdo) shownOdo.set(items.filter((it) => has(it, f)).length);
     if (shownWhy) shownWhy.textContent = "";
@@ -1210,10 +1250,13 @@
     const t = btn("wi-more-t", `<span class="wi-more-l">Details</span><span class="pm" aria-hidden="true">+</span>`, act);
     t.setAttribute("aria-expanded", "false");
     t.setAttribute("aria-controls", more.id);
-    t.setAttribute("aria-label", `${card.querySelector(".h3").textContent}: details`);
+    const cardName = card.querySelector(".h3").textContent, moreL = t.querySelector(".wi-more-l");
+    t.setAttribute("aria-label", `Details: ${cardName}`);
     t.addEventListener("click", () => {
       const open = t.getAttribute("aria-expanded") !== "true";
       t.setAttribute("aria-expanded", String(open));
+      moreL.textContent = open ? "Hide details" : "Details";
+      t.setAttribute("aria-label", `${open ? "Hide details" : "Details"}: ${cardName}`);
       more.classList.toggle("is-open", open);
       buzz();
       if (shipGrid._shelf && shipGrid._shelf.relayout) shipGrid._shelf.relayout();
@@ -1392,8 +1435,13 @@
     document.addEventListener("close", wake, true);          // live dialog closed
     stage.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hoverP = true; wake(); } });
     stage.addEventListener("pointerleave", () => { hoverP = false; wake(); });
+    const kbFocus = (el) => { try { return el.matches(":focus-visible"); } catch (err) { return lastPtr.type !== "mouse" && lastPtr.type !== "touch" && lastPtr.type !== "pen"; } };
     shipGrid.addEventListener("focusin", (e) => {
-      focusP = true;   // any card focused: the ring holds still
+      // Keyboard focus on a card holds the ring still (and brings that card to the front). Focus that comes from a click
+      // or tap (or is handed back by the live dialog after a click) does not: the pointer's own hover/hold rules cover it,
+      // so the ring never stays stopped while the button still says "Pause rotation".
+      focusP = kbFocus(e.target);
+      if (!focusP && mode === "ring") hold();   // pointer focus: rest a few seconds on the card, then drift on as usual
       if (mode === "ring") {
         const j = vis.indexOf(e.target.closest(".wi-card"));
         if (j > -1 && ((j - currentCard()) % n + n) % n) go(j);   // tabbing into a card rotates it to the front
@@ -1401,6 +1449,8 @@
       wake();
     });
     shipGrid.addEventListener("focusout", (e) => { if (!shipGrid.contains(e.relatedTarget)) { focusP = false; wake(); } });
+    // A pointer press inside the ring ends a keyboard hold (the focused element may stay focused without :focus-visible).
+    shipGrid.addEventListener("pointerdown", () => { if (focusP) { focusP = false; wake(); } }, { passive: true });
     shipGrid.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       const c = e.target.closest(".wi-card");
@@ -1437,10 +1487,16 @@
     shipGrid.addEventListener("touchend", lift, { passive: true });
     shipGrid.addEventListener("touchcancel", lift, { passive: true });
     ["pointerdown", "wheel"].forEach((ev) => shipGrid.addEventListener(ev, () => { lastTouch = performance.now(); }, { passive: true }));
-    // Auto-advance (phones): only while the whole row is in view and nobody has touched it for 6 s.
+    // Once the visitor has touched, scrolled, clicked or typed inside the row, it is theirs: auto-advance stops for good.
+    let rowMine = false;
+    const mine = () => { if (mode === "row") rowMine = true; };
+    ["touchstart", "pointerdown", "wheel", "click", "keydown"].forEach((ev) => shipGrid.addEventListener(ev, mine, { passive: true }));
+    // Auto-advance (phones): only while the whole row is in view, nobody has touched it for 6 s, and no card has its
+    // Details open (iOS does not focus a tapped button, so focus alone cannot tell us someone is reading).
     const autoT = setInterval(() => {
       const now = performance.now();
-      if (mode !== "row" || reduce || userP || focusP || !onScreen || document.hidden || dialogOpen() || n < 2 || fingers) { fullSince = 0; return; }
+      if (mode !== "row" || reduce || rowMine || userP || focusP || !onScreen || document.hidden || dialogOpen() || n < 2 || fingers
+        || shipGrid.querySelector('.wi-more-t[aria-expanded="true"]')) { fullSince = 0; return; }
       const r = shipGrid.getBoundingClientRect();
       if (r.top < headH() - 1 || r.bottom > innerHeight + 1) { fullSince = 0; return; }
       if (!fullSince) fullSince = now;
@@ -1550,7 +1606,9 @@
       e.preventDefault();
       const what = a.dataset.counts;
       if (what === "cases" && !items.filter((it) => it.dataset.preview).every((it) => has(it, filterNow))) setFilter("all");
-      if ((what === "tools" || what === "also") && target.hidden) setFilter("all");
+      // Tools: the count is six, so the ring must hold all six (a filter like Markets would show only some of them).
+      if (what === "tools" && (target.hidden || (shipGrid && [...shipGrid.querySelectorAll(".wi-card")].some((c) => c.hidden)))) setFilter("all");
+      if (what === "also" && target.hidden) setFilter("all");
       target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       const head = target.querySelector(".sect-head .title");
       if (head) { head.setAttribute("tabindex", "-1"); head.focus({ preventScroll: true }); }

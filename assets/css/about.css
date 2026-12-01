@@ -258,6 +258,18 @@
 .tile-try { display: inline-block; margin-top: 12px; padding: 0 0 1px; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
   color: var(--accent); border-bottom: 1px solid var(--accent); transition: opacity .25s var(--ease); }
 .tile-try:hover, .tile-try:focus-visible { opacity: .75; }
+.give-lbl-hit { fill: transparent; cursor: pointer; }
+/* Touch: small links and sliders get at least 36px to the finger, without moving what sits beside them. */
+@media (pointer: coarse) {
+  .tile-try, .wv-link, .board-go { position: relative; }
+  .tile-try::before { content: ""; position: absolute; inset: -9px -6px -8px; }
+  .wv-ctl { row-gap: 12px; }
+  .wv-link::before { content: ""; position: absolute; inset: -9px -4px; }
+  .cook-heat input, .wv-vol input { height: 36px; margin: 0; }
+  /* Board: rows of links get 18px between them, so each 36px tap area stops where the next begins. */
+  .board .board-row dd { gap: 18px; }
+  .board-go::before { content: ""; position: absolute; inset: -9px -4px; }
+}
 .tile-credit { margin: 8px 0 0; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
 .tile--wave.is-toy .wave { touch-action: pan-y; }
 .tile--wave.is-toy .wave rect { transition: transform .35s var(--ease), fill .2s; }
@@ -543,6 +555,26 @@
 .toy-chip[hidden] { display: none; }
 @media (pointer: coarse) { .toy-chip { height: 30px; } .toy-chip::after { content: ""; position: absolute; inset: -7px -3px; } }
 .fly-bar { left: 8px; bottom: 6px; }
+/* Aviation: the chart sits above a control band (chips left, ↺ right); the stage grows by the band so the map keeps its size. */
+.tile-stage.has-band { --band: 34px; height: calc(clamp(150px, 12.5vw, 176px) + var(--band)); }
+.tile-art.is-toy .tile-stage.has-band > svg { bottom: var(--band); height: calc(100% - var(--band)); }
+.tile-stage.has-band .fly-bar { bottom: calc((var(--band) - 24px) / 2); }
+.tile-stage.has-band .tile-reset { top: auto; left: auto; right: 8px; bottom: calc((var(--band) - 24px) / 2); }
+@media (pointer: coarse) {
+  .tile-stage.has-band { --band: 46px; }
+  .tile-stage.has-band .fly-bar { bottom: calc((var(--band) - 30px) / 2); }
+  .tile-stage.has-band .tile-reset { bottom: calc((var(--band) - 28px) / 2); }
+}
+/* The "Pick a destination" cue sits in the band too, level with the chips (the read-out line under the stage is 18px). */
+.tile--fly.is-toy .tile-cue { bottom: 22px; }
+@media (pointer: coarse) { .tile--fly.is-toy .tile-cue { bottom: 28px; } }
+/* The band makes Aviation's art taller than its neighbours'. The tiles that share its row grow by the same amount,
+   so the row's text blocks start level again (two columns: Soccer; three: Soccer and Chipotle). */
+.tiles { --fly-band: 34px; }
+@media (pointer: coarse) { .tiles { --fly-band: 46px; } }
+@media (min-width: 601px) { .tile--ball .tile-stage { height: calc(clamp(150px, 12.5vw, 176px) + var(--fly-band)); } }
+@media (min-width: 961px) { .tile--cook .tile-stage { height: calc(clamp(150px, 12.5vw, 176px) + var(--fly-band)); } }
+@media (min-width: 961px) and (pointer: coarse) { .tile--cook .tile-stage { height: max(196px, calc(clamp(150px, 12.5vw, 176px) + var(--fly-band))); } }
 .ball-bar { right: 8px; top: 8px; }
 
 /* Aviation: a plum contrail behind the plane */
@@ -561,6 +593,15 @@
 .cook-mac { position: absolute; right: 10px; bottom: 6px; z-index: 1; width: min(calc(100% - min(46%, 172px) - 30px), 190px); font-family: var(--mono); font-size: 12px; color: var(--ink-2);
   text-align: right; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); font-variant-numeric: tabular-nums; }
 .tile--cook.has-macro .cook-mac { opacity: 1; }
+/* about-play.js places the box under the bowl and steps it down until it fits: no wrapping, never over the drawing. */
+.cook-mac p { white-space: nowrap; overflow: hidden; }
+.cook-mac.is-short .cook-mac-n { display: none; }
+.cook-mac.is-tight { font-size: 10.5px; }
+.cook-mac.is-tight p { line-height: 1.2; }
+.cook-mac.is-tight .cook-mac-k b { font-size: 12px; }
+.cook-mac.is-tight .cook-mac-bar { margin: 2px 0 0; height: 3px; }
+.cook-mac.is-mini .cook-mac-g { display: none; }
+.tile--cook .cook-mac.is-off { display: none; }
 .cook-mac p { margin: 0; line-height: 1.35; }
 .cook-mac b { font-weight: 500; color: var(--ink); }
 .cook-mac-k b { font-size: 14px; }
@@ -570,8 +611,7 @@
 .cook-mac-bar .m-c { background: color-mix(in srgb, var(--play) 55%, var(--paper-2)); }
 .cook-mac-bar .m-f { background: color-mix(in srgb, var(--play) 28%, var(--paper-2)); }
 .cook-mac-n { font-size: 12px; color: var(--ink-3); }
-/* Phones: the readout under the drawing already says "illustrative", so the box keeps to its figures and clears the bowl. */
-@media (max-width: 600px) { .cook-mac-n { display: none; } }
+
 
 /* The Weeknd: envelope, falling peak caps, a glow that breathes with the bass */
 .wv-env { display: none; fill: var(--accent); fill-opacity: .08; stroke: var(--accent); stroke-opacity: .45; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }

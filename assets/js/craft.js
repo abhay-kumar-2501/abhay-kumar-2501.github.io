@@ -321,7 +321,8 @@
     palOpener = document.activeElement && document.activeElement !== body ? document.activeElement : null;
     palItems = buildItems();
     d._input.value = prefill || "";
-    if (AK.closeMenu) AK.closeMenu();
+    // Opened from the phone menu: the menu closes, and focus comes back to its button (the menu's own link is hidden then).
+    if (AK.closeMenu && AK.closeMenu()) palOpener = document.querySelector(".site-header .menu-btn") || palOpener;
     d.showModal();
     doc.classList.add("ak-pal-open");
     d._render();
@@ -355,6 +356,8 @@
       help.addEventListener("close", () => { if (helpOpener && helpOpener.isConnected) helpOpener.focus({ preventScroll: true }); helpOpener = null; });
     }
     helpOpener = document.activeElement && document.activeElement !== body ? document.activeElement : null;
+    // Like the palette: opened from the phone menu, the menu closes behind it and focus returns to the menu button.
+    if (AK.closeMenu && AK.closeMenu()) helpOpener = document.querySelector(".site-header .menu-btn") || helpOpener;
     help.showModal();
     help.querySelector(".ak-help-x").focus();
   };

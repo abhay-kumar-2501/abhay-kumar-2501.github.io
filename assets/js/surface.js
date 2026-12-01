@@ -38,7 +38,7 @@
         <div class="surf-stage"><div class="surf-frame" tabindex="0" role="img"><canvas></canvas></div>
           <p class="surf-read" aria-live="polite"><span class="label">Read a cell</span><span class="surf-read-t">Point at the surface (or tap it) to read one window.</span></p></div>
         <div class="surf-ctl"><button type="button" data-turn="-15" aria-label="Turn left">◀</button><button type="button" data-turn="15" aria-label="Turn right">▶</button><button type="button" data-reset>Reset view</button></div>
-        <figcaption class="note"><span class="label">Fig. 5</span> Strategy minus buy-and-hold over the holdout, for every end date and holding window. Drag to turn it; pull a point to try a what-if. Computed from the traced series, so treat values as approximate.</figcaption>
+        <figcaption class="note"><span class="label">Fig. 5</span> Strategy minus buy-and-hold over the holdout, for every end date and holding window. <span class="surf-how">Drag to turn it; pull a point to try a what-if.</span> Computed from the traced series, so treat values as approximate.</figcaption>
       </figure>`;
     anchor.after(block);
     const frame = block.querySelector(".surf-frame"), cv = block.querySelector("canvas"), read = block.querySelector(".surf-read-t");
@@ -53,6 +53,11 @@
     });
     frame.setAttribute("aria-label", `Surface of strategy minus buy-and-hold returns. ${Math.round(100 * below / (NI * NJ))}% of cells are below zero. Best cell: ${cellTxt(best)}. Worst: ${cellTxt(worst)}.`);
     AK.observe(block);
+    // Pulling a point needs a mouse or pen (on touch a drag turns the surface), so touch gets its own wording.
+    const howEl = block.querySelector(".surf-how"), mqTouch = matchMedia("(hover: none) and (pointer: coarse)");
+    const syncHow = () => { if (howEl) howEl.textContent = mqTouch.matches ? "Drag sideways to turn it; tap a cell to read it." : "Drag to turn it; pull a point to try a what-if."; };
+    syncHow();
+    if (mqTouch.addEventListener) mqTouch.addEventListener("change", syncHow);
 
     /* ---------- State ---------- */
     const YAW0 = -28, PITCH0 = 32;

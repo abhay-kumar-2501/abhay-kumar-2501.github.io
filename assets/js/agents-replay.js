@@ -40,7 +40,8 @@
   const mulberry = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const gauss = (rnd) => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-  const nextSeed = (s) => 1000 + (((Math.imul(s ^ 0x9e3779b9, 2654435761) >>> 0) ^ (s >>> 3)) % 99000);
+  // Unsigned before the modulo (a signed XOR can go negative): seeds stay in 1000–99999.
+  const nextSeed = (s) => 1000 + ((((Math.imul(s ^ 0x9e3779b9, 2654435761) >>> 0) ^ (s >>> 3)) >>> 0) % 99000);
 
   /* =======================================================
      The illustrative model
@@ -137,6 +138,8 @@
     help: "Hover or tap to read a round; with the chart focused, arrow keys step through rounds. Drag across the chart, or along the strip, to zoom.",
   });
   const tEff = () => { const k = Math.floor(t), f = t - k; return k >= N ? N : k + (reduceNow() ? 0 : smooth(0.55, 1, f)); };
+  // The round every readout names (market title, counter, scrubber, mini-chart): the one the drawing is nearest.
+  const shownK = () => { const te = tEff(), k = Math.floor(te); return te - k > 0.5 ? Math.min(N, k + 1) : k; };
 
   // ---- Market view rows ----
   const rows = AG.map((a, k) => {
@@ -159,7 +162,7 @@
     const te = tEff(), k = Math.floor(te), f = te - k;
     const A = sim.rounds[k], Bn = sim.rounds[Math.min(N, k + 1)];
     const at = (key, i) => lerp(A[key][i], Bn[key][i], f);
-    const shown = f > 0.5 ? Math.min(N, k + 1) : k, R = sim.rounds[shown];
+    const shown = shownK(), R = sim.rounds[shown];
     mkRound.textContent = shown === 0 ? "Opening" : `Round ${pad2(shown)}`;
     const lo = metric === "p" ? sim.cost : 0;
     const hi = metric === "p" ? sim.maxP * 1.04 : metric === "u" ? sim.maxU * 1.08 : sim.maxPi * 1.08;
@@ -189,8 +192,8 @@
   };
 
   const renderTransport = () => {
-    const k = Math.min(N, Math.floor(t + 1e-6));
-    if (document.activeElement !== scrub || playing) scrub.value = String(k);
+    const k = shownK();
+    if (!scrubDrag) scrub.value = String(k);
     scrub.style.setProperty("--fill", ((tEff() / N) * 100).toFixed(2) + "%");
     scrub.setAttribute("aria-valuetext", k === 0 ? `Opening prices, round 0 of ${N}` : `Round ${k} of ${N}`);
     tOut.textContent = `${pad2(k)} / ${N}`;
@@ -213,7 +216,7 @@
       if (k < N && f > 0) d += "L" + X(k + f).toFixed(1) + " " + Y(lerp(sim.rounds[k].p[i], sim.rounds[k + 1].p[i], f)).toFixed(1);
       return `<path d="${d}" style="stroke:var(${a.color})"${a.informed ? "" : ' stroke-dasharray="3 2"'}/>`;
     }).join("");
-    if (miniT) miniT.textContent = `R${pad2(Math.min(N, Math.floor(t + 1e-6)))} / ${N}`;
+    if (miniT) miniT.textContent = `R${pad2(shownK())} / ${N}`;
   };
   const render = (direct) => {
     if (direct) chart.draw(); else chart.request();
@@ -264,8 +267,7 @@
     playBtn.classList.remove("is-pulse");
     if (playing) {
       // Settle on the round the market view shows, so the counter, chart and readout agree while paused.
-      const e = tEff(), k = Math.floor(e);
-      t = e - k > 0.5 ? Math.min(N, k + 1) : k;
+      t = shownK();
       setPlaying(false); live.textContent = "Paused. " + describe(t); return;
     }
     if (t >= N) t = 0;
@@ -273,6 +275,11 @@
   });
   backBtn.addEventListener("click", () => { played = true; go(Math.ceil(t - 1e-6) - 1, true); });
   fwdBtn.addEventListener("click", () => { played = true; go(Math.floor(t + 1e-6) + 1, true); });
+  // While a finger or mouse is dragging the thumb, leave it alone; otherwise it always mirrors the state.
+  let scrubDrag = false;
+  scrub.addEventListener("pointerdown", () => { scrubDrag = true; });
+  const scrubUp = () => { if (scrubDrag) { scrubDrag = false; renderTransport(); } };
+  addEventListener("pointerup", scrubUp); addEventListener("pointercancel", scrubUp);
   scrub.addEventListener("input", () => { played = true; if (playing) setPlaying(false); t = +scrub.value; render(); });
   scrub.addEventListener("change", () => { live.textContent = describe(+scrub.value); });
 
@@ -364,18 +371,24 @@
   /* =======================================================
      Visibility, first play, teardown
      ======================================================= */
-  const io = new IntersectionObserver((es) => es.forEach((e) => {
-    visible = e.isIntersecting;
+  // Watch the chart and the transport, not the whole figure: with the controls open the figure can be
+  // several screens tall, and a share-of-figure threshold would never trip while Play shows Pause.
+  const seen = new Set();
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+    visible = seen.size > 0;
     if (visible) {
       // Paused until asked. The first time it comes into view, Play pulses once.
       if (!played && !pulsed && !reduceNow()) { pulsed = true; playBtn.classList.add("is-pulse"); setTimeout(() => playBtn.classList.remove("is-pulse"), 2200); }
       if (playing) wake(task, "agents · replay");
       render();
     }
-  }), { threshold: 0.25 });
-  io.observe(fig);
-  addEventListener("pagehide", () => { sleep(task); io.disconnect(); });
-  addEventListener("pageshow", (e) => { if (e.persisted) io.observe(fig); });
+  }, { threshold: 0 });
+  const watched = [q(".ag-rp-chart"), q(".ag-tp")].filter(Boolean);
+  const watch = () => (watched.length ? watched : [fig]).forEach((el) => io.observe(el));
+  watch();
+  addEventListener("pagehide", () => { sleep(task); io.disconnect(); seen.clear(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) watch(); });
 
   seedOut.textContent = String(seed);
   render();

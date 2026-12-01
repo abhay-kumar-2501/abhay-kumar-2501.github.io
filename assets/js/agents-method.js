@@ -34,6 +34,7 @@
     if (had === next && next.disabled) prev.focus({ preventScroll: true });
     count.textContent = `Step ${i + 1} of ${steps.length}`;
     if (focusStep) steps[i].focus({ preventScroll: true });
+    syncLoop();   // after cur changes, so the loop button's label always names the current step
   };
 
   steps.forEach((b, k) => b.addEventListener("click", () => go(k)));
@@ -47,14 +48,11 @@
   };
   if (loop) loop.addEventListener("click", () => {
     go(cur === 5 ? 1 : 5);
-    syncLoop();
     loop.classList.remove("is-spin"); void loop.offsetWidth; loop.classList.add("is-spin");
   });
-  [prev, next, ...steps].forEach((b) => b.addEventListener("click", syncLoop));
   prev.addEventListener("click", () => go(cur - 1));
   next.addEventListener("click", () => go(cur + 1));
   root.classList.add("is-live");
   panel.setAttribute("aria-live", "polite");
   go(0);
-  syncLoop();
 })();

@@ -54,10 +54,10 @@
 .stmt-of { font-size: 15px; color: var(--ink-3); }
 
 .deans { display: flex; align-items: center; gap: 8px; min-height: clamp(56px, 8vw, 112px); flex-wrap: wrap; }
-/* Each square is a button that names its semester (record.js shows the tip); the 36px target is wider than the square. */
+/* Each square is a button that names its semester (record.js shows the tip); the target is as wide as the square plus its 8px gap, so neighbours never overlap. */
 .dsq { position: relative; width: clamp(22px, 2.6vw, 34px); aspect-ratio: 1; padding: 0; border: 1px solid var(--ink); background: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent; transition: transform .3s var(--spring, var(--ease)); }
-.dsq::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 38px); height: max(100%, 38px); transform: translate(-50%, -50%); }
+.dsq::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(100% + 10px); height: max(100%, 38px); transform: translate(-50%, -50%); }
 .dsq i { position: absolute; inset: 0; overflow: hidden; font-size: 0; }
 .dsq i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleY(0); transform-origin: 50% 100%;
   transition: transform .6s var(--ease); }
@@ -179,7 +179,8 @@
 /* Filtering: dim, never remove — the ledger keeps its order. */
 .js-tl .entry.is-seen.is-dim > :not(.node), .entry.is-dim > :not(.node) { opacity: .2; filter: grayscale(1); }
 .entry.is-dim .node { opacity: .35; }
-.entry.is-dim .entry-link { pointer-events: none; }
+/* Every control in a dimmed entry is out of reach until the filter lets it back (record.js also drops it from the tab order). */
+.entry.is-dim :is(a, button, input, select, textarea, summary, [tabindex], [role="button"]) { pointer-events: none; }
 
 
 @media (max-width: 860px) {
@@ -362,6 +363,8 @@
   transform: translateX(-50%); padding: 10px 16px 14px; background: var(--paper-2); border: 1px solid var(--rule); border-top: 2px solid var(--play); border-radius: 6px;
   box-shadow: 0 24px 60px -30px color-mix(in srgb, var(--ink) 60%, transparent); animation: cmp-in .4s var(--ease); }
 .cmp[hidden] { display: none; }
+/* Room at the bottom of the page while the tray is up, as tall as the tray plus its gap (--cmp-h from record.js). */
+html.has-cmp body { padding-bottom: calc(var(--cmp-h, 0px) + 24px); }
 @keyframes cmp-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 .cmp-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
 .cmp-status { margin: 0; font-size: 14px; color: var(--ink-2); }
@@ -522,6 +525,20 @@ html:not(.js) .constel-blk { display: none; }
   .entry-more, .entry-open-i, .rdl-sheet, .cs-line, .cs-skill, .cs-star, .mpop, .mpop.is-open { transition: none; }
   .entry.is-playing .node::after { animation: none; transform: none; opacity: 1; }
   .cmp { animation: none; }
+}
+/* Touch: small links and pills get a hit area of at least 36px without moving anything they sit beside.
+   The expanded areas stop short of their neighbours (skill pills sit at least 8px apart; "Alongside" lines are
+   given their own 36px line height). */
+@media (pointer: coarse) {
+  .cs-skill::after { content: ""; position: absolute; inset: -4px -2px; }
+  .constel-loose .cs-skill { position: relative; }   /* the loose pills are in flow: without this their hit area would fill the whole map */
+  .em-with { line-height: 36px; }
+  .em-with a { position: relative; white-space: nowrap; }   /* one box per link: a wrapped link would get a sliver for a hit area */
+  .em-with a::before { content: ""; position: absolute; inset: -9px -3px; }
+  .entry-link, .cmp-go { position: relative; }
+  .entry-link::after, .cmp-go::after { content: ""; position: absolute; inset: -8px -6px; }
+  .cmp-acts { gap: 6px; }
+  .cmp-acts button { min-height: 40px; min-width: 44px; padding: 0 6px; }
 }
 @media print {
   .entry-acts, .entry-more, .entry-pin, .cmp, .constel-blk, .rdl-fig, .mpop, .rec-tip, .entry-site { display: none !important; }

@@ -144,8 +144,8 @@
     // Say what each outside host was for; anything unrecognised is listed as-is rather than explained away.
     const why = (h) => (/^fonts\.(googleapis|gstatic)\.com$/.test(h) ? `${h} (the typefaces)` : h === "api.github.com" ? `${h} (the latest commit: asked for on this page, and elsewhere only when you press the footer’s “updated” date)` : /(^|\.)apple\.com$/.test(h) ? `${h} (song previews)` : h);
     // Not on this load, but on the site: say so, and say when it happens.
-    const elsewhere = " Elsewhere on the site, only when you ask: the About page’s 30-second song previews (The Weeknd) come from Apple’s iTunes servers (itunes.apple.com and audio-ssl.itunes.apple.com), fetched only when you press play; nothing is fetched from Apple before that.";
-    setText($("#col-third"), (hosts.length ? `On this load: ${hosts.map(why).join(", ")}.` : "None on this load.") + elsewhere + " No analytics and no trackers.");
+    const elsewhere = " Elsewhere on the site, only when you ask: the About page’s 30-second song previews (The Weeknd) come from Apple’s iTunes servers (itunes.apple.com and audio-ssl.itunes.apple.com) when you press play; the live tool windows on Home and Work load those tools from streamlit.app and vercel.app; and the Website and THON windows on the Record and About pages load thon.org or smeal.psu.edu. Nothing from them loads until you open it.";
+    setText($("#col-third"), (hosts.length ? `On this load: ${hosts.map(why).join(", ")}.` : "None on this load.") + elsewhere + " This site itself runs no analytics and no trackers.");
     // Counts on the kind buttons.
     $$(".col-kind").forEach((b) => {
       const k = b.dataset.kind, n = k ? files.filter((f) => f.kind === k).length : files.length;
@@ -244,9 +244,13 @@
     $$(".col-sort").forEach((b) => b.addEventListener("click", () => {
       const k = b.dataset.k;
       if (st.k === k) st.dir *= -1; else { st.k = k; st.dir = k === "name" || k === "kind" || k === "start" ? 1 : -1; }
+      // A new order means the table no longer matches a vitals tile. Only "Ready in" stays marked, since its
+      // filter (files started before the page was ready) still applies.
+      $$(".col-vitals > div.is-on").forEach((t) => { if (!(t.dataset.vt === "ready" && st.until != null)) t.classList.remove("is-on"); });
       render();
     }));
-    qIn.addEventListener("input", () => { st.q = qIn.value.trim().toLowerCase(); schedule(60); });
+    // Typing a filter replaces whatever a vitals tile chose.
+    qIn.addEventListener("input", () => { untile(); st.q = qIn.value.trim().toLowerCase(); schedule(60); });
     $$(".col-kind").forEach((b) => b.addEventListener("click", () => {
       untile();
       st.kind = b.dataset.kind;
@@ -305,14 +309,21 @@
   }
 
   // What this site keeps in the visitor's browser: read it rather than claim it.
-  try {
-    const keys = Object.keys(localStorage);
-    const cookies = document.cookie ? document.cookie.split(";").length : 0;
-    $("#col-store").textContent = (keys.length
-      ? `${keys.length} item${keys.length === 1 ? "" : "s"} in local storage right now: ${keys.join(", ")}.`
-      : "Nothing in local storage yet; your theme choice is saved if you make one.") +
-      (cookies ? ` ${cookies} cookie${cookies === 1 ? "" : "s"}.` : " No cookies.");
-  } catch (e) {}
+  // Re-read when the theme flips (that saves a choice) or another tab changes storage.
+  const paintStore = () => {
+    try {
+      const el = $("#col-store");
+      if (!el) return;
+      const keys = Object.keys(localStorage);
+      const cookies = document.cookie ? document.cookie.split(";").length : 0;
+      el.textContent = (keys.length
+        ? `${keys.length} item${keys.length === 1 ? "" : "s"} in local storage right now: ${keys.join(", ")}.`
+        : "Nothing in local storage yet; your theme choice is saved if you make one.") +
+        (cookies ? ` ${cookies} cookie${cookies === 1 ? "" : "s"}.` : " No cookies.");
+    } catch (e) {}
+  };
+  paintStore();
+  addEventListener("storage", paintStore);
 
   /* =========================================================
      § 5.2 Last change
@@ -582,7 +593,7 @@
   let themeMO = null;
   life(() => {
     if (!("MutationObserver" in window)) return;
-    themeMO = new MutationObserver(() => { paintSwatches(); paintCmp(false); });
+    themeMO = new MutationObserver(() => { paintSwatches(); paintCmp(false); paintStore(); });
     themeMO.observe(doc, { attributes: true, attributeFilter: ["data-theme"] });
     paintSwatches(); paintCmp(false);
   }, () => { if (themeMO) themeMO.disconnect(); themeMO = null; });

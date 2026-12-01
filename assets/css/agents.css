@@ -340,7 +340,8 @@ body.cs-agents .ag-method.is-live .ag-m-pane:not([hidden]) { animation: ag-m-in 
 @keyframes ag-m-in { from { opacity: 0; transform: translateY(6px); } }
 body.cs-agents .ag-m-k { margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 body.cs-agents .ag-m-text { margin: 0; font-family: var(--serif); font-size: clamp(19px, 1.9vw, 24px); line-height: 1.4; max-width: 46ch; color: var(--ink); }
-body.cs-agents .ag-m-link { display: inline-block; margin-top: 12px; font-size: 14px; color: var(--accent); }
+body.cs-agents .ag-m-link { position: relative; display: inline-block; margin-top: 12px; font-size: 14px; color: var(--accent); }
+body.cs-agents .ag-m-link::after { content: ""; position: absolute; inset: -10px -6px; }   /* a 40px+ hit area, no layout change */
 body.cs-agents .ag-m-badge { font-family: var(--mono); font-size: 11px; padding: 1px 8px; border: 1px dashed var(--mark); border-radius: 999px; color: var(--mark); }
 body.cs-agents .ag-m-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; }
 body.cs-agents .ag-m-btn { height: 42px; font-size: 14px; }
@@ -365,7 +366,7 @@ body.cs-agents .ag-badge { display: inline-flex; align-items: center; height: 22
 body.cs-agents .ag-rp { margin: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); overflow: hidden; }
 body.cs-agents .ag-rp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px; border-bottom: 1px solid var(--rule); }
 body.cs-agents .ag-rp-seedbox { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
-body.cs-agents .ag-rp-seedbox b { font-weight: 400; font-size: 14px; color: var(--ink); min-width: 5ch; }
+body.cs-agents .ag-rp-seedbox b { font-weight: 400; font-size: 14px; color: var(--ink); min-width: 5ch; font-variant-numeric: tabular-nums; }
 body.cs-agents .ag-rp-seed { height: 36px; padding: 0 14px; font-size: 13px; }
 body.cs-agents .ag-rp-stage { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); border-bottom: 1px solid var(--rule); }
 body.cs-agents .ag-rp-chart { border-right: 1px solid var(--rule); --agc-h: 300px; }
@@ -501,6 +502,8 @@ body.cs-agents .ag-btns.ag-dock { padding: 16px 24px; border-bottom: 1px solid v
 body.cs-agents .ag-controls { grid-template-columns: minmax(0, 1fr) auto; }
 body.cs-agents .ag-mini { display: none; }
 @media (max-width: 1240px) { body.cs-agents .ag-controls { grid-template-columns: 1fr 1fr; } }
+/* Phones: one column again (the two rules above come later than the mobile block, so restate it) */
+@media (max-width: 800px) { body.cs-agents .ag-controls { grid-template-columns: 1fr; } }
 
 /* Replay: chart, Play and seed by default; More controls opens the rest */
 body.cs-agents .ag-rp { overflow: hidden; overflow: clip; }
@@ -532,7 +535,7 @@ body.cs-agents .ag-as .ag-ctl-head { justify-content: flex-start; }
 body.cs-agents .ag-as .ag-ctl-head output { margin-left: auto; }
 body.cs-agents .ag-q { position: relative; flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; margin: 0 8px 0 6px; padding: 0; border: 1px solid var(--ink-3);
   border-radius: 50%; background: var(--paper); color: var(--ink-2); font: 500 11px/1 var(--mono); cursor: pointer; transition: border-color .2s var(--ease), color .2s var(--ease); }
-body.cs-agents .ag-q::before { content: ""; position: absolute; inset: -10px; }
+body.cs-agents .ag-q::before { content: ""; position: absolute; inset: -10px -10px -4px; }   /* stops 4px short: the slider below owns that space */
 body.cs-agents .ag-q:hover, body.cs-agents .ag-q[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 body.cs-agents .ag-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 body.cs-agents .ag-qtip { position: absolute; z-index: 6; left: 0; right: 0; bottom: calc(100% + 8px); max-width: 320px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px;
@@ -559,10 +562,12 @@ body.cs-agents .ag-iter-hint { color: var(--ink-3); }
   body.cs-agents .ag-iter-hint { display: block; margin-top: 2px; }
 }
 
-/* Takeaways: the open question links home; footnote back-links get a 32px target */
+/* Takeaways: the open question links home; footnote back-links get a 32px box and a 44px hit area */
 body.cs-agents .ag-ask-home { display: inline-block; margin-top: 4px; font-family: var(--sans); font-size: 15px; }
 body.cs-agents .ak-fn-back { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; vertical-align: middle; border-radius: 6px; }
 body.cs-agents .ak-fn-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+body.cs-agents .ak-fn-back { position: relative; }
+body.cs-agents .ak-fn-back::after { content: ""; position: absolute; inset: -6px; }
 
 /* Phones: each toy's transport docks to the bottom of its figure, with a 40px mini-chart,
    so a press shows its result on screen even when the big chart has scrolled away */
@@ -603,4 +608,15 @@ body.cs-agents .ak-fn-back:focus-visible { outline: 2px solid var(--accent); out
 @media (prefers-reduced-motion: reduce) {
   body.cs-agents .is-pulse, body.cs-agents .ag-m-loopb.is-spin .ag-m-loopi, body.cs-agents .ag-qtip { animation: none; }
   body.cs-agents .ag-plus, body.cs-agents .ag-more-b .pm, body.cs-agents .ag-assume-b .pm { transition: none; }
+}
+
+/* Touch: segmented labels (v1/v2, Price/Sold/Profit, speed) get a 40px+ hit area. The extra reach is
+   vertical only (neighbours share an edge), and the speed labels gain a little width. */
+body.cs-agents .ag-seg label { position: relative; }
+@media (pointer: coarse), (max-width: 800px) {
+  body.cs-agents input[type="range"] { height: 36px; }
+  body.cs-agents .ag-seg label::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+  body.cs-agents .ag-tp-speed label { padding: 6px 13px; }
+  body.cs-agents .ag-tp-speed label::after { top: -9px; bottom: -3px; }   /* stops short of the button under the row */
+  body.cs-agents .ag-mk-metric label { padding: 6px 12px; }
 }

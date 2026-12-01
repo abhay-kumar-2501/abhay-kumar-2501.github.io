@@ -16,11 +16,11 @@
 <script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/base.css?v=14">
-<link rel="stylesheet" href="../assets/css/work.css?v=21">
-<link rel="stylesheet" href="../assets/css/surface.css?v=2">
-<link rel="stylesheet" href="../assets/css/sentiment-play.css?v=2">
-<link rel="stylesheet" href="../assets/css/sentiment-explore.css?v=2">
+<link rel="stylesheet" href="../assets/css/base.css?v=15">
+<link rel="stylesheet" href="../assets/css/work.css?v=23">
+<link rel="stylesheet" href="../assets/css/surface.css?v=3">
+<link rel="stylesheet" href="../assets/css/sentiment-play.css?v=4">
+<link rel="stylesheet" href="../assets/css/sentiment-explore.css?v=5">
 </head>
 <body data-page="case" data-root="../" data-next="agents" class="cs-sentiment">
 <main id="main">
@@ -195,8 +195,9 @@
     </div>
 
     <div class="sx-box cs-wide" id="sx-box">
-    <figure class="cs-figure sx-fig" id="sx" data-ak-still>
-      <div class="sx-bar">
+    <!-- data-ak-still sits on the parts, not the figure, so the what-if note's footnote 5 still opens as a slip -->
+    <figure class="cs-figure sx-fig" id="sx">
+      <div class="sx-bar" data-ak-still>
         <div class="sx-series" role="group" aria-label="Series shown">
           <button type="button" class="sx-chip sx-r-bh" data-s="bh" aria-pressed="true"><i aria-hidden="true"></i>Buy &amp; hold</button>
           <button type="button" class="sx-chip sx-r-st" data-s="st" aria-pressed="true"><i aria-hidden="true"></i>Strategy</button>
@@ -209,7 +210,7 @@
         </div>
       </div>
 
-      <div class="sx-frame" tabindex="0" role="group" aria-label="Fig. 2, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the traced points." aria-describedby="sx-help">
+      <div class="sx-frame" data-ak-still tabindex="0" role="group" aria-label="Fig. 2, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the traced points." aria-describedby="sx-help">
         <canvas class="sx-base" aria-hidden="true"></canvas>
         <canvas class="sx-over" aria-hidden="true"></canvas>
         <div class="sx-read" aria-hidden="true"></div>
@@ -217,7 +218,7 @@
         <p class="sx-status note" role="status">Loading the curves&hellip;</p>
       </div>
 
-      <div class="sx-under">
+      <div class="sx-under" data-ak-still>
         <div class="sx-strip" aria-label="Zoom strip, the whole period">
           <canvas aria-hidden="true"></canvas>
           <div class="sx-win" role="slider" tabindex="0" aria-label="Zoomed window position"></div>
@@ -229,7 +230,7 @@
           <button type="button" class="sx-btn sx-reset" disabled>Reset zoom</button>
         </div>
       </div>
-      <div class="sx-help">
+      <div class="sx-help" data-ak-still>
         <ul class="sx-hchips" aria-label="How to use it">
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M3 8h10"/><circle cx="8" cy="8" r="2.2"/></svg>Point to read</li>
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4v8M14 4v8M5 8h6M5 8l2-2M5 8l2 2M11 8l-2-2M11 8l-2 2"/></svg>Drag across to zoom</li>
@@ -240,9 +241,9 @@
           <p class="note" id="sx-help">Read a point by hovering, dragging sideways on touch, or focusing the chart and using the arrow keys. Zoom by dragging across the chart (on touch, press and hold, then drag) or with the strip; double-click or Reset zoom to go back. Drag the dividing line, or focus it and use the arrow keys.</p>
         </details>
       </div>
-      <p class="sx-scale-note note" aria-live="polite"></p>
+      <p class="sx-scale-note note" data-ak-still aria-live="polite"></p>
 
-      <div class="sx-split-panel">
+      <div class="sx-split-panel" data-ak-still>
         <div class="sx-split-head"><span class="label">The dividing line</span><button type="button" class="sx-btn sx-split-reset">Put it back at Jan 2024</button></div>
         <div class="sx-sides" aria-live="polite"></div>
       </div>
@@ -252,7 +253,7 @@
           <span class="label">Change one assumption</span>
           <p class="sx-whatif-note">This is a what-if on the stored curves. Nothing is re-fitted: the forecasts stay exactly as they were.<sup class="ak-fn"><a href="#fn-5" id="fnref-5" data-fn>5</a></sup> We didn&rsquo;t keep the daily positions, so long-only versus long/short can&rsquo;t be replayed here.</p>
         </div>
-        <div class="sx-controls">
+        <div class="sx-controls" data-ak-still>
           <div class="sx-ctl">
             <div class="row"><label class="label" for="sx-w">Share in the strategy</label><output id="sx-w-out" for="sx-w">100%</output></div>
             <input class="cs-range" type="range" id="sx-w" min="0" max="100" step="5" value="100">
@@ -269,12 +270,12 @@
             <div class="ends"><span class="note">never</span><span class="note">every day</span></div>
           </div>
         </div>
-        <div class="sx-wsum" aria-live="polite"></div>
-        <p class="sx-best" aria-live="polite" hidden></p>
-        <div class="sx-wfoot"><p class="sx-wmsg note"></p><button type="button" class="sx-btn sx-wreset" disabled>Back to the study&rsquo;s settings</button></div>
+        <div class="sx-wsum" data-ak-still aria-live="polite"></div>
+        <p class="sx-best" data-ak-still aria-live="polite" hidden></p>
+        <div class="sx-wfoot" data-ak-still><p class="sx-wmsg note"></p><button type="button" class="sx-btn sx-wreset" disabled>Back to the study&rsquo;s settings</button></div>
       </div>
       <p class="sr-only sx-live" aria-live="polite"></p>
-      <figcaption><span class="label">Fig. 2</span> <span class="cap">Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout.</span> <span class="note">Traced from our charts; the dashed ochre line is the study&rsquo;s split.</span></figcaption>
+      <figcaption data-ak-still><span class="label">Fig. 2</span> <span class="cap">Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout.</span> <span class="note">Traced from our charts; the dashed ochre line is the study&rsquo;s split.</span></figcaption>
     </figure>
     </div>
     <p class="sx-nojs note cs-wide">This figure needs JavaScript. The figures in Fig. 1 and the text stand without it.</p>
@@ -401,10 +402,10 @@
   </section>
 
 </main>
-<script src="../assets/js/site.js?v=22" defer></script>
-<script src="../assets/js/sentiment.js?v=11" defer></script>
+<script src="../assets/js/site.js?v=27" defer></script>
+<script src="../assets/js/sentiment.js?v=12" defer></script>
 <script src="../assets/js/coin.js?v=2" defer></script>
-<script src="../assets/js/sentiment-explore.js?v=2" defer></script>
-<script src="../assets/js/surface.js?v=2" defer></script>
+<script src="../assets/js/sentiment-explore.js?v=4" defer></script>
+<script src="../assets/js/surface.js?v=3" defer></script>
 </body>
 </html>

@@ -31,6 +31,7 @@ html.js .wi-cloud { display: flex; flex-direction: column; gap: 12px; margin: cl
   letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); transition: color .3s var(--ease); }
 .wi-cloud-keys button span { color: var(--ink-3); }
 .wi-cloud-keys button:hover, .wi-cloud-keys button:focus-visible { color: var(--accent); }
+@media (hover: none), (pointer: coarse) { .wi-cloud-keys button { min-height: 40px; align-items: center; } }   /* a full finger target */
 .wi-cloud-keys button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent); }
 
 /* From 960px the hero is two columns: the writing on the left, the cloud in its own column on the right. */

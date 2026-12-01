@@ -131,6 +131,18 @@
   const span = entries.map((e) => (e.dataset.from ? [mon(e.dataset.from), mon(e.dataset.to || e.dataset.from)] : null));
   let cat = "all", range = null;   // range: [from, to] in months, inclusive; null = whole period
 
+  // Dimmed entries: their controls leave the tab order (CSS also stops pointer input); an original tabindex comes back.
+  const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]";
+  const gate = (e, on) => e.querySelectorAll(FOCUSABLE).forEach((a) => {
+    if (!on) {
+      if (!a.hasAttribute("data-dim-tab")) a.setAttribute("data-dim-tab", a.getAttribute("tabindex") ?? "");
+      a.setAttribute("tabindex", "-1");
+    } else if (a.hasAttribute("data-dim-tab")) {
+      const t = a.getAttribute("data-dim-tab");
+      if (t === "") a.removeAttribute("tabindex"); else a.setAttribute("tabindex", t);
+      a.removeAttribute("data-dim-tab");
+    }
+  });
   const inRange = (i) => !range || !span[i] || (span[i][0] <= range[1] && span[i][1] >= range[0]);
   const apply = () => {
     let n = 0;
@@ -138,8 +150,7 @@
       const match = (cat === "all" || e.dataset.cat.split(" ").includes(cat)) && inRange(i);
       e.classList.toggle("is-dim", !match);
       if (match) n++;
-      // Dimmed entries leave the tab order so keyboard users skip them.
-      e.querySelectorAll("a, button").forEach((a) => (match ? a.removeAttribute("tabindex") : a.setAttribute("tabindex", "-1")));
+      gate(e, match);
     });
     // Chip counts follow the window.
     chips.forEach((c) => {
@@ -273,7 +284,8 @@
 
   // One cleanup list for pagehide: frame tasks, timers, observers.
   const stops = new Set();
-  addEventListener("pagehide", () => stops.forEach((fn) => { try { fn(); } catch (e) {} }));
+  // A page going into the bfcache (e.persisted) keeps its observers: it is frozen, and resumes as it was.
+  addEventListener("pagehide", (e) => { if (e.persisted) return; stops.forEach((fn) => { try { fn(); } catch (er) {} }); });
 
   // A frame task: fn(dt) → true to keep going. Runs on AK.detail's loop when it is up, else on its own rAF.
   const run = (fn) => {
@@ -483,7 +495,7 @@
   pop.setAttribute("role", "note");
   pop.innerHTML = '<p class="mpop-v"><b class="figure"></b> <span class="label"></span></p><div class="mpop-vis"></div><p class="mpop-say" id="rec-mpop-say"></p>';
   const popV = pop.querySelector(".mpop-v b"), popOf = pop.querySelector(".mpop-v .label"), popVis = pop.querySelector(".mpop-vis"), popSay = pop.querySelector(".mpop-say");
-  let popFor = null, popSticky = false, popStop = () => {}, popTimer = 0;
+  let popFor = null, popSticky = false, popStop = () => {}, popTimer = 0, popWatch = null;
 
   const placePop = () => {
     if (!popFor) return;
@@ -501,6 +513,7 @@
     popFor.removeAttribute("aria-describedby");
     popFor = null; popSticky = false;
     popStop();
+    if (popWatch) { popWatch(); popWatch = null; }
     pop.classList.remove("is-open");
   };
   const openPop = (chip, sticky) => {
@@ -519,6 +532,17 @@
     pop.classList.add("is-open");
     placePop();
     popStop = playMetric(popV, m.v, vis);
+    // Follow the chip while open: a card opening, a filter or the timeline above can move it. If it vanishes, close.
+    let lx = NaN, ly = NaN, lw = NaN;
+    popWatch = run(() => {
+      if (!popFor) return false;
+      const r = popFor.getBoundingClientRect();
+      if (!r.width && !r.height) { closePop(); return false; }
+      if (popFor.closest(".is-dim")) { closePop(); return false; }   // a filter dimmed its entry: the popover goes with it
+      const x = r.left + scrollX, y = r.top + scrollY, w = pop.offsetWidth;
+      if (x !== lx || y !== ly || w !== lw) { lx = x; ly = y; lw = w; placePop(); }
+      return true;
+    });
   };
 
   const chips = [];
@@ -632,6 +656,7 @@
      more: each entry opens into a detail card
      ========================================================= */
   let constelSelect = null;     // set by the constellation: (skillId, {scroll, focus}) → void
+  let constelPaint = null;      // set by the constellation: repaints its current state (hover or kept skill)
   // Where an entry sits on the whole record: every entry as a thin lane, this one in accent, and links to the
   // entries that ran alongside it.
   const A0 = Math.min(...REC.map((x) => x.s)), A1 = Math.max(NOWM, ...REC.map((x) => x.e)) + 1;
@@ -703,10 +728,13 @@
         b.textContent = sk.name;
         b.setAttribute("aria-label", `${sk.name}: show it in the skills map (Note 4)`);
         b.addEventListener("pointerenter", () => lightLedger(sk));
-        b.addEventListener("pointerleave", () => lightLedger(null));
+        // Leaving hands the ledger back to whatever the skills map is showing (a kept skill stays lit).
+        b.addEventListener("pointerleave", () => (constelPaint ? constelPaint() : lightLedger(null)));
         b.addEventListener("click", () => { if (constelSelect) constelSelect(sk.id, { scroll: true, focus: true }); });
         sbox.append(b);
       });
+      // Built while the filter dims this entry: its new controls start out of the tab order, like the rest.
+      if (r.li.classList.contains("is-dim")) inner.querySelectorAll("a[href], button").forEach((a) => { a.setAttribute("data-dim-tab", a.getAttribute("tabindex") ?? ""); a.setAttribute("tabindex", "-1"); });
     };
     const setOpen = (open) => {
       if (open && !built) build();
@@ -747,6 +775,11 @@
     '<button type="button" class="cmp-min" aria-expanded="true">Fold</button><button type="button" class="cmp-clear">Clear</button></span></div>' +
     '<div class="cmp-body"><div class="cmp-axis" aria-hidden="true"></div><p class="cmp-verdict"></p><div class="cmp-cols"></div></div>';
   document.body.append(tray);
+  // While the tray is up, the page gets bottom room equal to it (html.has-cmp, record.css) so it never covers
+  // the last entries or the footer.
+  const trayRoom = () => document.documentElement.style.setProperty("--cmp-h", (tray.hidden ? 0 : Math.ceil(tray.getBoundingClientRect().height)) + "px");
+  if ("ResizeObserver" in window) { const tro = new ResizeObserver(trayRoom); tro.observe(tray); stops.add(() => tro.disconnect()); }
+  else addEventListener("resize", trayRoom);
   const tStatus = tray.querySelector(".cmp-status"), tMin = tray.querySelector(".cmp-min"), tClear = tray.querySelector(".cmp-clear");
   const tBody = tray.querySelector(".cmp-body"), tAxis = tray.querySelector(".cmp-axis"), tVerdict = tray.querySelector(".cmp-verdict"), tCols = tray.querySelector(".cmp-cols");
 
@@ -761,13 +794,16 @@
       return `Side by side for ${plural(ov, "month")}, ${ov === 1 ? mname(s) : mname(s) + " to " + mname(e)}${approx}.`;
     }
     const gap = y.s - x.e - 1;
-    if (gap === 0) return `Back to back: ${x.short} ended ${mname(x.e)}, ${y.short} began ${mname(y.s)}${approx}.`;
-    return `${plural(gap, "month")} apart: ${x.short} ended ${mname(x.e)}, ${y.short} began ${mname(y.s)}${approx}.`;
+    // A one-day event "was in" its month; a run "ended" and "began".
+    const ends = `${x.short} ${x.point ? "was in" : "ended"} ${mname(x.e)}, ${y.short} ${y.point ? "was in" : "began"} ${mname(y.s)}`;
+    if (gap === 0) return `Back to back: ${ends}${approx}.`;
+    return `${plural(gap, "month")} apart: ${ends}${approx}.`;
   };
   const renderTray = () => {
     const P = pins.map(recOf);
     tray.hidden = !P.length;
     document.documentElement.classList.toggle("has-cmp", P.length > 0);
+    trayRoom();
     if (!P.length) { tStatus.textContent = ""; return; }
     if (P.length === 1) {
       tStatus.innerHTML = `Comparing <b>${esc(P[0].short)}</b> with… choose <i>Compare</i> on one more entry.`;
@@ -1012,6 +1048,7 @@
     };
     const announce = (sk) => { liveEl.textContent = sk ? sayOf(sk) : "No skill selected."; };
     const keep = (sk) => { pinned = pinned === sk ? null : sk; paint(); announce(pinned); };
+    constelPaint = paint;
     constelSelect = (id, o = {}) => {
       const n = findNode(id);
       if (!n) return;

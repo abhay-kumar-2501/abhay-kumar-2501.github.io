@@ -1,7 +1,7 @@
 /* =========================================================
    sentiment-explore.css — Case 02.1, linked only from work/sentiment.html
    1. Method stepper (#method)
-   2. Explorer, Fig. 4 (#sx): toolbar, chart frame, crosshair read-out, dividing line,
+   2. Explorer, Fig. 2 (#sx): toolbar, chart frame, crosshair read-out, dividing line,
       zoom strip, split read-out, what-if
    3. Notes list wrapper
    Colour roles: --accent = responds to the visitor; --play = the visitor's what-if;
@@ -243,6 +243,11 @@ html.js .sx-box:not(.is-open) { display: none; }
 @keyframes sx-best { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--play) 40%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 
 /* Zoom handles: at least 36px wide wherever fingers are the pointer */
+@media (pointer: coarse) {
+  /* 40px hit area on a 36px button: the extra 3px each side is invisible and moves nothing */
+  .sx-btn, .sx-hmore summary { position: relative; }
+  .sx-btn::before, .sx-hmore summary::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; bottom: -3px; }
+}
 @media (pointer: coarse), (max-width: 600px) {
   .sx-h { width: 36px; margin-left: -18px; }
   .sx-h::after { left: 15px; }

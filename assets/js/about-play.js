@@ -184,7 +184,17 @@
         g.setAttribute("role", "button");
         g.setAttribute("tabindex", "0");
         g.setAttribute("aria-label", `${id}, ${AIRPORTS[id][2]}`);
-        g.addEventListener("click", () => add(id));
+        // Hit circles of close airports overlap: a pointer tap picks the nearest airport centre, not the first hit.
+        g.addEventListener("click", (ev) => {
+          let pick = id;
+          const m = ev.detail > 0 && svg.getScreenCTM && svg.getScreenCTM();
+          if (m) {
+            const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+            let best = Infinity;
+            ids.forEach((o) => { if (o === "KUNV") return; const d = Math.hypot(P[o].x - q.x, P[o].y - q.y); if (d < best && d <= 18) { best = d; pick = o; } });
+          }
+          add(pick);
+        });
         btnKeys(g, () => add(id));
       }
       el("circle", { class: "ap-dot", r: home ? 3.5 : 3 }, g);
@@ -192,7 +202,10 @@
       nodes[id] = g;
     });
 
-    // Aircraft + replay chips float in the chart's lower left.
+    // Aircraft + replay chips sit in a band under the chart (CSS: .has-band), with ↺ at its right end, so no
+    // control ever covers an airport, its label or its tap circle, at any width.
+    c.stage.classList.add("has-band");
+    c.stage.append(c.reset);
     const bar = chipBar(c.stage, "fly-bar");
     let craft = 2;
     const acBtn = chip(bar, "");
@@ -497,11 +510,17 @@
           let rx = (vx - 2 * dot * nx) * 0.55, ry = (vy - 2 * dot * ny) * 0.55;
           rx += (Math.random() - 0.5) * 40; ry += (Math.random() - 0.5) * 40;
           const g0 = gen;
-          loose(rx, ry, PITCH, FRICTION, () => setTimeout(() => {
-            if (g0 !== gen) return;
-            clear(); gLines.append(ln); holder = 0; passes = 0;
-            roll(held(0), 40, (vx2, vy2) => receive(0, vx2, vy2));
-          }, M.reduced() ? 0 : 300));
+          // Stay busy through the pause before the restart, so a pass pressed meanwhile is ignored rather than
+          // started and then cut off (a reset bumps gen and clears busy through cancelRoll).
+          loose(rx, ry, PITCH, FRICTION, () => {
+            busy = true;
+            setTimeout(() => {
+              if (g0 !== gen) return;
+              busy = false;
+              clear(); gLines.append(ln); holder = 0; passes = 0;
+              roll(held(0), 40, (vx2, vy2) => receive(0, vx2, vy2));
+            }, M.reduced() ? 0 : 300);
+          });
         });
         return;
       }
@@ -645,7 +664,8 @@
     const chips = h("div", "cook-chips", rail);
     const set = new Set();
     let heat = 0, lidOn = false;
-    const HEAT = ["no salsa", "mild salsa", "medium salsa", "hot salsa"];
+    // Heat is its own setting (the salsa chip is the ingredient), so the readout names it as heat, and says nothing at 0.
+    const HEAT = ["", " · heat: mild", " · heat: medium", " · heat: hot"];
     const btn = {};
     Object.keys(ING).forEach((k) => {
       const b = h("button", "cook-chip", chips);
@@ -682,6 +702,43 @@
       const pk = mv.p * 4, ck = mv.c * 4, fk = mv.f * 9, tot = pk + ck + fk || 1;
       segs[0].style.flexGrow = (pk / tot).toFixed(4); segs[1].style.flexGrow = (ck / tot).toFixed(4); segs[2].style.flexGrow = (fk / tot).toFixed(4);
     });
+    /* The box sits in the free corner under the bowl and right of the rail, measured, never over the drawing:
+       full → without the "illustrative" line (the readout below says it) → smaller type → kcal and bar only → hidden (the readout
+       below still gives the kcal). Re-fit whenever the stage changes size. */
+    const LEVELS = ["", "is-short", "is-short is-tight", "is-short is-tight is-mini"];
+    const fitMac = () => {
+      const sr = c.stage.getBoundingClientRect();
+      if (!sr.width || !sr.height) return;
+      const rr = rail.getBoundingClientRect();
+      let bottom = -Infinity;
+      pot.querySelectorAll(".pot").forEach((n) => { const r = n.getBoundingClientRect(); if (r.width || r.height) bottom = Math.max(bottom, r.bottom); });
+      if (bottom === -Infinity) return;
+      const top = Math.ceil(bottom - sr.top + 8);
+      const besideRail = rr.bottom > sr.top + top && rr.top < sr.bottom;   // the rail shares these rows
+      const x0 = besideRail ? Math.ceil(rr.right - sr.left + 10) : 10;
+      const w = Math.floor(Math.min(190, sr.width - 10 - x0));
+      mac.style.top = top + "px"; mac.style.bottom = "auto"; mac.style.width = Math.max(0, w) + "px";
+      mac.classList.remove("is-short", "is-tight", "is-mini", "is-off");
+      const room = sr.height - 4 - top;
+      const fits = () => mac.offsetHeight <= room && [...mac.querySelectorAll("p")].every((p) => p.scrollWidth <= p.clientWidth + 1);
+      if (w < 80 || room < 24) { mac.classList.add("is-off"); return; }
+      // Measure with the widest figures the bowl can reach (every item in), then put the live ones back.
+      const outs = [kOut, pOut, cOut, fOut], was = outs.map((o) => o.textContent), most = Object.values(MACRO).reduce((t, m) => t.map((v, i) => v + m[i]), [0, 0, 0, 0]);
+      outs.forEach((o, i) => (o.textContent = String(Math.round(most[i]))));
+      let ok = false;
+      for (const lv of LEVELS) {
+        mac.classList.remove("is-short", "is-tight", "is-mini");
+        if (lv) mac.classList.add(...lv.split(" "));
+        if ((ok = fits())) break;
+      }
+      outs.forEach((o, i) => (o.textContent = was[i]));
+      if (!ok) mac.classList.add("is-off");
+    };
+    if ("ResizeObserver" in window) new ResizeObserver(() => fitMac()).observe(c.stage);
+    let fitT = 0;
+    addEventListener("resize", () => { fitMac(); clearTimeout(fitT); fitT = setTimeout(fitMac, 150); }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMac);
+    requestAnimationFrame(fitMac);
     const ms = {};
     Object.keys(mv).forEach((k) => (ms[k] = M.spring({ k: 90, c: 17, eps: 0.2, onFrame: (x) => { mv[k] = Math.max(0, x); paintMac(); } })));
     const totals = () => {
@@ -705,14 +762,14 @@
       tile.classList.add("heat-" + heat);
       tile.classList.toggle("lid-on", lidOn);
       tile.classList.add("is-played");
-      range.setAttribute("aria-valuetext", ["off", "low", "medium", "high"][heat]);
-      heatBtn.setAttribute("aria-label", `Salsa heat: ${["off", "low", "medium", "high"][heat]}. Press to turn it ${heat === 3 ? "off" : "up"}`);
+      range.setAttribute("aria-valuetext", ["off", "mild", "medium", "hot"][heat]);
+      heatBtn.setAttribute("aria-label", `Salsa heat: ${["off", "mild", "medium", "hot"][heat]}. Press to turn it ${heat === 3 ? "off" : "up"}`);
       heatBtn.dataset.heat = String(heat);
       const names = [...Object.keys(ING)].filter((k) => set.has(k));
       const list = names.length ? names.join(", ").replace(/^./, (m) => m.toUpperCase()) : "Empty bowl";
       const d = dish();
       const t = totals();
-      c.say(`${list} · ${HEAT[heat]}${d ? ` → ${d}?` : ""}${set.size ? ` · ≈ ${t[0]} kcal, illustrative` : ""}`);
+      c.say(`${list}${HEAT[heat]}${d ? ` → ${d}?` : ""}${set.size ? ` · ≈ ${t[0]} kcal, illustrative` : ""}`);
       countMac();
     };
     /* The drop: a ballistic throw from the chip to the item's slot in the bowl (gravity, a solved
@@ -1212,6 +1269,11 @@
     lbl.setAttribute("aria-haspopup", "dialog");
     lbl.setAttribute("aria-label", "Peek at the THON website");
     lbl.textContent = "THON ↗";
+    // A finger-sized tap area under the label (≈35px tall on a phone): from just below the planting spot's own
+    // hit box (which ends at y 117) down past the baseline, so the two never overlap.
+    const hit = el("rect", { class: "give-lbl-hit", x: 6, y: 117.5, width: 60, height: 33, rx: 6 });
+    lbl.before(hit);
+    hit.addEventListener("click", (e) => { e.stopPropagation(); openThon(lbl); });
     lbl.addEventListener("click", (e) => { e.stopPropagation(); openThon(lbl); });
     lbl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openThon(lbl); } });
   };

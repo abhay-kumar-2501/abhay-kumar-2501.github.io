@@ -150,7 +150,7 @@ html:not(.js) .traj { display: none; }
 .traj-now-d { font-weight: 500; color: var(--accent); }
 .traj.is-scrubbing .traj-now-r { color: var(--ink-2); }
 .traj-ph { position: absolute; left: 0; top: 0; width: 44px; height: 32px; margin-left: -22px; touch-action: none; cursor: ew-resize; z-index: 2; outline: none; }
-.traj-ph::before { content: ""; position: absolute; left: 50%; top: 4px; width: 12px; height: 16px; margin-left: -6px; border-radius: 3px 3px 6px 6px;
+.traj-ph::before { content: ""; position: absolute; left: calc(50% + var(--phoff, 0px)); top: 4px; width: 12px; height: 16px; margin-left: -6px; border-radius: 3px 3px 6px 6px;
   background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); transition: transform .2s var(--ease); }
 .traj-ph:hover::before, .traj.is-dragging-ph .traj-ph::before { transform: scale(1.15); }
 .traj-ph:focus-visible::before { box-shadow: 0 0 0 3px var(--accent-soft); outline: 2px solid var(--accent); outline-offset: 3px; }

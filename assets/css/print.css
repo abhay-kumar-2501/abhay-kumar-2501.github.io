@@ -18,8 +18,11 @@ body { background: #fff !important; color: #000; font-size: 10pt; line-height: 1
 /* Chrome that has no meaning on paper */
 .site-header, .progress, .curtain, .skip-link, .next, .case-pager, .site-footer nav, .site-vitals, .ticker, .ak-nav-ind, .ak-ring, .ak-rope, .lmap-pin,
 .cue, .cs-back, .wi-preview, .wi-filter, .wi-filters, .traj, dialog, .toast, [data-ak-open], .rec-dl .btn .arr, .tl-filter, .rec-filter,
-.thesis, .build, .off, .call-head, .call-view, .hero-eyebrow, .hero-contact, .sect-head .fill, .ship-live, .case-cta, .case-chart, .cases-note,
-.mail-copy, .ag-try, .ag-play-ctl, .surface-ctl, button { display: none !important; }
+.thesis, .build, section.off, .call-head, .call-view, .hero-eyebrow, .hero-contact, .sect-head .fill, .ship-live, .case-cta, .case-chart, .cases-note,
+.mail-copy, .ag-try, .ag-play-ctl, .surface-ctl, button:not(.ak-top-b):not(.ak-sec) { display: none !important; }
+/* The copyright line and the § numbers are buttons on screen; on paper they are plain text. */
+.ak-top-b, .ak-sec { padding: 0 !important; margin: 0 !important; background: none !important; color: inherit !important; font: inherit; text-decoration: none !important; }
+.ak-sec::after { content: none !important; }
 
 /* Layers added with the tactile pass: the point cloud, the explorable chart, slips and the footer stamp stay on screen.
    The method stepper prints every step, one after another. */

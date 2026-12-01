@@ -11,7 +11,9 @@
 
    Engineering: struct-of-arrays in typed arrays; fixed 60 Hz simulation step with interpolated
    rendering; a screen-space spatial hash for the pointer neighbourhood; adaptive quality (fewer
-   active points if frames run over budget for a few seconds); pauses off-screen / in hidden
+   active points while our own work takes too much of each frame, and back up when it is cheap
+   again; the points are walked in a fixed shuffled order, so any number of them is an even sample
+   of every shape, never just its top half); pauses off-screen / in hidden
    tabs; listeners on one AbortController, torn down on pagehide and rebuilt on bfcache restore.
    Canvas 2D (no WebGL), so there is no context to lose. Reduced motion: formed, still, no
    drift; morphs snap and drag still turns it (without inertia).
@@ -184,6 +186,7 @@
   const STEP = 1 / 60;
   let N = 0, active = 0;
   let PX, PY, PZ, QX, QY, QZ, VX, VY, VZ, TX, TY, TZ, KS, DL, PH, HA, HP, SX, SY, SD;
+  let ORD = null;                          // shuffled walk order: the first `active` entries are an even sample of every shape
   let targets = {};                        // key -> Float32Array(3N), built lazily
   let shape = "idle", hoverKey = null, pinKey = null;
   let yaw = 0.4, pitch = IDLE.pitch, yawV = 0, pitchV = 0, yawGoal = null, tiltX = 0, tiltY = 0, tiltGX = 0, tiltGY = 0;
@@ -192,13 +195,16 @@
   let raf = 0, last = 0, acc = 0, simT = 0, running = false, onScreen = false, formed = false, dirty = true;
   let ptr = null, drag = null, trail = [], waves = [], wake = null;
   let ctl = null, io = null, ro = null, mo = null;
-  const perf = { ema: 0, over: 0, lastCheck: 0 };
+  const perf = { ema: 0, over: 0, under: 0, raised: -1e9, ceil: 0 };
 
   const alloc = (n) => {
     N = n; active = n;
     const F = () => new Float32Array(n);
     [PX, PY, PZ, QX, QY, QZ, VX, VY, VZ, TX, TY, TZ, KS, DL, PH, HA, HP, SX, SY, SD] = Array.from({ length: 20 }, F);
     const r = rng(3);
+    ORD = new Int32Array(n);
+    for (let i = 0; i < n; i++) ORD[i] = i;
+    for (let i = n - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; const t = ORD[i]; ORD[i] = ORD[j]; ORD[j] = t; }
     for (let i = 0; i < n; i++) {
       KS[i] = 0.75 + r() * 0.5; PH[i] = r() * TAU;
       const a = r() * TAU, b = Math.acos(2 * r() - 1), d = 1.6 + r() * 1.6;  // first arrival: from a loose haze
@@ -208,8 +214,19 @@
   };
   const target = (k) => targets[k] || (targets[k] = fit(SHAPES[k](N), N, rng(k.length * 97 + N), k === "idle" ? IDLE.pitch : TOOLS[k].pitch));
 
+  /* The caption follows the shape, but it is only rebuilt when it changes, and never while focus is inside it
+     (rebuilding would destroy the focused "See it" link and drop focus to the page). */
+  let capKey = null, capPending = false;
+  const setCap = (k) => {
+    if (!capEl || k === capKey) { capPending = false; return; }
+    if (capEl.contains(document.activeElement)) { capPending = true; return; }
+    capKey = k; capPending = false;
+    capEl.innerHTML = k === "idle" ? idleCap : `<b>${TOOLS[k].no} ${TOOLS[k].name}</b> ${TOOLS[k].text} <a class="link-u" href="#shipped" data-cloud-go>See it&nbsp;\u2193</a>`;
+  };
+  const syncPressed = () => keys.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === pinKey)));
   const setShape = (k) => {
-    if (k === shape && formed) return;
+    syncPressed();
+    if (k === shape && formed) { setCap(k); return; }
     shape = k;
     const T = target(k);
     for (let i = 0; i < N; i++) {
@@ -223,8 +240,7 @@
       if (reduce) { for (let i = 0; i < N; i++) { PX[i] = QX[i] = TX[i]; PY[i] = QY[i] = TY[i]; PZ[i] = QZ[i] = TZ[i]; VX[i] = VY[i] = VZ[i] = 0; } pitch = v.pitch; if (yawGoal != null) yaw = yawGoal; yawGoal = null; }
     }
     formed = true;
-    if (capEl) capEl.innerHTML = k === "idle" ? idleCap : `<b>${TOOLS[k].no} ${TOOLS[k].name}</b> ${TOOLS[k].text} <a class="link-u" href="#shipped" data-cloud-go>See it&nbsp;\u2193</a>`;
-    keys.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === pinKey)));
+    setCap(k);
     dirty = true; kick();
   };
   const want = () => setShape(hoverKey || pinKey || "idle");
@@ -256,10 +272,10 @@
     if (!cellItems || cellItems.length !== N) cellItems = new Int32Array(N);
     cellStart.fill(0);
     const cellOf = (i) => { const gx = (SX[i] / CELL) | 0, gy = (SY[i] / CELL) | 0; return gx < 0 || gy < 0 || gx >= gw || gy >= gh ? -1 : gy * gw + gx; };
-    for (let i = 0; i < active; i++) { const c = cellOf(i); if (c >= 0) cellStart[c + 1]++; }
+    for (let j = 0; j < active; j++) { const c = cellOf(ORD[j]); if (c >= 0) cellStart[c + 1]++; }
     for (let c = 0; c < nc; c++) cellStart[c + 1] += cellStart[c];
     const fillAt = cellStart.slice(0, nc);
-    for (let i = 0; i < active; i++) { const c = cellOf(i); if (c >= 0) cellItems[fillAt[c]++] = i; }
+    for (let j = 0; j < active; j++) { const i = ORD[j], c = cellOf(i); if (c >= 0) cellItems[fillAt[c]++] = i; }
   };
   const query = (x0, y0, x1, y1, fn) => {
     const a = Math.max(0, (x0 / CELL) | 0), b = Math.min(gw - 1, (x1 / CELL) | 0), c = Math.max(0, (y0 / CELL) | 0), d = Math.min(gh - 1, (y1 / CELL) | 0);
@@ -316,7 +332,8 @@
     const breathe = reduce ? 1 : 1 + (idle ? 0.03 : 0.012) * Math.sin(t * 0.9);
     const amp = reduce ? 0 : idle ? 0.035 : 0.01;
     const K = 34, C = 7.2;
-    for (let i = 0; i < active; i++) {
+    for (let j = 0; j < active; j++) {
+      const i = ORD[j];
       QX[i] = PX[i]; QY[i] = PY[i]; QZ[i] = PZ[i];
       let tx = TX[i] * breathe, ty = TY[i] * breathe, tz = TZ[i] * breathe;
       if (amp) { // curl-style drift: each component ignores its own axis, so the field is divergence-free
@@ -354,7 +371,8 @@
     if (!bucket || bucket.length !== 3 * LV * N) { bucket = new Int32Array(3 * LV * N); }
     if (!bucketN) bucketN = new Int32Array(3 * LV); else bucketN.fill(0);
     let ng = 0; const gl = [];
-    for (let i = 0; i < active; i++) {
+    for (let j = 0; j < active; j++) {
+      const i = ORD[j];
       const x = QX[i] + (PX[i] - QX[i]) * alpha, y = QY[i] + (PY[i] - QY[i]) * alpha, z = QZ[i] + (PZ[i] - QZ[i]) * alpha;
       const x1 = x * cY + z * sY, z1 = -x * sY + z * cY;
       const y2 = y * cP - z1 * sP, z2 = y * sP + z1 * cP;
@@ -411,14 +429,15 @@
   /* ---------- Loop ---------- */
   const settled = () => {
     if (drag || trail.length || waves.length || wake || yawGoal != null || Math.abs(yawV) > 0.002 || Math.abs(pitchV) > 0.002 || Math.abs(tiltGX - tiltX) > 0.0005 || Math.abs(tiltGY - tiltY) > 0.0005) return false;
-    for (let i = 0; i < active; i += 7) if (Math.abs(VX[i]) + Math.abs(VY[i]) + Math.abs(VZ[i]) > 0.002 || HA[i] > 0 || HP[i] > 0 || DL[i] > 0) return false;
+    for (let j = 0; j < active; j += 7) { const i = ORD[j]; if (Math.abs(VX[i]) + Math.abs(VY[i]) + Math.abs(VZ[i]) > 0.002 || HA[i] > 0 || HP[i] > 0 || DL[i] > 0) return false; }
     return true;
   };
   const frame = (now) => {
     raf = 0;
     if (!running) return;
     const t0 = performance.now();
-    const dt = Math.min(0.1, (now - last) / 1000 || STEP); last = now;
+    const gap = (now - last) / 1000;
+    const dt = Math.min(0.1, gap || STEP); last = now;
     acc += dt;
     applyWake();
     let steps = 0;
@@ -426,7 +445,7 @@
     if (steps === 5) acc = 0;
     draw(Math.min(1, acc / STEP));
     dirty = false;
-    adapt(performance.now() - t0, dt, now);
+    adapt(performance.now() - t0, gap, now);
     // reduced motion: draw only while something is actually moving
     if (!reduce || !settled()) raf = requestAnimationFrame(frame);
   };
@@ -438,19 +457,46 @@
     if (r) kick(); else { cancelAnimationFrame(raf); raf = 0; }
   };
 
-  /* Adaptive quality: if our work runs over ~9 ms (or frames drop under ~45 fps) for 2.5 s, shed a quarter of the points. */
+  /* Adaptive quality, on real cost only: the share of each frame interval spent in our own work (simulation + drawing).
+     A 30 fps cap (iOS Low Power) or a busy page elsewhere makes frames longer, not our work heavier, so neither sheds.
+     Over ~55% for 2.5 s: drop a quarter of the points. Under ~25% for 4 s: add them back (a third more), never past a
+     level that already proved too heavy. Because the points are walked in a shuffled order, every level is an even
+     sample of the whole shape. */
+  const minActive = () => Math.min(N, 700);
+  const setActive = (m) => {
+    const was = active;
+    active = Math.max(minActive(), Math.min(N, m | 0));
+    for (let j = was; j < active; j++) { const i = ORD[j]; PX[i] = QX[i] = TX[i]; PY[i] = QY[i] = TY[i]; PZ[i] = QZ[i] = TZ[i]; VX[i] = VY[i] = VZ[i] = 0; DL[i] = 0; }   // returning points appear in place
+    perf.over = perf.under = 0; perf.ema = 0;
+    if (active === N) delete fig.dataset.quality; else fig.dataset.quality = String(active);
+  };
   const adapt = (work, dt, now) => {
-    perf.ema = perf.ema ? perf.ema * 0.93 + work * 0.07 : work;
-    const slow = perf.ema > 9 || (dt > 1 / 45 && dt < 0.07);   // ignore throttled / backgrounded frames
-    perf.over = slow ? perf.over + dt : Math.max(0, perf.over - dt * 0.5);
-    if (perf.over > 2.5 && active > 700) {
-      active = Math.max(700, Math.floor(active * 0.75));
-      perf.over = 0; perf.ema = 0;
-      fig.dataset.quality = String(active);
+    if (!(dt > 0) || dt > 0.5) return;                  // first frame, or a pause (hidden tab, off-screen): no signal
+    const duty = Math.min(1, work / (dt * 1000));       // throttled frames have a low duty by nature, so they never shed
+    dt = Math.min(dt, 0.1);
+    perf.ema = perf.ema ? perf.ema * 0.93 + duty * 0.07 : duty;
+    if (perf.ema > 0.55) { perf.over += dt; perf.under = 0; }
+    else { perf.over = Math.max(0, perf.over - dt * 0.5); perf.under = perf.ema < 0.25 ? perf.under + dt : 0; }
+    if (perf.over > 2.5 && active > minActive()) {
+      if (now - perf.raised < 10000) perf.ceil = active - 1;   // we just climbed here and it was too much: stay below it
+      setActive(Math.floor(active * 0.75));
+    } else if (perf.under > 4 && active < N && (!perf.ceil || active < perf.ceil)) {
+      perf.raised = now;
+      setActive(Math.min(perf.ceil || N, Math.ceil(active / 0.75)));
     }
   };
 
   /* ---------- Size ---------- */
+  // A change of device pixel ratio (browser zoom, moving the window to another screen) without a change of CSS size
+  // never reaches the ResizeObserver, so watch the resolution itself and re-arm the query for the new ratio each time.
+  let dprMQ = null;
+  const onDpr = () => { resize(); armDpr(); };
+  const armDpr = () => {
+    if (dprMQ) dprMQ.removeEventListener("change", onDpr);
+    dprMQ = null;
+    if (!ctl || !window.matchMedia) return;
+    try { dprMQ = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`); dprMQ.addEventListener("change", onDpr); } catch (e) { dprMQ = null; }
+  };
   const resize = () => {
     const r = canvas.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
@@ -536,13 +582,28 @@
   };
   const onLeave = (e) => { if (e.pointerType === "mouse") { ptr = null; tiltGX = tiltGY = 0; kick(); } };
 
-  /* hover / focus anywhere that names a tool drives the shape */
+  /* hover / focus anywhere that names a tool drives the shape. Letting go waits a moment (so the pointer can cross the
+     gap to the caption's "See it" link), and the caption holds the hovered shape while the pointer or focus is inside it. */
+  let offT = 0, capHold = 0;   // capHold: bit 1 = pointer inside the caption, bit 2 = focus inside it
+  const release = () => { clearTimeout(offT); offT = setTimeout(() => { offT = 0; if (capHold) return; if (hoverKey) { hoverKey = null; want(); } }, 300); };
   const bindNamed = (el, k, sig) => {
-    const on = () => { hoverKey = k; want(); }, off = () => { if (hoverKey === k) { hoverKey = null; want(); } };
+    const on = () => { clearTimeout(offT); offT = 0; hoverKey = k; want(); }, off = () => { if (hoverKey === k) release(); };
     el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") on(); }, sig);
     el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") off(); }, sig);
     el.addEventListener("focusin", on, sig);
     el.addEventListener("focusout", (e) => { if (!el.contains(e.relatedTarget)) off(); }, sig);
+  };
+  const bindCap = (sig) => {
+    if (!capEl) return;
+    capEl.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { capHold |= 1; clearTimeout(offT); offT = 0; } }, sig);
+    capEl.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { capHold &= ~1; if (hoverKey) release(); } }, sig);
+    capEl.addEventListener("focusin", () => { capHold |= 2; clearTimeout(offT); offT = 0; }, sig);
+    capEl.addEventListener("focusout", (e) => {
+      if (capEl.contains(e.relatedTarget)) return;
+      capHold &= ~2;
+      // wait for focus to land, then bring the caption up to date (it was not rebuilt while it held focus)
+      setTimeout(() => { if (capEl.contains(document.activeElement)) return; if (hoverKey && !keys.includes(document.activeElement)) release(); if (capPending) setCap(shape); }, 0);
+    }, sig);
   };
 
   /* ---------- Lifecycle ---------- */
@@ -551,7 +612,7 @@
     const sig = { signal: ctl.signal }, psig = { signal: ctl.signal, passive: true };
     alloc(innerWidth < 700 ? 1300 : 2600);
     formed = false; shape = ""; simT = 0; trail = []; waves = []; wake = null; drag = null; ptr = null;
-    perf.ema = 0; perf.over = 0;
+    perf.ema = 0; perf.over = 0; perf.under = 0; perf.ceil = 0; perf.raised = -1e9; capKey = null; capPending = false;
     readColours(); resize();
     setShape(hoverKey || pinKey || "idle");
     if (!reduce) for (let i = 0; i < N; i++) DL[i] = 0.15 + (i / N) * 0.6;   // the first gathering, also as a wave
@@ -564,12 +625,14 @@
     keys.forEach((b) => {
       const k = b.dataset.k;
       bindNamed(b, k, sig);
-      b.addEventListener("click", () => { pinKey = pinKey === k ? null : k; hoverKey = null; want(); }, sig);
+      // a click pins (or unpins) the tool, and shows it as pressed even when its shape is already up from the hover
+      b.addEventListener("click", () => { pinKey = pinKey === k ? null : k; hoverKey = null; clearTimeout(offT); offT = 0; want(); }, sig);
     });
     document.querySelectorAll(".wi-item[data-live-name] .wi-row, .wi-card[data-live-name]").forEach((el) => {
       const host = el.closest("[data-live-name]"), k = BY_NAME[(host.dataset.liveName || "").toLowerCase()];
       if (k) bindNamed(el, k, sig);
     });
+    bindCap(sig);
     if (tapsBtn) tapsBtn.addEventListener("click", () => { lastTap = null; scatter(W / 2, H / 2); }, sig);
     fig.addEventListener("click", (e) => { // "See it ↓": bring the tool's ring card forward
       const a = e.target.closest("[data-cloud-go]");
@@ -584,6 +647,7 @@
     document.addEventListener("visibilitychange", setRunning, sig);
 
     ro = new ResizeObserver(resize); ro.observe(canvas);
+    armDpr();
     io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; setRunning(); }, { rootMargin: "60px" });
     io.observe(canvas);
     mo = new MutationObserver(readColours); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -591,8 +655,10 @@
   const destroy = () => {
     running = false; cancelAnimationFrame(raf); raf = 0;
     if (ctl) ctl.abort();
+    ctl = null; armDpr();
     [io, ro, mo].forEach((o) => o && o.disconnect());
     io = ro = mo = ctl = null;
+    clearTimeout(offT); offT = 0; capHold = 0;
     targets = {}; bucket = null; cellStart = cellItems = null; trail = []; waves = [];
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
   };

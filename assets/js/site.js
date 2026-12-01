@@ -173,7 +173,7 @@
   body.prepend(ph);
   if (skip) body.prepend(skip); // first stop in the tab order
   // Craft layer (command palette, shortcuts, figure sources, prefetch) and the print sheet.
-  [["craft.css?v=3", ""], ["print.css?v=3", "print"]].forEach(([f, media]) => {
+  [["craft.css?v=3", ""], ["print.css?v=4", "print"]].forEach(([f, media]) => {
     const l = document.createElement("link");
     l.rel = "stylesheet"; l.href = root + "assets/css/" + f;
     if (media) { l.media = media; l.id = "ak-print-css"; }
@@ -185,15 +185,15 @@
   // and any tool link can open it. Pages that don't load it themselves get it here.
   if (!document.querySelector('script[src*="live-dialog"]')) {
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = root + "assets/css/live-dialog.css?v=1";
+    l.rel = "stylesheet"; l.href = root + "assets/css/live-dialog.css?v=2";
     document.head.append(l);
     const sc = document.createElement("script");
-    sc.src = root + "assets/js/live-dialog.js?v=3";
+    sc.src = root + "assets/js/live-dialog.js?v=5";
     sc.defer = true;
     body.append(sc);
   }
   // detail.js (the tactile layer: magnets, tilt, scrubbable figures, the reading rail, § slips, citations) everywhere.
-  [["craft.js?v=6", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=4", true]].forEach(([f, on]) => {
+  [["craft.js?v=7", true], ["fidget.js?v=2", true], ["peel.js?v=1", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=9", true]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;
@@ -271,10 +271,17 @@
     if (url.origin !== location.origin || /\.(pdf|png|jpg|zip)$/i.test(url.pathname)) return;
     if (url.pathname === location.pathname && url.hash) return;
     e.preventDefault();
+    // The page you are already on ("Home" while on Home): no curtain and no reload, just back to the top.
+    if (url.pathname === location.pathname && url.search === location.search) {
+      closeMenu();
+      scrollTo({ top: 0, behavior: "instant" });
+      if (mainEl) mainEl.focus({ preventScroll: true });
+      return;
+    }
     const d = describe(url);
     setCurtain(d.n, d.t);
     try { sessionStorage.setItem("ak-t", JSON.stringify(d)); } catch (err) {}
-    body.classList.remove("menu-open");
+    closeMenu();
     curtain.classList.remove("out");
     curtain.classList.add("in");
     setTimeout(() => { location.href = url.href; }, 420);
@@ -284,19 +291,37 @@
   /* ---------- Header behaviour, progress, menu, theme ---------- */
   let lastY = scrollY;
   const menuBtn = header.querySelector(".menu-btn");
+  // The phone menu covers the page, so while it is open everything behind it is inert: Tab stays among the
+  // menu's own links and buttons (and the brand and the Close button above them). Escape closes it and
+  // puts focus back on the button.
+  let inerted = [];
+  const setInert = (on) => {
+    inerted.forEach((el) => { el.inert = false; });
+    inerted = [];
+    if (!on) return;
+    [...body.children].forEach((el) => {
+      if (el === header || el.inert || el.matches("script, style, link, .curtain, dialog")) return;
+      el.inert = true; inerted.push(el);
+    });
+  };
   menuBtn.addEventListener("click", () => {
     const open = body.classList.toggle("menu-open");
     menuBtn.setAttribute("aria-expanded", open);
     menuBtn.textContent = open ? "Close" : "Menu";
+    setInert(open);
   });
   const closeMenu = () => {
     if (!body.classList.contains("menu-open")) return false;
     body.classList.remove("menu-open");
     menuBtn.setAttribute("aria-expanded", "false");
     menuBtn.textContent = "Menu";
+    setInert(false);
     return true;
   };
   addEventListener("keydown", (e) => { if (e.key === "Escape" && closeMenu()) menuBtn.focus(); });
+  // Widened past the phone layout with the menu open: the menu is gone, so the page comes back.
+  const phoneMenu = matchMedia("(max-width: 860px)");
+  if (phoneMenu.addEventListener) phoneMenu.addEventListener("change", () => { if (!phoneMenu.matches) closeMenu(); });
   const themeBtn = header.querySelector(".theme-toggle");
   themeBtn.setAttribute("aria-pressed", doc.dataset.theme === "dark");
   // The new theme opens as an iris from wherever it was asked for (View Transitions; plain swap otherwise).

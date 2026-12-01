@@ -87,7 +87,7 @@ html:not(.js) .bw-canvas { position: relative; width: auto; }
   font-variation-settings: "SOFT" 40, "WONK" 0; }
 .mk-type .w { display: inline-block; white-space: nowrap; }
 .mk-type em { font-style: italic; }
-.mk-type .c.off { opacity: 0; }
+.mk-type .c.ag-off { opacity: 0; }
 .mk-caret { position: absolute; left: 0; top: 0; width: 2px; height: 1.05em; opacity: 0; pointer-events: none; }
 .mk-caret i { display: block; height: 100%; background: var(--agent-1); animation: mk-blink 1s steps(2, jump-none) infinite; }
 @keyframes mk-blink { 50% { opacity: 0; } }

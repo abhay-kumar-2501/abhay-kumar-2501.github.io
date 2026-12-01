@@ -64,10 +64,12 @@
   const running = (m) => E.reduce((n, d) => n + (d.s <= m && m < d.e ? 1 : 0), 0);
   const label = (a, b) => {
     const A = ym(a), B = ym(b - 1);
-    const end = b === N && NOW === N - 1 && NOW > idx("2026-11") ? "Now" : name(b - 1);
-    if (b - a === 1) return end === "Now" ? "Now" : name(a);
-    if (end !== "Now" && A.y === B.y) return MON[A.m] + " – " + end;
-    return name(a) + " – " + end;
+    // A window that reaches this month is ongoing: "Oct 2024 – present", as the page's own dates read.
+    // The single current month alone is "Now" (the playhead's word).
+    const isNow = b === N && NOW === N - 1 && NOW > idx("2026-11");
+    if (b - a === 1) return isNow ? "Now" : name(a);
+    if (!isNow && A.y === B.y) return MON[A.m] + " – " + name(b - 1);
+    return name(a) + " – " + (isNow ? "present" : name(b - 1));
   };
 
   /* ---------- DOM ---------- */
@@ -345,7 +347,12 @@
     if (!ph) return;
     const span = Math.max(0.5, vb - va), x = ((p - va) / span) * W;
     const vis = x >= -1 && x <= W + 1;
-    ph.style.transform = `translateX(${x.toFixed(1)}px)`;
+    // The handle's 44px hit box stays inside the clipped strip (on a phone the gutter is only 16px); when it is
+    // held back at an edge, its marker shifts by the difference so it still stands exactly on month x.
+    const g = scrubRow.offsetLeft, hw = ph.offsetWidth / 2 || 22;
+    const bx = Math.min(Math.max(x, hw - g), W + g - hw);
+    ph.style.transform = `translateX(${bx.toFixed(1)}px)`;
+    ph.style.setProperty("--phoff", (x - bx).toFixed(1) + "px");
     scrubRow.style.setProperty("--phx", x.toFixed(1) + "px");
     // The month label rides beside the line, flipping to its left near the right edge and never leaving the strip.
     const lw = nowW || nowEl.offsetWidth;

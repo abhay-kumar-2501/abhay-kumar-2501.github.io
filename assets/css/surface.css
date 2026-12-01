@@ -12,7 +12,7 @@
 .surf-ctl button:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .surf-read { flex: 1 1 260px; margin: 0 0 0 8px; text-align: right; color: var(--ink-2); min-height: 1.5em; }
 .surf figcaption { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); line-height: 1.5; }
-@media (pointer: coarse) { .surf-ctl button { height: 44px; min-width: 44px; } .surf-ctl button[data-turn] { width: 44px; } }
+@media (pointer: coarse), (max-width: 800px) { .surf-ctl button { height: 44px; min-width: 44px; } .surf-ctl button[data-turn] { width: 44px; } }
 @media (max-width: 600px) { .surf canvas { height: 230px; } .surf-read { text-align: left; margin-left: 0; flex-basis: 100%; } }
 /* Collapsed by default; the read-out sits in the frame's empty left third on wide screens */
 .surf-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 20px; }

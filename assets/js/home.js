@@ -135,6 +135,7 @@
         if (o > 0.5) cur = i;
       });
       countN.textContent = "0" + (cur + 1);
+      th._cur = cur;   // the one answer to "which statement is showing": the counter and the ticks both read it
       ticks.forEach((t, i) => t.style.setProperty("--f", clamp(k - i).toFixed(3)));
       if (cta) cta.classList.toggle("is-on", p > 0.72);   // once statement III ("…even when it says I was wrong") has landed
       if (th._s.onUpdate) th._s.onUpdate();
@@ -558,12 +559,16 @@
           let x, ys;
           read.textContent = "";
           if (s.kind === "sentiment") {
-            const n = s.rows.length, i = Math.round(k * (n - 1)), r = s.rows[i];
+            // The last pixel or so of the chart is the last day: it snaps there, so the edge always reads the result.
+            const n = s.rows.length, i = k >= 0.99 ? n - 1 : Math.round(k * (n - 1)), r = s.rows[i];
             const yr = Math.floor(r[0]), mo = Math.min(11, Math.floor((r[0] - yr) * 12));
             x = s.bh[i][0]; ys = [s.bh[i][1], s.st[i][1]];
             el("b", "", read).textContent = `${MON[mo]} ${yr}`;
-            const a = el("span", "", read); a.append("Buy & hold "); el("em", "", a).textContent = sgn((r[1] - 1) * 100) + "%";
-            const b = el("span", "acc", read); b.append("Strategy "); el("em", "", b).textContent = sgn((r[2] - 1) * 100) + "%";
+            // The last day is the reported result: print it exactly as the card states it (+47.09% / −12.95%),
+            // not the chart's rounded points.
+            const end = i === n - 1;
+            const a = el("span", "", read); a.append("Buy & hold "); el("em", "", a).textContent = end ? "+47.09%" : sgn((r[1] - 1) * 100) + "%";
+            const b = el("span", "acc", read); b.append("Strategy "); el("em", "", b).textContent = end ? MINUS + "12.95%" : sgn((r[2] - 1) * 100) + "%";
           } else {
             const j = Math.round(k * (s.rounds - 1));
             const spread = (jj) => { const v = s.perRound.map((ag) => ag[jj]); return Math.max(...v) - Math.min(...v); };
@@ -1088,8 +1093,9 @@
           b.append(i);
         });
         if (!reduce) AK.onScene(th, (p) => {
-          let cur = 0;
-          P.forEach((q, n) => { if (p >= q - 0.2) cur = n; });
+          // The same statement the counter shows (set by the scene's update, which runs first on each frame).
+          let cur = typeof th._cur === "number" ? th._cur : 0;
+          if (typeof th._cur !== "number") P.forEach((q, n) => { if (p >= q - 0.2) cur = n; });
           box.querySelectorAll(".th-tick").forEach((b, n) => b.toggleAttribute("aria-current", n === cur));
         });
       }
@@ -1200,7 +1206,9 @@
       const n = (y * 12 + m - 1) - (now.getFullYear() * 12 + now.getMonth());
       const txt = n > 1 ? `graduates in ${n} months · May ${y}` : n === 1 ? `graduates next month · May ${y}` : n === 0 ? `graduates this month` : `graduated May ${y}`;
       let tip = a.querySelector(".hf-tip");
-      if (!tip) { tip = el("span", "hf-tip", a); tip.id = "hf-grad-tip"; tip.setAttribute("role", "tooltip"); a.setAttribute("aria-describedby", tip.id); }
+      // The tip sits inside the link only to be drawn there: aria-hidden keeps it out of the link's name
+      // ("Class of ’28"), and aria-describedby still reads it as the description.
+      if (!tip) { tip = el("span", "hf-tip", a); tip.id = "hf-grad-tip"; tip.setAttribute("aria-hidden", "true"); a.setAttribute("aria-describedby", tip.id); }
       tip.textContent = txt;
       let t = 0;
       const show = () => {
@@ -1372,7 +1380,8 @@
         const to = { ArrowRight: k + 0.025, ArrowUp: k + 0.025, ArrowLeft: k - 0.025, ArrowDown: k - 0.025, Home: 0, End: 1 }[e.key];
         if (to === undefined) return;
         e.preventDefault();
-        show(k < 0 ? (e.key === "Home" ? 0 : 0.5) : to);
+        // Home and End always go to the ends; an arrow from nothing starts in the middle.
+        show(e.key === "Home" || e.key === "End" ? to : k < 0 ? 0.5 : to);
       }, { passive: false });
       on(zone, "blur", hide);
       // Keep an open read-out true while the scene draws on.

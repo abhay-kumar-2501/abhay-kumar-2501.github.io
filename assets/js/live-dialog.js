@@ -26,15 +26,22 @@
       <p class="live-note" hidden><span class="live-note-t"></span> If it stalls, <a class="live-note-a" target="_blank" rel="noopener" data-no-curtain>open it in a new tab</a>.</p>
       <div class="live-view">
         <div class="live-loading" role="status"><span class="live-spin" aria-hidden="true"></span><span class="live-loading-t"></span></div>
+        <p class="live-wake" hidden><span class="live-wake-i" aria-hidden="true"></span><span class="live-wake-t"></span></p>
       </div>`;
     document.body.append(dlg);
     const $d = (q) => dlg.querySelector(q);
     const view = $d(".live-view"), note = $d(".live-note"), loadT = $d(".live-loading-t");
-    let frame = null, opener = null, slow = 0, cur = null;
+    const wake = $d(".live-wake"), wakeT = $d(".live-wake-t");
+    let frame = null, opener = null, slow = 0, cur = null, wakeTm = 0;
+    // A Streamlit app's page "loads" as soon as its empty shell arrives; the app itself can take another 20 s to
+    // draw. So after the frame loads, a slim line along the top keeps saying it is still waking, for a while.
+    // It never covers the app or catches a click.
+    const WAKE_MS = 8000;
+    const unwake = () => { clearTimeout(wakeTm); wakeTm = 0; wake.hidden = true; };
 
     const load = (src, name) => {
       if (frame) frame.remove();
-      clearTimeout(slow);
+      clearTimeout(slow); unwake();
       view.classList.add("is-loading");
       loadT.textContent = `Loading ${name}…`;
       frame = document.createElement("iframe");
@@ -43,7 +50,14 @@
       frame.loading = "lazy";
       frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads");
       frame.referrerPolicy = "strict-origin-when-cross-origin";
-      frame.addEventListener("load", () => { clearTimeout(slow); view.classList.remove("is-loading"); });
+      const sleepy = !!(cur && cur.sleepy);
+      frame.addEventListener("load", () => {
+        clearTimeout(slow); view.classList.remove("is-loading");
+        if (!sleepy) return;
+        wakeT.textContent = "Still waking up. It appears on its own.";
+        wake.hidden = false;
+        clearTimeout(wakeTm); wakeTm = setTimeout(unwake, WAKE_MS);
+      });
       frame.src = src;
       view.append(frame);
       slow = setTimeout(() => { loadT.textContent = `Still waking ${name} up…`; }, 8000);
@@ -51,7 +65,7 @@
 
     const open = (o) => {
       const name = o.title || "App", src = o.url, href = o.openUrl || src;
-      cur = { src, name };
+      cur = { src, name, sleepy: o.note === true };
       opener = o.opener || document.activeElement;
       const u = new URL(href, location.href);
       $d(".live-title").textContent = name;
@@ -62,17 +76,20 @@
       // note: true → the Streamlit wake-up line; a string → the caller's own text; falsy → no note.
       $d(".live-note-t").textContent = typeof o.note === "string" && o.note.trim() ? o.note.trim() : STREAMLIT_NOTE;
       note.hidden = !o.note;
-      document.documentElement.classList.add("live-lock");
+      // A classic (space-taking) scrollbar keeps its gutter while the page is locked, so nothing behind the dialog shifts.
+      const de = document.documentElement;
+      de.classList.toggle("live-lock-gutter", innerWidth - de.clientWidth > 0);
+      de.classList.add("live-lock");
       dlg.showModal();
       load(src, name);
       $d(".live-close").focus();
     };
 
     dlg.addEventListener("close", () => {
-      clearTimeout(slow);
+      clearTimeout(slow); unwake();
       if (frame) { frame.remove(); frame = null; }
       view.classList.remove("is-loading");
-      document.documentElement.classList.remove("live-lock");
+      document.documentElement.classList.remove("live-lock", "live-lock-gutter");
       if (opener && opener.isConnected) opener.focus();
     });
     $d(".live-close").addEventListener("click", () => dlg.close());

@@ -10,7 +10,7 @@
 <script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" id="base-css" href="assets/css/base.css?v=14">
+<link rel="stylesheet" id="base-css" href="assets/css/base.css?v=15">
 <style>
   .lost { min-height: 100svh; display: grid; align-content: center; padding-top: 64px; }
   .lost-chart > svg { width: 100%; height: 160px; margin: 32px 0; color: var(--ink); }
@@ -35,6 +35,8 @@
   .lmap-stop span { position: absolute; left: 50%; translate: -50% 0; top: 27px; white-space: nowrap; font-family: var(--mono); font-size: 11px;
     letter-spacing: .02em; color: var(--ink-2); transition: color .2s; }
   .lmap-stop[data-at="a"] span { top: auto; bottom: 27px; }
+  /* Home's label starts just right of its dot, clear of the dotted line from the 404 mark below it. */
+  .lmap-stop[data-label="right"] span { left: calc(50% + 5px); translate: 0 0; }
   .lmap-stop a:hover i { border-color: var(--accent); scale: 1.3; }
   .lmap-stop a:hover span { color: var(--accent); }
   .lmap-x { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 18px; height: 18px; margin: -9px; border-radius: 50%;
@@ -50,6 +52,8 @@
   .lmap-say b { font-weight: 500; color: var(--ink); }
   .lmap-go { margin-left: 4px; color: var(--accent); }
   @media (max-width: 480px) { .lmap { height: 210px; } .lmap-stop span { font-size: 10.5px; } }
+  /* A finger gets a 40 px stop (the dot and its label stay where they are). */
+  @media (pointer: coarse) { .lmap-stop a { left: -20px; top: -20px; width: 40px; height: 40px; } .lmap-stop span { top: 32px; } .lmap-stop[data-at="a"] span { bottom: 32px; } }
 </style>
 </head>
 <body data-page="lost" data-no-next>
@@ -64,8 +68,10 @@
     </svg>
     <span class="lost-knob" role="slider" tabindex="0" aria-label="End of the line. Drag it, or use the arrow keys, to pull it back onto the chart." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
   </div>
-  <p class="note lost-hint">Pull the end of the line back up, if you like. You can push it off again after.</p>
-  <p class="note lost-note" hidden aria-live="polite">Back on the chart. Thanks for the lift.</p>
+  <div class="lost-msg">
+    <p class="note lost-hint">Pull the end of the line back up, if you like. You can push it off again after.</p>
+    <p class="note lost-note" hidden aria-live="polite">Back on the chart. Thanks for the lift.</p>
+  </div>
   <p class="lede">The link may be old, or the address mistyped. If a link on this site sent you here, that&rsquo;s my mistake; <a class="link-u lost-tell" href="mailto:codeabhay3@gmail.com?subject=A%20broken%20link%20on%20your%20site" data-no-curtain>tell me</a> and I&rsquo;ll fix it. Everything else is where it should be.</p>
 
   <section class="lost-map" aria-labelledby="lmap-h">
@@ -79,7 +85,7 @@
       <div class="lmap-in">
         <span class="lmap-x" style="--x:6;--y:88" aria-hidden="true"><span>404</span></span>
         <ol class="lmap-stops">
-          <li class="lmap-stop" data-at="b" style="--x:8;--y:52"><a href="index.html" aria-label="Home"><i></i><span>Home</span></a></li>
+          <li class="lmap-stop" data-at="b" data-label="right" style="--x:8;--y:52"><a href="index.html" aria-label="Home"><i></i><span>Home</span></a></li>
           <li class="lmap-stop" data-at="a" style="--x:30;--y:26"><a href="work/index.html" aria-label="Work"><i></i><span>Work</span></a></li>
           <li class="lmap-stop" data-at="a" style="--x:55;--y:18"><a href="work/sentiment.html" aria-label="Reading the News, a case study"><i></i><span>Reading the News</span></a></li>
           <li class="lmap-stop" data-at="a" style="--x:80;--y:30"><a href="work/agents.html" aria-label="Agents at Market, a case study"><i></i><span>Agents at Market</span></a></li>
@@ -95,6 +101,6 @@
 
   <p style="margin-top:32px"><a class="btn btn--solid" href="index.html">Return home<span class="arr">→</span></a></p>
 </main>
-<script src="assets/js/site.js?v=22" defer></script>
+<script src="assets/js/site.js?v=27" defer></script>
 </body>
 </html>

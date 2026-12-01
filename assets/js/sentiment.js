@@ -63,6 +63,7 @@
     const sPeak = argExt(H, 2, (a, b) => a > b, 2024, 2025);
     return {
       V, H, A, R: j.holdout.reported, RV: j.validation.reported,
+      AR: Object.assign({ peak: 0.66, trough: 0.33 }, j.rolling_accuracy.reported),   // the report's rounded peak/trough
       vDom: [V[0][0], V[V.length - 1][0]], hDom: [2024, H[H.length - 1][0]],
       vY: range(V), hY: range(H),
       covid: argExt(V, 1, (a, b) => a < b),                          // index trough, 2020
@@ -172,23 +173,32 @@
     };
     const tips = [];
     const dot = (x, y, color, r = 3) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    // Text on a paper-coloured backing, so a line running under a label never strikes it through.
+    const backed = (txt, x, y) => {
+      const m = ctx.measureText(txt).width, al = ctx.textAlign;
+      const bx = al === "right" ? x - m : al === "center" ? x - m / 2 : x;
+      const fill = ctx.fillStyle;
+      ctx.save(); ctx.globalAlpha *= 0.9; ctx.fillStyle = C.paper2;
+      ctx.fillRect(bx - 3, y - fs * 0.95, m + 6, fs * 1.3);
+      ctx.restore(); ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+    };
 
     // --- Validation (fades out on the hand-over)
     const vA = 1 - kT;
     if (vA > 0.01 && k1 > 0) {
       ctx.globalAlpha = vA;
-      // COVID crash marker
-      if (vEnd >= D.covid[0]) {
-        const cx = X(D.covid[0]);
-        ctx.fillStyle = C.soft; ctx.fillRect(cx - 8, eqTop, 16, eqBot - eqTop);
-        ctx.fillStyle = C.ink2; ctx.textAlign = "left"; font(500);
-        ctx.fillText("COVID crash", cx + 12, eqTop + fs);
-        font();
-        ctx.fillStyle = C.ink3;
-        ctx.fillText(small ? "strategy aside" : "strategy stepped aside", cx + 12, eqTop + fs * 2.3);
-      }
+      // COVID crash marker (band under the lines, its labels over them on a backing)
+      const covidOn = vEnd >= D.covid[0], cx = X(D.covid[0]);
+      if (covidOn) { ctx.fillStyle = C.soft; ctx.fillRect(cx - 8, eqTop, 16, eqBot - eqTop); }
       const s = line(D.V, 2, vEnd, C.accent, 2, Y);
       const b = line(D.V, 1, vEnd, C.ink, 2, Y);
+      if (covidOn) {
+        ctx.fillStyle = C.ink2; ctx.textAlign = "left"; font(500);
+        backed("COVID crash", cx + 12, eqTop + fs);
+        font();
+        ctx.fillStyle = C.ink3;
+        backed(small ? "strategy aside" : "strategy stepped aside", cx + 12, eqTop + fs * 2.3);
+      }
       const done = k1 > 0.97;
       if (s) tips.push({ x: s[0], y: s[1], color: C.accent, a: vA, label: done ? (small ? "8.31%/yr" : "Strategy 8.31%/yr") : (small ? "Strat." : "Strategy") });
       if (b) tips.push({ x: b[0], y: b[1], color: C.ink, a: vA, bold: true, label: done ? (small ? "13.17%/yr" : "B&H 13.17%/yr") : (small ? "B&H" : "Buy & hold") });
@@ -213,9 +223,9 @@
         font(500);
         const lx = Math.max(tx - 8, pad.l + 2 + Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width));
         ctx.fillStyle = C.down; ctx.textAlign = "right";
-        ctx.fillText(l1, lx, ty - fs * 1.5);
+        backed(l1, lx, ty - fs * 1.5);
         font(); ctx.fillStyle = C.ink2;
-        ctx.fillText(l2, lx, ty - fs * 0.3);
+        backed(l2, lx, ty - fs * 0.3);
       }
       const v = k4 > 0.5;
       if (s) tips.push({ x: s[0], y: s[1], color: C.accent, a: kT, bold: v, label: v ? pct(D.R.strategy_total, 2) : (small ? "Strat." : "Strategy") });
@@ -233,11 +243,11 @@
         font(500);
         if (hEnd >= D.aPeak[0]) {
           const x = X(D.aPeak[0]), y = AY(D.aPeak[1]);
-          dot(x, y, C.up, 3); ctx.fillStyle = C.up; ctx.textAlign = "left"; ctx.fillText("≈66%", x + 7, y + fs * .35);
+          dot(x, y, C.up, 3); ctx.fillStyle = C.up; ctx.textAlign = "left"; ctx.fillText(`≈${Math.round(D.AR.peak * 100)}%`, x + 7, y + fs * .35);
         }
         if (hEnd >= D.aTrough[0]) {
           const x = X(D.aTrough[0]), y = AY(D.aTrough[1]);
-          dot(x, y, C.down, 3); ctx.fillStyle = C.down; ctx.textAlign = "left"; ctx.fillText("≈33%", x + 7, y + fs * .35);
+          dot(x, y, C.down, 3); ctx.fillStyle = C.down; ctx.textAlign = "left"; ctx.fillText(`≈${Math.round(D.AR.trough * 100)}%`, x + 7, y + fs * .35);
         }
         font();
       }
@@ -319,8 +329,8 @@
     const PINS = [
       { y: D.covid[0], v: "v", note: "COVID crash: the strategy stepped aside" },
       { y: D.hDom[0], v: "h", note: "Holdout begins, no refitting" },
-      { y: D.aPeak[0], v: "h", note: "Hit rate peaks near 66%" },
-      { y: D.aTrough[0], v: "h", note: "Hit rate down to about 33%" },
+      { y: D.aPeak[0], v: "h", acc: D.AR.peak, note: `Hit rate peaks near ${Math.round(D.AR.peak * 100)}%` },
+      { y: D.aTrough[0], v: "h", acc: D.AR.trough, note: `Hit rate down to about ${Math.round(D.AR.trough * 100)}%` },
       { y: D.sTrough[0], v: "h", note: `Tariff shock: ${pct(R.strategy_mdd, 2)} drawdown` },
     ];
     q(".sp-pins").innerHTML = PINS.map(() => `<i class="sp-pin"></i>`).join("");
@@ -436,7 +446,7 @@
     const apart = Math.abs(bh - st) * 100;
     const l1 = when(y) + (pin ? " · " + pin.note : "");
     const l2 = `Buy & hold ${pct(bh, d)} · Strategy ${pct(st, d)}`;
-    const l3 = `${apart.toFixed(d)} ${apart.toFixed(d) === "1" ? "point" : "points"} apart` + (hasAcc ? ` · 60-day accuracy ${Math.round(at(D.A, 1, y) * 100)}%` : "");
+    const l3 = `${apart.toFixed(d)} ${apart.toFixed(d) === "1" ? "point" : "points"} apart` + (hasAcc ? ` · 60-day accuracy ${Math.round((pin && pin.acc != null ? pin.acc : at(D.A, 1, y)) * 100)}%` : "");
     const txt = [l1, l2, l3].join(" · ");
     if (txt !== H.txt) {
       H.txt = txt;

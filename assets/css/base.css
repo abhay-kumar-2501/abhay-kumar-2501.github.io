@@ -200,6 +200,8 @@ main:focus { outline: none; }
   .nav .kbtn-help { margin: 8px 0 0; }
   .nav .kbtn-help kbd { display: inline-block; }
   .nav .kbtn-help .kbtn-t { display: inline; }
+  /* The switch lines up with the column: its track (42 px inside the 52 px button) starts on the same left edge, with room above. */
+  .nav .theme-toggle { margin: 14px 0 0 -5px; }
   body.menu-open { overflow: hidden; }
   /* A backdrop filter makes the header the containing block for its fixed children, which would squeeze the
      full-screen menu into the header bar once the page has scrolled. */
@@ -237,6 +239,8 @@ main:focus { outline: none; }
 .site-footer .mono { font-family: var(--mono); font-size: 12px; }
 .site-footer a { transition: color .25s; }
 .site-footer a[aria-current="page"] { color: var(--ink); }
+/* Coarse pointers: the footer links are 40 px tall to a finger, with no change to the layout (rows keep a 20 px gap between hit areas' edges). */
+@media (pointer: coarse) { .site-footer nav a { padding: 10px 0; margin: -10px 0; } }
 /* The copyright line is a button: back to the top (detail.js springs it). */
 .ak-top-b { font: inherit; letter-spacing: inherit; color: inherit; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; transition: color .2s, background-color .2s; }
 .ak-top-b:hover { color: var(--ink); background: var(--accent-soft); }

@@ -384,7 +384,7 @@
     ctx.beginPath(); ctx.rect(l, eqTop - 2, r - l, aBot - eqTop + 4); ctx.clip();
 
     // The study's own split
-    const xs = X((D.vEnd + D.hStart) / 2);
+    const xs = X(D.SPLIT);   // the study's split, exactly where the line's handle comes home
     if (xs >= l && xs <= r) {
       ctx.strokeStyle = C.mark; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(Math.round(xs) + 0.5, eqTop); ctx.lineTo(Math.round(xs) + 0.5, aBot); ctx.stroke(); ctx.setLineDash([]);
@@ -512,7 +512,7 @@
       ctx.stroke();
     });
     ctx.globalAlpha = 1;
-    const xs = SX((D.vEnd + D.hStart) / 2);
+    const xs = SX(D.SPLIT);
     ctx.strokeStyle = C.mark; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(Math.round(xs) + 0.5, 0); ctx.lineTo(Math.round(xs) + 0.5, h); ctx.stroke(); ctx.setLineDash([]);
     // window
     const a = SX(S.z[0]), b = SX(S.z[1]);
@@ -580,8 +580,13 @@
     };
     let msg;
     if (Math.abs(d - D.SPLIT) < 1e-6) msg = "This is where the study drew the line: validation on the left, the unseen holdout on the right.";
-    else if (d < D.SPLIT) msg = `You moved the line into the validation years. Everything from ${when(d)} to Dec 2023 now counts as “came next” — but we did see those years while tuning, so in the study they were never unseen.`;
-    else msg = `You moved the line into the holdout. Jan 2024 to ${when(d)} now counts as “judged on” — in the study the model never saw those days.`;
+    else if (d < D.SPLIT) {
+      const span = when(d) === "Dec 2023" ? "Dec 2023 now counts" : `Everything from ${when(d)} to Dec 2023 now counts`;
+      msg = `You moved the line into the validation years. ${span} as “came next” — but we did see those years while tuning, so in the study they were never unseen.`;
+    } else {
+      const span = when(d) === "Jan 2024" ? "Jan 2024 now counts" : `Jan 2024 to ${when(d)} now counts`;
+      msg = `You moved the line into the holdout. ${span} as “judged on” — in the study the model never saw those days.`;
+    }
     const html = `${cell(L, "Judged on")}${cell(R, "Came next")}<p class="sx-split-msg">${msg}</p>`;
     if (html !== E.sides._h) { E.sides.innerHTML = html; E.sides._h = html; }
   };
@@ -943,8 +948,28 @@
       };
       requestAnimationFrame(go);
     });
+    // Anything that lands on a spot inside the closed box (a footnote's back-link to its marker, a hash
+    // in the address) opens it first, then scrolls there and hands it focus.
+    const inBox = (id) => { const el = id && document.getElementById(id); return el && box.contains(el) ? el : null; };
+    const reveal = (el, smooth) => {
+      setOpen(true);
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: smooth && !reduced() ? "smooth" : "auto", block: "center" });
+        el.focus({ preventScroll: true });
+      });
+    };
+    on(document, "click", (e) => {
+      const a = e.target.closest('a.ak-fn-back[href^="#"]');
+      if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const id = a.getAttribute("href").slice(1), el = inBox(id);
+      if (!el) return;
+      e.preventDefault();
+      reveal(el, true);
+      try { history.pushState(history.state, "", "#" + id); } catch (_) {}
+    });
+    on(window, "hashchange", () => { const el = inBox(location.hash.slice(1)); if (el) reveal(el, false); });
     const h = location.hash.slice(1);
-    if (["explore", "sx", "sx-box", "sx-c", "sx-w", "sx-f"].includes(h)) {
+    if (["explore", "sx", "sx-box", "sx-c", "sx-w", "sx-f", "fnref-5"].includes(h) || inBox(h)) {
       setOpen(true);
       if (h !== "explore") requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({ block: "center" }); });
     } else setOpen(box.classList.contains("is-open"));

@@ -84,6 +84,8 @@
   .wi-toggle, .wi-detail-in { padding-left: 54px; }
 }
 .wi-mobile-meta { display: none; margin-top: 6px; }
+/* A collapsed panel is out of the tab order and the accessibility tree; it hides only once the closing animation ends */
+.wi-detail:not(.is-open) > div { visibility: hidden; transition: visibility 0s .55s; }
 
 /* Floating cursor preview (desktop, fine pointer only) */
 .wi-preview { position: fixed; left: 0; top: 0; width: 300px; z-index: 40; pointer-events: none; opacity: 0;
@@ -256,17 +258,41 @@
 .cs-sent-scene.is-static .cs-sent-chart { height: 520px; }
 @media (max-width: 800px) {
   .cs-sent-scene { --h: 400vh; }
-  .cs-sent-stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; gap: 14px; }
+  /* The chart keeps a floor, so the text can never squeeze it to a sliver */
+  .cs-sent-stage { grid-template-columns: 1fr; grid-template-rows: minmax(250px, 1fr) auto; align-items: stretch; gap: 14px; }
   .cs-sent-chart { order: -1; height: auto; min-height: 0; }
   .cs-sent-chart.cs-figure { padding: 12px; }
   .cs-sent-chart figcaption { margin-top: 8px; padding-top: 6px; }
-  .cs-sent-chart figcaption > :not(.note) { display: none; }
+  /* "Fig. 1" stays (the prose names it); only the long caption goes */
+  .cs-sent-chart figcaption > .cap { display: none; }
   .cs-sent-chart figcaption .note { margin-left: 0; }
   .cs-sent-side { gap: 14px; min-height: 172px; }
   .cs-sent-step h3 { font-size: 21px; margin: 6px 0 6px; }
   .cs-sent-step p { font-size: 15px; }
   .cs-sent-scene.is-static .cs-sent-chart { height: 380px; }
-  .cs-sent-scene.is-static .cs-sent-chart figcaption > :not(.note) { display: inline; }
+  .cs-sent-scene.is-static .cs-sent-chart figcaption > .cap { display: inline; }
+}
+/* Short phones: drop the extras around the chart and tighten the step text */
+@media (max-width: 800px) and (max-height: 740px) {
+  .cs-sent-scene:not(.is-static) .cs-sent-sub,
+  .cs-sent-scene:not(.is-static) .cs-sent-chart figcaption .note,
+  .cs-sent-scene:not(.is-static) .cs-sent-legend-acc { display: none; }
+  .cs-sent-scene:not(.is-static) .cs-sent-legend { margin-bottom: 6px; }
+  .cs-sent-scene:not(.is-static) .cs-sent-side { gap: 10px; min-height: 0; }
+  .cs-sent-scene:not(.is-static) .cs-sent-step h3 { font-size: 18px; margin: 4px 0; }
+  .cs-sent-scene:not(.is-static) .cs-sent-step p { font-size: 14px; line-height: 1.45; }
+}
+/* In-between heights (a 375×812 phone): only the caption's note goes, and the chart gets its two lines */
+@media (max-width: 800px) and (min-height: 741px) and (max-height: 830px) {
+  .cs-sent-scene:not(.is-static) .cs-sent-chart figcaption .note { display: none; }
+}
+/* Phones on their side: chart and text side by side again, so the chart gets the height */
+@media (max-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+  .cs-sent-scene:not(.is-static) .cs-sent-stage { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
+  .cs-sent-scene:not(.is-static) .cs-sent-chart { order: 0; height: 100%; }
+  .cs-sent-scene:not(.is-static) .cs-sent-side { align-self: center; }
+  .cs-sent-scene:not(.is-static) .cs-sent-ticks { display: none; }
+  .cs-sent-scene:not(.is-static) .cs-sent-step p { font-size: 13px; }
 }
 
 /* Hero meta: six cells (role, team, course, timeline, tools, outcome) on a 3-column grid */
@@ -517,6 +543,9 @@
 .wi-preview-card { transition: transform .45s var(--ease), border-color .3s var(--ease), box-shadow .4s var(--ease); }
 .wi-preview.is-held .wi-preview-card { border-color: var(--accent); box-shadow: 0 30px 70px -26px color-mix(in srgb, var(--ink) 42%, transparent); }
 .wi-preview [data-p="kind"] { color: var(--ink-2); }
+/* A window too short to put the card clear of a tool row's pill: the card goes compact (no caption or note, capped height, scrolls) */
+.wi-preview.is-compact .wi-preview-card { max-height: var(--p-max, 320px); overflow: auto; overscroll-behavior: contain; }
+.wi-preview.is-compact .wi-preview-cap, .wi-preview.is-compact [data-p="note"] { display: none; }
 
 /* Tool rows: a sample that opens under the row (touch, narrow, keyboard) */
 .wi-toggle-tool .wi-tt { pointer-events: none; }
@@ -614,7 +643,7 @@
 .ws-val { font-family: var(--mono); font-size: 10px; fill: var(--ink); }
 
 /* Lookthrough: a dollar in cents */
-.ws-cent { fill: var(--rule); transition: fill .25s var(--ease); }
+.ws-cent { fill: var(--pip-off); transition: fill .25s var(--ease); }
 .ws-cent.is-in { fill: var(--mark); }
 .ws-centtick { stroke: var(--ink); stroke-width: 1; }
 .ws-field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
@@ -668,18 +697,20 @@
 .ws-ann.is-fail { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 14%, var(--paper)); }
 .ws-ann.is-fail .st { color: var(--mark); }
 
-/* Shipped ring: pips, a settle when a card lands */
+/* Shipped ring: pips, a settle when a card lands.
+   --pip-off: inactive pips and Lookthrough's empty cents. Non-text marks need 3:1 against the paper; --rule is ~1.4:1. */
+:root { --pip-off: color-mix(in srgb, var(--ink-3) 80%, var(--paper)); }
 .wi-pips { display: flex; align-items: center; gap: 0; }
 .wi-pip { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
-.wi-pip i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--rule); transition: transform .35s var(--spring-bounce), background .3s; }
-.wi-pip:hover i { background: var(--ink-3); transform: scale(1.2); }
+.wi-pip i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--pip-off); transition: transform .35s var(--spring-bounce), background .3s; }
+.wi-pip:hover i, .wi-pip:focus-visible i { background: var(--ink-2); transform: scale(1.2); }
 .wi-pip[aria-current="true"] i { background: var(--ink); transform: scale(1.4); }
 .wi-pip.is-count i { background: var(--mark); transform: scale(1.8); }
 .wi-ship-grid > .wi-card.is-landed { animation: wi-land .7s var(--ease); }
 @keyframes wi-land { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .odo-s, .odo-d, .ws-cell, .wi-sum-a > span, .wi-sort-ar, .wi-pip i, .wi-preview, .wi-preview-card, .wi-detail-tool { transition: none !important; }
+  .odo-s, .odo-d, .ws-cell, .wi-sum-a > span, .wi-sort-ar, .wi-pip i, .wi-preview, .wi-preview-card, .wi-detail-tool, .wi-detail > div { transition: none !important; }
   .ws-card.is-flip, .ws-mc[data-state="flash"], .wi-ship-grid > .wi-card.is-landed { animation: none; }
   .wi-item.is-counted .wi-row::after, .wi-card.is-counted::after { animation: wi-count-still 1.8s steps(1) both; }
   @keyframes wi-count-still { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }

@@ -186,7 +186,7 @@
     if (cleanup) { cleanup(); cleanup = null; }
     const i = st.r, Q = ROUNDS[i];
     const v0 = st.revealed && st.g[i] != null ? st.g[i] : st.cur[i];
-    label.textContent = `Question ${i + 1} of ${ROUNDS.length} · Make the call`;
+    label.innerHTML = `<span class="cl-long">Question </span>${i + 1} of ${ROUNDS.length} · Make the call`;   // phones drop "Question " (home.css)
     st.far = Math.max(st.far || 0, i);
     setTicks(i);
     const ghost = st.prev && st.prev[i] != null ? st.prev[i] : null;
@@ -340,9 +340,19 @@
       if (!instant) focus(outBox.querySelector(".call-reveal"));
     };
 
+    // Keyboard: the range's current value is a call in itself, even untouched (a guess equal to where it starts).
+    // It sets the straight line the arrow keys would have set.
+    const fromKeys = () => {
+      if (!chart || st.revealed || chart.ready()) return;
+      chart.line(value);
+      st.d = chart.buckets();
+      out.textContent = chart.has() ? Q.fmt(value) : "—";
+      go.disabled = !chart.ready();
+    };
     const showMe = () => {
       if (st.revealed) return next();
       if (chart) {
+        if (!chart.ready()) fromKeys();
         if (!chart.ready()) return;
         chart.finish();                       // anything undrawn is carried flat from the last point
         st.d = chart.buckets();
@@ -363,12 +373,17 @@
 
     ctl.addEventListener("input", () => set(parseFloat(ctl.value), "ctl"));
     ctl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); showMe(); }
+      if (e.key === "Enter") { e.preventDefault(); fromKeys(); showMe(); }
       else if (e.key === "PageUp") { e.preventDefault(); set(value + 10, "key"); }
       else if (e.key === "PageDown") { e.preventDefault(); set(value - 10, "key"); }
     });
     if (chart) {
-      ctl.addEventListener("focus", () => chart.el.classList.toggle("is-focus", ctl.matches(":focus-visible")));
+      ctl.addEventListener("focus", () => {
+        const kb = ctl.matches(":focus-visible");
+        chart.el.classList.toggle("is-focus", kb);
+        // A keyboard visitor on the range can check its value as it stands: "Check my line" is live from here.
+        if (kb && !st.revealed) go.disabled = false;
+      });
       ctl.addEventListener("blur", () => chart.el.classList.remove("is-focus"));
       chart.onDraw = (v) => { if (!st.revealed) set(v, "draw"); };
     }

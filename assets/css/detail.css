@@ -97,6 +97,8 @@ body:has(.ak-rail:hover) .progress, body:has(.ak-rail:focus-visible) .progress, 
 @media (pointer: coarse) { .ak-cite-b { min-height: 38px; margin-top: -12px; margin-bottom: -12px; } }
 
 /* ---------- flick ---------- */
+/* A link that holds flickable tags (Home's case cards) is not natively draggable, so the tag can be thrown. */
+.ak-flick-host { -webkit-user-drag: none; }
 .ak-flick { touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none;
   transition: border-color .25s var(--ease), color .25s var(--ease); position: relative; }
 .ak-flick:hover { border-color: var(--accent); color: var(--accent); }
@@ -120,14 +122,20 @@ body:has(.ak-rail:hover) .progress, body:has(.ak-rail:focus-visible) .progress, 
 .lost-knob:hover::before, .lost-knob.is-held::before { scale: 1.25; }
 .lost-knob.is-held { cursor: grabbing; }
 .lost-chart.is-ok .lost-knob::before { border-color: var(--play); }
+/* The hint and the rescue note share one cell, so swapping one for the other never moves the page. The cell is as
+   tall as the taller of the two (the note keeps room for its button even while the button is hidden). */
+.lost-msg { display: grid; }
+/* Narrow screens: the note can take two lines plus its button's row, so the cell keeps that much room from the start. */
+@media (max-width: 760px) { .lost-msg { min-height: 80px; } }
+.lost-msg > * { grid-area: 1 / 1; min-width: 0; }
 .lost-hint { margin: 0; }
-.lost:has(.is-saved) .lost-hint { display: none; }
-.lost-note { margin: 6px 0 0; color: var(--play); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.lost-note[hidden] { display: none; }
+.lost:has(.is-saved) .lost-hint, .lost-msg:has(.lost-note:not([hidden])) .lost-hint { visibility: hidden; }
+.lost-note { margin: 0; color: var(--play); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lost-note[hidden] { display: flex; visibility: hidden; }
 .lost-again { min-height: 36px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-2); color: var(--ink-2);
   font-family: var(--mono); font-size: 12px; transition: border-color .2s, color .2s; }
 .lost-again:hover { border-color: var(--accent); color: var(--accent); }
-.lost-again[hidden] { display: none; }
+.lost-again[hidden] { display: inline-block; visibility: hidden; }
 
 /* ---------- meters (colophon) ---------- */
 .col-meters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
@@ -213,6 +221,20 @@ ol.ak-notes > li:target { background: var(--accent-soft); }
 .ak-stamp-m { margin: 0; font-family: var(--serif); font-size: 16px; line-height: 1.35; color: var(--ink); text-wrap: pretty; }
 .ak-stamp-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 8px 0 0; font-size: 11.5px; color: var(--ink-3); }
 @media (max-width: 520px) { .ak-stamp { display: block; margin-top: 6px; } .ak-stamp-sep { display: none; } .ak-stamp-b { margin-left: -8px; } }
+/* Coarse pointers: 40 px to a finger, the same place on the page (negative margins pay the size back). */
+@media (pointer: coarse) {
+  .ak-stamp-b { min-height: 40px; margin-top: -12px; margin-bottom: -12px; }
+  .ak-sec { padding: 11px 8px; margin: -11px -8px; }
+}
+/* Phones: the chip sits on its own line between the copyright and the footer links. A little more room above and
+   below, so its 40 px never lies over the copyright button or under the links' own hit areas. */
+@media (pointer: coarse) and (max-width: 520px) { .ak-stamp { margin: 14px 0 6px; } }
+/* Footnote numbers are tiny by nature: to a finger (or on a narrow screen) each one answers over 40 px, centred on the
+   number. The area is invisible and takes no room, so the line never moves. */
+@media (pointer: coarse), (max-width: 800px) {
+  sup.ak-fn a { position: relative; }
+  sup.ak-fn a::after { content: ""; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; translate: -50% -50%; }
+}
 
 /* ---------- when (dates) ---------- */
 .ak-when { cursor: help; text-decoration: underline dotted; text-decoration-color: var(--rule); text-underline-offset: 3px;

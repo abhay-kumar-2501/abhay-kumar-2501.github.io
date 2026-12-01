@@ -50,7 +50,7 @@
   const still = (el) => !!el.closest("[data-ak-still]");
 
   const css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=4";
+  css.rel = "stylesheet"; css.href = root + "assets/css/detail.css?v=7";
   document.head.append(css);
 
   /* =========================================================
@@ -76,6 +76,7 @@
      Every task has a human name and a kind (the effect it belongs to), so the colophon can show what is
      moving right now: AK.detail.live(). */
   let raf = 0, last = 0;
+  const afterFrame = new Set();   // fn() after each frame's tasks; they never keep the loop awake on their own
   const meta = new Map();   // task → { name, kind, t0 }
   const stamps = [];        // frame times in the last second, for the frame rate
   const loop = (now) => {
@@ -88,6 +89,8 @@
       try { keep = t(dt, now); } catch (e) { console.error(e); }
       if (!keep) { core.tasks.delete(t); meta.delete(t); }
     }
+    // After everything has moved this frame: anything that tracks moving things (the focus ring) catches up.
+    afterFrame.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
     raf = core.tasks.size ? requestAnimationFrame(loop) : 0;
     if (!raf) stamps.length = 0;
   };
@@ -165,19 +168,33 @@
   };
   ptr.speed = () => (performance.now() - ptr.t > 90 ? 0 : Math.hypot(ptr.vx, ptr.vy));
 
-  /* ---------- Seen (IntersectionObserver gating) ---------- */
-  const seenCbs = new WeakMap(), seenNow = new WeakMap();
+  /* ---------- Seen (IntersectionObserver gating) ----------
+     An effect's callbacks are its own: they are dropped when the layer stops (bfcache, a change of motion or pointer
+     preference), and the effect registers fresh ones when it starts again, so no stale closure ever fires twice.
+     A page script's callbacks (AK.detail.seen) outlive a restart and are observed again when the layer comes back. */
+  const seenCbs = new Map(), seenNow = new WeakMap();
   let io = null;
-  const seen = (el, fn) => {
-    if (!io) io = new IntersectionObserver((ens) => ens.forEach((en) => {
-      seenNow.set(en.target, en.isIntersecting);
-      (seenCbs.get(en.target) || []).forEach((f) => f(en.isIntersecting, en));
-    }), { rootMargin: "160px 0px" });
+  const ioNow = () => io || (io = new IntersectionObserver((ens) => ens.forEach((en) => {
+    seenNow.set(en.target, en.isIntersecting);
+    (seenCbs.get(en.target) || []).slice().forEach((c) => { if (c.fn) c.fn(en.isIntersecting, en); });
+  }), { rootMargin: "160px 0px" }));
+  const seenAdd = (el, fn, own) => {
+    if (!el || el.nodeType !== 1) return;
     const list = seenCbs.get(el) || [];
-    if (fn) list.push(fn);
+    list.push({ fn: fn || null, own });
     seenCbs.set(el, list);
-    io.observe(el);
+    ioNow().observe(el);
   };
+  const seen = (el, fn) => seenAdd(el, fn, true);
+  const seenPage = (el, fn) => seenAdd(el, fn, false);
+  const seenDrop = () => {
+    if (io) { io.disconnect(); io = null; }
+    seenCbs.forEach((list, el) => {
+      const keep = list.filter((c) => !c.own);
+      if (keep.length && el.isConnected) seenCbs.set(el, keep); else seenCbs.delete(el);
+    });
+  };
+  const seenResume = () => { seenCbs.forEach((_, el) => ioNow().observe(el)); };
   const isSeen = (el) => seenNow.get(el) !== false;
 
   /* ---------- Small shared UI: a tip that follows things ---------- */
@@ -632,6 +649,12 @@
     let openFor = null;
     const secOf = (n) => n.closest("section") || n.parentElement.parentElement;
     const headOf = (n) => { const h = n.parentElement.querySelector(".title, h2"); return h; };
+    // "On screen as the page opened" has to mean on screen: arrivals are timed with no margin at all
+    // (the shared observer looks 160 px ahead, which is right for waking effects but not for this claim).
+    const seenIO = new IntersectionObserver((ens) => ens.forEach((en) => {
+      if (en.isIntersecting && !arrivals.has(en.target)) arrivals.set(en.target, performance.now());
+    }), { rootMargin: "0px", threshold: 0 });
+    later(() => seenIO.disconnect());
     const btns = nums.map((n) => {
       let b = n.querySelector(".ak-sec");
       if (!b) {
@@ -645,7 +668,7 @@
       b.setAttribute("aria-label", `${b.textContent}: about this section${h ? ", " + h.textContent.trim() : ""}`);
       b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "ak-slip");
       const sec = secOf(n);
-      seen(sec, (vis) => { if (vis && !arrivals.has(sec)) arrivals.set(sec, performance.now()); });
+      seenIO.observe(sec);
       return b;
     });
     const ago = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
@@ -724,7 +747,7 @@
         f.focus({ preventScroll: true });
       }
     });
-    on(document, "pointerdown", (e) => { if (openFor && !slip.contains(e.target) && !e.target.closest(".ak-sec")) close(false); });
+    on(document, "pointerdown", (e) => { if (openFor && !slip.contains(e.target) && !(e.target.closest && e.target.closest(".ak-sec"))) close(false); });
     on(document, "keydown", (e) => { if (e.key === "Escape" && openFor) close(true); });
     on(window, "resize", () => { if (openFor) place(openFor); });
     later(() => { lift.stop(); slip.remove(); btns.forEach((b) => b.setAttribute("aria-expanded", "false")); });
@@ -819,7 +842,8 @@
       const sx = spring({ k: 230, c: 11, eps: 0.02, onFrame: draw, kind: "flick", name: fn }), sy = spring({ k: 230, c: 11, eps: 0.02, onFrame: draw, kind: "flick", name: fn });
       let down = null, moved = false;
       on(tag, "pointerdown", (e) => { if (e.button === 0) { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; moved = false; } });
-      on(tag, "pointermove", (e) => {
+      // Followed on the document, not the tag: a fast throw can leave the tag before the pointer is captured.
+      on(document, "pointermove", (e) => {
         if (!down || e.pointerId !== down.id) return;
         const dx = e.clientX - down.x, dy = e.clientY - down.y;
         if (!moved) {
@@ -831,14 +855,26 @@
         sx.set(band(dx, 90), true); sy.set(band(dy, 50), true);
         sx.v = ptr.vx * 0.5; sy.v = ptr.vy * 0.5;
       });
-      const up = () => {
-        if (!down) return;
-        down = null;
+      const up = (e) => {
+        if (!down || (e && e.pointerId !== undefined && e.pointerId !== down.id)) return;
+        const d = down; down = null;
         if (moved) { swallowNextClick(); tag.classList.remove("is-held"); sx.set(0); sy.set(0); }
+        // Let go somewhere else without a move in between (a jump): still a drag, never a click on the card's link.
+        else if (e && e.type === "pointerup" && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 5) swallowNextClick();
       };
-      on(tag, "pointerup", up); on(tag, "pointercancel", up); on(tag, "lostpointercapture", up);
+      on(document, "pointerup", up); on(document, "pointercancel", up); on(tag, "lostpointercapture", up);
       on(tag, "dragstart", (e) => e.preventDefault(), { passive: false });
       later(() => { sx.stop(); sy.stop(); tag.style.translate = ""; tag.style.rotate = ""; });
+    });
+    // A tag inside a link (the case cards on Home): the browser would start a native link drag on the anchor,
+    // which steals the pointer before the tag can be thrown. Links that hold flickable tags are not draggable;
+    // a flick is swallowed as a click (swallowNextClick), a plain click still follows the link.
+    const hosts = new Set(tags.map((t) => t.closest("a[href]")).filter(Boolean));
+    hosts.forEach((a) => {
+      const had = a.getAttribute("draggable");
+      a.setAttribute("draggable", "false"); a.classList.add("ak-flick-host");
+      on(a, "dragstart", (e) => { if (e.target === a || (e.target.closest && e.target.closest(".ak-flick"))) e.preventDefault(); }, { passive: false });
+      later(() => { if (had === null) a.removeAttribute("draggable"); else a.setAttribute("draggable", had); a.classList.remove("ak-flick-host"); });
     });
   };
 
@@ -946,6 +982,12 @@
         : `Off the chart again · rescued ${times(rescues)} so far. Pull it back up?`;
       again.hidden = !saved;
     };
+    // Keyboard: the line stays exactly where the keys put it. Crossing up past OK counts as a rescue, crossing
+    // back down undoes it; nothing springs back on its own.
+    const mark = (y) => {
+      if (y <= OK && !saved) { saved = true; rescues++; try { sessionStorage.setItem("ak-lost-n", String(rescues)); } catch (e) {} box.classList.add("is-saved"); tell(); }
+      else if (y > OK && saved) { saved = false; box.classList.remove("is-saved"); tell(); }
+    };
     const settle = () => {
       if (s.target <= OK || s.x <= OK) {
         s.set(28);
@@ -977,12 +1019,13 @@
       if (d !== undefined) y = s.target + d; else if (e.key === "Home") y = LOW; else if (e.key === "End") y = HIGH;
       if (y === null) return;
       e.preventDefault();
-      s.set(clamp(y, HIGH, LOW));
-      clearTimeout(knob._t); knob._t = setTimeout(settle, 700);
+      y = clamp(y, HIGH, LOW);
+      s.set(y);
+      mark(y);
     }, { passive: false });
     draw(LOW);
     if (more) more.setAttribute("pathLength", "1");
-    later(() => { s.stop(); clearTimeout(knob._t); });
+    later(() => { s.stop(); });
   };
 
   /* ---------- meters: live chips on the colophon ---------- */
@@ -1036,6 +1079,7 @@
        <ol class="ak-notes"><li id="fn-1">The note. <a class="ak-fn-back" href="#fnref-1">↩</a></li></ol>
      Click, Enter or Space opens a slip with a copy of the note (ids and back-links stripped). Esc, the close
      button or a click elsewhere puts it away and focus goes back to the number. Without JS the link jumps. */
+  let fnRefresh = () => 0;
   fx.fn = () => {
     const target = (a) => {
       const h = a.getAttribute("href") || "";
@@ -1044,18 +1088,43 @@
       try { id = decodeURIComponent(id); } catch (e) {}
       return document.getElementById(id);
     };
-    const links = [...document.querySelectorAll("a[data-fn]")].filter((a) => !still(a) && target(a));
-    if (!links.length) return;
-    const slip = document.createElement("div");
-    slip.className = "ak-slip ak-fn-slip"; slip.id = "ak-fn-slip";
-    slip.setAttribute("role", "dialog"); slip.tabIndex = -1; slip.hidden = true;
-    body.append(slip);
-    links.forEach((a) => {
-      a.classList.add("ak-fn-a");
-      a.setAttribute("aria-haspopup", "dialog"); a.setAttribute("aria-expanded", "false"); a.setAttribute("aria-controls", slip.id);
-    });
+    // A number counts whether or not it is on screen yet: one inside a box that is collapsed at load (or added later
+    // by a page script) is enhanced the same way. Clicks are handled by one delegate, so a number that arrives late
+    // still opens its slip; enhance() only adds the class and the ARIA that say it does.
+    const ok = (a) => a && a.isConnected && !still(a) && !!target(a);
+    let slip = null;
+    const ensureSlip = () => {
+      if (slip) return slip;
+      slip = document.createElement("div");
+      slip.className = "ak-slip ak-fn-slip"; slip.id = "ak-fn-slip";
+      slip.setAttribute("role", "dialog"); slip.tabIndex = -1; slip.hidden = true;
+      body.append(slip);
+      on(slip, "click", (e) => {
+        if (e.target.closest(".ak-fn-x")) close(true);
+        else if (e.target.closest("[data-fn-jump]")) close(false);
+      });
+      on(slip, "focusout", (e) => { const t = e.relatedTarget; if (openFor && t && !slip.contains(t) && t !== openFor) close(false); });
+      return slip;
+    };
+    const enhanced = new Set();
+    const enhance = (scope) => {
+      const root0 = scope && scope.nodeType === 1 ? scope : document;
+      const found = [...root0.querySelectorAll("a[data-fn]")];
+      if (root0 !== document && root0.matches && root0.matches("a[data-fn]")) found.push(root0);
+      let n = 0;
+      found.forEach((a) => {
+        if (enhanced.has(a) || !ok(a)) return;
+        ensureSlip();
+        a.classList.add("ak-fn-a");
+        a.setAttribute("aria-haspopup", "dialog"); a.setAttribute("aria-expanded", "false"); a.setAttribute("aria-controls", "ak-fn-slip");
+        enhanced.add(a); n++;
+      });
+      if (n) touchDirty();
+      return n;
+    };
+    fnRefresh = enhance;
     let openFor = null;
-    const numOf = (a) => (a.textContent || "").trim() || String(links.indexOf(a) + 1);
+    const numOf = (a) => (a.textContent || "").trim() || "";
     const fill = (a) => {
       const note = target(a), n = numOf(a);
       const c = note.cloneNode(true);
@@ -1065,7 +1134,7 @@
       c.querySelectorAll("[data-fn]").forEach((x) => x.removeAttribute("data-fn"));
       slip.textContent = "";
       const top = document.createElement("div"); top.className = "ak-fn-top";
-      const k = document.createElement("p"); k.className = "label ak-slip-k"; k.textContent = "Note " + n;
+      const k = document.createElement("p"); k.className = "label ak-slip-k"; k.textContent = n ? "Note " + n : "Note";
       const x = document.createElement("button"); x.type = "button"; x.className = "ak-fn-x"; x.setAttribute("aria-label", "Close note " + n);
       x.innerHTML = '<span aria-hidden="true">✕</span>';
       top.append(k, x);
@@ -1078,7 +1147,7 @@
       jump.textContent = "With the other notes ↓";
       acts.append(jump);
       slip.append(top, txt, acts);
-      slip.setAttribute("aria-label", "Note " + n);
+      slip.setAttribute("aria-label", n ? "Note " + n : "Note");
     };
     const place = (a) => {
       const rs = a.getClientRects(), r = rs[0] || a.getBoundingClientRect();
@@ -1099,6 +1168,7 @@
       slip.style.transformOrigin = `${ax.toFixed(1)}px ${below ? "0" : "100%"}`;
     };
     const lift = spring({ k: 340, c: 24, eps: 0.002, kind: "fn", name: "fn · note slip", onFrame: (k) => {
+      if (!slip) return;
       slip.style.opacity = clamp(k).toFixed(3);
       slip.style.scale = (0.95 + 0.05 * k).toFixed(4);
       slip.style.rotate = ((1 - k) * (slip.classList.contains("is-above") ? 1.2 : -1.2)).toFixed(3) + "deg";
@@ -1109,11 +1179,12 @@
       const a = openFor; openFor = null;
       a.setAttribute("aria-expanded", "false"); a.classList.remove("is-open");
       lift.set(0);
-      if (core.reduce) slip.hidden = true;
-      if (focusBack) a.focus({ preventScroll: true });
+      if (core.reduce && slip) slip.hidden = true;
+      if (focusBack && a.isConnected) a.focus({ preventScroll: true });
     };
     const open = (a) => {
       if (openFor === a) { close(true); return; }
+      ensureSlip();
       if (openFor) { openFor.setAttribute("aria-expanded", "false"); openFor.classList.remove("is-open"); lift.set(0.4, true); }
       openFor = a;
       fill(a); slip.hidden = false; place(a);
@@ -1121,25 +1192,36 @@
       lift.set(1);
       slip.focus({ preventScroll: true });
     };
-    links.forEach((a) => {
-      on(a, "click", (e) => {
-        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault(); open(a);
-      }, { passive: false });
-      on(a, "keydown", (e) => { if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); open(a); } }, { passive: false });
-    });
-    on(slip, "click", (e) => {
-      if (e.target.closest(".ak-fn-x")) close(true);
-      else if (e.target.closest("[data-fn-jump]")) close(false);
-    });
-    on(document, "pointerdown", (e) => { if (openFor && !slip.contains(e.target) && !openFor.contains(e.target)) close(false); });
-    on(document, "keydown", (e) => { if (e.key === "Escape" && openFor) close(true); });
-    on(slip, "focusout", (e) => { const t = e.relatedTarget; if (openFor && t && !slip.contains(t) && t !== openFor) close(false); });
-    on(window, "resize", () => { if (openFor) place(openFor); });
+    const fnLink = (t) => { const a = t && t.closest ? t.closest("a[data-fn]") : null; if (!a || !ok(a)) return null; enhance(a); return a; };
+    on(document, "click", (e) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = fnLink(e.target);
+      if (!a) return;
+      e.preventDefault(); open(a);
+    }, { passive: false });
+    on(document, "keydown", (e) => {
+      if (e.key === "Escape" && openFor) { close(true); return; }
+      if (e.key !== " " && e.key !== "Spacebar") return;
+      const a = fnLink(e.target);
+      if (!a || e.target !== a) return;
+      e.preventDefault(); open(a);
+    }, { passive: false });
+    on(document, "pointerdown", (e) => { if (openFor && slip && !slip.contains(e.target) && !openFor.contains(e.target)) close(false); });
+    on(window, "resize", () => { if (openFor && openFor.isConnected) place(openFor); });
+    enhance();
+    // Numbers a page script adds or rebuilds later are picked up on their own (pages with notes only).
+    let mo = null, moT = 0;
+    if (document.querySelector("a[data-fn], ol.ak-notes") && "MutationObserver" in window) {
+      mo = new MutationObserver(() => { clearTimeout(moT); moT = setTimeout(() => enhance(), 200); });
+      mo.observe(body, { childList: true, subtree: true });
+    }
     later(() => {
-      lift.stop(); slip.remove();
-      links.forEach((a) => { a.setAttribute("aria-expanded", "false"); a.classList.remove("is-open"); });
-      openFor = null;
+      if (mo) mo.disconnect(); clearTimeout(moT);
+      lift.stop();
+      if (slip) slip.remove();
+      enhanced.forEach((a) => { a.setAttribute("aria-expanded", "false"); a.classList.remove("is-open", "ak-fn-a"); });
+      enhanced.clear();
+      openFor = null; fnRefresh = () => 0;
     });
   };
 
@@ -1217,7 +1299,15 @@
       goTo(nb.d < REACH ? nb.i : -1);
     };
     on(pin, "pointerup", end); on(pin, "pointercancel", end); on(pin, "lostpointercapture", end);
-    on(pin, "click", () => goTo(at + 1 >= stops.length ? -1 : at + 1));
+    // Placed on a page, the pin stands over that page's dot. A click there is a click on the page's link, so it goes
+    // there; a click on the rest of the pin (or Enter, Space) moves it along as before.
+    on(pin, "click", (e) => {
+      if (at > -1 && e.detail > 0) {
+        const r = stops[at].a.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { stops[at].a.click(); return; }
+      }
+      goTo(at + 1 >= stops.length ? -1 : at + 1);
+    });
     on(pin, "keydown", (e) => {
       const n = stops.length;
       let i = null;
@@ -1269,6 +1359,13 @@
     const onWide = () => { shown = false; if (wide.matches) go(home, true); };
     wide.addEventListener && wide.addEventListener("change", onWide);
     go(home, true);
+    // A web font that arrives late changes the links' widths: measure again (and again once all are in).
+    const refit = () => { if (wide.matches) go(focusLink() || home, true); };
+    if (document.fonts) {
+      if (document.fonts.addEventListener) on(document.fonts, "loadingdone", refit);
+      const g = gen;
+      if (document.fonts.ready) document.fonts.ready.then(() => { if (running && g === gen) refit(); });
+    }
     later(() => {
       x.stop(); w.stop(); ind.remove(); nav.classList.remove("ak-has-ind");
       wide.removeEventListener && wide.removeEventListener("change", onWide);
@@ -1342,9 +1439,28 @@
     body.append(ring);
     const OFF = 5; // outline-offset 3px + outline 2px
     let cur = null, from = null, base = null, drawn = null, mf = -1;
+    // A control that is visually hidden (an accessible stand-in such as Home's chart range, clipped to nothing while
+    // its handle shows the focus) gets no ring: a ring around a 1 px box is a stray mark beside the real thing.
+    const tiny = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return true;
+      let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+      for (let p = el; p && p !== body && p !== doc; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (cs.clipPath && cs.clipPath !== "none" && /inset\(\s*50%/.test(cs.clipPath)) return true;
+        if (cs.clip && /rect\(\s*0(px)?,?\s+0(px)?,?\s+0(px)?,?\s+0(px)?\s*\)/.test(cs.clip)) return true;
+        if (p !== el && (cs.overflowX !== "visible" || cs.overflowY !== "visible")) {
+          const q = p.getBoundingClientRect();
+          x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom);
+          if (x1 - x0 < 4 || y1 - y0 < 4) return true;
+        }
+      }
+      return false;
+    };
     const skip = (el) => !el || el === body || el === doc || !el.closest ||
       !!el.closest("dialog, [popover], [data-ak-still], .ak-rail, .ak-fn-slip, .ak-slip") ||
-      (el.tabIndex < 0 && !el.matches("a[href], button, input, select, textarea, summary"));
+      (el.tabIndex < 0 && !el.matches("a[href], button, input, select, textarea, summary")) ||
+      tiny(el);
     const box = (el) => {
       if (!el || !el.isConnected) return null;
       const r = el.getBoundingClientRect();
@@ -1369,6 +1485,10 @@
       ring.style.borderRadius = Math.min(v.r, v.w / 2, v.h / 2).toFixed(2) + "px";
     };
     const T = spring({ k: 300, c: 25, eps: 0.002, kind: "ring", name: "focus ring", onFrame: paint });
+    // Whenever the shared loop moves anything (a pin gliding to its stop, a knob on its spring), the ring re-measures
+    // its target after that frame, so it never stays behind where the target was.
+    const track = () => { if (cur && mf !== core.frames) { mf = -1; paint(); } };
+    afterFrame.add(track);
     const hide = () => {
       if (cur) cur.classList.remove("ak-ringed");
       cur = null; base = null; from = null; drawn = null;
@@ -1396,13 +1516,13 @@
       show(el);
     });
     on(document, "focusout", (e) => { if (cur && !e.relatedTarget) setTimeout(() => { if (cur && document.activeElement !== cur) hide(); }, 0); });
-    // A mouse press anywhere means the keyboard isn't driving any more.
-    on(document, "pointerdown", (e) => { if (cur && e.pointerType === "mouse" && !cur.contains(e.target)) hide(); });
+    // Any pointer press means the keyboard isn't driving any more.
+    on(document, "pointerdown", () => { if (cur) hide(); });
     const follow = () => { if (cur) { mf = -1; paint(); } };
     on(window, "scroll", follow, { capture: true });
     on(window, "resize", follow);
     on(document, "transitionend", (e) => { if (cur && e.target.contains && e.target.contains(cur)) follow(); });
-    later(() => { hide(); ring.remove(); });
+    later(() => { afterFrame.delete(track); hide(); ring.remove(); });
   };
 
   /* ---------- rope: the footer cord ----------
@@ -1604,9 +1724,11 @@
     const b = chip.querySelector(".ak-stamp-b"), tEl = chip.querySelector(".ak-stamp-t");
     let commit = null, failed = false, open = false, timer = 0;
     const label = () => {
+      // Two different facts, named for what they are: before GitHub answers, the date this page's own file was
+      // saved; after, the site's latest commit.
       const d = commit ? new Date(commit.date) : fileDate;
-      tEl.textContent = d ? `updated ${agoText(d)}` : "latest change";
-      b.title = d ? `${commit ? "Latest commit" : "This page’s file"}: ${fullDate(d)}. Press for the change itself.` : "Press to see the latest change on GitHub.";
+      tEl.textContent = !d ? "latest change" : commit ? `last commit ${agoText(d)}` : `page saved ${agoText(d)}`;
+      b.title = d ? `${commit ? "The site’s latest commit" : "This page’s file was saved"}: ${fullDate(d)}. Press for the latest change itself.` : "Press to see the latest change on GitHub.";
     };
     const fill = () => {
       if (commit) {
@@ -1646,8 +1768,9 @@
     } });
     const ask = (refill) => {
       if (refill) fill();
-      latestCommit().then((c) => { commit = c; failed = false; label(); if (open) { fill(); place(); } },
-        () => { failed = true; if (open) { fill(); place(); } });
+      const g = gen;   // an answer that arrives after the layer restarted belongs to the old chip's closures: drop it
+      latestCommit().then((c) => { if (g !== gen) return; commit = c; failed = false; label(); if (open) { fill(); place(); } },
+        () => { if (g !== gen) return; failed = true; if (open) { fill(); place(); } });
     };
     const show = () => {
       open = true; b.setAttribute("aria-expanded", "true"); chip.classList.add("is-open");
@@ -1759,10 +1882,10 @@
      Lifecycle
      ========================================================= */
   const ORDER = ["sect", "fn", "magnet", "tilt", "letters", "scrub", "rail", "cite", "flick", "sweep", "lost", "map", "meters", "nav", "toggle", "rope", "ring", "stamp", "when", "brand", "press", "touch"];
-  let running = false;
+  let running = false, gen = 0;   // gen: which start this is, so a late promise from an earlier one does nothing
   const start = () => {
     if (running) return;
-    running = true;
+    running = true; gen++;
     doc.classList.add("ak-detail");
     core.ac = new AbortController();
     core.reduce = mqReduce.matches; core.fine = mqFine.matches;
@@ -1770,6 +1893,7 @@
     on(document, "pointerdown", track);
     on(document, "click", (e) => { if (performance.now() < swallowUntil) { e.preventDefault(); e.stopPropagation(); swallowUntil = 0; } }, { capture: true, passive: false });
     ORDER.forEach((k) => { try { fx[k](); } catch (e) { console.error("[detail] " + k, e); } });
+    seenResume();   // a page script's watched elements, observed again after a restart
     restoreY();
   };
   const stop = () => {
@@ -1780,7 +1904,9 @@
     if (core.ac) core.ac.abort();
     moveSubs.clear();
     core.tasks.clear(); meta.clear(); stamps.length = 0; cancelAnimationFrame(raf); raf = 0;
-    if (io) { io.disconnect(); io = null; }
+    afterFrame.clear();
+    seenDrop();   // this layer's own seen() callbacks go; each effect registers fresh ones when it starts again
+    swallowUntil = 0;
     hideTip(); tip.remove();
   };
   const restart = () => { stop(); start(); };
@@ -1794,8 +1920,12 @@
   if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]).then(go);
   else go();
 
-  AK.detail = { core, spring, wake, sleep, ptr, seen, stats: () => ({ frames: core.frames, awake: core.tasks.size }), live: liveView,
-    toTop: (o) => toTop(o), register, touchables, showMe };
+  AK.detail = { core, spring, wake, sleep, ptr, seen: seenPage, stats: () => ({ frames: core.frames, awake: core.tasks.size }), live: liveView,
+    toTop: (o) => toTop(o), register, touchables, showMe,
+    // A page script that adds or reveals content later can ask for it to be picked up now (footnote numbers, the
+    // touch count). It returns how many footnote numbers were newly enhanced. New numbers are also found on their own.
+    refresh: (root) => { const n = fnRefresh(root); touchDirty(); return n; },
+    enhanceFootnotes: (root) => fnRefresh(root) };
   // Anything a page registered before this layer arrived (AK.register queues it).
   if (Array.isArray(AK._touchQ)) AK._touchQ.splice(0).forEach(([el, label]) => register(el, label));
 })();

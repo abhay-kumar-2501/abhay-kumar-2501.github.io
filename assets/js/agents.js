@@ -279,7 +279,7 @@
       ctx.fillStyle = C.accent; ctx.font = `500 ${Math.round(clamp(box * 0.3, 11, 15))}px ${MONO}`;
       ctx.fillText(lerp(prev.p, cur.p, anim ? easeOut(settleK) : 1).toFixed(2), G.cx, G.cy + box * 0.18);
       ctx.fillStyle = C.ink3; ctx.font = `400 11px ${MONO}`;
-      ctx.fillText(`RULES ${cur.rules.toUpperCase()}`, G.cx, G.cy + box * 0.5 + 12);
+      ctx.fillText(`RULES ${rules().toUpperCase()}`, G.cx, G.cy + box * 0.5 + 12);
     };
 
     // ---- Agents as pieces: 44px buttons over the canvas nodes ----
@@ -423,7 +423,8 @@
       draw(k);
       if (anim && k >= 1) finishAnim();
       if (auto && visible && !anim && now - lastDone > REST) runRound(false);
-      if (anim || settling || (auto && visible)) raf = requestAnimationFrame(tick);
+      // runRound() above may already have scheduled the next frame (via kick); never schedule twice.
+      if (!raf && (anim || settling || (auto && visible))) raf = requestAnimationFrame(tick);
     };
     const kick = () => { if (!raf && !reduce) raf = requestAnimationFrame(tick); };
 
@@ -463,7 +464,10 @@
     gapIn.addEventListener("input", () => { syncGap(); if (!raf) draw(); });
     rulesIn.forEach((r) => r.addEventListener("change", () => {
       rulesDesc.textContent = RULE_TEXT[rules()];
-      markers.push({ i: hist.length - 1, label: rules() });
+      // One marker per round: toggling again before a round runs replaces it, and toggling back drops it.
+      const i = hist.length - 1, r = rules();
+      if (markers.length && markers[markers.length - 1].i === i) markers.pop();
+      if (r !== hist[i].rules) markers.push({ i, label: r });
       if (!raf) draw();
     }));
 
