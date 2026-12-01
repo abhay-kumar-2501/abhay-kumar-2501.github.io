@@ -14,7 +14,7 @@ Static site — plain HTML, CSS and JavaScript, no build step. Deployed with Git
 | `record.html` | 03 The Record |
 | `about.html` | 04 About & Contact |
 
-Shipped tools (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank) are cards in `work/index.html` § 02.A, linking out to each live site or repository.
+Shipped tools (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank, Flight Deck) are cards in `work/index.html` § 02.A, linking out to each live site or repository.
 
 Shared system: `assets/css/base.css` (tokens, type, primitives) and `assets/js/site.js`
 (header, footer, "next chapter" links, page-transition curtain, scroll scenes). Each page adds its own CSS/JS.
