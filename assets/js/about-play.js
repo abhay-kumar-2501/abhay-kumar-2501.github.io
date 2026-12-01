@@ -1055,7 +1055,7 @@
   const initGive = (tile) => {
     const c = chrome(tile), svg = c.svg, art = c.art;
     const BASE = 108, TODAY = 278, TOP = 40, D = 121;
-    const SPOTS = [{ id: "VITA", x: 36 }, { id: "THON", x: 116 }, { id: "LEAP", x: 196 }];
+    const SPOTS = [{ id: "THON", x: 36 }, { id: "VITA", x: 116 }, { id: "LEAP", x: 196 }];
     const worth = (s, x) => Math.pow(2, (x - s) / D); // 1 on the day it's planted
     const S = (BASE - TOP) / (worth(SPOTS[0].x, TODAY) - 1);
     const yOf = (v) => BASE - S * (v - 1);
