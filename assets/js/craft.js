@@ -107,12 +107,12 @@
   /* ---------- 4. Command palette ---------- */
   const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[−–—]/g, "-").replace(/[’‘]/g, "'").toLowerCase();
   const TOOLS = [
-    ["MERIDIAN", "Pick any US industry: where its businesses are and what a typical one earns", "https://abhay-kumar-2501.github.io/meridian-site/"],
+    ["MERIDIAN", "Pick any US industry: where its businesses are and what a typical one earns", "https://abhay-kumar.com/meridian-site/"],
     ["VERITAS", "Do a company’s claims match its own numbers?", "https://veritas-sec.streamlit.app/"],
     ["Tie-Out", "When two companies merge, how much do they really save?", "https://tie-out.streamlit.app/"],
-    ["Lookthrough", "How much of a 401(k) rides on the AI data-center boom?", "https://abhay-kumar-2501.github.io/lookthrough/"],
+    ["Lookthrough", "How much of a 401(k) rides on the AI data-center boom?", "https://abhay-kumar.com/lookthrough/"],
     ["Riverbank", "A poker helper for home games", "https://riverbank-ashen.vercel.app/"],
-    ["Flight Deck", "Browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides", "https://abhay-kumar-2501.github.io/flight-deck/"],
+    ["Flight Deck", "Browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides", "https://abhay-kumar.com/flight-deck/"],
   ];
   const FIGURES = [
     ["−12.95% vs +47.09%", "Sentiment strategy against buy-and-hold, 522 unseen days", "work/sentiment.html#scene", "return holdout loss"],

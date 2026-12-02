@@ -590,7 +590,7 @@
       "Finance & Economics, Penn State (Class of 2028)",
       "Email: " + EMAIL,
       "LinkedIn: " + LINKEDIN,
-      "Site: https://abhay-kumar-2501.github.io/",
+      "Site: https://abhay-kumar.com/",
     ].join("\n");
     card.querySelectorAll(".ccard-copy").forEach((b) => {
       const label = b.textContent;

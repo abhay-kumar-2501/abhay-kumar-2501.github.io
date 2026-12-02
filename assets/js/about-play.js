@@ -1237,7 +1237,7 @@
   };
 
   /* ---------- Wake each tile when it scrolls in ---------- */
-  const FD = "https://abhay-kumar-2501.github.io/flight-deck/";
+  const FD = "https://abhay-kumar.com/flight-deck/";
   const addFlightDeck = (tile) => {
     const AK = window.AK, txt = tile.querySelector(".tile-txt");
     if (!txt || !AK || !AK.openLive) return;

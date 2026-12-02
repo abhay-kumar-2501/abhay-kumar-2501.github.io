@@ -122,12 +122,12 @@
      Keyed by host + path prefix. embed = what the iframe loads; open = the "Open in new tab" URL; note = true (Streamlit
      wake-up line) or a string. Copied from work/index.html's data-live* attributes. */
   AK.TOOLS = [
-    { name: "MERIDIAN",    host: "abhay-kumar-2501.github.io", path: "/meridian-site", embed: "https://abhay-kumar-2501.github.io/meridian-site/", open: "https://abhay-kumar-2501.github.io/meridian-site/", note: false },
+    { name: "MERIDIAN",    host: "abhay-kumar.com", path: "/meridian-site", embed: "https://abhay-kumar.com/meridian-site/", open: "https://abhay-kumar.com/meridian-site/", note: false },
     { name: "VERITAS",     host: "veritas-sec.streamlit.app",  path: "/", embed: "https://veritas-sec.streamlit.app/?embed=true", open: "https://veritas-sec.streamlit.app/", note: true },
     { name: "Tie-Out",     host: "tie-out.streamlit.app",      path: "/", embed: "https://tie-out.streamlit.app/?embed=true", open: "https://tie-out.streamlit.app/", note: true },
-    { name: "Lookthrough", host: "abhay-kumar-2501.github.io", path: "/lookthrough", embed: "https://abhay-kumar-2501.github.io/lookthrough/", open: "https://abhay-kumar-2501.github.io/lookthrough/", note: false },
+    { name: "Lookthrough", host: "abhay-kumar.com", path: "/lookthrough", embed: "https://abhay-kumar.com/lookthrough/", open: "https://abhay-kumar.com/lookthrough/", note: false },
     { name: "Riverbank",   host: "riverbank-ashen.vercel.app", path: "/", embed: "https://riverbank-ashen.vercel.app/", open: "https://riverbank-ashen.vercel.app/", note: false },
-    { name: "Flight Deck", host: "abhay-kumar-2501.github.io", path: "/flight-deck", embed: "https://abhay-kumar-2501.github.io/flight-deck/", open: "https://abhay-kumar-2501.github.io/flight-deck/", note: "Large 3D models: give it a few seconds." },
+    { name: "Flight Deck", host: "abhay-kumar.com", path: "/flight-deck", embed: "https://abhay-kumar.com/flight-deck/", open: "https://abhay-kumar.com/flight-deck/", note: "Large 3D models: give it a few seconds." },
   ];
   AK.toolFor = (href) => {
     let u;

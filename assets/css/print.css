@@ -43,7 +43,7 @@ html.js [data-reveal], [data-reveal], .split .w > span { opacity: 1 !important; 
 .ph-line { font-family: var(--mono); font-size: 7.6pt; letter-spacing: .01em; color: #222; margin-top: 3pt !important; }
 .site-footer { border-top: .6pt solid #999; padding: 6pt 0 0; margin-top: 14pt; font-size: 7.5pt; color: #444; }
 .site-footer .wrap { padding: 0; }
-.site-footer .mono::after { content: " · printed from abhay-kumar-2501.github.io"; }
+.site-footer .mono::after { content: " · printed from abhay-kumar.com"; }
 
 /* Type and layout, generally */
 .wrap { max-width: none; padding: 0; }
