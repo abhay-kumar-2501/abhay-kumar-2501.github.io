@@ -34,6 +34,16 @@
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
 
+  // fetch + JSON with a timeout, for the site's own data files: rejects (never hangs) on a stalled connection,
+  // an HTTP error or a body that isn't JSON, so every caller's .catch shows its fallback.
+  const json = (url, ms = 12000) => {
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), ms) : 0;
+    return fetch(url, ctl ? { signal: ctl.signal } : undefined)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))))
+      .finally(() => clearTimeout(t));
+  };
+
   /* ---------- Spring ----------
      A real damped spring (semi-implicit Euler, 4 ms substeps), so motion keeps its velocity when the
      target changes mid-flight. spring(fn, { stiffness, damping, from, precision }) → { set(target, snap) }.
@@ -90,7 +100,7 @@
         <button class="kbtn kbtn-help" type="button" data-ak-open="help" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts · ?">
           <kbd aria-hidden="true">?</kbd><span class="kbtn-t">Keyboard shortcuts</span>
         </button>
-        <a class="btn" href="${RESUME}" target="_blank" rel="noopener" data-no-curtain>Résumé <span class="arr">↗</span></a>
+        <a class="btn" href="${RESUME}" target="_blank" rel="noopener noreferrer" data-no-curtain>Résumé <span class="arr">↗</span></a>
         <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Light or dark: click, or slide the knob">
           <span class="tt-track" aria-hidden="true">
             <svg class="tt-ico tt-sun" viewBox="0 0 12 12"><circle cx="6" cy="6" r="2.2"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M2.3 9.7l1-1M8.7 3.3l1-1"/></svg>
@@ -151,8 +161,8 @@
       <span class="mono"><button class="ak-top-b" type="button" title="Back to the top of the page">© ${new Date().getFullYear()} Abhay Kumar · University Park, PA</button></span>
       <nav aria-label="Footer">
         <a href="mailto:${EMAIL}" data-no-curtain>Email me a question</a>
-        <a href="${LINKEDIN}" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="${RESUME}" target="_blank" rel="noopener">Résumé (PDF)</a>
+        <a href="${LINKEDIN}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="${RESUME}" target="_blank" rel="noopener noreferrer">Résumé (PDF)</a>
         <a href="${root}colophon.html" ${page === "colophon" ? 'aria-current="page"' : ""}>Colophon</a>
       </nav>
       <p class="ak-touch-line"><button class="ak-showme" type="button"><span class="ak-showme-t"><b class="ak-showme-n">Some</b> things on this page respond</span><span class="ak-showme-sep" aria-hidden="true">·</span><span class="ak-showme-go">Show me</span></button><span class="ak-showme-say sr-only" role="status" aria-live="polite"></span></p>
@@ -188,12 +198,12 @@
     l.rel = "stylesheet"; l.href = root + "assets/css/live-dialog.css?v=3";
     document.head.append(l);
     const sc = document.createElement("script");
-    sc.src = root + "assets/js/live-dialog.js?v=7";
+    sc.src = root + "assets/js/live-dialog.js?v=9";
     sc.defer = true;
     body.append(sc);
   }
   // detail.js (the tactile layer: magnets, tilt, scrubbable figures, the reading rail, § slips, citations) everywhere.
-  [["craft.js?v=9", true], ["fidget.js?v=2", true], ["peel.js?v=2", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=11", true]].forEach(([f, on]) => {
+  [["craft.js?v=10", true], ["fidget.js?v=2", true], ["peel.js?v=2", !!document.querySelector(".figs .fig [data-prov]")], ["detail.js?v=12", true]].forEach(([f, on]) => {
     if (!on) return;
     const sc = document.createElement("script");
     sc.src = root + "assets/js/" + f;
@@ -321,7 +331,8 @@
   addEventListener("keydown", (e) => { if (e.key === "Escape" && closeMenu()) menuBtn.focus(); });
   // Widened past the phone layout with the menu open: the menu is gone, so the page comes back.
   const phoneMenu = matchMedia("(max-width: 860px)");
-  if (phoneMenu.addEventListener) phoneMenu.addEventListener("change", () => { if (!phoneMenu.matches) closeMenu(); });
+  const onPhoneMenu = () => { if (!phoneMenu.matches) closeMenu(); };
+  if (phoneMenu.addEventListener) phoneMenu.addEventListener("change", onPhoneMenu); else if (phoneMenu.addListener) phoneMenu.addListener(onPhoneMenu);
   const themeBtn = header.querySelector(".theme-toggle");
   themeBtn.setAttribute("aria-pressed", doc.dataset.theme === "dark");
   // The new theme opens as an iris from wherever it was asked for (View Transitions; plain swap otherwise).
@@ -425,9 +436,10 @@
     el.dispatchEvent(new CustomEvent("ak:in"));
     io.unobserve(el);
   };
-  const io = new IntersectionObserver((entries) => {
+  // No IntersectionObserver (very old browsers): the timer-driven sweep below reveals things as they scroll in.
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
     entries.forEach((en) => { if (en.isIntersecting) reveal(en.target); });
-  }, { rootMargin: "0px 0px -12% 0px", threshold: 0.01 });
+  }, { rootMargin: "0px 0px -12% 0px", threshold: 0.01 }) : { observe() {}, unobserve() {} };
   const observe = (scope = document) => scope.querySelectorAll("[data-reveal], .split, [data-count], [data-observe]").forEach((el) => { pending.add(el); io.observe(el); });
   // The first screen is never left blank: whatever starts in view is marked .ak-fold, which base.css reveals quickly
   // (the name and the line under it within 300 ms) and forces visible at 1 s by a CSS animation, even with no JS frame.
@@ -486,7 +498,7 @@
     return el;
   };
 
-  window.AK = { clamp, lerp, onScene, observe, reduce, root, page, EMAIL, LINKEDIN, RESUME, REPO, PAGES, CASES, spring, toggleTheme, closeMenu, isMac, nativeVT,
+  window.AK = { clamp, lerp, json, onScene, observe, reduce, root, page, EMAIL, LINKEDIN, RESUME, REPO, PAGES, CASES, spring, toggleTheme, closeMenu, isMac, nativeVT,
     register, _touchQ: touchQ,
     // Print, and anything else that needs the page whole: reveal everything and settle every counter on its value.
     revealAll: () => {

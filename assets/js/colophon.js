@@ -335,6 +335,15 @@
     return "just now";
   };
   const fullDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  // GitHub's answer (or this visit's cached copy of it) is data: each field is checked and made a plain string,
+  // and the link must be a commit on github.com, or the whole thing is refused. Same shape as detail.js keeps.
+  const cleanCommit = (c) => {
+    if (!c || typeof c !== "object") return null;
+    const date = String(c.date || ""), at = +c.at;
+    if (isNaN(Date.parse(date)) || !isFinite(at)) return null;
+    const url = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/commit\/[0-9a-f]{7,40}$/i.test(String(c.url || "")) ? String(c.url) : `https://github.com/${AK.REPO}/commits`;
+    return { sha: String(c.sha || "").replace(/[^0-9a-f]/gi, "").slice(0, 40), message: String(c.message || "").slice(0, 300), date, url, at };
+  };
   const showCommit = (c) => {
     const d = new Date(c.date);
     $("#col-commit-k").textContent = "Latest commit";
@@ -354,20 +363,23 @@
   (async () => {
     const KEY = "ak-commit";
     try {
-      const hit = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      const hit = cleanCommit(JSON.parse(sessionStorage.getItem(KEY) || "null"));
       if (hit && Date.now() - hit.at < 600000) { showCommit(hit); return; }
     } catch (e) {}
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), 8000) : 0;
     try {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 6000);
-      const r = await fetch(`https://api.github.com/repos/${AK.REPO}/commits?per_page=1`, { headers: { Accept: "application/vnd.github+json" }, signal: ctl.signal });
-      clearTimeout(t);
+      const r = await fetch(`https://api.github.com/repos/${AK.REPO}/commits?per_page=1`, { headers: { Accept: "application/vnd.github+json" }, signal: ctl ? ctl.signal : undefined });
       if (!r.ok) throw new Error(r.status);
-      const j = (await r.json())[0];
-      const c = { sha: j.sha, message: j.commit.message.split("\n")[0], date: j.commit.committer.date, url: j.html_url, at: Date.now() };
+      const arr = await r.json(), j = Array.isArray(arr) ? arr[0] : null;
+      const c = cleanCommit(j && j.commit && {
+        sha: j.sha, message: String(j.commit.message || "").split("\n")[0],
+        date: (j.commit.committer || j.commit.author || {}).date, url: j.html_url, at: Date.now() });
+      if (!c) throw new Error("unexpected answer");
       try { sessionStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
       showCommit(c);
-    } catch (e) { fallback(); }
+    } catch (e) { try { fallback(); } catch (_) {} }
+    finally { clearTimeout(t); }
   })();
 
   /* =========================================================
@@ -753,7 +765,7 @@
       if (e.button) return;
       halt();
       dragging = true; grab = e.clientX - x; px = e.clientX; pt = e.timeStamp; pv = 0;
-      knob.setPointerCapture(e.pointerId);
+      try { knob.setPointerCapture(e.pointerId); } catch (_) {}
       knob.classList.add("is-held");
       e.preventDefault();
       knob.focus({ preventScroll: true });

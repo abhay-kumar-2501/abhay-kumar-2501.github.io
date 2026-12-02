@@ -188,8 +188,7 @@
 
     if (kind === "sentiment") {
       // Real holdout curves (Jan 2024 – Jan 2026): the instructor's daily results, one row per trading day.
-      fetch((AK.root || "") + "assets/data/sentiment.json?v=2")
-        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      AK.json((AK.root || "") + "assets/data/sentiment.json?v=2")
         .then((d) => {
           const rows = d.holdout.rows, n = rows.length;
           const vals = rows.flatMap((r) => [r[1], r[2]]);

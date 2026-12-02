@@ -96,8 +96,7 @@
 
   /* ---------- Round 1 data ---------- */
   let data = null, dataFailed = false;
-  const dataReady = fetch(R + "assets/data/sentiment.json?v=2")
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  const dataReady = (AK.json ? AK.json(R + "assets/data/sentiment.json?v=2") : fetch(R + "assets/data/sentiment.json?v=2").then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
     .then((d) => { data = d.holdout.rows; })
     .catch(() => { dataFailed = true; });
 

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' https://audio-ssl.itunes.apple.com https://*.mzstatic.com; connect-src 'self' https://api.github.com https://itunes.apple.com; frame-src https://abhay-kumar.com https://veritas-sec.streamlit.app https://tie-out.streamlit.app https://riverbank-ashen.vercel.app https://thon.org https://smeal.psu.edu; worker-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self' mailto:; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About &amp; Contact — Abhay Kumar</title>
 <meta name="description" content="About Abhay Kumar, a Penn State finance and economics student who likes questions he can test — and how to ask him one.">
@@ -9,11 +11,12 @@
 <meta property="og:title" content="About &amp; Contact — Abhay Kumar">
 <meta property="og:description" content="About Abhay Kumar, a Penn State finance and economics student who likes questions he can test — and how to ask him one.">
 <meta property="og:url" content="https://abhay-kumar.com/about.html">
+<link rel="canonical" href="https://abhay-kumar.com/about.html">
 <meta property="og:image" content="https://abhay-kumar.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2eadb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<script src="assets/js/head.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css?v=17">
@@ -242,8 +245,8 @@
               <p class="ccard-top label"><span>Contact</span><span>Back</span></p>
               <ul class="ccard-list">
                 <li><span class="label">Email</span><a href="mailto:codeabhay3@gmail.com" data-no-curtain data-email data-email-text>codeabhay3@gmail.com</a><button class="ccard-copy" type="button" data-copy="email">Copy</button></li>
-                <li><span class="label">LinkedIn</span><a href="https://www.linkedin.com/in/abhay-kumar2501/" target="_blank" rel="noopener" data-linkedin>in/abhay-kumar2501</a><button class="ccard-copy" type="button" data-copy="linkedin">Copy</button></li>
-                <li><span class="label">Résumé</span><a href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener" data-no-curtain data-resume>Open the PDF</a></li>
+                <li><span class="label">LinkedIn</span><a href="https://www.linkedin.com/in/abhay-kumar2501/" target="_blank" rel="noopener noreferrer" data-linkedin>in/abhay-kumar2501</a><button class="ccard-copy" type="button" data-copy="linkedin">Copy</button></li>
+                <li><span class="label">Résumé</span><a href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener noreferrer" data-no-curtain data-resume>Open the PDF</a></li>
                 <li><span class="label">All</span><span class="ccard-all-t">The whole card, as text</span><button class="ccard-copy" type="button" data-copy="all">Copy</button></li>
               </ul>
             </div>
@@ -268,12 +271,12 @@
 
       <ul class="links" data-reveal style="--d:.25s">
         <li>
-          <a href="https://www.linkedin.com/in/abhay-kumar2501/" target="_blank" rel="noopener" data-linkedin>
+          <a href="https://www.linkedin.com/in/abhay-kumar2501/" target="_blank" rel="noopener noreferrer" data-linkedin>
             <span class="label">Network</span><span class="links-t">LinkedIn</span><span class="arr" aria-hidden="true">↗</span>
           </a>
         </li>
         <li>
-          <a href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener" data-no-curtain data-resume>
+          <a href="assets/docs/Abhay_Kumar_Resume.pdf" target="_blank" rel="noopener noreferrer" data-no-curtain data-resume>
             <span class="label">Document</span><span class="links-t">Résumé (PDF)</span><span class="arr" aria-hidden="true">↗</span>
           </a>
         </li>
@@ -288,9 +291,9 @@
 
   <div class="toast" role="status" aria-live="polite"></div>
 </main>
-<script src="assets/js/site.js?v=31" defer></script>
-<script src="assets/js/live-dialog.js?v=7" defer></script>
+<script src="assets/js/site.js?v=32" defer></script>
+<script src="assets/js/live-dialog.js?v=9" defer></script>
 <script src="assets/js/about.js?v=14" defer></script>
-<script src="assets/js/about-play.js?v=17" defer></script>
+<script src="assets/js/about-play.js?v=19" defer></script>
 </body>
 </html>

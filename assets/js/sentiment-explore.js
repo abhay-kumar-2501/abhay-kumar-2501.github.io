@@ -985,7 +985,7 @@
     disclosure();
     if (!fig) return;
     if (D) { startExplorer(); return; }
-    if (!dataP) dataP = fetch(AK.root + "assets/data/sentiment.json?v=2").then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+    if (!dataP) dataP = AK.json(AK.root + "assets/data/sentiment.json?v=2");
     dataP.then((j) => { D = prep(j); if (ac) startExplorer(); }).catch(failExplorer);
   };
   const stop = () => {

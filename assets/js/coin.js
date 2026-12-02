@@ -288,8 +288,7 @@
   (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => { stats(p); readout(); });
 
   /* ---------- Data: the model's real rolling accuracy ---------- */
-  fetch(AK.root + "assets/data/sentiment.json?v=2")
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  AK.json(AK.root + "assets/data/sentiment.json?v=2")
     .then((j) => {
       model = j.rolling_accuracy.rows;
       const H = j.holdout.rows;

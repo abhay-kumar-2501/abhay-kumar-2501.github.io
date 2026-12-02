@@ -22,10 +22,10 @@
         <h2 class="live-title" id="live-title"></h2>
         <div class="live-url"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="5.5" width="7" height="5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg><span class="live-host"></span></div>
         <button type="button" class="live-btn live-reload" aria-label="Reload the app"><span aria-hidden="true">↻</span></button>
-        <a class="live-btn live-open" target="_blank" rel="noopener" data-no-curtain>Open in new tab <span aria-hidden="true">↗</span></a>
+        <a class="live-btn live-open" target="_blank" rel="noopener noreferrer" data-no-curtain>Open in new tab <span aria-hidden="true">↗</span></a>
         <button type="button" class="live-btn live-close" aria-label="Close the live demo" autofocus><span aria-hidden="true">✕</span></button>
       </div>
-      <p class="live-note" hidden><span class="live-note-t"></span> If it stalls, <a class="live-note-a" target="_blank" rel="noopener" data-no-curtain>open it in a new tab</a>.</p>
+      <p class="live-note" hidden><span class="live-note-t"></span> If it stalls, <a class="live-note-a" target="_blank" rel="noopener noreferrer" data-no-curtain>open it in a new tab</a>.</p>
       <div class="live-view">
         <div class="live-loading"><span class="live-pix" aria-hidden="true">${"<i></i>".repeat(9)}</span><span class="live-loading-t" role="status"></span><span class="live-el figure" aria-hidden="true">0.0s</span></div>
         <p class="live-wake" hidden><span class="live-wake-i" aria-hidden="true"></span><span class="live-wake-t"></span></p>
@@ -59,7 +59,15 @@
       frame.className = "live-frame";
       frame.title = `${name} — live app`;
       frame.loading = "lazy";
-      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads");
+      // Least privilege. Never allow-top-navigation, so nothing framed can navigate this page away. The six tools
+      // (the owner's own code) also get forms and downloads (exports); third-party pages (THON, Smeal) get only
+      // what a page needs to render and open its own links in a new tab. Note: the tools under abhay-kumar.com/
+      // are same-origin with this site in production, so allow-scripts + allow-same-origin lets them reach this
+      // page: acceptable only because they are the owner's own code.
+      const own = !!AK.toolFor(src);
+      frame.setAttribute("sandbox", own ? "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads" : "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+      // No powerful features are delegated to anything framed here.
+      frame.setAttribute("allow", "camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'; display-capture 'none'");
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       const sleepy = !!(cur && cur.sleepy);
       frame.addEventListener("load", () => {
@@ -97,6 +105,7 @@
     };
 
     dlg.addEventListener("close", () => {
+      if (dlg.open) return;   // reopened before this queued close event fired: keep the new frame
       clearTimeout(slow); unwake(); elStop();
       if (frame) { frame.remove(); frame = null; }
       view.classList.remove("is-loading");
@@ -151,9 +160,23 @@
     AK.openTool(t, a);
   });
 
+  // Only web addresses are ever framed or linked: https anywhere, plain http only for a local preview.
+  const safeUrl = (href) => {
+    try {
+      const u = new URL(href, location.href);
+      if (u.protocol === "https:" || (u.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) return u.href;
+    } catch (_) {}
+    return null;
+  };
   AK.openLive = (opts) => {
-    if (typeof HTMLDialogElement !== "function") { window.open(opts.openUrl || opts.url, "_blank", "noopener"); return; }
-    if (!api) api = build();
-    api.open(opts);
+    if (!opts) return;
+    const url = safeUrl(opts.url), openUrl = safeUrl(opts.openUrl || opts.url) || url;
+    if (!url) return;
+    const o = Object.assign({}, opts, { url, openUrl });
+    if (typeof HTMLDialogElement !== "function" || !HTMLDialogElement.prototype.showModal) { window.open(openUrl, "_blank", "noopener,noreferrer"); return; }
+    try {
+      if (!api) api = build();
+      api.open(o);
+    } catch (e) { window.open(openUrl, "_blank", "noopener,noreferrer"); }
   };
 })();

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' https://audio-ssl.itunes.apple.com https://*.mzstatic.com; connect-src 'self' https://api.github.com https://itunes.apple.com; frame-src https://abhay-kumar.com https://veritas-sec.streamlit.app https://tie-out.streamlit.app https://riverbank-ashen.vercel.app https://thon.org https://smeal.psu.edu; worker-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self' mailto:; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colophon — Abhay Kumar</title>
 <meta name="description" content="How Abhay Kumar’s site is made: what it loads, how much it weighs, when it last changed, and the color, type and motion rules behind it. Measured live in your browser.">
@@ -9,11 +11,12 @@
 <meta property="og:title" content="Colophon — Abhay Kumar">
 <meta property="og:description" content="How this site is made: what it loads, how much it weighs, when it last changed, and the rules behind its color, type and motion. Measured live.">
 <meta property="og:url" content="https://abhay-kumar.com/colophon.html">
+<link rel="canonical" href="https://abhay-kumar.com/colophon.html">
 <meta property="og:image" content="https://abhay-kumar.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2eadb">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');try{var d=sessionStorage.getItem('ak-vt');if(d){document.documentElement.dataset.vt=d;sessionStorage.removeItem('ak-vt')}}catch(e){}addEventListener('pagereveal',function(e){var t=e.viewTransition;if(t)[t.ready,t.finished,t.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})});(function(){try{var t=localStorage.getItem('ak-theme-2');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('ak-t'))document.documentElement.classList.add('is-entering')}catch(e){}})()</script>
+<script src="assets/js/head.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..500,0..100,0..1;1,9..144,400,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css?v=17">
@@ -108,12 +111,12 @@
         <p class="label" id="col-commit-k">Asking GitHub for the latest commit…</p>
         <p class="h3 col-commit-m" id="col-commit-m">&nbsp;</p>
         <p class="col-commit-meta mono" id="col-commit-meta"></p>
-        <p class="col-commit-acts"><a class="link-u" id="col-commit-a" href="https://github.com/abhay-kumar-2501/abhay-kumar-2501.github.io" target="_blank" rel="noopener">Read the source <span aria-hidden="true">↗</span></a></p>
+        <p class="col-commit-acts"><a class="link-u" id="col-commit-a" href="https://github.com/abhay-kumar-2501/abhay-kumar-2501.github.io" target="_blank" rel="noopener noreferrer">Read the source <span aria-hidden="true">↗</span></a></p>
       </div>
       <ul class="col-stack" data-reveal>
         <li><span class="label">Made of</span><span>HTML, CSS and JavaScript, written without a framework or a build step.</span></li>
         <li><span class="label">Made with</span><span>AI coding agents, working from my briefs. The home page shows the order they work in.</span></li>
-        <li><span class="label">Borrowed from</span><span>Some interface details (the hairline cards, the file table on this page, the search box’s empty state and the live window’s loading grid) are adapted from <a class="link-u" href="https://beautifului.dev" target="_blank" rel="noopener">beautifului.dev</a>, MIT License, © 2026 Shane Levine.</span></li>
+        <li><span class="label">Borrowed from</span><span>Some interface details (the hairline cards, the file table on this page, the search box’s empty state and the live window’s loading grid) are adapted from <a class="link-u" href="https://beautifului.dev" target="_blank" rel="noopener noreferrer">beautifului.dev</a>, MIT License, © 2026 Shane Levine.</span></li>
         <li><span class="label">Served by</span><span>GitHub Pages, from the main branch.</span></li>
         <li><span class="label">Third parties</span><span id="col-third">Google Fonts on every page, for the three typefaces. This page also asks GitHub for the latest commit. Elsewhere on the site, only when you ask: the footer’s “updated” date asks GitHub when pressed; the About page’s song previews (The Weeknd) come from Apple’s iTunes servers when you press play; the live tool windows on Home and Work load those tools from streamlit.app and vercel.app; and the Website and THON windows on the Record and About pages load thon.org or smeal.psu.edu. This site itself runs no analytics and no trackers.</span></li>
         <li><span class="label">Kept in your browser</span><span id="col-store">Your theme choice, if you make one.</span></li>
@@ -325,7 +328,7 @@
   </section>
 
 </main>
-<script src="assets/js/site.js?v=31" defer></script>
-<script src="assets/js/colophon.js?v=5" defer></script>
+<script src="assets/js/site.js?v=32" defer></script>
+<script src="assets/js/colophon.js?v=6" defer></script>
 </body>
 </html>

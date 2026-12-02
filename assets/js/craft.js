@@ -18,6 +18,16 @@
   const { root, reduce, spring } = AK;
   const doc = document.documentElement, body = document.body;
   const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  // Safari before 15.4 has no <dialog> API: give a dialog just enough of one (open, showModal, close + its
+  // "close" event, Escape) that the palette and the shortcuts sheet still open and close there.
+  const dialogShim = (d) => {
+    if (!d || typeof d.showModal === "function") return d;
+    d.showModal = () => d.setAttribute("open", "");
+    d.close = () => { if (!d.hasAttribute("open")) return; d.removeAttribute("open"); d.dispatchEvent(new Event("close")); };
+    try { Object.defineProperty(d, "open", { configurable: true, get: () => d.hasAttribute("open") }); } catch (e) {}
+    d.addEventListener("keydown", (e) => { if (e.key === "Escape") d.close(); });
+    return d;
+  };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
   const modalOpen = () => !!document.querySelector("dialog[open]");
@@ -55,7 +65,7 @@
   const go = (href, newTab) => {
     const a = document.createElement("a");
     a.href = href;
-    if (newTab) { a.target = "_blank"; a.rel = "noopener"; }
+    if (newTab) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
     a.hidden = true;
     body.append(a); a.click(); a.remove();
   };
@@ -227,7 +237,7 @@
         <p class="sr-only" role="status" aria-live="polite"></p>
       </div>
     </dialog>`);
-    body.append(pal);
+    body.append(dialogShim(pal));
     const input = pal.querySelector("input"), list = pal.querySelector(".ak-pal-list"), hi = pal.querySelector(".ak-pal-hi"),
       scroller = pal.querySelector(".ak-pal-scroll"), status = pal.querySelector("[role=status]"), clr = pal.querySelector(".ak-pal-clr");
     const hiY = spring((y) => { hi.style.transform = `translateY(${y.toFixed(2)}px)`; }, { stiffness: 520, damping: 38 });
@@ -328,7 +338,8 @@
     d._input.value = prefill || "";
     // Opened from the phone menu: the menu closes, and focus comes back to its button (the menu's own link is hidden then).
     if (AK.closeMenu && AK.closeMenu()) palOpener = document.querySelector(".site-header .menu-btn") || palOpener;
-    d.showModal();
+    // Safari before 15.4 has no <dialog> API: the panel still opens, just without the modal backdrop.
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
     doc.classList.add("ak-pal-open");
     d._render();
     d._input.focus();
@@ -355,7 +366,7 @@
           }</dl></section>`).join("")}</div>
         </div>
       </dialog>`);
-      body.append(help);
+      body.append(dialogShim(help));
       help.querySelector(".ak-help-x").addEventListener("click", () => help.close());
       help.addEventListener("click", (e) => { if (e.target === help) help.close(); });
       help.addEventListener("close", () => { if (helpOpener && helpOpener.isConnected) helpOpener.focus({ preventScroll: true }); helpOpener = null; });
@@ -363,7 +374,7 @@
     helpOpener = document.activeElement && document.activeElement !== body ? document.activeElement : null;
     // Like the palette: opened from the phone menu, the menu closes behind it and focus returns to the menu button.
     if (AK.closeMenu && AK.closeMenu()) helpOpener = document.querySelector(".site-header .menu-btn") || helpOpener;
-    help.showModal();
+    if (help.showModal) help.showModal(); else help.setAttribute("open", "");
     help.querySelector(".ak-help-x").focus();
   };
 
@@ -444,7 +455,7 @@
       if (href) {
         pA.href = href;
         pA.innerHTML = esc(t.dataset.provLink || "See it in context") + ' <span aria-hidden="true">' + (/\.pdf$/.test(href) ? "↗" : "→") + "</span>";
-        if (/\.pdf$/.test(href)) { pA.target = "_blank"; pA.rel = "noopener"; } else { pA.removeAttribute("target"); pA.removeAttribute("rel"); }
+        if (/\.pdf$/.test(href)) { pA.target = "_blank"; pA.rel = "noopener noreferrer"; } else { pA.removeAttribute("target"); pA.removeAttribute("rel"); }
       }
       // Place above the figure, flip below if there is no room, keep inside the viewport; the tip tracks the figure.
       prov.classList.remove("show", "below");

@@ -12,7 +12,7 @@
   const when = (y) => MON[Math.min(11, Math.floor((y % 1) * 12))] + " " + Math.floor(y);
   const VR = 0.62, ZS = 0.011, ZF = -45; // height units per point
 
-  fetch(AK.root + "assets/data/sentiment.json?v=2").then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((data) => {
+  AK.json(AK.root + "assets/data/sentiment.json?v=2").then((data) => {
     const rows = data.holdout.rows, B = rows.map((r) => r[1]), S = rows.map((r) => r[2]);
     const DAYS = 522 / (rows.length - 1);   // trading days per row (1: a $1 start row, then one row per holdout day)
     const W = [], T = [];

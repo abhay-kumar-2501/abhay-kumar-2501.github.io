@@ -3,3 +3,15 @@
 BRIEF.md
 assets/css/CASE_STUDY_CLASSES.md
 REVIEW.md
+# OS / editor / secrets: never published
+**/.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+.env
+.env.*
+*.pem
+*.key
+*.map
+node_modules/

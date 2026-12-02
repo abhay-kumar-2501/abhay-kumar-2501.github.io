@@ -769,8 +769,7 @@
       stepOn = 99;
     }
   };
-  fetch(AK.root + "assets/data/sentiment.json?v=2")
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  AK.json(AK.root + "assets/data/sentiment.json?v=2")
     .then((j) => {
       D = prep(j);
       if (canvas && !H) buildHead();

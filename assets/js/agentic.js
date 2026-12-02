@@ -107,8 +107,7 @@
     const walk = (end, vol) => { const out = [1]; let v = 1; for (let i = 1; i < 120; i++) { v += (end - 1) / 119 + (r() - 0.5) * vol; out.push(v); } out[119] = end; return out; };
     setSeries(walk(1.4709, 0.03), walk(0.8705, 0.03));
   })();
-  fetch((AK.root || "") + "assets/data/sentiment.json?v=2")
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  AK.json((AK.root || "") + "assets/data/sentiment.json?v=2")
     .then((d) => {
       const rows = d.holdout.rows, step = Math.max(1, Math.floor(rows.length / 140));
       const pick = rows.filter((_, i) => i % step === 0 || i === rows.length - 1);

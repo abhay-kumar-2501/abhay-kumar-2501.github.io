@@ -32,7 +32,7 @@
       el.innerHTML = `Website <span aria-hidden="true">↗</span>`;
     } else if (!s.peek) {
       el = document.createElement("a");
-      el.href = s.url; el.target = "_blank"; el.rel = "noopener";
+      el.href = s.url; el.target = "_blank"; el.rel = "noopener noreferrer";
       el.setAttribute("aria-label", `${s.name} website (opens in a new tab)`);
       el.innerHTML = `Website <span aria-hidden="true">↗</span>`;
     } else return;
@@ -1174,7 +1174,7 @@
       const fig = li.querySelector(".figure");
       if (!b) {
         li.innerHTML = `<div class="hon hon--still"><div class="hon-face hon-plain"><span class="hon-name">${esc(name)}</span>` +
-          `<a class="hon-src link-u" href="${esc(AK.RESUME || "assets/docs/Abhay_Kumar_Resume.pdf")}" target="_blank" rel="noopener" data-no-curtain>Listed on the résumé <span aria-hidden="true">↗</span><span class="sr-only"> (PDF, opens in a new tab)</span></a></div></div>`;
+          `<a class="hon-src link-u" href="${esc(AK.RESUME || "assets/docs/Abhay_Kumar_Resume.pdf")}" target="_blank" rel="noopener noreferrer" data-no-curtain>Listed on the résumé <span aria-hidden="true">↗</span><span class="sr-only"> (PDF, opens in a new tab)</span></a></div></div>`;
         return;
       }
       li.innerHTML = "";
@@ -1185,7 +1185,7 @@
         (fig ? `<span class="figure hon-fig">${esc(text(fig))}</span>` : "") +
         `<span class="hon-turn" aria-hidden="true">Turn over</span><span class="sr-only">: turn over</span></button>` +
         `<div class="hon-face hon-back" id="hon-b${i}" inert><p>${esc(b.line)}</p><span class="hon-acts">` +
-        `<a class="link-u" href="${esc(b.href)}"${b.ext ? ' target="_blank" rel="noopener" data-no-curtain' : ""}>${esc(b.go)}${b.ext ? ' <span aria-hidden="true">↗</span>' : ""}</a>` +
+        `<a class="link-u" href="${esc(b.href)}"${b.ext ? ' target="_blank" rel="noopener noreferrer" data-no-curtain' : ""}>${esc(b.go)}${b.ext ? ' <span aria-hidden="true">↗</span>' : ""}</a>` +
         `<button type="button" class="hon-back-btn">Turn back</button></span></div>`;
       li.append(card);
       const front = card.querySelector(".hon-front"), back = card.querySelector(".hon-back"), backBtn = card.querySelector(".hon-back-btn");

@@ -532,7 +532,7 @@
         if (!active) {
           if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
           if (!begin()) { down = null; return; }
-          active = true; el.classList.add("is-scrubbing"); el.setPointerCapture(e.pointerId);
+          active = true; el.classList.add("is-scrubbing"); try { el.setPointerCapture(e.pointerId); } catch (_) {}
           body.classList.add("ak-scrubbing"); // the source card steps aside while the figure moves
         }
         const w = Math.max(160, Math.min(320, innerWidth * 0.4));
@@ -610,7 +610,7 @@
       e.preventDefault();
       where();
       drag = { id: e.pointerId };
-      rail.setPointerCapture(e.pointerId);
+      try { rail.setPointerCapture(e.pointerId); } catch (_) {}
       rail.classList.add("is-drag"); body.classList.add("ak-railing");
       const p = clamp(e.clientX / innerWidth); go(p); say(e.clientX, p);
     }, { passive: false });
@@ -849,7 +849,7 @@
         if (!moved) {
           if (Math.hypot(dx, dy) < 5) return;
           if (e.pointerType !== "mouse" && Math.abs(dy) > Math.abs(dx)) { down = null; return; }
-          moved = true; tag.setPointerCapture(e.pointerId); tag.classList.add("is-held");
+          moved = true; try { tag.setPointerCapture(e.pointerId); } catch (_) {} tag.classList.add("is-held");
         }
         const band = (d, L) => (d * L) / (L + Math.abs(d)); // rubber band: it gives, then resists
         sx.set(band(dx, 90), true); sy.set(band(dy, 50), true);
@@ -1003,7 +1003,7 @@
     on(knob, "pointerdown", (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
-      drag = { id: e.pointerId }; knob.setPointerCapture(e.pointerId); knob.classList.add("is-held");
+      drag = { id: e.pointerId }; try { knob.setPointerCapture(e.pointerId); } catch (_) {} knob.classList.add("is-held");
     }, { passive: false });
     on(knob, "pointermove", (e) => {
       if (!drag) return;
@@ -1270,7 +1270,7 @@
       if (e.button !== 0) return;
       e.preventDefault();
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, lift: e.pointerType === "mouse" ? 0 : 26 };
-      pin.setPointerCapture(e.pointerId);
+      try { pin.setPointerCapture(e.pointerId); } catch (_) {}
       pin.focus({ preventScroll: true });
     }, { passive: false });
     on(pin, "pointermove", (e) => {
@@ -1678,21 +1678,33 @@
      the commit's message, when it landed and a link to it. The relative times stay current while the
      footer is on screen. Escape, the button again, or a press elsewhere closes the slip. */
   const COMMIT_KEY = "ak-commit";
+  // A commit, from GitHub or from this visit's cache, is data: every field is checked and turned into a plain
+  // string (or the whole thing is refused), and its link must be on github.com. The same shape the colophon keeps.
+  const cleanCommit = (c) => {
+    if (!c || typeof c !== "object") return null;
+    const date = String(c.date || ""), at = +c.at;
+    if (isNaN(Date.parse(date)) || !isFinite(at)) return null;
+    const url = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/commit\/[0-9a-f]{7,40}$/i.test(String(c.url || "")) ? String(c.url) : `https://github.com/${AK.REPO}/commits`;
+    return { sha: String(c.sha || "").replace(/[^0-9a-f]/gi, "").slice(0, 40), message: String(c.message || "").slice(0, 300), date, url, at };
+  };
   let commitP = null;
   const latestCommit = () => {
     if (commitP) return commitP;
     commitP = (async () => {
       try {
-        const hit = JSON.parse(sessionStorage.getItem(COMMIT_KEY) || "null");
-        if (hit && hit.date && Date.now() - hit.at < 600000) return hit;
+        const hit = cleanCommit(JSON.parse(sessionStorage.getItem(COMMIT_KEY) || "null"));
+        if (hit && Date.now() - hit.at < 600000) return hit;
       } catch (e) {}
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 6000);
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), 8000) : 0;
       try {
-        const r = await fetch(`https://api.github.com/repos/${AK.REPO}/commits?per_page=1`, { headers: { Accept: "application/vnd.github+json" }, signal: ctl.signal });
+        const r = await fetch(`https://api.github.com/repos/${AK.REPO}/commits?per_page=1`, { headers: { Accept: "application/vnd.github+json" }, signal: ctl ? ctl.signal : undefined });
         if (!r.ok) throw new Error(String(r.status));
-        const j = (await r.json())[0];
-        const c = { sha: j.sha, message: j.commit.message.split("\n")[0], date: j.commit.committer.date, url: j.html_url, at: Date.now() };
+        const arr = await r.json(), j = Array.isArray(arr) ? arr[0] : null;
+        const c = cleanCommit(j && j.commit && {
+          sha: j.sha, message: String(j.commit.message || "").split("\n")[0],
+          date: (j.commit.committer || j.commit.author || {}).date, url: j.html_url, at: Date.now() });
+        if (!c) throw new Error("unexpected answer");
         try { sessionStorage.setItem(COMMIT_KEY, JSON.stringify(c)); } catch (e) {}
         return c;
       } finally { clearTimeout(t); }
@@ -1736,7 +1748,7 @@
         slip.innerHTML = `<p class="ak-slip-k label">Latest change to the site</p><p class="ak-stamp-m"></p>` +
           `<p class="ak-stamp-meta mono"><span></span><span>${fullDate(d)}</span><span>${agoText(d)}</span></p>` +
           (fileDate ? `<p class="ak-slip-p">This page’s own file: ${fullDate(fileDate)}.</p>` : "") +
-          `<p class="ak-slip-acts"><a class="ak-slip-b" data-gh target="_blank" rel="noopener">Read it on GitHub <span aria-hidden="true">↗</span></a>` +
+          `<p class="ak-slip-acts"><a class="ak-slip-b" data-gh target="_blank" rel="noopener noreferrer">Read it on GitHub <span aria-hidden="true">↗</span></a>` +
           `<a class="ak-slip-b" href="${root}colophon.html">How the site is made</a></p>`;
         // GitHub's words go in as text and its link as a property, never as markup.
         slip.querySelector(".ak-stamp-m").textContent = commit.message;
@@ -1745,7 +1757,7 @@
       } else if (failed) {
         slip.innerHTML = `<p class="ak-slip-k label">Latest change to the site</p><p class="ak-slip-p">GitHub didn’t answer just now.` +
           (fileDate ? ` This page’s own file was changed on ${fullDate(fileDate)}.` : "") + `</p>` +
-          `<p class="ak-slip-acts"><a class="ak-slip-b" href="https://github.com/${AK.REPO}/commits" target="_blank" rel="noopener">The full history <span aria-hidden="true">↗</span></a>` +
+          `<p class="ak-slip-acts"><a class="ak-slip-b" href="https://github.com/${AK.REPO}/commits" target="_blank" rel="noopener noreferrer">The full history <span aria-hidden="true">↗</span></a>` +
           `<button type="button" class="ak-slip-b" data-again>Ask again</button></p>`;
         const again = slip.querySelector("[data-again]");
         if (again) again.addEventListener("click", () => { failed = false; ask(true); }, { once: true });
@@ -1795,7 +1807,7 @@
     const tick = () => { label(); if (open && commit) { const m = slip.querySelector(".ak-stamp-meta span:last-child"); if (m) m.textContent = agoText(new Date(commit.date)); } };
     seen(wrap, (v) => { clearInterval(timer); timer = 0; if (v) { tick(); timer = setInterval(tick, 30000); } });
     // If the colophon (or an earlier page this session) already asked GitHub, use its answer without asking again.
-    try { const hit = JSON.parse(sessionStorage.getItem(COMMIT_KEY) || "null"); if (hit && hit.date && Date.now() - hit.at < 600000) commit = hit; } catch (e) {}
+    try { const hit = cleanCommit(JSON.parse(sessionStorage.getItem(COMMIT_KEY) || "null")); if (hit && Date.now() - hit.at < 600000) commit = hit; } catch (e) {}
     label();
     later(() => { clearInterval(timer); sp.stop(); ds.stop(); open = false; slip.hidden = true; chip.classList.remove("is-open"); b.setAttribute("aria-expanded", "false"); });
   };

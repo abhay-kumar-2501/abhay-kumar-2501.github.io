@@ -929,7 +929,7 @@
     try { const sv = sessionStorage.getItem("ak-vol"); if (sv !== null && !isNaN(+sv)) v0 = clamp(0, 1, +sv); } catch (e) {}
     Object.assign(vol, { type: "range", min: 0, max: 1, step: 0.05, value: v0 });
     const link = h("a", "wv-link", bar, "Full song on Apple Music ↗");
-    link.target = "_blank"; link.rel = "noopener";
+    link.target = "_blank"; link.rel = "noopener noreferrer";
     h("p", "tile-credit", tile.querySelector(".tile-txt"), "30-second previews provided courtesy of iTunes.");
 
     let cur = 0, audio = null, ctx = null, an = null, gain = null, data = null, raf = 0;
@@ -955,10 +955,26 @@
       if (gain) gain.gain.value = v; else if (audio) audio.volume = v;
       try { sessionStorage.setItem("ak-vol", String(v)); } catch (e) {}
     };
-    const lookup = () => looking || (looking = fetch(LOOKUP).then((r) => r.json()).then((j) => {
-      fresh = {};
-      (j.results || []).forEach((r) => { if (r.trackId && r.previewUrl) fresh[r.trackId] = r.previewUrl; });
-    }).catch(() => {}));
+    // Apple's answer is data: a preview address is used only if it is https on Apple's own audio hosts
+    // (the page's CSP media-src allows exactly those), and the ask gives up after 8 s.
+    const okPreview = (u) => {
+      try { const x = new URL(u); return x.protocol === "https:" && /^audio-ssl\.itunes\.apple\.com$|(^|\.)mzstatic\.com$/.test(x.hostname) ? x.href : null; } catch (e) { return null; }
+    };
+    const lookup = () => looking || (looking = (() => {
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), 8000) : 0;
+      return fetch(LOOKUP, ctl ? { signal: ctl.signal } : undefined)
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((j) => {
+          fresh = {};
+          ((j && Array.isArray(j.results)) ? j.results : []).forEach((r) => {
+            const u = r && r.trackId && okPreview(r.previewUrl);
+            if (u) fresh[r.trackId] = u;
+          });
+        })
+        .catch(() => {})
+        .finally(() => clearTimeout(t));
+    })());
     const urlFor = (s) => (fresh && fresh[s.id]) || s.url;
 
     const loop = (now) => {
@@ -1075,7 +1091,7 @@
     const seekTo = (t) => { if (!playing || !audio) return; audio.currentTime = clamp(0, dur() - 0.1, t); paint(audio.currentTime); };
     const seekX = (e) => seekTo(((svgPt(svg, e).x - X0) / (X1 - X0)) * dur());
     let seeking = false;
-    svg.addEventListener("pointerdown", (e) => { if (!playing) return; seeking = true; svg.setPointerCapture(e.pointerId); seekX(e); });
+    svg.addEventListener("pointerdown", (e) => { if (!playing) return; seeking = true; try { svg.setPointerCapture(e.pointerId); } catch (_) {} seekX(e); });
     svg.addEventListener("pointermove", (e) => {
       if (seeking) { seekX(e); return; }
       if (playing || reduce || !fine) return;

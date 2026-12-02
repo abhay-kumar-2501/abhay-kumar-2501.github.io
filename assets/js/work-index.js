@@ -642,7 +642,7 @@
     if (t && AK.openTool) return AK.openTool(t, opener);
     if (AK.openLive) return AK.openLive({ title: item.dataset.liveName, url: item.dataset.live, openUrl: item.dataset.liveOpen || item.dataset.live,
       note: item.dataset.liveNote || item.dataset.liveKind === "streamlit", opener });
-    window.open(item.dataset.liveOpen || item.dataset.live, "_blank", "noopener");
+    window.open(item.dataset.liveOpen || item.dataset.live, "_blank", "noopener,noreferrer");
   };
 
   /* A sample's note names its source; that phrase links to the tool itself (AK.openTool, via the live dialog). */
@@ -654,7 +654,7 @@
     const a = hx("a", "link-u ws-note-a", "", el);
     a.textContent = S.link;
     a.href = item.dataset.liveOpen || item.dataset.live;
-    a.target = "_blank"; a.rel = "noopener";
+    a.target = "_blank"; a.rel = "noopener noreferrer";
     a.dataset.noCurtain = "";
     a.setAttribute("aria-haspopup", "dialog");
     if (floating) a.tabIndex = -1;
@@ -1204,8 +1204,7 @@
   }
 
   /* ---------- Real holdout curves for the sentiment chart ---------- */
-  fetch(AK.root + "assets/data/sentiment.json?v=2")
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  AK.json(AK.root + "assets/data/sentiment.json?v=2")
     .then((d) => {
       const rows = d.holdout.rows;
       SERIES.sent.N = rows.length;
