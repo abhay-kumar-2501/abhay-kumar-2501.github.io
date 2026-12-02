@@ -198,7 +198,7 @@
     l.rel = "stylesheet"; l.href = root + "assets/css/live-dialog.css?v=3";
     document.head.append(l);
     const sc = document.createElement("script");
-    sc.src = root + "assets/js/live-dialog.js?v=9";
+    sc.src = root + "assets/js/live-dialog.js?v=10";
     sc.defer = true;
     body.append(sc);
   }

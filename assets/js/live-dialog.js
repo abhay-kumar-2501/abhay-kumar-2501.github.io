@@ -65,9 +65,13 @@
       // are same-origin with this site in production, so allow-scripts + allow-same-origin lets them reach this
       // page: acceptable only because they are the owner's own code.
       const own = !!AK.toolFor(src);
-      frame.setAttribute("sandbox", own ? "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads" : "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");
-      // No powerful features are delegated to anything framed here.
-      frame.setAttribute("allow", "camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'; display-capture 'none'");
+      // Third-party pages also get allow-forms so their own search/sign-up forms submit inside the window.
+      frame.setAttribute("sandbox", own ? "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads" : "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
+      // Powerful features are denied to everything framed here, except the camera for Riverbank's card scanner,
+      // and only for Riverbank's own origin (the browser still asks the visitor first).
+      let cam = "camera 'none'";
+      try { const h = new URL(src, location.href); if (h.protocol === "https:" && h.hostname === "riverbank-ashen.vercel.app") cam = "camera " + h.origin; } catch (e) {}
+      frame.setAttribute("allow", cam + "; microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'; display-capture 'none'");
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       const sleepy = !!(cur && cur.sleepy);
       frame.addEventListener("load", () => {
