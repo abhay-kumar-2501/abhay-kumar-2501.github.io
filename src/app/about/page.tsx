@@ -142,7 +142,7 @@ export default function Page() {
                 <ul className="max-w-measure space-y-1">
                   {QUESTIONS.map((q) => (
                     <li key={q}>
-                      <TextLink href="/#questions">
+                      <TextLink href="/#asking">
                         {q}
                         <span className="sr-only"> (the open questions, on Home)</span>
                       </TextLink>

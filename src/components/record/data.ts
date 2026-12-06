@@ -147,7 +147,7 @@ export const ENTRIES: readonly Entry[] = [
       { tool: "riverbank", name: "Riverbank", text: "a Texas Hold’em helper that says fold, call or raise; win odds at ±0.6 pts (30,000 deals), a learned layer trained on 543,000 simulated decisions." },
       { tool: "flight-deck", name: "Flight Deck", text: "a browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides." },
     ],
-    link: { href: "/work#shipped", label: "See the six tools" },
+    link: { href: "/work#tools", label: "See the six tools" },
   },
   {
     id: "r-leap",

@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Site conventions
 
-The design plan is `.claude/redesign/design-plan.md`. `/kit` shows every token and component live (temporary; deleted before launch). Old files (root `*.html`, `work/*.html`, `assets/**`) are the content source of truth: read-only, port prose word for word.
+The design plan is `.claude/redesign/design-plan.md`. Old files (root `*.html`, `work/*.html`, `assets/**`) are the content source of truth: read-only, port prose word for word.
 
 ### Colour (tokens in `src/app/globals.css`, both themes)
 - shadcn names: `bg-background text-foreground`, `text-muted-foreground`, `bg-primary text-primary-foreground` (brand green: links, primary button, focus, slider), `bg-accent` (pale green hover wash, NOT the brand colour), `border-border` (decorative rules only), `border-input`.

@@ -44,7 +44,7 @@ export function Hero() {
         </div>
 
         <p className="mt-8">
-          <Link href="/about#now-h" className="link inline-flex items-start gap-2 rounded-[2px]">
+          <Link href="/about#now" className="link inline-flex items-start gap-2 rounded-[2px]">
             <span aria-hidden="true" className="mt-[calc(0.5lh-4px)] size-2 shrink-0 rounded-full bg-primary" />
             Open to internships in finance, consulting and research
           </Link>

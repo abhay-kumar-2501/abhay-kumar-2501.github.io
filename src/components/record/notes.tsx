@@ -61,7 +61,7 @@ export function Notes() {
           ))}
         </dl>
         <p className="mt-4 type-small">
-          <TextLink href="/work#also">Also on file, on the Work page</TextLink>
+          <TextLink href="/work#also-on-file">Also on file, on the Work page</TextLink>
         </p>
       </div>
     </div>

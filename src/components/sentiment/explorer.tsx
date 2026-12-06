@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
+import { fnRefId } from "@/components/content/footnote-ids";
 import { FootnoteRef } from "@/components/content/footnote-ref";
 import { note } from "@/components/sentiment/notes";
 import { Button } from "@/components/ui/button";
@@ -296,6 +297,8 @@ export function Explorer() {
   if (!open) {
     return (
       <div className="mt-6">
+        {/* Note 5's marker lives inside the explorer; while it is closed, "Back to text" returns here. */}
+        <span id={fnRefId(5)} />
         <Button variant="outline" onClick={() => setOpen(true)} aria-expanded={false} aria-controls="explorer">
           Open the explorer
         </Button>

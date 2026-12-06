@@ -16,7 +16,8 @@ const smooth = (a: number, b: number, x: number) => {
 };
 const f2 = (n: number) => n.toFixed(2);
 
-const LABEL = { fontFamily: "inherit", fontSize: 7.5, fontWeight: 500 } as const;
+// 9.2 user units = 13px at the default 48px height (plan: nothing below 13px).
+const LABEL = { fontFamily: "inherit", fontSize: 9.2, fontWeight: 500 } as const;
 
 /* meridian (home.js 629-647), resting at t = 0.58: the pin has dropped on the nearest town. */
 const MERIDIAN_PX = 5 + 0.58 * 107;
@@ -195,7 +196,7 @@ function glyphBody(toolId: ToolId): ReactNode {
                 textAnchor="middle"
                 fill="currentColor"
                 stroke="none"
-                style={{ ...LABEL, fontSize: 8 }}
+                style={LABEL}
               >
                 {v}
               </text>

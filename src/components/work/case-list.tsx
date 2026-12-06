@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HoldoutMiniChart } from "@/components/charts/holdout-mini";
 import { MetaLine } from "@/components/content/prose";
 import { CASE_ITEMS, type CaseItem } from "./content";
 
@@ -25,7 +26,7 @@ function CaseRow({ item }: { item: CaseItem }) {
     <li className="grid grid-cols-1 gap-x-6 gap-y-4 py-6 lg:grid-cols-12">
       {item.chart && (
         <div className="min-w-0 lg:col-span-3 lg:pt-1">
-          <HoldoutChartSlot />
+          <HoldoutMiniChart className="w-full" height={120} />
         </div>
       )}
       <div className="min-w-0 lg:col-span-5 lg:col-start-5">
@@ -47,13 +48,4 @@ function CaseRow({ item }: { item: CaseItem }) {
       </p>
     </li>
   );
-}
-
-/**
- * TODO(work): HoldoutMiniChart. Replace this slot with the chart engineer's component from
- * src/components/charts/holdout-mini.tsx once it lands (it did not exist when this page was ported).
- * Sized to the plan's 280px-wide mini chart; full width on mobile.
- */
-function HoldoutChartSlot() {
-  return <div aria-hidden="true" className="aspect-[2/1] w-full border-b border-l border-strong" />;
 }

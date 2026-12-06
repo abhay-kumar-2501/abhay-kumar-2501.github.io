@@ -28,7 +28,7 @@ import { useReducedMotion } from "./use-reduced-motion";
  * ReplayLine: plays a recorded series through Liveline as if it were arriving live, then holds on the complete
  * series with the whole window in view.
  *
- * How it maps history onto Liveline's wall-clock axis (verified in the browser, see /kit/charts):
+ * How it maps history onto Liveline's wall-clock axis (verified in the browser):
  * - Calendar time is mapped linearly onto replay seconds (by date, not by row index, so gaps such as weekends
  *   keep their true width): r(date) = (date − start) × duration / (end − preloadUntil).
  * - Each point is drawn at clock.anchor() + r (see ./liveline-clock.ts), so pausing, resuming, scrolling away and
