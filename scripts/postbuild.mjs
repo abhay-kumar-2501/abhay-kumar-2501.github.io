@@ -10,7 +10,7 @@
 //     top of <head>, an expected file is missing, or a file from the old static site leaked into out/.
 // Node built-ins only.
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -176,6 +176,11 @@ if (!existsSync(OUT)) {
   console.error("postbuild: out/ not found; run `next build` first.");
   process.exit(1);
 }
+
+// The old résumé URL serves the same file as /resume.pdf: copied here, so public/resume.pdf is the only copy to
+// update and the two can never drift apart.
+mkdirSync(join(OUT, "assets/docs"), { recursive: true });
+copyFileSync(join(OUT, "resume.pdf"), join(OUT, "assets/docs/Abhay_Kumar_Resume.pdf"));
 
 // a. X.html + X/ -> X/index.html
 let copied = 0;
