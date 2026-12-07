@@ -1,0 +1,126 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { Moon, Sun } from "@phosphor-icons/react";
+
+import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/ui/tooltip";
+import { THEME_COLOR } from "@/lib/site";
+
+/*
+ * Theme state lives on <html data-theme="light|dark">. public/theme.js sets it before first paint from
+ * localStorage "ak-theme-2"; this module reads that attribute, toggles it, persists the choice to the same key,
+ * and follows changes made in other tabs (the `storage` event). No inline script (strict CSP), no next-themes.
+ * It also keeps <meta name="theme-color"> in step (the layout emits the light value).
+ *
+ * Canvas code: read colours with getComputedStyle(document.documentElement) at draw time and redraw when
+ * `useTheme().theme` changes (or listen for the window "ak:theme" event, fired after every change).
+ */
+
+export type Theme = "light" | "dark";
+
+export const THEME_STORAGE_KEY = "ak-theme-2";
+
+function isTheme(v: unknown): v is Theme {
+  return v === "light" || v === "dark";
+}
+
+function readTheme(): Theme {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function applyTheme(theme: Theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+}
+
+function persistTheme(theme: Theme) {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Storage can be unavailable (private mode, blocked site data); the attribute still changes.
+  }
+}
+
+// The attribute is the store: subscribe with a MutationObserver so every reader stays in sync no matter who
+// changed it (this hook, theme.js, devtools, another tab via the storage listener below).
+function subscribe(onChange: () => void) {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+
+// Server render (and the hydration pass) assume light, the site default; the real value follows right after.
+const getServerSnapshot = (): Theme => "light";
+
+type ThemeContextValue = {
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  toggleTheme: () => Theme;
+};
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const theme = useSyncExternalStore(subscribe, readTheme, getServerSnapshot);
+
+  const setTheme = useCallback((next: Theme) => {
+    applyTheme(next);
+    persistTheme(next);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    const next: Theme = readTheme() === "dark" ? "light" : "dark";
+    setTheme(next);
+    return next;
+  }, [setTheme]);
+
+  // Cross-tab sync: another tab wrote the key (or cleared storage).
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== THEME_STORAGE_KEY) return;
+      applyTheme(isTheme(e.newValue) ? e.newValue : "light");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  // theme-color meta + a window event for non-React listeners (canvas widgets).
+  useEffect(() => {
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = THEME_COLOR[theme];
+    window.dispatchEvent(new CustomEvent("ak:theme", { detail: { theme } }));
+  }, [theme]);
+
+  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme(): ThemeContextValue {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) throw new Error("useTheme must be used inside <ThemeProvider>");
+  return ctx;
+}
+
+/**
+ * Header theme switch (plan §6): ghost icon button, Moon while light is active, Sun while dark is active,
+ * label and tooltip name the action. The swap is instant.
+ */
+export function ThemeButton({ className }: { className?: string }) {
+  const { theme, toggleTheme } = useTheme();
+  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  return (
+    <IconTooltip label={label}>
+      <Button variant="ghost" size="icon" aria-label={label} onClick={toggleTheme} className={className}>
+        {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
+      </Button>
+    </IconTooltip>
+  );
+}
+
+/** @deprecated Use ThemeButton. */
+export const ThemeToggle = ThemeButton;

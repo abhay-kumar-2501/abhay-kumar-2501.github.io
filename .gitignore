@@ -15,3 +15,9 @@ Thumbs.db
 *.key
 *.map
 node_modules/
+
+# Next.js build output and generated files
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
