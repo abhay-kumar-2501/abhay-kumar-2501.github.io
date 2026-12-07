@@ -121,7 +121,7 @@ export const HOME_FIGURES = [
     value: "28",
     label: "Committee members, as administrative lead",
     source:
-      "THON 2025: I was the administrative lead on a 28-member committee. The 700+ dancers and the $17.7M belong to the whole organization.",
+      "THON 2025: I was a member of a 28-person Dancer Relations committee and its administrative lead. The 700+ dancers and the $17.7M belong to the whole organization.",
     href: "/record#r-thon",
     hrefLabel: "Read the entry",
   },

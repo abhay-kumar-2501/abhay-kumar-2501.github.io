@@ -67,9 +67,13 @@ export const ENTRIES: readonly Entry[] = [
     dates: "Feb 2025",
     category: "Leadership, service",
     org: "Penn State THON",
-    role: "Committee Administrative Lead",
-    bullets: ["Administrative lead for a 28-member committee.", "Supported engagement for 700+ dancers."],
-    note: "Context: the $17.7M is THON 2025’s total, raised by the whole organization. My part was the administrative side of one committee.",
+    role: "Dancer Relations Committee Member, Administrative Lead",
+    bullets: [
+      "Member of a 28-person Dancer Relations committee, one of THON’s many committees.",
+      "Administrative lead for that committee.",
+      "Supported engagement for 700+ dancers.",
+    ],
+    note: "Context: the $17.7M is THON 2025’s total, raised by the whole organization. My part was one Dancer Relations committee, and its administrative side.",
     site: { kind: "live", id: "thon", name: "Penn State THON" },
   },
   {
