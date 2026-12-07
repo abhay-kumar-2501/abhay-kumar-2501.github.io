@@ -260,6 +260,12 @@ export function CallChart({
   const handle = pos ?? (maxD >= 0 ? { x: bx(maxD), y: y(buckets[maxD] as number) } : { x: cutX, y: y(cutVal) });
   const endBh = { x: x1, y: y(val(rows[n - 1][1])) };
   const endSt = { x: x1, y: y(val(rows[n - 1][2])) };
+  // The strategy's label sits above its end unless the visitor's line ends just above it: then below, so the two
+  // don't overlap.
+  const userEnd = buckets[NB - 1];
+  const clearAbove = (endY: number) => userEnd == null || y(userEnd) > endY || endY - y(userEnd) > 22;
+  const stAbove = clearAbove(endSt.y);
+  const bhAbove = clearAbove(endBh.y);
 
   const xTicks = useMemo(() => {
     const out: { x: number; label: string; minor: boolean }[] = [];
@@ -282,7 +288,7 @@ export function CallChart({
       role="img"
       aria-label={label}
       className={cn(
-        "relative h-[17rem] w-full touch-pan-y select-none sm:h-80",
+        "relative h-[17rem] w-full touch-pan-y select-none sm:h-80 lg:h-[clamp(14rem,calc(100svh-26rem),20rem)]",
         !locked && "cursor-default",
       )}
       onPointerDown={onPointerDown}
@@ -442,9 +448,9 @@ export function CallChart({
       </div>
 
       {/* end labels: buy and hold from the start, the strategy once its line has drawn in */}
-      <EndLabel at={endBh} px={px} py={py} above name={bhLabel} figure={pct2(val(rows[n - 1][1]))} color="var(--series-1)" />
+      <EndLabel at={endBh} px={px} py={py} above={bhAbove} name={bhLabel} figure={pct2(val(rows[n - 1][1]))} color="var(--series-1)" />
       <EndLabel
-        above
+        above={stAbove}
         at={endSt}
         px={px}
         py={py}

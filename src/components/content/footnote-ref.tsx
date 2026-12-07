@@ -21,7 +21,7 @@ export function FootnoteRef({ n, note, prefix }: { n: number; note: ReactNode; p
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <sup className="relative top-[-0.1em] align-super text-[0.75em] leading-none">
+        <sup className="relative top-[-0.1em] align-super text-[max(0.75em,13px)] leading-none">
           <a
             ref={anchorRef}
             id={fnRefId(n, prefix)}

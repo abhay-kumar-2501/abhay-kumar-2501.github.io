@@ -133,7 +133,6 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
   const buckets = st.d ?? empty();
   const maxD = lastDrawn(buckets);
   const hasLine = maxD >= 0;
-  const ready = maxD + 1 >= Math.ceil(NB * 0.6);
   const ghost = st.prev && st.prev[i] != null ? st.prev[i] : null;
   const value =
     st.revealed && st.g[i] != null ? (st.g[i] as number) : st.cur[i];
@@ -208,7 +207,10 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
     // A freshly mounted slider thumb is not focusable until Radix has measured it: try once more.
     if (el && document.activeElement !== el) {
       const retry = setTimeout(() => {
-        const again = t === "ctl" ? rootRef.current?.querySelector<HTMLElement>("[role=slider]") : el;
+        const again =
+          t === "ctl"
+            ? rootRef.current?.querySelector<HTMLElement>("[role=slider]")
+            : el;
         again?.focus({ preventScroll: true });
       }, 60);
       timers.current.push(retry);
@@ -281,7 +283,7 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
     let d = st.d;
     if (isChart) {
       let B = d ?? empty();
-      if (lastDrawn(B) + 1 < Math.ceil(NB * 0.6)) {
+      if (lastDrawn(B) < 0) {
         if (!kbArmed) return;
         B = straightLine(math.cutVal, st.cur[0]); // the slider's value is a call in itself, even untouched
       }
@@ -349,7 +351,7 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
     : isChart
       ? "Check my line"
       : "Show me";
-  const goDisabled = !st.revealed && isChart && !ready && !kbArmed;
+  const goDisabled = !st.revealed && isChart && !hasLine && !kbArmed;
 
   const toolLink = (l: Extract<RoundLink, { toolId: string }>) => (
     <TryToolButton toolId={l.toolId}>{l.label}</TryToolButton>
@@ -362,6 +364,45 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
     ) : (
       <span className="-ml-1">{toolLink(l)}</span>
     );
+
+  // The slider: the input itself on rounds 2–4 (above the buttons); on round 1 a keyboard alternative to drawing
+  // (below them, so the buttons stay close to the chart and on screen).
+  const slider = (
+    <div
+      className={cn(
+        isChart ? "mt-6 sm:pl-11" : "mt-2",
+        "[html:not(.js)_&]:hidden",
+      )}
+      onFocus={(e) => {
+        if ((e.target as HTMLElement).matches(":focus-visible")) {
+          setKbFocus(true);
+          if (!st.revealed) setKbArmed(true); // a keyboard visitor can check the line as it stands
+        }
+      }}
+      onBlur={() => setKbFocus(false)}
+    >
+      <SliderField
+        label={isChart ? "Or set the end point here" : "Your guess"}
+        valueText={isChart && !hasLine ? "—" : Q.fmt(value)}
+        aria-valuetext={Q.words(value)}
+        aria-describedby={promptId}
+        min={Q.min}
+        max={Q.max}
+        step={1}
+        value={[value]}
+        disabled={st.revealed}
+        onValueChange={(v) => setValue(v[0])}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            showMe();
+          }
+        }}
+        minLabel={isChart ? Q.scale[0].label : undefined}
+        maxLabel={isChart ? Q.scale[Q.scale.length - 1].label : undefined}
+      />
+    </div>
+  );
 
   let body: ReactNode;
   if (st.mode === "end") {
@@ -454,46 +495,27 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
           )}
         </div>
 
+        {!isChart && slider}
+
         <div
           className={cn(
-            isChart ? "mt-4 sm:pl-11" : "mt-2",
-            "[html:not(.js)_&]:hidden",
+            isChart ? "mt-4" : "mt-6",
+            "flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6 [html:not(.js)_&]:hidden",
           )}
-          onFocus={(e) => {
-            if ((e.target as HTMLElement).matches(":focus-visible")) {
-              setKbFocus(true);
-              if (!st.revealed) setKbArmed(true); // a keyboard visitor can check the line as it stands
-            }
-          }}
-          onBlur={() => setKbFocus(false)}
         >
-          <SliderField
-            label={isChart ? "Or set the end point here" : "Your guess"}
-            valueText={isChart && !hasLine ? "—" : Q.fmt(value)}
-            aria-valuetext={Q.words(value)}
-            aria-describedby={promptId}
-            min={Q.min}
-            max={Q.max}
-            step={1}
-            value={[value]}
-            disabled={st.revealed}
-            onValueChange={(v) => setValue(v[0])}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                showMe();
-              }
-            }}
-            minLabel={isChart ? Q.scale[0].label : undefined}
-            maxLabel={isChart ? Q.scale[Q.scale.length - 1].label : undefined}
-          />
+          <Button ref={goRef} onClick={showMe} disabled={goDisabled}>
+            {goLabel}
+          </Button>
+          <span className="flex">
+            <Button variant="ghost" onClick={skip} aria-describedby={gistId}>
+              Skip to the answers
+            </Button>
+            <span id={gistId} className="sr-only">
+              Four questions I asked, and what the data said
+            </span>
+          </span>
         </div>
-
-        <p className="mt-3 max-w-caption type-caption text-muted-foreground">
-          {Q.src}
-        </p>
-
-        <div className="mt-4 max-w-measure sm:min-h-[5.5rem] [html:not(.js)_&]:hidden">
+        <div className="mt-4 max-w-measure [html:not(.js)_&]:hidden">
           <div aria-live="polite">
             {st.revealed && st.g[i] != null ? (
               <p>
@@ -509,19 +531,11 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
           {st.revealed && <div className="mt-2">{roundLink(Q.link)}</div>}
         </div>
 
-        <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6 [html:not(.js)_&]:hidden">
-          <Button ref={goRef} onClick={showMe} disabled={goDisabled}>
-            {goLabel}
-          </Button>
-          <span className="flex">
-            <Button variant="ghost" onClick={skip} aria-describedby={gistId}>
-              Skip to the answers
-            </Button>
-            <span id={gistId} className="sr-only">
-              Four questions I asked, and what the data said
-            </span>
-          </span>
-        </div>
+        {isChart && slider}
+
+        <p className="mt-4 max-w-caption type-caption text-muted-foreground">
+          {Q.src}
+        </p>
       </>
     );
   }
@@ -539,7 +553,7 @@ export function MakeTheCall({ rows }: { rows: readonly HoldoutRow[] }) {
   );
 }
 
-/** The four questions, as a real sequence: any question already reached can be opened again (call.js setTicks). */
+/** The four questions: any of them can be opened at any time, in any order. */
 function Steps({ st, onGo }: { st: State; onGo: (k: number) => void }) {
   return (
     <div
@@ -556,21 +570,18 @@ function Steps({ st, onGo }: { st: State; onGo: (k: number) => void }) {
       {ROUNDS.map((Q, k) => {
         const g = st.g[k];
         const done = g != null;
-        const reach = done || k <= st.far;
         const on = k === st.r;
         return (
           <button
             key={k}
             type="button"
-            disabled={!reach || on}
+            disabled={on}
             aria-current={on ? "step" : undefined}
             aria-label={
               `Question ${k + 1}` +
               (done
                 ? `: your call ${Q.fmt(g)}, actual ${Q.actualLabel}`
-                : reach
-                  ? ", not answered yet"
-                  : ", not reached yet") +
+                : ", not answered yet") +
               (on ? " (this one)" : "")
             }
             onClick={() => onGo(k)}
@@ -578,9 +589,7 @@ function Steps({ st, onGo }: { st: State; onGo: (k: number) => void }) {
               "relative flex size-8 items-center justify-center rounded-sm type-small tabular transition-colors duration-120",
               on
                 ? "text-foreground after:absolute after:inset-x-2 after:bottom-0.5 after:h-0.5 after:bg-primary"
-                : reach
-                  ? "text-primary hover:bg-accent"
-                  : "text-subtle disabled:cursor-default",
+                : "text-primary hover:bg-accent",
             )}
           >
             {k + 1}
