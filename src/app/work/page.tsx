@@ -1,5 +1,5 @@
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { EMAIL_HREF, PAGES } from "@/lib/site";
+import { PAGES } from "@/lib/site";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
 import { NextPage } from "@/components/site/page-end";
@@ -10,7 +10,7 @@ import { ToolList } from "@/components/work/tool-list";
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
   description:
-    "Questions Abhay Kumar has tested: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools he built.",
+    "Work by Abhay Kumar: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation, and six tools from a market lookup to an aircraft-systems simulator.",
   path: "/work",
 });
 
@@ -19,7 +19,7 @@ export default function Page() {
     <>
       <PageHeader
         title="Work"
-        lede="Two case studies and six tools. Each one started with a question I wanted answered. If you spot a mistake, tell me."
+        lede="Two case studies, six tools I built and other experience outside class."
       />
 
       <Section id="case-studies" title="Case studies" className="scroll-mt-6">
@@ -30,15 +30,7 @@ export default function Page() {
         id="tools"
         title="Tools"
         className="scroll-mt-6"
-        sub={
-          <>
-            All six are live. If one gives you a number that looks wrong,{" "}
-            <a href={EMAIL_HREF} className="link rounded-[2px]">
-              email me
-            </a>
-            .
-          </>
-        }
+        sub="All six are live."
       >
         <ToolList />
       </Section>

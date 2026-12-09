@@ -17,7 +17,7 @@ function hashTarget(): HTMLElement | null {
 
 /**
  * After a client-side route change, focus must never be left on <body> or on something of the old page.
- * - The URL names an element (`/#asking`): focus it (Next has scrolled to it), so the next Tab continues there.
+ * - The URL names an element (`/work#tools`): focus it (Next has scrolled to it), so the next Tab continues there.
  * - Focus was lost, or is still on a footer link (off-screen at the bottom of the new page): focus <main> without
  *   scrolling, so the next Tab starts at the top of the new content.
  * - Focus is somewhere sensible (a header link, the Menu button): leave it.

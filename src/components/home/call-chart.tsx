@@ -108,7 +108,6 @@ export function CallChart({
   phase,
   instant,
   ghost,
-  kbFocus,
   label,
 }: {
   rows: readonly HoldoutRow[];
@@ -124,8 +123,6 @@ export function CallChart({
   instant: boolean;
   /** The previous run's call ("Last time"), if any. */
   ghost: number | null;
-  /** The end-point slider has keyboard focus: ring the dot so the two read as one control. */
-  kbFocus: boolean;
   label: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -571,7 +568,6 @@ export function CallChart({
           className={cn(
             "rounded-full bg-series-3 ring-2 ring-background",
             locked ? "size-2" : dragging ? "size-4" : "size-3.5",
-            kbFocus && !locked && "outline-2 outline-offset-4 outline-ring outline-solid",
           )}
         />
       </span>

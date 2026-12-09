@@ -59,7 +59,7 @@
   --grid: oklch(0.23 0.006 85 / 0.09);            /* gridlines (decorative) */
   --annotation: oklch(0.44 0.008 85);             /* annotation text, leader lines, the holdout split */
 
-  /* floating layers only (dialog, popover, select menu, toast, sheet, tooltip) */
+  /* floating layers only (popover, sheet, tooltip) */
   --elevation: 0 0 0 1px oklch(0.23 0.006 85 / 0.08), 0 1px 2px oklch(0.23 0.006 85 / 0.06),
     0 12px 32px -12px oklch(0.23 0.006 85 / 0.2);
   --overlay: oklch(0.23 0.006 85 / 0.32);
@@ -208,7 +208,7 @@
   --color-grid: var(--grid);
   --color-annotation: var(--annotation);
 
-  /* radii hierarchy (plan §6): 0 plots/tables · sm 4px controls · lg 8px popover/toast · xl 12px dialog/sheet */
+  /* radii hierarchy (plan §6): 0 plots/tables · sm 4px controls · lg 8px popover/tooltip · xl 12px sheet */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

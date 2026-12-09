@@ -59,13 +59,6 @@ export const githubRepoUrl = (name: string) => `${GITHUB_URL}/${name}`;
 export const REPO = "abhay-kumar-2501/abhay-kumar-2501.github.io";
 export const REPO_URL = `https://github.com/${REPO}`;
 
-/** The three open questions (the first is worded exactly as on Home), each linking to where it came from. About lists all three. */
-export const QUESTIONS = [
-  { text: "Is there a news-sentiment edge at intraday speed?", href: "/work/sentiment" },
-  { text: "Where do AI agents behave like the people they stand in for, and where don't they?", href: "/work/agents" },
-  { text: "What if the AI build-out doesn't pay off for index funds?", href: "/work#tools" },
-] as const;
-
 export type Now = {
   /** ISO date (YYYY-MM-DD) this was last checked; shown as "As of Dec 9, 2026". Postbuild warns after 120 days. */
   asOf: string;
@@ -75,9 +68,7 @@ export type Now = {
   studying: readonly string[];
   /** Something ongoing. Optional: the panel and About show a "Working on" row only when it is set. */
   workingOn?: string;
-  /** Index into QUESTIONS for the panel's "Asking" row. */
-  asking: number;
-  /** The panel's "Open to" row (the Home ledger's "Looking for" wording). */
+  /** The panel's and About's "Open to" row (the Home ledger's "Looking for" wording). */
   openTo: string;
 };
 
@@ -89,7 +80,6 @@ export const NOW: Now = {
   asOf: "2026-12-09",
   line: "Open to internships",
   studying: ["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"],
-  asking: 0,
   openTo: "Internships in finance, consulting and research",
 };
 

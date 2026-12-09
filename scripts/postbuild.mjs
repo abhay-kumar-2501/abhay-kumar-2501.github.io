@@ -11,7 +11,7 @@
 //     load or run code comes after the CSP meta).
 //  5. Self-check: exit non-zero if any inline script is not covered by its page's CSP, the CSP meta is not at the
 //     top of <head>, a script src is not root-relative, an expected file is missing, a legacy copy differs from
-//     its source, the CSP's frame-src differs from FRAME_ORIGINS (src/lib/tools.ts), or a page shows a banned
+//     its source, the CSP's frame-src is not 'none' (the site frames nothing), or a page shows a banned
 //     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
 //     site's copy rule; scripts and data blocks are not checked).
 //  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the header status
@@ -23,8 +23,6 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
-// Node 24 strips the types; tools.ts has no imports, so this is the same list the live window allows.
-import { FRAME_ORIGINS } from "../src/lib/tools.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "out");
@@ -260,11 +258,9 @@ for (const file of htmlFiles) {
 // c. Self-check (re-reads what was written)
 for (const file of htmlFiles) checkHtml(readFileSync(file, "utf8"), rel(file));
 
-// The live window's allowlist and the CSP's frame-src must name the same origins.
-const frameSrc = (/frame-src\s+([^;]*)/.exec(CSP_POLICY_TEMPLATE)?.[1] ?? "").trim().split(/\s+/).sort();
-if (frameSrc.join(" ") !== [...FRAME_ORIGINS].sort().join(" ")) {
-  fail(`frame-src in scripts/csp.mjs (${frameSrc.join(" ")}) differs from FRAME_ORIGINS in src/lib/tools.ts`);
-}
+// The site frames nothing: frame-src stays 'none'.
+const frameSrc = (/frame-src\s+([^;]*)/.exec(CSP_POLICY_TEMPLATE)?.[1] ?? "").trim();
+if (frameSrc !== "'none'") fail(`frame-src in scripts/csp.mjs is ${frameSrc}; it should be 'none'`);
 
 for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing expected file out/${f}`);
 for (const [from, to] of LEGACY_COPIES) {

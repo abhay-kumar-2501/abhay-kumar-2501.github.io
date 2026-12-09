@@ -1,202 +1,27 @@
 /**
- * The live tool window's registry and URL policy.
- *
- * Security model:
- * - Only https URLs on an explicit origin allowlist are ever framed. The allowlist must match the CSP
- *   `frame-src` in scripts/csp.mjs exactly; anything else is refused and callers fall back to a plain link.
- * - Never `allow-top-navigation`, so nothing framed can navigate this page away.
- * - Only the six tools below are ever framed (the owner's own code); they get forms, popups and downloads.
- *   Note: the tools under abhay-kumar.com/ are same-origin with this site in production, so allow-scripts +
- *   allow-same-origin lets them reach this page: acceptable only because they are the owner's own code.
- * - Powerful features are denied to everything framed, except the camera for Riverbank's card scanner, and only
- *   for Riverbank's own origin (the browser still asks the visitor first).
+ * The tool registry: one source for each tool's name and site URL. Pages link to `open` with a plain external
+ * link ("Open site"); per-page copy lives with the page (Home: home/content.ts, Work: work/content.ts).
  */
-
-/** Origins that may be framed. Must equal `frame-src` in scripts/csp.mjs (postbuild checks it). */
-export const FRAME_ORIGINS = [
-  "https://abhay-kumar.com",
-  "https://veritas-sec.streamlit.app",
-  "https://tie-out.streamlit.app",
-  "https://riverbank-ashen.vercel.app",
-] as const;
-
-/** Riverbank is the only origin granted the camera (its card scanner). */
-export const CAMERA_ORIGIN = "https://riverbank-ashen.vercel.app";
-
-/** The Streamlit wake-up line (note: true). */
-export const STREAMLIT_NOTE = "The app sleeps when idle, so the first load can take a minute.";
 
 export type ToolId = "meridian" | "veritas" | "tie-out" | "lookthrough" | "riverbank" | "flight-deck";
 
 export type Tool = {
   id: ToolId;
   name: string;
-  /** One line. */
-  description: string;
-  /** What the iframe loads. Always absolute: the subsites exist only on the production domain. */
-  embed: string;
-  /** The "Open in a new tab" URL. */
+  /** The tool's own site ("Open site"). */
   open: string;
-  /** true: the Streamlit wake-up line. A string: that text. false: no note. */
-  note: boolean | string;
-  /** Matching key for toolFor(): host + path prefix ("/" matches the whole host). */
-  host: string;
-  path: string;
-  /** Served from https://abhay-kumar.com/<name>/ (same-origin with this site in production). */
-  sameOrigin: boolean;
 };
 
 /** Every tool, in display order. */
 export const TOOLS: readonly Tool[] = [
-  {
-    id: "meridian",
-    name: "MERIDIAN",
-    description: "Pick any US industry: where its businesses are and what a typical one earns",
-    embed: "https://abhay-kumar.com/meridian-site/",
-    open: "https://abhay-kumar.com/meridian-site/",
-    note: false,
-    host: "abhay-kumar.com",
-    path: "/meridian-site",
-    sameOrigin: true,
-  },
-  {
-    id: "veritas",
-    name: "VERITAS",
-    description: "Do a company's claims match its own numbers?",
-    embed: "https://veritas-sec.streamlit.app/?embed=true",
-    open: "https://veritas-sec.streamlit.app/",
-    note: true,
-    host: "veritas-sec.streamlit.app",
-    path: "/",
-    sameOrigin: false,
-  },
-  {
-    id: "tie-out",
-    name: "Tie-Out",
-    description: "When two companies merge, how much do they really save?",
-    embed: "https://tie-out.streamlit.app/?embed=true",
-    open: "https://tie-out.streamlit.app/",
-    note: true,
-    host: "tie-out.streamlit.app",
-    path: "/",
-    sameOrigin: false,
-  },
-  {
-    id: "lookthrough",
-    name: "Lookthrough",
-    description: "How much of a 401(k) rides on the AI data-center boom?",
-    embed: "https://abhay-kumar.com/lookthrough/",
-    open: "https://abhay-kumar.com/lookthrough/",
-    note: false,
-    host: "abhay-kumar.com",
-    path: "/lookthrough",
-    sameOrigin: true,
-  },
-  {
-    id: "riverbank",
-    name: "Riverbank",
-    description: "A poker helper for home games",
-    embed: "https://riverbank-ashen.vercel.app/",
-    open: "https://riverbank-ashen.vercel.app/",
-    note: false,
-    host: "riverbank-ashen.vercel.app",
-    path: "/",
-    sameOrigin: false,
-  },
-  {
-    id: "flight-deck",
-    name: "Flight Deck",
-    description:
-      "Browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides",
-    embed: "https://abhay-kumar.com/flight-deck/",
-    open: "https://abhay-kumar.com/flight-deck/",
-    note: "Large 3D models: give it a few seconds.",
-    host: "abhay-kumar.com",
-    path: "/flight-deck",
-    sameOrigin: true,
-  },
+  { id: "meridian", name: "MERIDIAN", open: "https://abhay-kumar.com/meridian-site/" },
+  { id: "veritas", name: "VERITAS", open: "https://veritas-sec.streamlit.app/" },
+  { id: "tie-out", name: "Tie-Out", open: "https://tie-out.streamlit.app/" },
+  { id: "lookthrough", name: "Lookthrough", open: "https://abhay-kumar.com/lookthrough/" },
+  { id: "riverbank", name: "Riverbank", open: "https://riverbank-ashen.vercel.app/" },
+  { id: "flight-deck", name: "Flight Deck", open: "https://abhay-kumar.com/flight-deck/" },
 ];
 
 export function toolById(id: string): Tool | undefined {
   return TOOLS.find((t) => t.id === id);
-}
-
-function parseHttps(href: string): URL | null {
-  try {
-    const u = new URL(href);
-    return u.protocol === "https:" ? u : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The tool a URL belongs to (host + path prefix), as AK.toolFor did. https only. */
-export function toolFor(href: string): Tool | undefined {
-  const u = parseHttps(href);
-  if (!u) return undefined;
-  return TOOLS.find(
-    (t) => u.host === t.host && (t.path === "/" || u.pathname === t.path || u.pathname.startsWith(t.path + "/")),
-  );
-}
-
-/** An absolute https URL whose origin is on the frame allowlist, normalised; otherwise null. */
-export function allowedUrl(href: string | undefined | null): string | null {
-  if (!href) return null;
-  const u = parseHttps(href);
-  if (!u || u.username || u.password) return null;
-  return (FRAME_ORIGINS as readonly string[]).includes(u.origin) ? u.href : null;
-}
-
-export const SANDBOX_TOOL = "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads";
-const ALLOW_REST = "microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'; display-capture 'none'";
-
-export type LiveRequest = { title?: string; url: string; openUrl?: string; note?: boolean | string };
-
-export type LiveTarget = {
-  title: string;
-  /** What the iframe loads (validated, normalised). */
-  src: string;
-  /** "Open in a new tab" (validated; falls back to src). */
-  openUrl: string;
-  /** The note line's text, or null for none. */
-  note: string | null;
-  /** note === true: a Streamlit app that may still be waking after its shell loads. */
-  sleepy: boolean;
-  /** The registry tool this URL belongs to. */
-  tool: Tool;
-  sandbox: string;
-  allow: string;
-};
-
-/**
- * Validate a live-window request and work out the iframe's policy. Pure.
- * Returns null when the URL is not https, its origin is not on the allowlist or it is not one of the registry's tools: callers must then fall back to a
- * plain external link (or do nothing), never frame it.
- */
-export function resolveLiveTarget(req: LiveRequest): LiveTarget | null {
-  const src = allowedUrl(req.url);
-  if (!src) return null;
-  const openUrl = allowedUrl(req.openUrl) ?? src;
-  const u = new URL(src);
-  const tool = toolFor(src);
-  // Only the registry's tools are ever framed; any other allowlisted URL falls back to a plain link.
-  if (!tool) return null;
-  const note =
-    typeof req.note === "string" && req.note.trim() ? req.note.trim() : req.note ? STREAMLIT_NOTE : null;
-  const camera = u.origin === CAMERA_ORIGIN ? `camera ${u.origin}` : "camera 'none'";
-  return {
-    title: req.title?.trim() || "App",
-    src,
-    openUrl,
-    note,
-    sleepy: req.note === true,
-    tool,
-    sandbox: SANDBOX_TOOL,
-    allow: `${camera}; ${ALLOW_REST}`,
-  };
-}
-
-/** The request that opens a registry tool (AK.openTool). */
-export function toolRequest(t: Tool): LiveRequest {
-  return { title: t.name, url: t.embed, openUrl: t.open, note: t.note };
 }

@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
  *   4 Verdict: the complete holdout.
  * What Liveline cannot draw is stated in text instead: the step copy carries the drawdown, the report's
  * figures and the verdict; the line above the plot reads out exact row values (live during a replay, final
- * when it holds, the hovered row on hover or keyboard). Every number comes from src/data/sentiment.json.
+ * when it holds, the hovered row on hover). Every number comes from src/data/sentiment.json.
  */
 
 type StepId = "validate" | "holdout" | "break" | "verdict";
@@ -224,11 +224,6 @@ export function GrowthFigure({ className }: { className?: string }) {
             gap={GAP}
             formatReadout={pctReadout}
             renderReadout={(r) => <Readout r={r} />}
-            describeReadout={(r) =>
-              [r.date ? readDate(r.date) : "", ...r.entries.map((e) => `${e.label} ${e.value === null ? "no data" : pctReadout(e.value, e.id)}`)]
-                .filter(Boolean)
-                .join(", ")
-            }
             description={<p>{current.summary}</p>}
           />
         </div>

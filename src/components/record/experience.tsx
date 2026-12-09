@@ -33,15 +33,7 @@ function EntryRow({ e }: { e: Entry }) {
           )}
         </p>
 
-        {e.bullets.length > 0 && (
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 marker:text-subtle">
-            {e.bullets.map((b) => (
-              <li key={b} className="max-w-measure pl-1">
-                {b}
-              </li>
-            ))}
-          </ul>
-        )}
+        {e.summary && <p className="mt-3 max-w-measure">{e.summary}</p>}
 
         {e.tools && (
           <ul className="mt-3 max-w-measure divide-y divide-border border-y border-border">

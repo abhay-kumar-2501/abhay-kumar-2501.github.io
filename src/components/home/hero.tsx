@@ -7,7 +7,7 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
  * Home hero: everything a first-time reader needs without scrolling, then the paper.
- * - Columns 1 to 7: the name, one sentence (school, majors, class year), the résumé button and three text links
+ * - Columns 1 to 7: the name, two sentences (school, majors, class year; then the work), the résumé button and three text links
  *   (kept on one row from 1024px).
  * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
  * - Without a photo (the default; PORTRAIT.src is null) it holds only the ledger: its strong top rule sits on the
@@ -37,8 +37,8 @@ export function Hero() {
           </div>
           <p className="mt-6 max-w-lede type-lede">
             I&apos;m a finance and economics student at Penn State, class of
-            2028. When I can&apos;t answer a question, I build something to test
-            it and ask people who know more.
+            2028. I&apos;ve tested news sentiment against the S&amp;P 500, built an
+            AI-agent pricing simulation at Smeal and made six tools of my own.
           </p>
 
           <div

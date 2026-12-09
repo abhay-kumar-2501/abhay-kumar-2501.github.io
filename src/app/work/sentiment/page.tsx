@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
 
 import {
@@ -19,7 +20,6 @@ import { Explorer } from "@/components/sentiment/explorer";
 import { GrowthFigure } from "@/components/sentiment/growth-figure";
 import { FigureOrder, SentimentNoteList, SentimentNoteRef } from "@/components/sentiment/figure-order";
 import { note } from "@/components/sentiment/notes";
-import { CopyEmailButton } from "@/components/site/copy-email";
 import { CasePager } from "@/components/site/page-end";
 import { Button } from "@/components/ui/button";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
@@ -63,11 +63,11 @@ const METHOD = [
   },
 ];
 
-const QUESTIONS = [
+/** Follow-up tests the study points to (future work, not results). */
+const FOLLOW_UPS: readonly { title: string; text: string; link?: ReactNode }[] = [
   {
     title: "Intraday timing",
     text: "A daily close-to-close return blurs when news actually lands. Matching stories to intraday prices would test whether any edge lives in the first minutes, before the story is priced.",
-    link: <TextLink href="/#asking">See it in my open questions</TextLink>,
   },
   {
     title: "Calm markets versus stressed ones",
@@ -82,11 +82,6 @@ const QUESTIONS = [
   {
     title: "Sentiment plus price context",
     text: "Pair the news with price-based context (realized volatility, the yield curve), so tone is read against the market it lands in, not on its own.",
-    link: (
-      <a className="link rounded-[2px]" href={mail("Sentiment plus price context")}>
-        If you have tried this, tell me how
-      </a>
-    ),
   },
 ];
 
@@ -204,7 +199,7 @@ export default function Page() {
       <ChapterLayout id="explore" title="Check it yourself">
         <Prose>
           <p>
-            Fig. 1 tells the result in order. This version lets you read any point, zoom into a stretch, and move the
+            Fig. 1 tells the result in order. This version lets you read any point and move the
             line between &quot;what we judged the model on&quot; and &quot;what came next&quot;. The stored data covers the
             validation and holdout windows only; the 2000 to 2019 training years aren&apos;t in it, so they aren&apos;t
             drawn.
@@ -241,8 +236,7 @@ export default function Page() {
           </p>
           <p>
             What I took from it is the line at the top of this page. The validation run looked like skill. The holdout
-            said otherwise, and the holdout is the result. The study also left me with questions it couldn&apos;t answer.
-            They&apos;re listed below. If you&apos;ve worked on any of them, I&apos;d like to hear how you approached it.
+            said otherwise, and the holdout is the result. The follow-up tests we would run next are listed below.
           </p>
         </Prose>
         <ChapterWide>
@@ -257,12 +251,12 @@ export default function Page() {
         </PullLine>
       </div>
 
-      <Section title="What we still want to know" id="ch4">
+      <Section title="Follow-up tests" id="ch4">
         <RowList>
-          {QUESTIONS.map((q) => (
+          {FOLLOW_UPS.map((q) => (
             <Row key={q.title} title={q.title}>
               <p className="max-w-measure">{q.text}</p>
-              <p className="mt-2">{q.link}</p>
+              {q.link && <p className="mt-2">{q.link}</p>}
             </Row>
           ))}
         </RowList>
@@ -287,16 +281,13 @@ export default function Page() {
             </Row>
           ))}
         </RowList>
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-          <p className="max-w-measure">
-            The group report and the deck aren&apos;t posted publicly, but I&apos;m happy to send either and walk through it. If you see a flaw in the method,{" "}
-            <a className="link rounded-[2px]" href={mail("A flaw in the news sentiment study")}>
-              tell me
-            </a>
-            .
-          </p>
-          <CopyEmailButton />
-        </div>
+        <p className="mt-6 max-w-measure">
+          The group report and the deck aren&apos;t posted publicly, but I&apos;m happy to send either and walk through it. If you see a flaw in the method,{" "}
+          <a className="link rounded-[2px]" href={mail("A flaw in the news sentiment study")}>
+            tell me
+          </a>
+          .
+        </p>
       </Section>
 
       <section aria-labelledby="notes-h" className="mt-section">

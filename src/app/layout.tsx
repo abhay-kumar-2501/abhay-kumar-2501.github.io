@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from "next";
 
 import { HashLinks } from "@/components/site/hash-links";
-import { LiveWindowProvider } from "@/components/site/live-window";
 import { PageTransition } from "@/components/site/page-transition";
 import { RouteFocus } from "@/components/site/route-focus";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { ThemeProvider } from "@/components/site/theme";
-import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { fontVariables } from "@/lib/fonts";
 import { PERSON_JSON_LD, SITE_NAME, SITE_URL, shareDefaults } from "@/lib/metadata";
@@ -58,19 +56,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <ThemeProvider>
           <TooltipProvider>
-            <LiveWindowProvider>
-              <SiteHeader />
-              {/* Page changes cross-fade <main> only (globals.css, "MOTION"); header and footer stay still. */}
-              <PageTransition>
-                <main id="main" tabIndex={-1} className="site-container flex-1">
-                  {children}
-                </main>
-              </PageTransition>
-              <SiteFooter />
-              <RouteFocus />
-              <HashLinks />
-            </LiveWindowProvider>
-            <Toaster />
+            <SiteHeader />
+            {/* Page changes cross-fade <main> only (globals.css, "MOTION"); header and footer stay still. */}
+            <PageTransition>
+              <main id="main" tabIndex={-1} className="site-container flex-1">
+                {children}
+              </main>
+            </PageTransition>
+            <SiteFooter />
+            <RouteFocus />
+            <HashLinks />
           </TooltipProvider>
         </ThemeProvider>
       </body>

@@ -1,5 +1,5 @@
 /**
- * The entries on the Experience page: dates, bullets and organisation websites. `from`/`to` are "YYYY-MM" and place
+ * The entries on the Experience page: dates, a short first-person summary and organisation websites. `from`/`to` are "YYYY-MM" and place
  * the bars on the timeline; `dates` is the visible date (see `dates()`), written as "Jan to May 2026" (design-v2 section 7a).
  */
 import { formatSigned } from "@/components/content/figures";
@@ -37,8 +37,9 @@ export type Entry = {
   category: string;
   org: string;
   role: string;
-  bullets: readonly string[];
-  /** Muted context line after the bullets. */
+  /** One or two plain first-person sentences ("At X, I ..."), every fact from the résumé kept. */
+  summary?: string;
+  /** Muted context line after the summary. */
   note?: string;
   tools?: readonly ToolLine[];
   link?: { href: string; label: string };
@@ -55,11 +56,8 @@ export const ENTRIES: readonly Entry[] = [
     category: "Work, leadership",
     org: "Penn State Auxiliary & Business Services",
     role: "Senior Student Manager",
-    bullets: [
-      "Control labor spend across 200+ weekly shifts using demand forecasts and labor cost analysis.",
-      "Direct 40+ employees per shift in a campus dining facility with about 250 staff.",
-      "Trained 25+ new hires by standardizing onboarding: service, food safety and POS.",
-    ],
+    summary:
+      "In a campus dining facility with about 250 staff, I direct 40+ employees per shift and control labor spend across 200+ weekly shifts using demand forecasts and labor cost analysis. I trained 25+ new hires by standardizing onboarding: service, food safety and POS.",
     site: {
       url: "https://liveon.psu.edu/university-park/dining",
       name: "Penn State Auxiliary & Business Services",
@@ -75,11 +73,8 @@ export const ENTRIES: readonly Entry[] = [
     category: "Leadership, service",
     org: "Penn State THON",
     role: "Dancer Relations Committee Member, Administrative Lead",
-    bullets: [
-      "Member of a 28-person Dancer Relations committee, one of THON's many committees.",
-      "Administrative lead for that committee.",
-      "Supported engagement for 700+ dancers.",
-    ],
+    summary:
+      "I was a member of the 28-person Dancer Relations committee, one of THON's many committees, and its administrative lead. I supported engagement for 700+ dancers.",
     note: "THON 2025 raised $17.7M across the whole organization. My part was one Dancer Relations committee and its administrative side.",
     site: { url: "https://thon.org/", name: "Penn State THON" },
   },
@@ -92,7 +87,7 @@ export const ENTRIES: readonly Entry[] = [
     category: "Research",
     org: "Nittany Markets Analysis Association",
     role: "Active Member",
-    bullets: ["Presented market outlooks to 100+ members at general body meetings.", "Covered macro and equity trends."],
+    summary: "I presented market outlooks to 100+ members at general body meetings, covering macro and equity trends.",
   },
   {
     id: "r-vita",
@@ -103,7 +98,7 @@ export const ENTRIES: readonly Entry[] = [
     category: "Service",
     org: "Penn State VITA",
     role: "Volunteer",
-    bullets: ["Prepared federal and state returns for students and low-income residents.", "Assisted international filers."],
+    summary: "I prepared federal and state returns for students and low-income residents, and assisted international filers.",
   },
   {
     id: "r-sentiment",
@@ -114,11 +109,7 @@ export const ENTRIES: readonly Entry[] = [
     category: "Research",
     org: "Class project, Data Science for Finance",
     role: "News Sentiment Analysis of S&P 500 Returns",
-    bullets: [
-      "With a teammate, tested whether daily sentiment from about 6.5M news stories predicts next-day S&P 500 returns, in Python.",
-      "Built a 15-feature Elastic Net (LASSO and Ridge penalties combined), tuned with time-series cross-validation.",
-      `On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold. What looked like skill early on was noise; the holdout is the result.`,
-    ],
+    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts next-day S&P 500 returns, using a 15-feature Elastic Net (LASSO and Ridge penalties combined) tuned with time-series cross-validation. On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold. What looked like skill early on was noise; the holdout is the result.`,
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
   {
@@ -130,11 +121,8 @@ export const ENTRIES: readonly Entry[] = [
     category: "Research",
     org: "Smeal College of Business",
     role: "Undergraduate Research Assistant",
-    bullets: [
-      "Built a Python pricing simulation in which AI agents replicate a human-participant economics experiment.",
-      "Implemented pricing and market rules to evaluate agent decisions under information asymmetry.",
-      "Took results to faculty and revised the design across 20+ trials.",
-    ],
+    summary:
+      "At Smeal, I built a Python pricing simulation in which AI agents replicate a human-participant economics experiment. I implemented pricing and market rules to evaluate agent decisions under information asymmetry, took results to faculty and revised the design across 20+ trials.",
     link: { href: "/work/agents", label: "Read the case study" },
     site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
   },
@@ -148,7 +136,6 @@ export const ENTRIES: readonly Entry[] = [
     category: "Research",
     org: "Independent projects",
     role: "Six tools I built",
-    bullets: [],
     tools: [
       { tool: "meridian", name: "MERIDIAN", text: "covers any of 970 US industries, county by county. It builds a 12-slide deck and an Excel databook." },
       { tool: "veritas", name: "VERITAS", text: "checks what a company's managers said in its SEC filings against its own numbers. It gives a consistency score from 0 to 100 and a PDF summary." },
@@ -168,7 +155,7 @@ export const ENTRIES: readonly Entry[] = [
     category: "Leadership, service",
     org: "Learning Edge Academic Program",
     role: "LEAP Mentor",
-    bullets: ["Mentored about 70 of 2,500 first-year students.", "Ran weekly study groups alongside instructors and staff."],
+    summary: "I mentored about 70 of 2,500 first-year students and ran weekly study groups alongside instructors and staff.",
     site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program" },
   },
 ];

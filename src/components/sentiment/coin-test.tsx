@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { LineSubject } from "@visx/annotation";
 import { AxisBottom, AxisLeft } from "@visx/axis";
 import { GridRows } from "@visx/grid";
@@ -168,7 +168,6 @@ export function CoinTest() {
   const [coins, setCoins] = useState<Coin[]>([]);
   const [flips, setFlips] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
-  const [kbd, setKbd] = useState(false);
   const [seed0] = useState(() => (Math.random() * 2147483647) | 0);
   const flipRef = useRef<HTMLButtonElement>(null);
   const { coin: figNumber } = useFigureNumbers();
@@ -221,19 +220,7 @@ export function CoinTest() {
     const r = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - r.left;
     if (px < M.l - 4 || px > right + 4) return setHover(null);
-    setKbd(false);
     setHover(dayAt(px));
-  };
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    e.preventDefault();
-    setKbd(true);
-    setHover((h) => {
-      if (e.key === "Home") return WIN - 1;
-      if (e.key === "End" || h === null) return N - 1;
-      const step = e.shiftKey ? 10 : 1;
-      return Math.min(N - 1, Math.max(WIN - 1, h + (e.key === "ArrowRight" ? step : -step)));
-    });
   };
   const modelAt = (d: number) => (d >= ACC_FIRST_DAY ? accuracyRows[d - ACC_FIRST_DAY]?.accuracy ?? null : null);
   const newest = drawn.at(-1);
@@ -276,10 +263,10 @@ export function CoinTest() {
         caption="The model's rolling 60-day accuracy (heavy line) against coins you flip. Each point averages the last 60 trading days, so the lines start in late March 2024."
         source="Coins are simulated in your browser."
       >
-        {/* Read-out row: announced only while the keyboard drives it */}
-        <div className="flex min-h-6 flex-wrap items-baseline gap-x-4 gap-y-0.5 type-caption tabular" aria-live={kbd ? "polite" : "off"}>
+        {/* Read-out row (pointer only; the plot's aria-label carries the numbers) */}
+        <div className="flex min-h-6 flex-wrap items-baseline gap-x-4 gap-y-0.5 type-caption tabular">
           {hover === null ? (
-            <span className="text-subtle">Point at the chart, or focus it and use the arrow keys, to read a day.</span>
+            <span className="text-subtle">Point at the chart to read a day.</span>
           ) : (
             <>
               <span className="text-subtle">{formatDate(DAY_DATES[hover])}</span>
@@ -299,18 +286,12 @@ export function CoinTest() {
 
         <div
           ref={parentRef}
-          tabIndex={0}
           role="group"
-          aria-label={`Fig. ${figNumber}. The model's rolling 60-day accuracy over the 522 holdout days, which peaks near 66% in mid-2024 and falls to about 33% by late 2024, drawn against ${coins.length === 0 ? "no simulated coins yet" : `the rolling hit rates of ${Math.min(coins.length, MAX_DRAWN)} simulated ${p}% coins`}, with the range where 95% of such coins finish over all 522 days and the model's 49.81% marked at the right. With this chart focused, the left and right arrow keys step through the days.`}
+          aria-label={`Fig. ${figNumber}. The model's rolling 60-day accuracy over the 522 holdout days, which peaks near 66% in mid-2024 and falls to about 33% by late 2024, drawn against ${coins.length === 0 ? "no simulated coins yet" : `the rolling hit rates of ${Math.min(coins.length, MAX_DRAWN)} simulated ${p}% coins`}, with the range where 95% of such coins finish over all 522 days and the model's 49.81% marked at the right.`}
           className="relative mt-2 touch-pan-y select-none"
           style={{ height: H, cursor: "crosshair" }}
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
-          onKeyDown={onKey}
-          onBlur={() => {
-            setHover(null);
-            setKbd(false);
-          }}
         >
           {width > 0 && (
             <svg width={width} height={H} aria-hidden className="absolute inset-0 overflow-visible">

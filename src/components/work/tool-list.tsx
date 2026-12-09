@@ -1,13 +1,12 @@
 import { ExternalLink } from "@/components/content/links";
 import { Row, RowList } from "@/components/content/rows";
-import { TryToolButton } from "@/components/site/live-window";
 import { toolById } from "@/lib/tools";
 import { TOOL_ITEMS, type ToolItem } from "./content";
 
 /**
  * The six tools, each listed once, as rows of at most four lines: the name (with the kind of tool at the right from
- * 1024px), the description and one concrete fact (at most three lines), a meta line (stack and load note), then the actions ("Try it
- * here" opens the live window; the rest are external links).
+ * 1024px), the description and one concrete fact (at most three lines), a meta line (stack and load note), then the actions
+ * (external links: Open site, then Landing page and Source code where they exist).
  */
 export function ToolList() {
   return (
@@ -19,7 +18,7 @@ export function ToolList() {
   );
 }
 
-/** Text-button look for the external links in the action row, matching the ghost "Try it here" button. */
+/** Text-button look for the external links in the action row (a 40px target on a phone). */
 const actionLink = "inline-flex h-10 items-center px-1 sm:h-8";
 
 function ToolRow({ item }: { item: ToolItem }) {
@@ -33,7 +32,6 @@ function ToolRow({ item }: { item: ToolItem }) {
       meta={meta}
       actions={
         <div className="-ml-1 flex flex-wrap items-center gap-x-4">
-          <TryToolButton toolId={item.id} className="h-10 sm:h-8" />
           <ExternalLink href={tool.open} className={actionLink}>
             Open site<span className="sr-only">: {tool.name}</span>
           </ExternalLink>

@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { ArrowCounterClockwise, Pause, Play } from "@phosphor-icons/react";
@@ -56,9 +55,11 @@ import { useReducedMotion } from "./use-reduced-motion";
  *   because Liveline freezes a copy of the data while paused and would keep drawing the old step.
  * - Reduced motion: the complete series is shown at once, no streaming, no controls.
  * - `autoPlay={false}`: starts held on the complete series; Play replays it.
- * - Idle: once held, settled and untouched (no pointer over the plots, scrubber not focused), each panel's frame
- *   is copied to a still canvas (LiveLine `capture()`) and Liveline is unmounted, so nothing runs per frame.
- *   Pointer enter, focus, Play/Replay, a theme change or a resize of the plot mount it again.
+ * - Idle: once held, settled and untouched (no pointer over the plots), each panel's frame is copied to a still
+ *   canvas (LiveLine `capture()`) and Liveline is unmounted, so nothing runs per frame. Pointer enter,
+ *   Play/Replay, a theme change or a resize of the plot mount it again.
+ * - Read-outs are pointer only; screen readers get `description` (a summary with the key numbers) and each
+ *   panel's aria-label.
  */
 
 export type ReplayPoint = { date: Date; value: number };
@@ -97,7 +98,7 @@ export type ReplayReadoutEntry = {
 export type ReplayReadout = {
   /** Date of the row read out (exact data date). */
   date: Date | null;
-  /** "hover": pointer or keyboard on a date; "latest": the newest revealed point. */
+  /** "hover": pointer on a date; "latest": the newest revealed point. */
   mode: "hover" | "latest";
   entries: ReplayReadoutEntry[];
   status: ReplayStatus;
@@ -121,8 +122,6 @@ export type ReplayLineProps = {
   formatReadout?: (value: number, seriesId: string) => string;
   /** Replace the default read-out row (legend with live values). */
   renderReadout?: (r: ReplayReadout) => ReactNode;
-  /** Text for the keyboard scrubber's aria-valuetext (default built from the read-out). */
-  describeReadout?: (r: ReplayReadout) => string;
   onStatusChange?: (s: ReplayStatus) => void;
   /** Visually hidden description (summary or data table) for screen readers. */
   description?: ReactNode;
@@ -185,7 +184,6 @@ export function ReplayLine({
   controls = true,
   formatReadout = (v) => v.toFixed(2),
   renderReadout,
-  describeReadout,
   onStatusChange,
   description,
   gap = 12,
@@ -283,10 +281,10 @@ export function ReplayLine({
 
   const effectivePaused = status !== "playing" || !inView;
 
-  const [hover, setHover] = useState<{ t: number; source: "pointer" | "keyboard"; index?: number } | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const handles = useRef<(LiveLineHandle | null)[]>([]);
 
-  const [engaged, setEngaged] = useState({ pointer: false, focus: false });
+  const [engaged, setEngaged] = useState(false);
   const [restTick, setRestTick] = useState(0);
   // A theme change needs a fresh frame.
   const [seenColors, setSeenColors] = useState(colors);
@@ -294,7 +292,7 @@ export function ReplayLine({
     setSeenColors(colors);
     setStill(false);
   }
-  const isStill = still && status === "held" && !engaged.pointer && !engaged.focus;
+  const isStill = still && status === "held" && !engaged;
   const mounted = inView && !isStill;
 
   // Points whose time follows the clock (created once per timeline).
@@ -392,7 +390,7 @@ export function ReplayLine({
 
   // Held, settled and nobody touching it: copy each panel to its still canvas and unmount Liveline.
   useEffect(() => {
-    if (!mounted || status !== "held" || hover !== null || engaged.pointer || engaged.focus || restTick === 0) return;
+    if (!mounted || status !== "held" || hover !== null || engaged || restTick === 0) return;
     // A fresh instance paints finished, so a short pause is enough before copying the frame.
     const t = window.setTimeout(() => {
       if (!clock.settled()) return;
@@ -416,22 +414,17 @@ export function ReplayLine({
     [timeline, clock],
   );
 
-  // While the keyboard drives the crosshair (synthetic mouse events), Liveline's onHover must not replace the
-  // exact keyboard row with its pixel-derived time. A real pointer move hands control back.
-  const keyboardOwnsRef = useRef(false);
-
   const onHover = useCallback(
     (p: HoverPoint | null) => {
-      if (keyboardOwnsRef.current) return;
       if (!p) {
-        setHover((h) => (h?.source === "pointer" ? null : h));
+        setHover(null);
         return;
       }
       const main = timeline.prepared[0]?.[0];
       if (!main) return;
       const idx = nearestBefore(main.dates, countsRef.current[0][0], timeToDate(p.time), Infinity);
       const t = idx >= 0 ? main.dates[idx].getTime() : timeToDate(p.time);
-      setHover((h) => (h && h.source === "pointer" && h.t === t ? h : { t, source: "pointer" }));
+      setHover(t);
     },
     [timeline, timeToDate],
   );
@@ -439,7 +432,7 @@ export function ReplayLine({
   const readout: ReplayReadout = useMemo(() => {
     const main = timeline.prepared[0]?.[0];
     const mainCount = counts[0]?.[0] ?? 0;
-    const t = hover ? hover.t : main && mainCount > 0 ? main.dates[mainCount - 1].getTime() : null;
+    const t = hover !== null ? hover : main && mainCount > 0 ? main.dates[mainCount - 1].getTime() : null;
     const entries: ReplayReadoutEntry[] = [];
     timeline.prepared.forEach((p, pi) =>
       p.forEach((s, si) => {
@@ -451,19 +444,10 @@ export function ReplayLine({
         entries.push({ panelId: s.panelId, id: s.series.id, label: s.series.label, color, value: idx >= 0 ? s.values[idx] : null });
       }),
     );
-    return { date: t === null ? null : new Date(t), mode: hover ? "hover" : "latest", entries, status };
+    return { date: t === null ? null : new Date(t), mode: hover !== null ? "hover" : "latest", entries, status };
   }, [hover, counts, timeline, colors, status]);
 
-  const valueText =
-    describeReadout?.(readout) ??
-    [
-      readout.date ? formatDate(readout.date) : "",
-      ...readout.entries.map((e) => `${e.label} ${e.value === null ? "no data" : formatReadout(e.value, e.id)}`),
-    ]
-      .filter(Boolean)
-      .join(", ");
-
-  /* ---------------- geometry: equal plot widths across panels, keyboard scrub positions */
+  /* ---------------- geometry: equal plot widths across panels */
   // The canvas draws in the sans (see chartFontFamily), so measure the end labels in it too.
   const [fontFamily] = useState(chartFontFamily);
   const minFontPx = useChartMinFontPx();
@@ -483,51 +467,6 @@ export function ReplayLine({
     return { reserves, paddings };
   }, [panels, fontFamily, minFontPx]);
 
-  const scrubToIndex = useCallback(
-    (idx: number) => {
-      const main = timeline.prepared[0][0];
-      const r = main.r[idx];
-      const now = clock.now();
-      const time = clock.anchor() + r;
-      handles.current.forEach((h, i) => {
-        if (!h) return;
-        const pad = paddings[i];
-        const chartW = h.width() - pad.left - pad.right - reserves[i];
-        const right = now + timeline.windowSecs * RIGHT_BUFFER;
-        const left = right - timeline.windowSecs;
-        h.scrubTo(pad.left + ((time - left) / timeline.windowSecs) * chartW);
-      });
-      keyboardOwnsRef.current = true;
-      setHover({ t: main.dates[idx].getTime(), source: "keyboard", index: idx });
-    },
-    [timeline, clock, paddings, reserves],
-  );
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const main = timeline.prepared[0]?.[0];
-    const count = counts[0]?.[0] ?? 0;
-    if (!main || count === 0) return;
-    const cur = hover?.source === "keyboard" && hover.index !== undefined ? hover.index : count - 1;
-    let next: number | null = null;
-    if (e.key === "ArrowRight" || e.key === "ArrowUp") next = cur + (e.shiftKey ? 10 : 1);
-    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = cur - (e.shiftKey ? 10 : 1);
-    else if (e.key === "PageUp") next = cur + 20;
-    else if (e.key === "PageDown") next = cur - 20;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = count - 1;
-    if (next === null) return;
-    e.preventDefault();
-    if (status === "playing") setStatus("paused");
-    scrubToIndex(Math.max(0, Math.min(count - 1, next, main.r.length - 1)));
-  };
-
-  const onBlur = () => {
-    setEngaged((g) => ({ ...g, focus: false }));
-    keyboardOwnsRef.current = false;
-    handles.current.forEach((h) => h?.clearScrub());
-    setHover((h) => (h?.source === "keyboard" ? null : h));
-  };
-
   const showControls = controls && !reduced && !timeline.isStatic;
   const fast = status !== "playing" || reduced; // converge tip and range at once when holding/paused
 
@@ -535,16 +474,10 @@ export function ReplayLine({
     <div ref={rootRef} className={cn("flex flex-col", className)}>
       {renderReadout ? renderReadout(readout) : <DefaultReadout readout={readout} format={formatReadout} />}
       <div
-        className="relative flex flex-col"
+        className="flex flex-col"
         style={{ gap }}
-        onPointerEnter={() => setEngaged((g) => (g.pointer ? g : { ...g, pointer: true }))}
-        onPointerLeave={() => setEngaged((g) => (g.pointer ? { ...g, pointer: false } : g))}
-        onPointerMove={(e) => {
-          if (e.isTrusted && keyboardOwnsRef.current) {
-            keyboardOwnsRef.current = false;
-            setHover(null);
-          }
-        }}
+        onPointerEnter={() => setEngaged(true)}
+        onPointerLeave={() => setEngaged(false)}
       >
         {panels.map((p, pi) => (
           <LiveLine
@@ -583,20 +516,6 @@ export function ReplayLine({
             onResize={onPlotResize}
           />
         ))}
-        {/* Keyboard scrubber over the plots: focus it, then arrows step one point. Pointer events pass through. */}
-        <div
-          role="slider"
-          tabIndex={0}
-          aria-label="Date in the chart"
-          aria-valuemin={0}
-          aria-valuemax={Math.max(0, (counts[0]?.[0] ?? 1) - 1)}
-          aria-valuenow={hover?.index ?? Math.max(0, (counts[0]?.[0] ?? 1) - 1)}
-          aria-valuetext={valueText}
-          onKeyDown={onKeyDown}
-          onFocus={() => setEngaged((g) => ({ ...g, focus: true }))}
-          onBlur={onBlur}
-          className="pointer-events-none absolute inset-0"
-        />
       </div>
       <ReplayAxis
         timeline={timeline}

@@ -6,9 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type FocusEvent,
   type KeyboardEvent,
-  type MouseEvent,
   type PointerEvent,
 } from "react";
 import { flushSync } from "react-dom";
@@ -17,7 +15,7 @@ import { AxisBottom, AxisLeft } from "@visx/axis";
 import { GridRows } from "@visx/grid";
 import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
-import { Bar, Circle, Line, LinePath } from "@visx/shape";
+import { Circle, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
@@ -33,13 +31,10 @@ import { cn } from "@/lib/utils";
 /**
  * Fig. 2, "Growth of $1, explorer": the validation and holdout curves on one timeline, for reading closely.
  * It opens on request ("Open the explorer"); the figures after it renumber so numbers follow the page (figure-order.tsx). Drawn with visx (scales, LinePath, GridRows, axes, LineSubject for
- * the reference lines and the dividing line, Bar for the zoom brush). Pointer handling is our own: one surface
- * serves the crosshair, the drag-to-zoom brush and the dividing line, which @visx/brush's persistent selection
- * does not model.
+ * the reference lines and the dividing line). Pointer handling is our own: one surface serves the crosshair and
+ * the dividing line.
  *
- *  - Read any point: hover, slide a finger, or focus the plot and use the arrow keys.
- *  - Zoom: drag across the plot; double-click or "Reset zoom" to go back. The brush ends on release anywhere
- *    (pointer capture).
+ *  - Read any point: hover or slide a finger. The plot's aria-label states the end values.
  *  - The dividing line between "judged on" and "came next": drag it (snaps to the study's split), or focus it
  *    and use the arrow keys (one month per press, no snapping).
  *  - What-if on the stored curves (note 8): share in the strategy, a cost per position change, and the assumed
@@ -69,6 +64,7 @@ const V = win(validationRows, 2019.2);
 const HO = win(holdoutRows, 2024 + 1 / 366);
 const X = [...V.x, ...HO.x];
 const NV = V.x.length;
+const kLast = X.length - 1;
 const LO = X[0];
 const HI = X[X.length - 1];
 const SPLIT = HO.x[0];
@@ -119,24 +115,14 @@ function digitsFor(step: number) {
   return 2;
 }
 
-/** x ticks: whole years when the view spans two years or more, otherwise month starts. */
-function timeTicks(z0: number, z1: number, plotW: number): { values: number[]; label: (t: number) => string } {
-  if (z1 - z0 >= 2) {
-    const max = Math.max(2, Math.floor(plotW / 56));
-    const span = Math.floor(z1) - Math.ceil(z0) + 1;
-    const step = Math.max(1, Math.ceil(span / max));
-    const values: number[] = [];
-    for (let y = Math.ceil(z0); y <= z1 + 1e-9; y += step) values.push(y);
-    return { values, label: (t) => String(Math.round(t)) };
-  }
-  const max = Math.max(2, Math.floor(plotW / 84));
-  const months = Math.ceil((z1 - z0) * 12);
-  const step = [1, 2, 3, 6, 12].find((s) => months / s <= max) ?? 12;
+/** x ticks: whole years, thinned to fit the plot width. */
+function yearTicks(plotW: number): number[] {
+  const max = Math.max(2, Math.floor(plotW / 56));
+  const span = Math.floor(HI) - Math.ceil(LO) + 1;
+  const step = Math.max(1, Math.ceil(span / max));
   const values: number[] = [];
-  for (let m = Math.ceil(z0 * 12 - 1e-9); m / 12 <= z1 + 1e-9; m++) {
-    if (((m % 12) + 12) % step === 0) values.push(m / 12);
-  }
-  return { values, label: (t) => when(t + 1e-6) };
+  for (let y = Math.ceil(LO); y <= HI + 1e-9; y += step) values.push(y);
+  return values;
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -207,24 +193,21 @@ export function Explorer() {
 function ExplorerFigure() {
   const [on, setOn] = useState<Record<SeriesId | "acc", boolean>>({ bh: true, st: true, wi: false, acc: true });
   const [scale, setScale] = useState<Scale>("rep");
-  const [zoom, setZoom] = useState<[number, number]>([LO, HI]);
   const [div, setDiv] = useState(SPLIT);
   const [share, setShare] = useState(100);
   const [bps, setBps] = useState(0);
   const [flip, setFlip] = useState(50);
   const [hover, setHover] = useState<number | null>(null);
-  const [kbd, setKbd] = useState(false);
-  const [brush, setBrush] = useState<[number, number] | null>(null);
   // Screen-reader summary, set when a drag, key press or slider move is finished.
   const [announce, setAnnounce] = useState("");
 
   const frameRef = useRef<HTMLDivElement>(null);
   const splitHandleRef = useRef<HTMLDivElement>(null);
-  const splitHeadingRef = useRef<HTMLHeadingElement>(null);
   const whatIfRef = useRef<HTMLElement>(null);
   const { explorer: figNumber } = useFigureNumbers();
   const { parentRef, width } = useParentSize<HTMLDivElement>({ debounceTime: 0, externalRef: frameRef });
-  const drag = useRef<{ kind: "brush" | "split"; x0: number; id: number } | null>(null);
+  // Set while the dividing line is being dragged.
+  const dragging = useRef(false);
 
   /* data for the current what-if */
   const data = useMemo(() => {
@@ -249,24 +232,20 @@ function ExplorerFigure() {
   const accTop = M.t + MAIN_H + GAP;
   const plotBottom = showAcc ? accTop + ACC_H : M.t + MAIN_H;
   const totalH = plotBottom + M.b;
-  const [z0, z1] = zoom;
-
-  const xScale = useMemo(() => scaleLinear<number>({ domain: [z0, z1], range: [M.l, M.l + plotW] }), [z0, z1, plotW]);
+  const xScale = useMemo(() => scaleLinear<number>({ domain: [LO, HI], range: [M.l, M.l + plotW] }), [plotW]);
   const yrAt = useCallback((px: number) => xScale.invert(px), [xScale]);
 
-  const k0 = X.findIndex((x) => x >= z0 - 1e-9);
-  const k1 = X.length - 1 - [...X].reverse().findIndex((x) => x <= z1 + 1e-9);
   const shown = useMemo(() => (Object.keys(SERIES) as SeriesId[]).filter((s) => on[s]), [on]);
   const valAt = useCallback(
-    (s: SeriesId, k: number) => (scale === "rep" ? data.rep[s][k] : data.chain[s][k] / data.chain[s][Math.max(0, k0)]),
-    [scale, data, k0]
+    (s: SeriesId, k: number) => (scale === "rep" ? data.rep[s][k] : data.chain[s][k] / data.chain[s][0]),
+    [scale, data]
   );
 
   const yScale = useMemo(() => {
     let lo = Infinity;
     let hi = -Infinity;
     for (const s of shown.length ? shown : (["bh"] as SeriesId[]))
-      for (let k = k0; k <= k1; k++) {
+      for (let k = 0; k <= kLast; k++) {
         const v = valAt(s, k) - 1;
         lo = Math.min(lo, v);
         hi = Math.max(hi, v);
@@ -275,16 +254,16 @@ function ExplorerFigure() {
     hi = Math.max(hi, 0);
     const pad = (hi - lo) * 0.08 || 0.05;
     return scaleLinear<number>({ domain: [lo - pad, hi + pad], range: [M.t + MAIN_H, M.t] });
-  }, [shown, k0, k1, valAt]);
+  }, [shown, valAt]);
   const accScale = useMemo(() => scaleLinear<number>({ domain: [0.25, 0.75], range: [accTop + ACC_H, accTop] }), [accTop]);
 
   const yTicks = yScale.ticks(4);
   const yDigits = digitsFor(yTicks.length > 1 ? yTicks[1] - yTicks[0] : 1);
-  const xTicks = timeTicks(z0, z1, plotW);
+  const xTicks = yearTicks(plotW);
 
   // Index runs to draw; "Each window from $1" breaks the line between the two windows.
-  const runs = scale === "rep" ? [range(k0, Math.min(k1, NV - 1)), range(Math.max(k0, NV), k1)] : [range(k0, k1)];
-  const accIdx = AX.map((_, k) => k).filter((k) => AX[k] >= z0 && AX[k] <= z1);
+  const runs = scale === "rep" ? [range(0, NV - 1), range(NV, kLast)] : [range(0, kLast)];
+  const accIdx = AX.map((_, k) => k);
 
   /* split read-out */
   const chainAt = (s: SeriesId, at: number) => interp(X, data.chain[s], at)!;
@@ -322,6 +301,7 @@ function ExplorerFigure() {
   const hSt = HO.st[HO.st.length - 1] - 1;
   const hBh = HO.bh[HO.bh.length - 1] - 1;
   const vSt = V.st[V.st.length - 1] - 1;
+  const vBh = V.bh[V.bh.length - 1] - 1;
   const whatIfMsg = whatIfText(share, bps, flip);
   type Knobs = { share: number; bps: number; flip: number };
   const announceWhatIf = (k: Partial<Knobs>) => {
@@ -335,67 +315,25 @@ function ExplorerFigure() {
 
   /* pointer handling on the plot */
   const localX = (e: PointerEvent) => e.clientX - (frameRef.current?.getBoundingClientRect().left ?? 0);
-  const endDrag = () => {
-    drag.current = null;
-    setBrush(null);
-  };
   const onPlotDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    const x = clamp(localX(e), M.l, M.l + plotW);
-    drag.current = { kind: "brush", x0: x, id: e.pointerId };
-    if (e.pointerType === "mouse" || e.pointerType === "pen") {
-      // Keep receiving moves and the release even outside the plot, so the brush always ends.
-      e.currentTarget.setPointerCapture(e.pointerId);
-      setBrush([x, x]);
-    }
-    setKbd(false);
+    setHover(nearest(X, yrAt(clamp(localX(e), M.l, M.l + plotW))));
   };
   const onPlotMove = (e: PointerEvent<HTMLDivElement>) => {
     const x = clamp(localX(e), M.l, M.l + plotW);
-    const d = drag.current;
-    if (d?.kind === "split") {
+    if (dragging.current) {
       setDivSnap(yrAt(x));
       return;
     }
-    if (d?.kind === "brush" && brush) setBrush([d.x0, x]);
-    setKbd(false);
     setHover(nearest(X, yrAt(x)));
   };
   const onPlotUp = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (d?.kind === "split") announceSplit();
-    if (d?.kind === "brush" && brush && Math.abs(brush[1] - brush[0]) > 8) {
-      const a = yrAt(Math.min(brush[0], brush[1]));
-      const b = yrAt(Math.max(brush[0], brush[1]));
-      if (b - a > 0.05) setZoom([a, b]);
-    }
-    endDrag();
+    if (dragging.current) announceSplit();
+    dragging.current = false;
     if (e.pointerType !== "mouse") setHover(null);
   };
-  const onPlotKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    // Keys pressed on the dividing line belong to it.
-    if (e.target !== e.currentTarget) return;
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
-    e.preventDefault();
-    setKbd(true);
-    setHover((h) => {
-      if (e.key === "Home") return k0;
-      if (e.key === "End" || h === null) return k1;
-      const step = e.shiftKey ? 10 : 1;
-      return clamp(h + (e.key === "ArrowRight" ? step : -step), k0, k1);
-    });
-  };
-  const onPlotBlur = (e: FocusEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    setHover(null);
-    setKbd(false);
-  };
-  const onPlotDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
-    if ((e.target as Element).closest('[role="slider"]')) return;
-    setZoom([LO, HI]);
-  };
   const onSplitKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = e.shiftKey ? 0.25 : 1 / 12;
+    const step = 1 / 12;
     // Keyboard moves never snap: every month is reachable.
     if (e.key === "ArrowLeft" || e.key === "ArrowDown") setDiv(clamp(div - step, LO, HI));
     else if (e.key === "ArrowRight" || e.key === "ArrowUp") setDiv(clamp(div + step, LO, HI));
@@ -407,12 +345,10 @@ function ExplorerFigure() {
   };
   const onSplitKeyUp = () => announceSplit();
 
-  const zoomed = z0 > LO + 1e-6 || z1 < HI - 1e-6;
-  const hk = hover !== null && hover >= k0 && hover <= k1 ? hover : null;
+  const hk = hover;
   const acc = hk !== null ? interp(AX, AV, X[hk]) : null;
   const splitX = xScale(div);
   const divNow = Math.round(div * 1000) / 1000;
-  const splitInView = div >= z0 - 1e-6 && div <= z1 + 1e-6;
 
   // Window labels: shortened when the space to the right is tight.
   const valLabelX = Math.max(M.l, xScale(LO)) + 8;
@@ -456,13 +392,10 @@ function ExplorerFigure() {
         {announce}
       </p>
 
-      {/* Read-out row: announced only while the keyboard drives it */}
-      <div
-        className="flex min-h-12 flex-col gap-0.5 type-caption tabular sm:min-h-6 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
-        aria-live={kbd ? "polite" : "off"}
-      >
+      {/* Read-out row (pointer only; the plot's aria-label carries the end values) */}
+      <div className="flex min-h-12 flex-col gap-0.5 type-caption tabular sm:min-h-6 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4">
         {hk === null ? (
-          <span className="text-subtle">Point at the chart, or focus it and use the arrow keys, to read a day.</span>
+          <span className="text-subtle">Point at the chart to read a day.</span>
         ) : (
           <>
             <span className="text-subtle">
@@ -491,24 +424,23 @@ function ExplorerFigure() {
       {/* Plot */}
       <div
         ref={parentRef}
-        tabIndex={0}
         role="group"
-        aria-label={`Fig. ${figNumber}, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the stored points.`}
+        aria-label={`Fig. ${figNumber}, growth of $1 over validation and holdout. Over the holdout, Jan 2024 to Jan 2026, the strategy ended at ${pct(hSt)} and buy and hold at ${pct(hBh)}. Over validation, Mar 2019 to Dec 2023, the strategy as traced ended at ${pct(vSt)} and buy and hold at ${pct(vBh)}.`}
         className="relative mt-2 touch-pan-y rounded-sm select-none"
         style={{ height: totalH, cursor: "crosshair" }}
         onPointerDown={onPlotDown}
         onPointerMove={onPlotMove}
         onPointerUp={onPlotUp}
-        onPointerCancel={endDrag}
+        onPointerCancel={() => {
+          dragging.current = false;
+          setHover(null);
+        }}
         onLostPointerCapture={() => {
-          if (drag.current?.kind === "brush") endDrag();
+          dragging.current = false;
         }}
         onPointerLeave={(e) => {
-          if (!drag.current && e.pointerType === "mouse") setHover(null);
+          if (!dragging.current && e.pointerType === "mouse") setHover(null);
         }}
-        onDoubleClick={onPlotDoubleClick}
-        onKeyDown={onPlotKey}
-        onBlur={onPlotBlur}
       >
         {width > 0 && (
           <svg width={width} height={totalH} aria-hidden className="absolute inset-0 overflow-visible">
@@ -534,16 +466,12 @@ function ExplorerFigure() {
 
             <g clipPath="url(#sx-clip)">
               {/* window labels */}
-              {X[NV - 1] >= z0 && (
-                <Text x={valLabelX} y={M.t + 4} verticalAnchor="start" {...TICK_TEXT} className="fill-muted-foreground type-caption">
-                  {valLabel}
-                </Text>
-              )}
-              {SPLIT <= z1 && (
-                <Text x={hoLabelX} y={M.t + 4} verticalAnchor="start" {...TICK_TEXT} className="fill-muted-foreground type-caption">
-                  {hoLabel}
-                </Text>
-              )}
+              <Text x={valLabelX} y={M.t + 4} verticalAnchor="start" {...TICK_TEXT} className="fill-muted-foreground type-caption">
+                {valLabel}
+              </Text>
+              <Text x={hoLabelX} y={M.t + 4} verticalAnchor="start" {...TICK_TEXT} className="fill-muted-foreground type-caption">
+                {hoLabel}
+              </Text>
               {shown.map((s) =>
                 runs.map((run, i) =>
                   run.length > 1 ? (
@@ -574,17 +502,15 @@ function ExplorerFigure() {
                   )}
                 </>
               )}
-              {splitInView && (
-                <LineSubject
-                  orientation="vertical"
-                  x={splitX}
-                  min={M.t}
-                  max={plotBottom}
-                  stroke="var(--annotation)"
-                  strokeWidth={2}
-                  strokeDasharray="5 4"
-                />
-              )}
+              <LineSubject
+                orientation="vertical"
+                x={splitX}
+                min={M.t}
+                max={plotBottom}
+                stroke="var(--annotation)"
+                strokeWidth={2}
+                strokeDasharray="5 4"
+              />
               {hk !== null && (
                 <g>
                   <Line from={{ x: xScale(X[hk]), y: M.t }} to={{ x: xScale(X[hk]), y: plotBottom }} stroke="var(--border-strong)" />
@@ -592,9 +518,6 @@ function ExplorerFigure() {
                     <Circle key={s} cx={xScale(X[hk])} cy={yScale(valAt(s, hk) - 1)} r={3.5} fill="var(--background)" stroke={SERIES[s].color} strokeWidth={2} />
                   ))}
                 </g>
-              )}
-              {brush && (
-                <Bar x={Math.min(...brush)} width={Math.abs(brush[1] - brush[0])} y={M.t} height={MAIN_H} fill="var(--foreground)" opacity={0.08} />
               )}
             </g>
 
@@ -610,19 +533,14 @@ function ExplorerFigure() {
                   tickLabelProps={{ ...TICK_TEXT, dx: -8, dy: "0.32em", textAnchor: "end" }}
                 />
                 <Line from={{ x: M.l, y: accTop + ACC_H }} to={{ x: M.l + plotW, y: accTop + ACC_H }} stroke="var(--border-strong)" />
-                {z1 < AX[0] && (
-                  <Text x={M.l + 8} y={accTop + ACC_H * 0.25} verticalAnchor="middle" {...TICK_TEXT}>
-                    Accuracy is for the holdout only
-                  </Text>
-                )}
               </>
             )}
 
             <AxisBottom
               scale={xScale}
               top={plotBottom}
-              tickValues={xTicks.values}
-              tickFormat={(t) => xTicks.label(Number(t))}
+              tickValues={xTicks}
+              tickFormat={(t) => String(Math.round(Number(t)))}
               hideAxisLine
               hideTicks
               tickLabelProps={{ ...TICK_TEXT, dy: "0.6em", textAnchor: "middle" }}
@@ -631,7 +549,7 @@ function ExplorerFigure() {
         )}
 
         {/* Dividing line: the handle (the line itself is drawn in the SVG) */}
-        {width > 0 && splitInView && (
+        {width > 0 && (
           <div
             ref={splitHandleRef}
             role="slider"
@@ -646,7 +564,7 @@ function ExplorerFigure() {
             onKeyUp={onSplitKeyUp}
             onPointerDown={(e) => {
               e.stopPropagation();
-              drag.current = { kind: "split", x0: splitX, id: e.pointerId };
+              dragging.current = true;
               frameRef.current?.setPointerCapture(e.pointerId);
             }}
             className="absolute top-0 -ml-3 flex w-6 cursor-ew-resize justify-center rounded-sm"
@@ -657,27 +575,10 @@ function ExplorerFigure() {
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="type-caption text-muted-foreground tabular" aria-live="polite">
-          {zoomed ? `Showing ${when(z0)} to ${when(z1)}` : "Showing everything stored"}. Drag across the chart to zoom.
-        </p>
-        <Button
-          variant="ghost"
-          disabled={!zoomed}
-          onClick={() => {
-            // The button disables itself; hand focus to the plot it just reset first.
-            frameRef.current?.focus();
-            setZoom([LO, HI]);
-          }}
-        >
-          Reset zoom
-        </Button>
-      </div>
-
       {/* The dividing line */}
       <section aria-labelledby="sx-split-h" className="mt-10">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h4 id="sx-split-h" ref={splitHeadingRef} tabIndex={-1} className="type-h4">
+          <h4 id="sx-split-h" className="type-h4">
             The dividing line
           </h4>
           <Button
@@ -685,8 +586,8 @@ function ExplorerFigure() {
             disabled={atStudy}
             onClick={() => {
               flushSync(() => setDiv(SPLIT));
-              // The button is now disabled: focus the line itself, or the heading if the line is zoomed out of view.
-              (splitHandleRef.current ?? splitHeadingRef.current)?.focus();
+              // The button is now disabled: focus the line itself.
+              splitHandleRef.current?.focus();
               setAnnounce(`Dividing line at ${when(SPLIT)}, where the study drew it.`);
             }}
           >

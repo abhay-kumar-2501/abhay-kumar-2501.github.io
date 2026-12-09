@@ -7,7 +7,6 @@ import {
   FootnoteRef,
   PageHeader,
   Prose,
-  TextLink,
 } from "@/components/content";
 import { CasePager } from "@/components/site/page-end";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
@@ -49,7 +48,7 @@ const METHOD = [
   },
   {
     title: "Compare with people",
-    text: "The question underneath all of it: where do AI agents behave like the people they stand in for, and where don't they? It is still open.",
+    text: "The point of all of it is to see where AI agents behave like the people they stand in for, and where they don't. That comparison is still open.",
   },
 ];
 
@@ -154,8 +153,7 @@ export default function Page() {
       <p className="mt-12 max-w-measure">
         <a className="link rounded-[2px]" href={mail}>
           If you&apos;ve run something similar, I&apos;d like to compare notes.
-        </a>{" "}
-        It&apos;s one of my <TextLink href="/#asking">open questions</TextLink>.
+        </a>
       </p>
 
       <section aria-labelledby="notes-h" className="mt-section">

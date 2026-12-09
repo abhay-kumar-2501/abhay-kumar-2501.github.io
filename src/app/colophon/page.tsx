@@ -1,4 +1,3 @@
-import { LastCommit } from "@/components/colophon/last-commit";
 import { DefinitionList } from "@/components/content/definition-list";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
@@ -8,7 +7,7 @@ import { pageMetadata, pageTitle } from "@/lib/metadata";
 export const metadata = pageMetadata({
   title: pageTitle("Colophon"),
   description:
-    "How Abhay Kumar's site is built, what it loads from other places, when it last changed, and the color and type behind it.",
+    "How Abhay Kumar's site is built, what it loads, and the color and type behind it.",
   path: "/colophon",
 });
 
@@ -19,10 +18,6 @@ export default function Page() {
         title="Colophon"
         lede="How this site is built and what it loads."
       />
-
-      <Section title="When it last changed">
-        <LastCommit />
-      </Section>
 
       <Section title="What it is made of">
         <DefinitionList
@@ -46,12 +41,12 @@ export default function Page() {
             {
               label: "Third parties",
               value:
-                "The typefaces are served from this site, so nothing is requested from Google. This page asks GitHub for the latest commit. Other requests happen only when you ask: the song previews on About come from Apple's iTunes servers when you press play, and the live tool windows on Work and About load those tools from streamlit.app and vercel.app (the others are on this site). The site runs no analytics and no trackers.",
+                "None. The typefaces are served from this site, so nothing is requested from Google, and the pages make no requests to other servers. The tools are on their own sites, reached by ordinary links. The site runs no analytics and no trackers.",
             },
             {
               label: "Kept in your browser",
               value:
-                "Your theme choice, if you make one (light is the default, dark is opt-in; a small script from this site applies it before the page first paints). For this visit only: your Make the call answer and the latest-commit lookup on this page.",
+                "Your theme choice, if you make one (light is the default, dark is opt-in; a small script from this site applies it before the page first paints). For this visit only: your Make the call answer.",
             },
           ]}
         />
@@ -78,13 +73,13 @@ export default function Page() {
 
       <Section title="Getting around">
         <div className="max-w-measure space-y-4">
-          <p>Every page can be used from the keyboard, and each one prints as a plain document.</p>
+          <p>Each page prints as a plain document.</p>
           <p>
             If something here is slow, broken or hard to use with the tools you rely on,{" "}
             <a className="link rounded-[2px]" href={`${EMAIL_HREF}?subject=Something%20on%20your%20site`}>
               tell me
             </a>
-            . I&apos;d like to know what I missed.
+            .
           </p>
         </div>
       </Section>

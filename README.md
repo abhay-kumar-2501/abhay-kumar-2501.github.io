@@ -33,4 +33,4 @@ every pull request.
   as are `/assets/og.png` and `/assets/favicon.svg` for old link previews.
 - Favicon, apple-touch-icon and share image: `node scripts/brand-assets.mjs` (see the comment at its top).
 - Email, LinkedIn and the résumé label: `src/lib/site.ts`.
-- Tools (names, links, live windows): `src/lib/tools.ts`.
+- Tools (names and site links): `src/lib/tools.ts`.

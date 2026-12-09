@@ -18,10 +18,9 @@ import { CALL, callPrompt, offBy, pct, pctWords, type CallEnd } from "./call-con
  * holdout: the visitor draws where the strategy went, then sees what actually happened.
  * - Layout from 1024px: chart and caption in columns 1 to 8; instruction or result, slider and buttons in 9 to 12,
  *   top-aligned to the plot. Below that, one column: chart, controls, caption.
- * - Drawing by mouse, pen or touch (CallChart). Keyboard: the end-point slider sets a straight line from the cut
- *   (arrows 1 point, PageUp/PageDown 10, Home/End, Enter = "Check my line").
- * - "Check my line" stays aria-disabled until a line exists (or the slider has keyboard focus, whose value is a
- *   call in itself). It is never truly disabled, so focus is not lost when "Start over" turns back into it.
+ * - Drawing by mouse, pen or touch (CallChart). The end-point slider sets a straight line from the cut instead.
+ * - "Check my line" stays aria-disabled until a line exists. It is never truly disabled, so focus is not lost
+ *   when "Start over" turns back into it.
  * - After "Skip to the answer" the slider and the "Your line" legend item are hidden: there is no line to show.
  * - Progress lives in sessionStorage ("ak-call-q1"), so a reload or a trip to a case resumes.
  * - The reveal runs only after "Check my line" or "Skip to the answer": the visitor's line stays, the truth draws
@@ -33,7 +32,7 @@ import { CALL, callPrompt, offBy, pct, pctWords, type CallEnd } from "./call-con
 
 type State = {
   d: Buckets | null;
-  /** The slider's value (the end point of a keyboard line). */
+  /** The slider's value (the end point of a slider line). */
   cur: number;
   /** The visitor's checked call; null if they skipped to the answer. */
   g: number | null;
@@ -74,8 +73,6 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
   const [restored, setRestored] = useState(false);
   const [phase, setPhase] = useState(0);
   const [instant, setInstant] = useState(false);
-  const [kbFocus, setKbFocus] = useState(false);
-  const [kbArmed, setKbArmed] = useState(false);
   const [touch, setTouch] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const goRef = useRef<HTMLButtonElement>(null);
@@ -86,7 +83,6 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
   const buckets = st.d ?? empty();
   const hasLine = lastDrawn(buckets) >= 0;
   const value = st.revealed && st.g != null ? st.g : st.cur;
-  const canCheck = hasLine || kbArmed;
   const skipped = st.revealed && st.g == null;
 
   /* ---- restore, persist ---- */
@@ -165,10 +161,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
 
   const check = () => {
     let B = st.d ?? empty();
-    if (lastDrawn(B) < 0) {
-      if (!kbArmed) return;
-      B = straightLine(math.cutVal, st.cur); // the slider's value is a call in itself, even untouched
-    }
+    if (lastDrawn(B) < 0) return;
     B = finishLine(B, math.cutVal).map((x) => (x == null ? null : Math.round(x * 10) / 10)); // undrawn: carried flat
     const g = clamp(Math.round(B[NB - 1] as number), CALL.min, CALL.max);
     setSt((s) => ({ ...s, d: B, g, cur: g, revealed: true }));
@@ -183,7 +176,6 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
   // Start over keeps this run's call as a ghost, so the next run can be compared with it.
   const restart = () => {
     clearTimers();
-    setKbArmed(false);
     setInstant(false);
     setPhase(0);
     setSt((s) => fresh(s.g ?? s.prev));
@@ -226,12 +218,11 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
             phase={phase}
             instant={instant}
             ghost={st.prev}
-            kbFocus={kbFocus}
             label={chartLabel}
           />
         </div>
 
-        {/* Instruction or result, then the keyboard alternative to drawing, then the buttons (set a line, then check it). */}
+        {/* Instruction or result, then the slider alternative to drawing, then the buttons (set a line, then check it). */}
         <div className="mt-6 min-w-0 max-w-measure lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:mt-0">
           <noscript>
             <CallAnswer end={end} />
@@ -257,16 +248,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
             </div>
 
             {!skipped && (
-              <div
-                className="mt-4 max-w-72"
-                onFocus={(e) => {
-                  if ((e.target as HTMLElement).matches(":focus-visible")) {
-                    setKbFocus(true);
-                    if (!st.revealed) setKbArmed(true); // a keyboard visitor can check the line as it stands
-                  }
-                }}
-                onBlur={() => setKbFocus(false)}
-              >
+              <div className="mt-4 max-w-72">
                 <SliderField
                   label="Or set the end point"
                   valueText={(st.revealed ? st.g != null : hasLine) ? pct(value) : ""}
@@ -278,15 +260,6 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
                   value={[value]}
                   disabled={st.revealed}
                   onValueChange={(v) => setValue(v[0])}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (!st.revealed) {
-                        check();
-                        goRef.current?.focus({ preventScroll: true });
-                      }
-                    }
-                  }}
                 />
               </div>
             )}
@@ -295,7 +268,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
               <Button
                 ref={goRef}
                 variant="outline"
-                aria-disabled={st.revealed || canCheck ? undefined : true}
+                aria-disabled={st.revealed || hasLine ? undefined : true}
                 onClick={st.revealed ? restart : check}
               >
                 {st.revealed ? "Start over" : "Check my line"}

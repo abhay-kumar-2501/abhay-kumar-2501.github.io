@@ -72,12 +72,6 @@ export type LiveLineSeries = {
 };
 
 export type LiveLineHandle = {
-  /** Move Liveline's crosshair to x (px from the plot container's left edge), e.g. for keyboard scrubbing. */
-  scrubTo: (x: number) => void;
-  /** Hide the crosshair. */
-  clearScrub: () => void;
-  /** Width of the plot container in px (0 before mount). */
-  width: () => number;
   /**
    * Copy the current frame into a still canvas kept in the same box, so the caller can unmount Liveline (stop
    * its draw loop) while the chart looks exactly the same. Returns false if there was nothing to copy.
@@ -237,8 +231,6 @@ export function LiveLine({
     return adaptLivelineCanvas(canvas, () => adapterOpts.current);
   }, [mounted, instanceKey, fontFamily]);
 
-  const container = () => plotRef.current?.querySelector("canvas:not([data-still])")?.parentElement ?? null;
-
   /* Touch: let vertical swipes scroll the page (see the header). */
   useEffect(() => {
     const el = plotRef.current;
@@ -322,18 +314,6 @@ export function LiveLine({
   useImperativeHandle(
     ref,
     () => ({
-      scrubTo(x: number) {
-        const c = container();
-        if (!c) return;
-        const r = c.getBoundingClientRect();
-        c.dispatchEvent(new MouseEvent("mousemove", { clientX: r.left + x, clientY: r.top + r.height / 2 }));
-      },
-      clearScrub() {
-        container()?.dispatchEvent(new MouseEvent("mouseleave"));
-      },
-      width() {
-        return plotRef.current?.getBoundingClientRect().width ?? 0;
-      },
       capture() {
         const src = plotRef.current?.querySelector<HTMLCanvasElement>("canvas:not([data-still])");
         const dst = stillRef.current;

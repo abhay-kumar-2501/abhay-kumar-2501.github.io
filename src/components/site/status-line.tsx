@@ -8,7 +8,7 @@ import { TextLink } from "@/components/content/links";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { ResumeLink } from "@/components/site/resume";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { LOCATION, NOW, QUESTIONS, formatMetaDate } from "@/lib/site";
+import { LOCATION, NOW, formatMetaDate } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const ABOUT_NOW = "/about#now";
@@ -29,7 +29,7 @@ function AsOf({ className }: { className?: string }) {
  * The status line (from 768px, after the wordmark): NOW.line in muted small text with a caret. Click, tap, Enter
  * or Space opens a Radix popover (never hover) whose top row sits exactly over the line and unfolds from it
  * (`animate-unfold`, globals.css); it closes with the usual 100ms fade. The panel lists Studying, Working on (only
- * when NOW.workingOn is set), Asking, Open to and Based in, then Copy email, Résumé (PDF) and Go to About, then
+ * when NOW.workingOn is set), Open to and Based in, then Copy email, Résumé (PDF) and Go to About, then
  * "As of" NOW.asOf. Escape, outside click, the top row, the two links and any route change close it; focus returns
  * to the line, or to <main> if the line is hidden by then. The trigger carries `data-now-as-of` so postbuild can
  * warn when NOW is old.
@@ -61,7 +61,6 @@ export function StatusLine({ className }: { className?: string }) {
   const rows: { label: string; value: string }[] = [
     { label: "Studying", value: NOW.studying.join(", ") },
     ...(NOW.workingOn ? [{ label: "Working on", value: NOW.workingOn }] : []),
-    { label: "Asking", value: QUESTIONS[NOW.asking].text },
     { label: "Open to", value: NOW.openTo },
     { label: "Based in", value: LOCATION },
   ];
