@@ -7,10 +7,10 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { fnId, fnRefId } from "@/components/content/footnote-ids";
 
 /**
- * Footnote marker: a superscript numeral in green (no pill) inside a 24×24 hit area. It is a real
+ * Footnote marker: a superscript numeral in green at the fixed caption size (no pill) inside a 24x24 hit area. It is a real
  * anchor to the note in <FootnoteList>, so it works without JS; with JS a click opens a popover with the note and
  * "Go to note". Pass the same note text you give the list.
- * `…lost to buy-and-hold<FootnoteRef n={1} note="Total return, dividends reinvested." />.`
+ * `...lost to buy and hold<FootnoteRef n={1} note="Total return, dividends reinvested." />.`
  */
 export function FootnoteRef({ n, note, prefix }: { n: number; note: ReactNode; prefix?: string }) {
   const [open, setOpen] = useState(false);
@@ -21,7 +21,7 @@ export function FootnoteRef({ n, note, prefix }: { n: number; note: ReactNode; p
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <sup className="relative top-[-0.1em] align-super text-[max(0.75em,13px)] leading-none">
+        <sup className="relative top-[-0.1em] align-super type-caption leading-none">
           <a
             ref={anchorRef}
             id={fnRefId(n, prefix)}
@@ -34,7 +34,7 @@ export function FootnoteRef({ n, note, prefix }: { n: number; note: ReactNode; p
               e.preventDefault();
               setOpen((o) => !o);
             }}
-            className="relative -mx-0.5 inline-block rounded-[2px] px-0.5 font-medium text-primary no-underline after:absolute after:top-1/2 after:left-1/2 after:size-6 after:-translate-x-1/2 after:-translate-y-1/2 hover:underline"
+            className="relative -mx-0.5 inline-block rounded-[2px] px-0.5 font-semibold text-primary no-underline after:absolute after:top-1/2 after:left-1/2 after:size-6 after:-translate-x-1/2 after:-translate-y-1/2 hover:underline"
           >
             {n}
           </a>

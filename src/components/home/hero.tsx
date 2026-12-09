@@ -1,56 +1,58 @@
-import { DownloadSimple } from "@phosphor-icons/react/dist/ssr";
-
-import { ExternalLink, TextLink } from "@/components/content/links";
-import { Button } from "@/components/ui/button";
-import { EMAIL_HREF, LINKEDIN_URL, RESUME_BUTTON_LABEL, RESUME_PATH } from "@/lib/site";
-import { CallAnswer } from "./call-answers";
-import { MakeTheCall } from "./make-the-call";
+import { ExternalLink, Ledger, Portrait, TextLink } from "@/components/content";
+import { CopyEmailButton, ResumeButton } from "@/components/site";
+import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
 
 /**
- * Home hero (design audit P1-2, direction 4): the name, one sentence, one action row (the résumé button and three
- * text links), two plain fact lines on the left (columns 1–5); "Make the call" on the right (columns 6–12).
- * Below 1024px they stack, the person first.
+ * Home hero: everything a first-time reader needs without scrolling.
+ * - Columns 1 to 7: the name, one sentence (school, majors, class year), the résumé button and three text links.
+ * - Columns 9 to 12 from 1024px: the ledger, a short ruled statement of the facts (degrees, graduation, GPA, what
+ *   he is looking for, email), top-aligned to the name's cap height. Below 1024px it stacks under the links.
+ * - The portrait renders nothing until PORTRAIT.src is set in @/lib/site. Then: 200px wide (4:5) above the ledger
+ *   from 1024px; 96px wide left of the name below that, so the ledger stays above the fold on a phone.
  */
 export function Hero() {
   return (
-    <div className="site-grid gap-y-16 pt-page-top">
-      <header className="col-span-full lg:col-span-5">
-        <h1 className="type-display">Abhay Kumar</h1>
-        <p className="mt-6 max-w-lede type-lede">
-          I study finance and economics. When I can’t answer a question, I build something to test it, and I ask
-          people who know more.
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 type-small">
-          <Button asChild>
-            <a href={RESUME_PATH} download>
-              <DownloadSimple aria-hidden />
-              {RESUME_BUTTON_LABEL}
-            </a>
-          </Button>
-          <TextLink href="/work">See the work</TextLink>
-          <a href={EMAIL_HREF} className="link rounded-[2px]">
-            Email
-          </a>
-          <ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>
+    <header className="site-grid pt-page-top">
+      <div className="col-span-full lg:col-span-7">
+        <div className="flex items-end gap-4">
+          <Portrait width={96} className="shrink-0 lg:hidden" />
+          <h1 className="type-display">Abhay Kumar</h1>
         </div>
-
-        <p className="mt-6 max-w-lede type-small text-muted-foreground">
-          Open to internships in finance, consulting and research.
+        <p className="mt-6 max-w-lede type-lede">
+          I&apos;m a finance and economics student at Penn State, class of 2028. When I can&apos;t answer a question,
+          I build something to test it and ask people who know more.
         </p>
-        <p className="mt-1 max-w-lede type-small text-muted-foreground">
-          Double major in finance and economics, Penn State, class of 2028. GPA 3.99 of 4.00.
-        </p>
-      </header>
 
-      <div className="col-span-full min-w-0 lg:col-span-7 lg:col-start-6">
-        <MakeTheCall />
-        <noscript>
-          <div className="mt-4">
-            <CallAnswer />
-          </div>
-        </noscript>
+        <div className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <ResumeButton className="w-full sm:w-auto" />
+          <p className="flex flex-wrap gap-x-6 type-small [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
+            <TextLink href="/work">See my work</TextLink>
+            <ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>
+            <ExternalLink href={GITHUB_URL}>GitHub</ExternalLink>
+          </p>
+        </div>
       </div>
-    </div>
+
+      <div className="col-span-full mt-6 max-w-measure lg:col-span-4 lg:col-start-9 lg:mt-0 lg:max-w-none lg:pt-3">
+        <Portrait width={200} preload className="mb-6 hidden lg:block" />
+        <Ledger
+          rows={[
+            { label: "Degrees", value: "B.S. Finance and B.S. Economics" },
+            { label: "Graduating", value: "May 2028 (expected)" },
+            { label: "GPA", value: "3.99 of 4.00", figure: true },
+            { label: "Looking for", value: "Internships in finance, consulting and research" },
+            {
+              label: "Email",
+              value: (
+                <a href={EMAIL_HREF} className="link rounded-[2px]">
+                  {EMAIL}
+                </a>
+              ),
+              action: <CopyEmailButton className="-ml-1" />,
+            },
+          ]}
+        />
+      </div>
+    </header>
   );
 }

@@ -2,12 +2,13 @@ import Link from "next/link";
 
 import { MobileMenu } from "@/components/site/mobile-menu";
 import { NavLinks } from "@/components/site/nav-links";
+import { ResumeLink } from "@/components/site/resume";
 import { ThemeButton } from "@/components/site/theme";
-import { RESUME_LABEL, RESUME_PATH, SITE_NAME } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 
 /**
  * Site header: static (not sticky), page-coloured, no bottom border. 64px desktop / 56px mobile.
- * Wordmark (home link) left; Work, Record, About, Résumé (PDF) and the theme button right; "Menu" below 768px.
+ * Wordmark (home link) left; Work, Experience, About, Résumé (PDF) and the theme button right; "Menu" below 768px.
  */
 export function SiteHeader() {
   return (
@@ -19,9 +20,7 @@ export function SiteHeader() {
         <nav aria-label="Primary">
           <NavLinks />
         </nav>
-        <a href={RESUME_PATH} className="nav-link rounded-sm type-small">
-          {RESUME_LABEL}
-        </a>
+        <ResumeLink tone="quiet" className="type-small" />
         <ThemeButton className="-mr-2.5 -ml-2" />
       </div>
       <MobileMenu className="md:hidden" />

@@ -8,12 +8,14 @@
 //     load or run code comes after the CSP meta).
 //  c. Self-check: exit non-zero if any inline script is not covered by its page's CSP, the CSP meta is not at the
 //     top of <head>, an expected file is missing, a file from the old static site leaked into out/, or a page
-//     shows an em dash (the site's copy rule; data blocks and scripts are not checked).
-//  Old share and icon URLs (/assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf) are kept
-//  alive by copying the current files there.
+//     shows a banned punctuation character in its visible text, title, description or an aria-label/alt/title
+//     attribute (the site's copy rule; scripts and data blocks are not checked).
+//  d. Next's internal /_not-found route is deleted (404.html is the one 404 page; the copy would answer 200).
+//  Old share and icon URLs (/resume.pdf, /assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf)
+//  are kept alive by copying the current files there; the résumé copies must be byte-identical.
 // Node built-ins only.
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,6 +40,7 @@ const EXPECTED_FILES = [
   ".nojekyll",
   "robots.txt",
   "sitemap.xml",
+  "Abhay_Kumar_Resume.pdf",
   "resume.pdf",
   "theme.js",
   "favicon.svg",
@@ -54,7 +57,8 @@ const ALLOWED_UNDER_ASSETS = new Set(["assets/docs/Abhay_Kumar_Resume.pdf", "ass
 
 // Old URL -> current file in out/.
 const LEGACY_COPIES = [
-  ["resume.pdf", "assets/docs/Abhay_Kumar_Resume.pdf"],
+  ["Abhay_Kumar_Resume.pdf", "resume.pdf"],
+  ["Abhay_Kumar_Resume.pdf", "assets/docs/Abhay_Kumar_Resume.pdf"],
   ["og.png", "assets/og.png"],
   ["favicon.svg", "assets/favicon.svg"],
 ];
@@ -175,10 +179,47 @@ function checkHtml(html, file) {
   }
   // Old-site markers.
   if (/assets\/(?:js|css)\//.test(html)) fail(`${file}: references old-site assets/js or assets/css`);
-  // Copy rule: no em dash in anything a visitor sees or hears (text, titles, meta descriptions, attributes).
-  const visible = html.replace(SCRIPT_RE, "");
-  const at = visible.indexOf("\u2014");
-  if (at >= 0) fail(`${file}: em dash in page output near ${JSON.stringify(visible.slice(Math.max(0, at - 50), at + 10))}`);
+  // Copy rule: none of BANNED in anything a visitor sees or hears (text, <title>, meta descriptions, aria-label,
+  // alt, title and placeholder attributes). U+2212 (the minus sign of a number) is allowed.
+  for (const { where, text } of visibleStrings(html)) {
+    const m = BANNED.exec(text);
+    if (m) fail(`${file}: banned character U+${m[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} in ${where} near ${JSON.stringify(text.slice(Math.max(0, m.index - 40), m.index + 10))}`);
+  }
+}
+
+// ---------- visible-text check ----------
+
+// em dash, en dash, ellipsis, curly single and double quotes (also the low and reversed forms), dagger, section
+// sign, arrows, multiplication sign, almost-equal, plus-minus, tilde, middle dot.
+const BANNED = /[\u2014\u2013\u2026\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u2020\u00A7\u2192\u2190\u00D7\u2248\u00B1~\u00B7]/;
+const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00A0" };
+const decode = (t) =>
+  t
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n) => NAMED_ENTITIES[n.toLowerCase()] ?? m);
+
+/** The strings a visitor sees or hears: body text, <title>, meta description and social titles, and a few attributes. */
+function visibleStrings(html) {
+  const out = [];
+  const noCode = html.replace(SCRIPT_RE, "").replace(/<style\b[\s\S]*?<\/style\s*>/gi, "").replace(/<!--[\s\S]*?-->/g, "");
+  const title = /<title>([\s\S]*?)<\/title>/i.exec(noCode);
+  if (title) out.push({ where: "<title>", text: decode(title[1]) });
+  for (const m of noCode.matchAll(/<meta\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
+    const key = attr(m[1], "name") ?? attr(m[1], "property");
+    if (key && /^(description|og:title|og:description|og:image:alt|twitter:title|twitter:description|twitter:image:alt)$/i.test(key)) {
+      out.push({ where: `meta ${key}`, text: decode(attr(m[1], "content") ?? "") });
+    }
+  }
+  for (const m of noCode.matchAll(/<[a-z][\w:-]*((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
+    for (const name of ["aria-label", "aria-description", "alt", "title", "placeholder"]) {
+      const v = attr(m[1], name);
+      if (v) out.push({ where: `${name} attribute`, text: decode(v) });
+    }
+  }
+  const body = noCode.replace(/<head\b[\s\S]*?<\/head\s*>/i, "").replace(/<[^>]*>/g, " ");
+  out.push({ where: "page text", text: decode(body) });
+  return out;
 }
 
 function oldSiteHtml() {
@@ -202,6 +243,9 @@ for (const [from, to] of LEGACY_COPIES) {
   mkdirSync(dirname(join(OUT, to)), { recursive: true });
   copyFileSync(join(OUT, from), join(OUT, to));
 }
+
+// d. Next's internal /_not-found route: 404.html is the only 404 page (this copy would be served with 200).
+for (const name of readdirSync(OUT)) if (name.startsWith("_not-found")) rmSync(join(OUT, name), { recursive: true, force: true });
 
 // a. X.html + X/ -> X/index.html
 let copied = 0;
@@ -233,6 +277,11 @@ if (frameSrc.join(" ") !== [...FRAME_ORIGINS].sort().join(" ")) {
 }
 
 for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing expected file out/${f}`);
+for (const [from, to] of LEGACY_COPIES) {
+  if (existsSync(join(OUT, to)) && !readFileSync(join(OUT, from)).equals(readFileSync(join(OUT, to)))) {
+    fail(`out/${to} differs from out/${from}`);
+  }
+}
 
 const oldHtml = oldSiteHtml();
 for (const file of walk(OUT)) {

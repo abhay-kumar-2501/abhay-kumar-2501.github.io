@@ -1,7 +1,6 @@
 /**
- * The record, ported word for word from record.html (entries, dates, bullets) and assets/js/record.js
- * (organisation websites). Dates: `from`/`to` are the old entries' data-from/data-to ("YYYY-MM"); `dates` is the
- * old visible date, re-set in the site's format (AGENTS.md "Labels").
+ * The entries on the Experience page: dates, bullets and organisation websites. `from`/`to` are "YYYY-MM" and place
+ * the bars on the timeline; `dates` is the visible date, written as "Jan to May 2026" (design-v2 section 7a).
  */
 import type { ToolId } from "@/lib/tools";
 
@@ -11,23 +10,23 @@ export type Site = { url: string; name: string };
 export type ToolLine = { tool: ToolId; name: string; text: string };
 
 export type Entry = {
-  /** Old element id: other pages link to /record#<id>. Keep. */
+  /** Element id: other pages link to /record#<id>. Keep. */
   id: string;
-  /** Lane label on the timeline (old data-short). */
+  /** Lane label on the timeline. */
   short: string;
   from: string;
   /** "present" for open-ended. */
   to: string;
-  /** A single event (old data-point): drawn as a mark, not a bar. */
+  /** A single event: drawn as a mark, not a bar. */
   point?: boolean;
-  /** Dated by year only (old data-approx): the months on the timeline are not on the record. */
+  /** Dated by year only: the months on the timeline are not on the record. */
   approx?: boolean;
   dates: string;
   category: string;
   org: string;
   role: string;
   bullets: readonly string[];
-  /** Muted context line after the bullets (old li.note). */
+  /** Muted context line after the bullets. */
   note?: string;
   tools?: readonly ToolLine[];
   link?: { href: string; label: string };
@@ -37,16 +36,16 @@ export type Entry = {
 export const ENTRIES: readonly Entry[] = [
   {
     id: "r-dining",
-    short: "Dining manager",
+    short: "Student manager, dining",
     from: "2024-10",
     to: "present",
-    dates: "Oct 2024 – present",
+    dates: "Oct 2024 to present",
     category: "Work, leadership",
     org: "Penn State Auxiliary & Business Services",
     role: "Senior Student Manager",
     bullets: [
       "Control labor spend across 200+ weekly shifts using demand forecasts and labor cost analysis.",
-      "Direct 40+ employees per shift in a ~250-staff campus dining facility.",
+      "Direct 40+ employees per shift in a campus dining facility with about 250 staff.",
       "Trained 25+ new hires by standardizing onboarding: service, food safety and POS.",
     ],
     site: {
@@ -65,11 +64,11 @@ export const ENTRIES: readonly Entry[] = [
     org: "Penn State THON",
     role: "Dancer Relations Committee Member, Administrative Lead",
     bullets: [
-      "Member of a 28-person Dancer Relations committee, one of THON’s many committees.",
+      "Member of a 28-person Dancer Relations committee, one of THON's many committees.",
       "Administrative lead for that committee.",
       "Supported engagement for 700+ dancers.",
     ],
-    note: "Context: the $17.7M is THON 2025’s total, raised by the whole organization. My part was one Dancer Relations committee, and its administrative side.",
+    note: "Context: THON 2025 raised $17.7M across the whole organization. My part was one Dancer Relations committee and its administrative side.",
     site: { url: "https://thon.org/", name: "Penn State THON" },
   },
   {
@@ -77,18 +76,18 @@ export const ENTRIES: readonly Entry[] = [
     short: "Nittany Markets",
     from: "2025-09",
     to: "2026-05",
-    dates: "Sep 2025 – May 2026",
+    dates: "Sep 2025 to May 2026",
     category: "Research",
     org: "Nittany Markets Analysis Association",
     role: "Active Member",
-    bullets: ["Presented market outlooks to 100+ members at general body meetings.", "Macro and equity trend analysis."],
+    bullets: ["Presented market outlooks to 100+ members at general body meetings.", "Covered macro and equity trends."],
   },
   {
     id: "r-vita",
     short: "VITA tax prep",
     from: "2025-09",
     to: "2026-05",
-    dates: "Sep 2025 – May 2026",
+    dates: "Sep 2025 to May 2026",
     category: "Service",
     org: "Penn State VITA",
     role: "Volunteer",
@@ -99,14 +98,14 @@ export const ENTRIES: readonly Entry[] = [
     short: "Sentiment study",
     from: "2026-01",
     to: "2026-05",
-    dates: "Jan–May 2026",
+    dates: "Jan to May 2026",
     category: "Research",
     org: "Class project, Data Science for Finance",
     role: "News Sentiment Analysis of S&P 500 Returns",
     bullets: [
-      "With a teammate, tested whether daily sentiment from ~6.5M news stories predicts next-day S&P 500 returns, in Python.",
+      "With a teammate, tested whether daily sentiment from about 6.5M news stories predicts next-day S&P 500 returns, in Python.",
       "Built a 15-feature Elastic Net (LASSO and Ridge penalties combined), tuned with time-series cross-validation.",
-      "On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy-and-hold. What looked like skill early on was noise; the holdout is the result.",
+      "On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy and hold. What looked like skill early on was noise; the holdout is the result.",
     ],
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
@@ -115,7 +114,7 @@ export const ENTRIES: readonly Entry[] = [
     short: "Research assistant",
     from: "2026-05",
     to: "2026-08",
-    dates: "May–Aug 2026",
+    dates: "May to Aug 2026",
     category: "Research",
     org: "Smeal College of Business",
     role: "Undergraduate Research Assistant",
@@ -136,14 +135,14 @@ export const ENTRIES: readonly Entry[] = [
     dates: "2026",
     category: "Research",
     org: "Independent projects",
-    role: "Six tools, built to find things out",
+    role: "Six tools I built",
     bullets: [],
     tools: [
       { tool: "meridian", name: "MERIDIAN", text: "any of 970 US industries, county by county; builds a 12-slide deck and an Excel databook." },
-      { tool: "veritas", name: "VERITAS", text: "checks what a company’s managers said in its SEC filings against its own numbers; a 0–100 consistency score and a PDF summary." },
-      { tool: "tie-out", name: "Tie-Out", text: "checks how much of a merger’s purchasing savings holds up; on the demo merger, a $32M quick estimate becomes $6–13M." },
+      { tool: "veritas", name: "VERITAS", text: "checks what a company's managers said in its SEC filings against its own numbers; a consistency score from 0 to 100 and a PDF summary." },
+      { tool: "tie-out", name: "Tie-Out", text: "checks how much of a merger's purchasing savings holds up; on the demo merger, a $32M quick estimate becomes $6M to $13M." },
       { tool: "lookthrough", name: "Lookthrough", text: "shows how much of a retirement fund rides on AI data centers; $1.7T promised by six builders." },
-      { tool: "riverbank", name: "Riverbank", text: "a Texas Hold’em helper that says fold, call or raise; win odds at ±0.6 pts (30,000 deals), a learned layer trained on 543,000 simulated decisions." },
+      { tool: "riverbank", name: "Riverbank", text: "a Texas Hold'em helper that says fold, call or raise; win odds within 0.6 points (30,000 deals), a learned layer trained on 543,000 simulated decisions." },
       { tool: "flight-deck", name: "Flight Deck", text: "a browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides." },
     ],
     link: { href: "/work#tools", label: "See the six tools" },
@@ -153,23 +152,23 @@ export const ENTRIES: readonly Entry[] = [
     short: "LEAP mentor",
     from: "2026-06",
     to: "2026-08",
-    dates: "Jun–Aug 2026",
+    dates: "Jun to Aug 2026",
     category: "Leadership, service",
     org: "Learning Edge Academic Program",
     role: "LEAP Mentor",
-    bullets: ["Mentored ~70 of 2,500 first-year students.", "Ran weekly study groups alongside instructors and staff."],
+    bullets: ["Mentored about 70 of 2,500 first-year students.", "Ran weekly study groups alongside instructors and staff."],
     site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program" },
   },
 ];
 
 export const HONORS = [
-  "Dean’s List, 4 of 4 semesters",
+  "Dean's List, 4 of 4 semesters",
   "The President Walker Award",
   "Campus Dining Leadership Award",
 ] as const;
 
 /**
- * Skills as one line, in the résumé's order and wording (public/resume.pdf). PowerPoint has no stated scope there,
+ * Skills as one line, in the résumé's order and wording (the PDF). PowerPoint has no stated scope there,
  * so it has no parentheses here.
  */
 export const SKILLS = "Excel (modeling, pivots), Python (pandas, scikit-learn), SQL (basic), PowerPoint, Bloomberg (familiar).";

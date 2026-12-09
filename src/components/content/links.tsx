@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 
@@ -14,7 +14,7 @@ const toneClass: Record<Tone, string> = {
 /**
  * Internal link. `tone="prose"` (default): green, 1px underline at 40%, full and 2px on hover.
  * `tone="quiet"`: navigation style (muted, no underline, ink on hover). Internal links never get an icon.
- * `<TextLink href="/record#education">GPA 3.99 of 4.00</TextLink>`
+ * `<TextLink href="/record#edu-h">GPA 3.99 of 4.00</TextLink>`
  */
 export function TextLink({
   tone = "prose",
@@ -26,26 +26,24 @@ export function TextLink({
 
 /**
  * External link: opens a new tab, gets the 14px ArrowUpRight mark and a visually hidden "(opens in a new tab)",
- * and rel="noopener noreferrer". Pass `icon` for a leading brand mark (LinkedinLogo / GithubLogo, 16px).
+ * and rel="noopener noreferrer". No brand marks: the word alone carries the link.
  * `<ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>`
  */
 export function ExternalLink({
   href,
   children,
   tone = "prose",
-  icon,
   className,
   ...props
-}: Omit<ComponentProps<"a">, "target" | "rel"> & { href: string; tone?: Tone; icon?: ReactNode }) {
+}: Omit<ComponentProps<"a">, "target" | "rel"> & { href: string; tone?: Tone }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(toneClass[tone], "rounded-[2px]", icon && "inline-flex items-center gap-1.5", className)}
+      className={cn(toneClass[tone], "rounded-[2px]", className)}
       {...props}
     >
-      {icon}
       {children}
       <ArrowUpRight aria-hidden className="ml-0.5 inline-block size-3.5 align-[-0.1em]" />
       <span className="sr-only"> (opens in a new tab)</span>

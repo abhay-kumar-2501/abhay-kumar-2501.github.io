@@ -1,0 +1,43 @@
+import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+export type LedgerRow = {
+  label: ReactNode;
+  value: ReactNode;
+  /** A figure (GPA): tabular lining numerals at weight 600. */
+  figure?: boolean;
+  /** Rendered under the value (e.g. <CopyEmailButton />). */
+  action?: ReactNode;
+};
+
+/**
+ * The home hero's ruled statement of first-glance facts: label left, value right, a strong top rule, hairline
+ * rules between rows and an accountant's double rule under the last row. The rules are CSS borders on
+ * pseudo-elements (`rule-t` / `rule-b` in globals.css) that fade out over the last 3rem on the right, where they
+ * run into space. No background, radius or shadow. Used once, on Home.
+ * `<Ledger rows={[{ label: "GPA", value: "3.99 of 4.00", figure: true }, { label: "Email", value: <a ...>, action: <CopyEmailButton /> }]} />`
+ */
+export function Ledger({ rows, className }: { rows: readonly LedgerRow[]; className?: string }) {
+  return (
+    <dl className={cn("rule-t [--rule-color:var(--border-strong)] [--rule-fade:3rem]", className)}>
+      {rows.map((row, i) => (
+        <div
+          key={i}
+          className={cn(
+            "grid rule-b grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 py-2 [--rule-fade:3rem] max-[22.5rem]:grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:py-3",
+            i === rows.length - 1
+              ? "pb-3 [--rule-color:var(--border-strong)] [--rule-style:double] [--rule-width:3px] sm:pb-4"
+              : "[--rule-color:var(--border)]"
+          )}
+        >
+          <dt className="type-small pt-[0.15em] text-muted-foreground">{row.label}</dt>
+          <dd className="min-w-0 [overflow-wrap:anywhere]">
+            <span className={cn(row.figure && "tabular font-semibold")}>{row.value}</span>
+            {row.action && <div className="mt-1">{row.action}</div>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

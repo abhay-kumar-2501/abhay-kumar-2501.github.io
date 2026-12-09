@@ -14,7 +14,7 @@
  */
 import raw from "@/data/sentiment.json";
 
-/** U+2212 MINUS SIGN. Negative figures always carry it (plan §3), never a hyphen. */
+/** U+2212 MINUS SIGN. Negative figures always carry it, never a hyphen. The one source for the site. */
 export const MINUS = "−";
 
 /* ------------------------------------------------------------------ dates */
@@ -33,18 +33,6 @@ export function decimalYearToDate(y: number): Date {
   return new Date(Date.UTC(year, month0, day));
 }
 
-/** Calendar date -> decimal, month-uniform year (the file's own formula). */
-export function dateToDecimalYear(d: Date): number {
-  const year = d.getUTCFullYear();
-  const month0 = d.getUTCMonth();
-  return year + (month0 + (d.getUTCDate() - 0.5) / daysInMonth(year, month0)) / 12;
-}
-
-/** ISO yyyy-mm-dd of a UTC date. */
-export function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
 const fmtCache = new Map<string, Intl.DateTimeFormat>();
 function fmt(opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = JSON.stringify(opts);
@@ -57,15 +45,12 @@ function fmt(opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
 }
 
 /**
- * Format a UTC date. "long" = "Apr 9, 2025", "month" = "Apr 2025", "short" = "Apr 9 '25" (axis ticks: day,
- * month and a two-digit year, so a tick that is not on the 1st is still read correctly).
+ * Format a UTC date. "long" = "Apr 9, 2025", "month" = "Apr 2025", "tick" = axis tick: the year on a January
+ * tick ("2025"), the short month otherwise ("Jul"), as on every chart on the site.
  */
-export function formatDate(d: Date, style: "long" | "month" | "short" = "long"): string {
+export function formatDate(d: Date, style: "long" | "month" | "tick" = "long"): string {
   if (style === "month") return fmt({ month: "short", year: "numeric" }).format(d);
-  if (style === "short") {
-    const md = fmt({ month: "short", day: "numeric" }).format(d);
-    return `${md} ’${String(d.getUTCFullYear()).slice(2)}`;
-  }
+  if (style === "tick") return d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : fmt({ month: "short" }).format(d);
   return fmt({ month: "short", day: "numeric", year: "numeric" }).format(d);
 }
 
@@ -80,11 +65,6 @@ export function formatPercent(fraction: number, digits = 2, { plus = true }: { p
   if (Number(s) === 0) return `${s}%`;
   if (fraction < 0) return `${MINUS}${s}%`;
   return plus ? `+${s}%` : `${s}%`;
-}
-
-/** Growth of $1 -> change from $1 as a fraction (1.47094 -> 0.47094). */
-export function growthToChange(growth: number): number {
-  return growth - 1;
 }
 
 /** Growth of $1 -> change in percentage points, the unit the charts plot (1.47094 -> 47.094). */
@@ -139,14 +119,6 @@ export const accuracyRows: readonly AccuracyRow[] = raw.rolling_accuracy.rows.ma
   return { year, date: decimalYearToDate(year), accuracy };
 });
 
-export const periods = {
-  validation: raw.validation.period,
-  holdout: raw.holdout.period,
-} as const;
-
-/** Provenance note from the data file. */
-export const sourceNote: string = raw.source;
-
 /* --------------------------------------------------------------- reported */
 
 /** The report's exact headline figures (fractions). Quote these, not recomputed values, in prose. */
@@ -157,31 +129,6 @@ export const reported = {
 } as const;
 
 /* ---------------------------------------------------------------- helpers */
-
-/** Rows whose decimal year is within [from, to] (inclusive). */
-export function rowsBetween<T extends { year: number }>(rows: readonly T[], from: number, to: number): T[] {
-  return rows.filter((r) => r.year >= from - 1e-9 && r.year <= to + 1e-9);
-}
-
-/** Divide both series by their values at `index`, so that row starts at $1. Returns new rows. */
-export function rebase(rows: readonly GrowthRow[], index = 0): GrowthRow[] {
-  const base = rows[index];
-  if (!base) return [];
-  return rows.map((r) => ({ ...r, buyHold: r.buyHold / base.buyHold, strategy: r.strategy / base.strategy }));
-}
-
-/** Index of the row nearest to `year` (binary search; rows must be sorted by year). */
-export function nearestIndex<T extends { year: number }>(rows: readonly T[], year: number): number {
-  let lo = 0;
-  let hi = rows.length - 1;
-  if (hi < 0) return -1;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (rows[mid].year < year) lo = mid;
-    else hi = mid;
-  }
-  return Math.abs(rows[lo].year - year) <= Math.abs(rows[hi].year - year) ? lo : hi;
-}
 
 export type Drawdown = { peak: GrowthRow; trough: GrowthRow; drawdown: number };
 
@@ -212,33 +159,4 @@ export function extremeRow<T extends { year: number }, K extends keyof T>(
     if (!best || (kind === "max" ? r[key] > best[key] : r[key] < best[key])) best = r;
   }
   return best;
-}
-
-/**
- * Decimate a series for drawing only: per bucket keep the first, the min and the max point (in order), and
- * always keep the first and last rows. End points and every local extreme a bucket can show are preserved;
- * nothing is interpolated. Returns indices into `values`.
- */
-export function decimateIndices(values: readonly number[][], buckets: number): number[] {
-  const n = values[0]?.length ?? 0;
-  if (n <= buckets * 3) return Array.from({ length: n }, (_, i) => i);
-  const keep = new Set<number>([0, n - 1]);
-  const size = (n - 2) / buckets;
-  for (let b = 0; b < buckets; b++) {
-    const start = 1 + Math.floor(b * size);
-    const end = Math.min(n - 1, 1 + Math.floor((b + 1) * size));
-    if (end <= start) continue;
-    keep.add(start);
-    for (const series of values) {
-      let lo = start;
-      let hi = start;
-      for (let i = start; i < end; i++) {
-        if (series[i] < series[lo]) lo = i;
-        if (series[i] > series[hi]) hi = i;
-      }
-      keep.add(lo);
-      keep.add(hi);
-    }
-  }
-  return [...keep].sort((a, b) => a - b);
 }

@@ -8,61 +8,80 @@
 
 /* =====================================================================
    DESIGN TOKENS: the one place colour values live. Light = :root (default), dark = :root[data-theme="dark"];
-   keep both lists in the same order. Plain hex so canvas code can read them with
-   getComputedStyle(document.documentElement).getPropertyValue("--series-2").
-   Contrast (WCAG 2.2, checked for both themes): every text colour below passes 4.5:1 on background, raised,
-   sunken and accent; --border-strong passes 3:1 against all four. --border and --grid are decorative only.
+   keep both lists in the same order. Every colour is a literal OKLCH value (no var() inside, no relative colour
+   syntax), so canvas code can read it with getComputedStyle(document.documentElement).getPropertyValue("--series-2")
+   and parse it (charts/use-chart-colors.ts paints it into a 1px canvas and reads back sRGB, alpha included).
+   The ground is a neutral warm paper white (light) and a neutral near-black (dark), hue 85 at very low chroma.
+   Green is the accent only: links, the primary button, focus, slider fill, chart accent. Borders, gridlines and
+   the hover wash are ink with alpha, so they blend with whatever surface is behind them. In dark, depth comes
+   from lighter surfaces (raised is a step above the ground), not from shadows.
+   Contrast (WCAG 2.2, alpha composited, against background / raised / sunken / accent-on-background):
+     light: foreground 15.7/16.4/14.5/14.0, muted 7.2/7.6/6.7/6.4, subtle 5.5/5.7/5.1/4.9, primary 6.3/6.6/5.8/5.6,
+            negative 6.1/6.3/5.6/5.4, series-2 5.6/5.9/5.2/5.0, series-3 5.6/5.9/5.2/5.0, neutral 5.2/5.5/4.8/4.7,
+            border-strong 3.4/3.4/3.3/3.3, primary-foreground on primary 6.5, foreground on selection 11.7.
+     dark:  foreground 15.0/13.6/15.8/12.5, muted 9.2/8.3/9.7/7.7, subtle 6.7/6.0/7.0/5.6, primary 10.0/9.0/10.5/8.3,
+            negative 7.0/6.3/7.4/5.8, series-2 8.6/7.8/9.0/7.2, series-3 10.2/9.2/10.7/8.5, neutral 6.5/5.9/6.9/5.4,
+            border-strong 3.6/3.5/3.5/3.4, primary-foreground on primary 10.0, foreground on selection 8.0.
+   --border and --grid are decorative only. Re-check the numbers if you change a value.
    ===================================================================== */
 :root {
   color-scheme: light;
 
-  /* shadcn contract. Note the renames: brand green = --primary; shadcn --accent = pale hover wash. */
-  --background: #f4f4ec;            /* page ground (warm paper, low chroma) */
-  --foreground: #1b241f;            /* body and headings */
-  --card: #fbfbf7;                  /* = surface-raised (no Card component; floating layers and fields only) */
-  --card-foreground: #1b241f;
-  --popover: #fbfbf7;
-  --popover-foreground: #1b241f;
-  --primary: #1b674c;               /* green: links, primary button, focus ring, slider fill */
-  --primary-foreground: #f8f8f1;
-  --secondary: #e9e9de;             /* = surface-sunken */
-  --secondary-foreground: #1b241f;
-  --muted: #e9e9de;                 /* = surface-sunken */
-  --muted-foreground: #49534c;      /* secondary text, metadata, captions */
-  --accent: #d6ebdc;                /* hover wash on ghost buttons and menu items, selected row tint */
-  --accent-foreground: #1b241f;
-  --destructive: #ae2e2a;           /* = data-negative */
-  --border: #d6d6cb;                /* decorative only: row dividers, table rules */
-  --input: #78847a;                 /* = border-strong: every control boundary */
-  --ring: #1b674c;
-  --chart-1: #1b241f;
-  --chart-2: #2f62ac;
-  --chart-3: #8a580c;
-  --chart-4: #1b674c;
-  --chart-5: #616862;
+  /* shadcn contract. Note the renames: brand green = --primary; shadcn --accent = neutral ink hover wash. */
+  --background: oklch(0.975 0.005 85);            /* page ground: warm paper white (#f8f7f3) */
+  --foreground: oklch(0.23 0.006 85);             /* body and headings: warm near-black ink (#1e1d1a) */
+  --card: oklch(0.99 0.003 85);                   /* = surface-raised (floating layers and fields only) */
+  --card-foreground: oklch(0.23 0.006 85);
+  --popover: oklch(0.99 0.003 85);
+  --popover-foreground: oklch(0.23 0.006 85);
+  --primary: oklch(0.461 0.086 165);              /* green: links, primary button, focus ring, slider fill */
+  --primary-foreground: oklch(0.985 0.003 85);
+  --secondary: oklch(0.948 0.006 85);             /* = surface-sunken */
+  --secondary-foreground: oklch(0.23 0.006 85);
+  --muted: oklch(0.948 0.006 85);                 /* = surface-sunken */
+  --muted-foreground: oklch(0.44 0.008 85);       /* secondary text, metadata, ledger labels */
+  --accent: oklch(0.23 0.006 85 / 0.06);          /* hover wash on ghost icon buttons and menu items: ink, not green */
+  --accent-foreground: oklch(0.23 0.006 85);
+  --destructive: oklch(0.501 0.165 27);           /* = data-negative */
+  --border: oklch(0.23 0.006 85 / 0.13);          /* decorative only: row rules, ledger row rules */
+  --input: oklch(0.23 0.006 85 / 0.52);           /* = border-strong: every control boundary */
+  --ring: oklch(0.461 0.086 165);
+  --chart-1: oklch(0.23 0.006 85);
+  --chart-2: oklch(0.5 0.13 258);
+  --chart-3: oklch(0.504 0.105 70);
+  --chart-4: oklch(0.461 0.086 165);
+  --chart-5: oklch(0.515 0.008 85);
   --radius: 0.5rem;
 
   /* site tokens */
-  --text-subtle: #5d665f;           /* tertiary text: footnote numbers, axis ticks, timestamps */
-  --border-strong: #78847a;         /* = --input */
-  --surface-raised: #fbfbf7;        /* = --card */
-  --surface-sunken: #e9e9de;        /* = --muted */
-  --selection: #b4ddc3;
+  --text-subtle: oklch(0.505 0.008 85);           /* tertiary text: footnote numbers, axis ticks, source lines */
+  --border-strong: oklch(0.23 0.006 85 / 0.52);   /* = --input; controls, axes, the ledger's top and double rule */
+  --surface-raised: oklch(0.99 0.003 85);         /* = --card */
+  --surface-sunken: oklch(0.948 0.006 85);        /* = --muted */
+  --selection: oklch(0.461 0.086 165 / 0.2);
 
-  /* data (plain hex for canvas) */
-  --series-1: #1b241f;              /* benchmark: buy and hold (ink) */
-  --series-2: #2f62ac;              /* blue: the model or strategy */
-  --series-3: #8a580c;              /* ochre: the visitor's own marks */
-  --series-4: #1b674c;              /* fourth series only */
-  --data-positive: #1b241f;         /* positive figures are ink (accounting convention) */
-  --data-negative: #ae2e2a;         /* negative figures, always with a real minus sign */
-  --data-neutral: #616862;          /* secondary series, reference lines */
-  --grid: #dedfd4;                  /* gridlines (decorative) */
-  --annotation: #49534c;            /* annotation text, leader lines, the holdout split (dashed 4 4) */
+  /* data */
+  --series-1: oklch(0.23 0.006 85);               /* benchmark: buy and hold (ink) */
+  --series-2: oklch(0.5 0.13 258);                /* blue: the model or strategy */
+  --series-3: oklch(0.504 0.105 70);              /* ochre: the visitor's own marks */
+  --series-4: oklch(0.461 0.086 165);             /* fourth series only */
+  --data-positive: oklch(0.23 0.006 85);          /* positive figures are ink (accounting convention) */
+  --data-negative: oklch(0.501 0.165 27);         /* negative figures, always with a real minus sign */
+  --data-neutral: oklch(0.515 0.008 85);          /* secondary series, reference lines */
+  --grid: oklch(0.23 0.006 85 / 0.09);            /* gridlines (decorative) */
+  --annotation: oklch(0.44 0.008 85);             /* annotation text, leader lines, the holdout split */
 
   /* floating layers only (dialog, popover, select menu, toast, sheet, tooltip) */
-  --elevation: 0 1px 2px oklch(0.25 0.016 160 / 0.06), 0 12px 32px -12px oklch(0.25 0.016 160 / 0.22);
-  --overlay: oklch(0.25 0.016 160 / 0.35);
+  --elevation: 0 0 0 1px oklch(0.23 0.006 85 / 0.08), 0 1px 2px oklch(0.23 0.006 85 / 0.06),
+    0 12px 32px -12px oklch(0.23 0.006 85 / 0.2);
+  --overlay: oklch(0.23 0.006 85 / 0.32);
+
+  /* typeface widths (font-stretch). Archivo has a wdth axis; a family without one ignores these (set them to
+     100% when swapping the face in src/lib/fonts.ts). Never hard-code font-stretch outside these tokens. */
+  --font-width-display: 72%;        /* the home name */
+  --font-width-heading: 82%;        /* h1, h2 */
+  --font-width-figure: 62%;         /* case-study fact figures */
+  --font-width-text: 100%;          /* everything else */
 
   /* layout rhythm; mobile first, widened below */
   --gutter: 20px;
@@ -74,48 +93,49 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #131915;
-  --foreground: #eaeae1;
-  --card: #1b221e;
-  --card-foreground: #eaeae1;
-  --popover: #1b221e;
-  --popover-foreground: #eaeae1;
-  --primary: #74d0aa;
-  --primary-foreground: #131915;
-  --secondary: #0c120f;
-  --secondary-foreground: #eaeae1;
-  --muted: #0c120f;
-  --muted-foreground: #b9bcb3;
-  --accent: #193429;
-  --accent-foreground: #eaeae1;
-  --destructive: #f27d72;
-  --border: #2f3833;
-  --input: #6f7a72;
-  --ring: #74d0aa;
-  --chart-1: #eaeae1;
-  --chart-2: #87b3f4;
-  --chart-3: #e8b966;
-  --chart-4: #74d0aa;
-  --chart-5: #959c95;
+  --background: oklch(0.19 0.004 85);             /* neutral near-black (#151412) */
+  --foreground: oklch(0.93 0.006 85);             /* #eae8e3 */
+  --card: oklch(0.235 0.005 85);                  /* raised: one step lighter than the ground */
+  --card-foreground: oklch(0.93 0.006 85);
+  --popover: oklch(0.235 0.005 85);
+  --popover-foreground: oklch(0.93 0.006 85);
+  --primary: oklch(0.79 0.105 165);
+  --primary-foreground: oklch(0.19 0.004 85);
+  --secondary: oklch(0.16 0.004 85);
+  --secondary-foreground: oklch(0.93 0.006 85);
+  --muted: oklch(0.16 0.004 85);
+  --muted-foreground: oklch(0.78 0.008 85);
+  --accent: oklch(0.93 0.006 85 / 0.08);
+  --accent-foreground: oklch(0.93 0.006 85);
+  --destructive: oklch(0.72 0.146 27);
+  --border: oklch(0.93 0.006 85 / 0.13);
+  --input: oklch(0.93 0.006 85 / 0.42);
+  --ring: oklch(0.79 0.105 165);
+  --chart-1: oklch(0.93 0.006 85);
+  --chart-2: oklch(0.76 0.105 258);
+  --chart-3: oklch(0.811 0.115 80);
+  --chart-4: oklch(0.79 0.105 165);
+  --chart-5: oklch(0.685 0.008 85);
 
-  --text-subtle: #9ba099;
-  --border-strong: #6f7a72;
-  --surface-raised: #1b221e;
-  --surface-sunken: #0c120f;
-  --selection: #1a533e;
+  --text-subtle: oklch(0.69 0.008 85);
+  --border-strong: oklch(0.93 0.006 85 / 0.42);
+  --surface-raised: oklch(0.235 0.005 85);
+  --surface-sunken: oklch(0.16 0.004 85);
+  --selection: oklch(0.79 0.105 165 / 0.28);
 
-  --series-1: #eaeae1;
-  --series-2: #87b3f4;
-  --series-3: #e8b966;
-  --series-4: #74d0aa;
-  --data-positive: #eaeae1;
-  --data-negative: #f27d72;
-  --data-neutral: #959c95;
-  --grid: #28302c;
-  --annotation: #b9bcb3;
+  --series-1: oklch(0.93 0.006 85);
+  --series-2: oklch(0.76 0.105 258);
+  --series-3: oklch(0.811 0.115 80);
+  --series-4: oklch(0.79 0.105 165);
+  --data-positive: oklch(0.93 0.006 85);
+  --data-negative: oklch(0.72 0.146 27);
+  --data-neutral: oklch(0.685 0.008 85);
+  --grid: oklch(0.93 0.006 85 / 0.08);
+  --annotation: oklch(0.78 0.008 85);
 
-  --elevation: 0 0 0 1px oklch(0.33 0.014 160), 0 16px 40px -12px oklch(0 0 0 / 0.55);
-  --overlay: oklch(0 0 0 / 0.6);
+  /* Dark depth is the lighter raised surface plus a hairline ring; the shadow is only a faint separation. */
+  --elevation: 0 0 0 1px oklch(0.93 0.006 85 / 0.1), 0 16px 40px -16px oklch(0 0 0 / 0.5);
+  --overlay: oklch(0 0 0 / 0.55);
 }
 
 @media (width >= 40rem) {
@@ -144,16 +164,16 @@
   --drop-shadow-*: initial;
 
   /* measures (max-w-*) */
-  --container-measure: 66ch;   /* prose */
-  --container-lede: 52ch;
-  --container-caption: 60ch;   /* captions, footnotes */
-  --container-h1: 22ch;
+  --container-measure: 33rem;  /* prose: 528px, 64 to 74 characters of Archivo at 17px */
+  --container-lede: 30rem;     /* about 54 characters at 21px */
+  --container-caption: 27rem;  /* captions, footnotes: about 72 characters at 14px */
+  --container-h1: 20ch;
   --container-h2: 28ch;
   --container-page: 75rem;     /* 1200px content */
 }
 
 @theme inline {
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
 
   /* shadcn colours */
   --color-background: var(--background);
@@ -187,7 +207,7 @@
   --color-sunken: var(--surface-sunken);
   --color-selection: var(--selection);
   --color-overlay: var(--overlay);
-  /* data colours: text-data-negative, stroke-series-2, bg-grid … */
+  /* data colours: text-data-negative, stroke-series-2, bg-grid ... */
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);
@@ -215,41 +235,43 @@
 }
 
 /* =====================================================================
-   TYPE SCALE. Six sizes: display (home name only), h1, h2, h3/h4 (one size), body and lede, small/caption.
-   Each `type-*` utility sets size, line-height, width, weight and tracking; mobile first, desktop from 640px.
-   Width uses `font-stretch: N%` (next/font declares Archivo's wdth axis as `font-stretch: 62% 125%`).
+   TYPE SCALE. Seven sizes per breakpoint, two weights (400 and 600).
+   Desktop (from 640px): display 60, h1 40 (= figure), h2 28, h3/h4 21 (= lede), body 17, small 15, caption 14.
+   Mobile: 40, 32, 24, 19, 16, 14, 13. Nothing below 13px.
+   Each `type-*` utility sets size, line-height, width, weight and tracking.
+   Width uses `font-stretch` from the --font-width-* tokens; the family comes from --font-sans (src/lib/fonts.ts).
    Never stack two type-* utilities on one element.
    ===================================================================== */
 @utility type-display {
-  font-size: 3rem;
-  line-height: 1.02;
+  font-size: 2.5rem;
+  line-height: 1.05;
   font-weight: 600;
   letter-spacing: -0.02em;
-  font-stretch: 72%;
+  font-stretch: var(--font-width-display);
   text-wrap: balance;
   @media (width >= 40rem) {
-    font-size: 5rem;
+    font-size: 3.75rem;
     line-height: 1;
   }
 }
 @utility type-h1 {
-  font-size: 2.25rem;
-  line-height: 1.1;
+  font-size: 2rem;
+  line-height: 1.125;
   font-weight: 600;
   letter-spacing: -0.015em;
-  font-stretch: 82%;
+  font-stretch: var(--font-width-heading);
   text-wrap: balance;
   @media (width >= 40rem) {
-    font-size: 3rem;
-    line-height: 1.06;
+    font-size: 2.5rem;
+    line-height: 1.1;
   }
 }
 @utility type-h2 {
   font-size: 1.5rem;
-  line-height: 1.2;
+  line-height: 1.2083;
   font-weight: 600;
   letter-spacing: -0.01em;
-  font-stretch: 82%;
+  font-stretch: var(--font-width-heading);
   text-wrap: balance;
   @media (width >= 40rem) {
     font-size: 1.75rem;
@@ -259,24 +281,26 @@
 /* h3 and h4 share one size (21px desktop): case titles, chapter subheads, figure titles, row titles. */
 @utility type-h3 {
   font-size: 1.1875rem;
-  line-height: 1.35;
+  line-height: 1.3684;
   font-weight: 600;
   letter-spacing: 0;
-  font-stretch: 100%;
+  font-stretch: var(--font-width-text);
   text-wrap: balance;
   @media (width >= 40rem) {
     font-size: 1.3125rem;
+    line-height: 1.3333;
   }
 }
 @utility type-h4 {
   font-size: 1.1875rem;
-  line-height: 1.35;
+  line-height: 1.3684;
   font-weight: 600;
   letter-spacing: 0;
-  font-stretch: 100%;
+  font-stretch: var(--font-width-text);
   text-wrap: balance;
   @media (width >= 40rem) {
     font-size: 1.3125rem;
+    line-height: 1.3333;
   }
 }
 /* Lede: only directly under an h1. */
@@ -285,7 +309,7 @@
   line-height: 1.5;
   font-weight: 400;
   letter-spacing: 0;
-  font-stretch: 100%;
+  font-stretch: var(--font-width-text);
   text-wrap: pretty;
   @media (width >= 40rem) {
     font-size: 1.3125rem;
@@ -296,42 +320,46 @@
   line-height: 1.6;
   font-weight: 400;
   letter-spacing: 0;
-  font-stretch: 100%;
+  font-stretch: var(--font-width-text);
   @media (width >= 40rem) {
     font-size: 1.0625rem;
   }
 }
+/* Labels, nav, buttons (buttons set 600), ledger labels, meta lines, legends. */
 @utility type-small {
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  font-weight: 500;
-  letter-spacing: 0;
-  font-stretch: 100%;
-  @media (width >= 40rem) {
-    font-size: 0.875rem;
-  }
-}
-@utility type-caption {
-  font-size: 0.8125rem;
-  line-height: 1.45;
+  font-size: 0.875rem;
+  line-height: 1.4286;
   font-weight: 400;
   letter-spacing: 0;
-  font-stretch: 100%;
+  font-stretch: var(--font-width-text);
+  @media (width >= 40rem) {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+}
+/* Captions, footnotes, axis labels, footnote refs (a fixed size, never em-relative). */
+@utility type-caption {
+  font-size: 0.8125rem;
+  line-height: 1.4615;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-stretch: var(--font-width-text);
   text-wrap: pretty;
   @media (width >= 40rem) {
     font-size: 0.875rem;
+    line-height: 1.4286;
   }
 }
-/* Headline numbers in a case-study fact row (the only place for this size). */
+/* Headline numbers in a case-study fact row (the only place for this; the h1 size, narrow). */
 @utility type-figure {
-  font-size: 2.5rem;
+  font-size: 2rem;
   line-height: 1;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.01em;
-  font-stretch: 62%;
+  font-stretch: var(--font-width-figure);
   font-variant-numeric: lining-nums tabular-nums;
   @media (width >= 40rem) {
-    font-size: 3.25rem;
+    font-size: 2.5rem;
   }
 }
 /* An emphasised figure inside running text (keeps the surrounding size). */
@@ -372,6 +400,61 @@
   }
   &[aria-current="page"] {
     text-decoration-line: underline;
+  }
+}
+
+/* Hairline rules that run off into space fade out at their open (right) end instead of stopping hard. Drawn on a
+   pseudo-element so the mask never touches the content. `rule-t` (::before, top) and `rule-b` (::after, bottom);
+   set --rule-color (default --border), --rule-style/--rule-width (the ledger's double rule: double, 3px) and
+   --rule-fade (length of the fade, default 6rem). Used by the ledger, row lists, definition lists and the footer. */
+@utility rule-t {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    border-top: var(--rule-width, 1px) var(--rule-style, solid) var(--rule-color, var(--border));
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--rule-fade, 6rem)), transparent);
+    pointer-events: none;
+  }
+}
+@utility rule-b {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    border-bottom: var(--rule-width, 1px) var(--rule-style, solid) var(--rule-color, var(--border));
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--rule-fade, 6rem)), transparent);
+    pointer-events: none;
+  }
+}
+
+/* Icon swaps (theme Moon/Sun, Copy/Check): both icons share one grid cell inside an `icon-swap` wrapper; the
+   hidden one is faded with a 3px blur and a slight scale, and the swap transitions over 180ms. Hide a child with
+   `data-off`, or with data-theme-icon="light" | "dark" to follow <html data-theme> from the first frame.
+   Reduced motion makes it instant (see MOTION). */
+@utility icon-swap {
+  display: inline-grid;
+  place-items: center;
+  & > * {
+    grid-area: 1 / 1;
+    opacity: 1;
+    filter: blur(0);
+    scale: 1;
+    transition:
+      opacity 180ms ease-out,
+      filter 180ms ease-out,
+      scale 180ms ease-out;
+  }
+  & > [data-off],
+  :root[data-theme="dark"] & > [data-theme-icon="light"],
+  :root:not([data-theme="dark"]) & > [data-theme-icon="dark"] {
+    opacity: 0;
+    filter: blur(3px);
+    scale: 0.85;
   }
 }
 

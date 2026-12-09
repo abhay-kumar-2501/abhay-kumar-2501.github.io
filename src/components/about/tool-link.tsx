@@ -6,8 +6,7 @@ import { useLiveWindow } from "@/components/site/live-window";
 import { toolById, type ToolId } from "@/lib/tools";
 
 /**
- * An inline prose link to one of the owner's tools that opens it in the live window, as the old `.ab-tool` links
- * did (live-dialog.js intercepted them). Without JS, or with a modifier key / middle click, it is a plain link
+ * An inline prose link to one of the owner's tools that opens it in the live window. Without JS, or with a modifier key / middle click, it is a plain link
  * to the tool's site.
  */
 export function ToolLink({ toolId, children }: { toolId: ToolId; children: string }) {

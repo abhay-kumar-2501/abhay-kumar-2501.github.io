@@ -10,12 +10,13 @@ import { cn } from "@/lib/utils"
  * - outline: 1px border-strong, transparent.
  * - ghost: the text button. Green label, underline on hover, 32px tall with a 40px hit area
  *   ("Try it here", "Copy email", "Request by email", pager links).
- * Sizes: default (40px), icon (40×40, icon-only; give it aria-label + Tooltip), icon-sm (32×32, dialog title bars).
+ * Sizes: default (44px), icon (40x40, icon-only; give it aria-label + Tooltip), icon-sm (32x32).
  * Ghost + icon sizes render as a quiet ink icon with the pale hover wash instead of an underline.
- * Labels: verb first, sentence case, no arrows. Icons: Phosphor, 18px in primary/outline, 16px in ghost.
+ * Labels: type-small at 600, verb first, sentence case, no arrows. Icons: Phosphor, 20px in primary/outline and
+ * icon buttons, 16px in ghost. 4px radius.
  */
 const buttonVariants = cva(
-  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-sm whitespace-nowrap type-small select-none transition-[background-color,color,border-color,text-decoration-color] duration-120 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-sm whitespace-nowrap type-small font-semibold select-none transition-[background-color,color,border-color,text-decoration-color] duration-120 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -27,7 +28,7 @@ const buttonVariants = cva(
           "text-primary decoration-1 underline-offset-[0.2em] hover:underline after:absolute after:-inset-1 disabled:hover:no-underline",
       },
       size: {
-        default: "h-10 px-4 [&_svg:not([class*='size-'])]:size-[18px]",
+        default: "h-11 px-4 [&_svg:not([class*='size-'])]:size-5",
         icon: "size-10 [&_svg:not([class*='size-'])]:size-5",
         "icon-sm": "size-8 [&_svg:not([class*='size-'])]:size-[18px]",
       },
@@ -76,4 +77,4 @@ function Button({
   )
 }
 
-export { Button, buttonVariants }
+export { Button }

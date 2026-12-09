@@ -7,10 +7,47 @@ export const SITE_NAME = "Abhay Kumar";
 export const SITE_URL = "https://abhay-kumar.com";
 export const LOCATION = "University Park, PA";
 
-/** Résumé, served from public/. Text links say RESUME_LABEL; the one button per page says RESUME_BUTTON_LABEL. */
-export const RESUME_PATH = "/resume.pdf";
+/**
+ * Résumé, served from public/ (postbuild also keeps /resume.pdf as an alias). Text links say RESUME_LABEL and open
+ * the PDF in a new tab; the one button per page says RESUME_BUTTON_LABEL and downloads it as RESUME_FILENAME.
+ * Use <ResumeLink> / <ResumeButton> from @/components/site rather than these directly.
+ */
+export const RESUME_FILENAME = "Abhay_Kumar_Resume.pdf";
+export const RESUME_PATH = `/${RESUME_FILENAME}`;
 export const RESUME_LABEL = "Résumé (PDF)";
 export const RESUME_BUTTON_LABEL = "Download résumé (PDF)";
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/**
+ * When the site's content last changed: the HEAD commit date, set at build time by next.config.ts as
+ * process.env.SITE_UPDATED (ISO 8601; build time when git is unavailable). Formatted in UTC so the label does not
+ * depend on the build machine's zone. Footer: "Updated December 2026".
+ */
+export const SITE_UPDATED = new Date(process.env.SITE_UPDATED ?? Date.now());
+export const SITE_UPDATED_LABEL = `Updated ${MONTHS[SITE_UPDATED.getUTCMonth()]} ${SITE_UPDATED.getUTCFullYear()}`;
+
+/**
+ * The owner's photo for <Portrait> (@/components/content): a path under public/ (4:5, at least 320x400) and its
+ * alt text. src stays null until the photo exists; Portrait then renders nothing.
+ */
+export const PORTRAIT: { src: string | null; alt: string } = {
+  src: null,
+  alt: "Abhay Kumar",
+};
 
 /** Same plain constant the old site used (site.js EMAIL). */
 export const EMAIL = "codeabhay3@gmail.com";
@@ -26,15 +63,15 @@ export type NavItem = { href: string; label: string };
 /** Primary navigation, in order. The wordmark is the home link, so Home is not listed. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/work", label: "Work" },
-  { href: "/record", label: "Record" },
+  { href: "/record", label: "Experience" },
   { href: "/about", label: "About" },
 ];
 
-/** Reading order for the end-of-page "Next: …" row. */
+/** Reading order for the end-of-page "Next:" row. */
 export const PAGES = {
   home: { href: "/", title: "Home" },
   work: { href: "/work", title: "Work" },
-  record: { href: "/record", title: "The Record" },
+  record: { href: "/record", title: "Experience" },
   about: { href: "/about", title: "About" },
   colophon: { href: "/colophon", title: "Colophon" },
 } as const satisfies Record<string, { href: string; title: string }>;
@@ -46,4 +83,4 @@ export const CASES = [
 ] as const;
 
 /** theme-color meta per theme (= --background in globals.css; public/theme.js repeats the dark value). */
-export const THEME_COLOR = { light: "#f4f4ec", dark: "#131915" } as const;
+export const THEME_COLOR = { light: "#f8f7f3", dark: "#151412" } as const;

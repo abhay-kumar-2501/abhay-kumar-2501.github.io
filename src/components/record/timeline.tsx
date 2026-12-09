@@ -5,14 +5,16 @@ import { Bar, Line } from "@visx/shape";
 import { FigureFrame } from "@/components/content/figure-frame";
 import { cn } from "@/lib/utils";
 
+import { AxisLabels, type AxisLabel } from "./axis-labels";
 import { ENTRIES, type Entry } from "./data";
 
 /**
  * Lanes chart of the real dates, drawn with visx (a UTC time scale, Bar for spans, Line for single events, the
  * year gridlines and the "now" marker, AxisTop for the year and quarter ticks). Server-rendered from the entries'
  * from/to months; "now" is the build date (no client clock).
- * - The scale's range is 0–100, so the same scale places the SVG marks (viewBox width 100, stretched to the box
+ * - The scale's range is 0 to 100, so the same scale places the SVG marks (viewBox width 100, stretched to the box
  *   with non-scaling strokes) and the HTML text labels (left: x%). Text is HTML so it is never stretched.
+ * - Axis labels are measured after layout and thinned so none overlaps another (see axis-labels.tsx).
  * - The lanes are an ordered list of links with their dates as text, so the chart reads without the marks; every
  *   SVG is aria-hidden.
  * - Desktop: labels in a left column, marks on a shared axis. Mobile: the label and dates sit above each bar, so
@@ -62,8 +64,16 @@ for (let m = START; m < END; m++) {
   const year = Math.floor(m / 12);
   if (m === START) TICKS.push({ m, label: `${MONTHS[month]} ${year}`, year: true });
   else if (month === 0) TICKS.push({ m, label: String(year), year: true });
-  else if (month % 3 === 0 && NOW - m > 1.6) TICKS.push({ m, label: MONTHS[month], year: false });
+  else if (month % 3 === 0 && NOW - m > 0.5) TICKS.push({ m, label: MONTHS[month], year: false });
 }
+const AXIS_LABELS: AxisLabel[] = [
+  ...TICKS.map((t): AxisLabel =>
+    t.m === START
+      ? { id: `t${t.m}`, left: pct(t.m), kind: "start", text: String(Math.floor(t.m / 12)), long: t.label }
+      : { id: `t${t.m}`, left: pct(t.m), kind: t.year ? "year" : "quarter", text: t.label },
+  ),
+  { id: "now", left: pct(NOW), kind: "now", text: "Now" },
+];
 const YEAR_LINES = TICKS.filter((t) => t.year && t.m !== START);
 const QUARTERS = TICKS.filter((t) => !t.year);
 const YEARS = TICKS.filter((t) => t.year);
@@ -118,7 +128,7 @@ function LaneLabel({ e, className }: { e: Entry; className?: string }) {
     <span className={cn("flex flex-wrap items-baseline gap-x-2", className)}>
       <a
         href={`#${e.id}`}
-        className="rounded-sm type-small font-medium text-foreground hover:text-primary hover:underline hover:decoration-1 hover:underline-offset-[0.2em]"
+        className="rounded-sm type-small font-semibold text-foreground hover:text-primary hover:underline hover:decoration-1 hover:underline-offset-[0.2em]"
       >
         {e.short}
       </a>
@@ -156,17 +166,17 @@ const AXIS_H = 28;
 export function RecordTimeline() {
   return (
     <FigureFrame
-      title="The record by date"
+      title="Timeline"
       titleAs="h2"
       legend={<Legend />}
-      caption="One lane per entry, oldest first. Bars run from an entry’s first month to its last; open-ended ones run to now. Every entry is written out under Experience."
+      caption="One lane per entry, oldest first. Bars run from an entry's first month to its last; open-ended ones run to now. Every entry is written out under Experience."
       className="[print-color-adjust:exact]"
     >
       <div className="relative">
         {/* Axis: year ticks full height, quarter ticks short (desktop only), the axis line along the bottom. */}
         <div className={GRID} aria-hidden>
           <div className="hidden md:block" />
-          <div className="relative h-7">
+          <AxisLabels labels={AXIS_LABELS}>
             <svg className={svgClass} viewBox={`0 0 100 ${AXIS_H}`} preserveAspectRatio="none">
               <AxisTop
                 scale={x}
@@ -188,32 +198,7 @@ export function RecordTimeline() {
                 tickComponent={() => null}
               />
             </svg>
-            {TICKS.map((t) => (
-              <span
-                key={t.m}
-                className={cn(
-                  "absolute top-0 pl-1 tabular type-caption whitespace-nowrap text-subtle",
-                  !t.year && "hidden md:block",
-                )}
-                style={{ left: pct(t.m) }}
-              >
-                {t.m === START ? (
-                  <>
-                    <span className="md:hidden">{Math.floor(t.m / 12)}</span>
-                    <span className="hidden md:inline">{t.label}</span>
-                  </>
-                ) : (
-                  t.label
-                )}
-              </span>
-            ))}
-            <span
-              className="absolute top-0 -translate-x-full pr-1 tabular type-caption whitespace-nowrap text-muted-foreground"
-              style={{ left: pct(NOW) }}
-            >
-              Now
-            </span>
-          </div>
+          </AxisLabels>
         </div>
 
         <ol>

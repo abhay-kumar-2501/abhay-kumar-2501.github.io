@@ -10,16 +10,16 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
-  type RefObject,
 } from "react";
 import { LineSubject } from "@visx/annotation";
 import { AxisBottom, AxisLeft } from "@visx/axis";
 import { GridRows } from "@visx/grid";
 import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
-import { Bar, Line, LinePath } from "@visx/shape";
+import { Bar, Circle, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
 
+import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { fnRefId } from "@/components/content/footnote-ids";
 import { FootnoteRef } from "@/components/content/footnote-ref";
 import { note } from "@/components/sentiment/notes";
@@ -27,12 +27,12 @@ import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
 import { SegmentedControl } from "@/components/ui/toggle-group";
 import { ToggleChip } from "@/components/ui/toggle";
-import { accuracyRows, decimalYearToDate, formatDate, holdoutRows, validationRows } from "@/lib/sentiment";
+import { accuracyRows, decimalYearToDate, formatDate, holdoutRows, MINUS, validationRows } from "@/lib/sentiment";
 import { cn } from "@/lib/utils";
 
 /**
- * Fig. 2, "Check it yourself": the validation and holdout curves on one timeline, for reading closely.
- * Ported from the old sentiment-explore.js; drawn with visx (scales, LinePath, GridRows, axes, LineSubject for
+ * Fig. 4, "Growth of $1, explorer": the validation and holdout curves on one timeline, for reading closely.
+ * It opens on request ("Open the explorer"), so the always-visible figures keep the numbers 1 to 3. Drawn with visx (scales, LinePath, GridRows, axes, LineSubject for
  * the reference lines and the dividing line, Bar for the zoom brush). Pointer handling is our own: one surface
  * serves the crosshair, the drag-to-zoom brush and the dividing line, which @visx/brush's persistent selection
  * does not model.
@@ -42,15 +42,16 @@ import { cn } from "@/lib/utils";
  *    (pointer capture).
  *  - The dividing line between "judged on" and "came next": drag it (snaps to the study's split), or focus it
  *    and use the arrow keys (one month per press, no snapping).
- *  - What-if on the stored curves (note 5): share in the strategy, a cost per position change, and the assumed
+ *  - What-if on the stored curves (note 8): share in the strategy, a cost per position change, and the assumed
  *    share of days the position changes. Nothing is re-fitted. Same formula as the old page.
+ *  - Screen readers hear the dividing line and the what-if once a drag or slider is released, not on every step.
  */
 
 type SeriesId = "bh" | "st" | "wi";
 type Scale = "rep" | "edge";
 
 const SERIES: Record<SeriesId, { label: string; color: string; dash?: string }> = {
-  bh: { label: "Buy & hold", color: "var(--series-1)" },
+  bh: { label: "Buy and hold", color: "var(--series-1)" },
   st: { label: "Strategy", color: "var(--series-2)" },
   wi: { label: "What-if", color: "var(--series-3)", dash: "6 4" },
 };
@@ -74,7 +75,7 @@ const SPLIT = HO.x[0];
 const AX = accuracyRows.map((r) => r.year);
 const AV = accuracyRows.map((r) => r.accuracy);
 
-/** What-if on one window's stored curve (old page, note 5). */
+/** What-if on one window's stored curve (old page, note 8). */
 function whatIf(w: Win, share: number, bps: number, flip: number): number[] {
   const out = [1];
   const d = (bps / 1e4) * flip * share;
@@ -87,6 +88,15 @@ function whatIf(w: Win, share: number, bps: number, flip: number): number[] {
   return out;
 }
 
+/** The sentence under the what-if figures. */
+function whatIfText(share: number, bps: number, flip: number): string {
+  if (share === 100 && bps === 0) return "At these settings the what-if is just the strategy itself, before costs.";
+  const rest = share < 100 ? ` The other ${100 - share}% sits in buy and hold.` : "";
+  if (bps === 0) return `No trading costs.${rest}`;
+  const dragYear = 1 - Math.pow(1 - (bps / 1e4) * (flip / 100) * (share / 100), 252);
+  return `Costs at these settings take roughly ${(dragYear * 100).toFixed(1)}% a year off the whole portfolio.${rest}`;
+}
+
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -96,7 +106,6 @@ function interp(xs: readonly number[], vs: readonly number[], at: number): numbe
   return vs[vs.length - 1];
 }
 
-const MINUS = "−";
 const pct = (v: number, d = 1) => `${v < 0 ? MINUS : v > 0 ? "+" : ""}${Math.abs(v * 100).toFixed(d)}%`;
 const pts = (v: number) => `${v < 0 ? MINUS : v > 0 ? "+" : ""}${Math.abs(v * 100).toFixed(1)} points`;
 const when = (yr: number) => formatDate(decimalYearToDate(yr), "month");
@@ -144,23 +153,36 @@ function nearest(xs: readonly number[], v: number) {
 
 const range = (a: number, b: number) => (b < a ? [] : Array.from({ length: b - a + 1 }, (_, i) => a + i));
 
+const LEGEND: LegendItem[] = [
+  { label: "Buy and hold", color: "var(--series-1)" },
+  { label: "Strategy", color: "var(--series-2)" },
+  { label: "What-if", color: "var(--series-3)", kind: "dashed" },
+  { label: "60-day accuracy", color: "var(--data-neutral)" },
+  { label: "The study's split, and $1 or 50%", color: "var(--annotation)", kind: "dashed" },
+];
+
 export function Explorer() {
   const [open, setOpen] = useState(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const focusOnOpen = useRef(false);
 
   useEffect(() => {
     if (open && focusOnOpen.current) {
       focusOnOpen.current = false;
-      headingRef.current?.focus();
+      // Focus the figure title (FigureFrame renders it); tabindex -1 makes it a quiet programmatic target.
+      const h = rootRef.current?.querySelector<HTMLElement>("figure > header :is(h2, h3, h4, p)");
+      if (h) {
+        h.tabIndex = -1;
+        h.focus();
+      }
     }
   }, [open]);
 
   if (!open) {
     return (
       <div className="mt-6">
-        {/* Note 5's marker lives inside the explorer; while it is closed, "Back to text" returns here. */}
-        <span id={fnRefId(5)} />
+        {/* Note 8's marker lives inside the explorer; while it is closed, "Back to text" returns here. */}
+        <span id={fnRefId(8)} />
         <Button
           variant="outline"
           onClick={() => {
@@ -173,10 +195,14 @@ export function Explorer() {
       </div>
     );
   }
-  return <ExplorerFigure headingRef={headingRef} />;
+  return (
+    <div ref={rootRef}>
+      <ExplorerFigure />
+    </div>
+  );
 }
 
-function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingElement | null> }) {
+function ExplorerFigure() {
   const [on, setOn] = useState<Record<SeriesId | "acc", boolean>>({ bh: true, st: true, wi: false, acc: true });
   const [scale, setScale] = useState<Scale>("rep");
   const [zoom, setZoom] = useState<[number, number]>([LO, HI]);
@@ -187,6 +213,8 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
   const [hover, setHover] = useState<number | null>(null);
   const [kbd, setKbd] = useState(false);
   const [brush, setBrush] = useState<[number, number] | null>(null);
+  // Screen-reader summary, set when a drag, key press or slider move is finished.
+  const [announce, setAnnounce] = useState("");
 
   const frameRef = useRef<HTMLDivElement>(null);
   const { parentRef, width } = useParentSize<HTMLDivElement>({ debounceTime: 0, externalRef: frameRef });
@@ -222,7 +250,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
 
   const k0 = X.findIndex((x) => x >= z0 - 1e-9);
   const k1 = X.length - 1 - [...X].reverse().findIndex((x) => x <= z1 + 1e-9);
-  const shown = (Object.keys(SERIES) as SeriesId[]).filter((s) => on[s]);
+  const shown = useMemo(() => (Object.keys(SERIES) as SeriesId[]).filter((s) => on[s]), [on]);
   const valAt = useCallback(
     (s: SeriesId, k: number) => (scale === "rep" ? data.rep[s][k] : data.chain[s][k] / data.chain[s][Math.max(0, k0)]),
     [scale, data, k0]
@@ -272,8 +300,8 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
   const splitMsg = atStudy
     ? "This is where the study drew the line: validation on the left, the unseen holdout on the right."
     : div < SPLIT
-      ? `You moved the line into the validation years. ${when(div) === "Dec 2023" ? "Dec 2023 now counts" : `Everything from ${when(div)} to Dec 2023 now counts`} as “came next”. We did see those years while tuning, so in the study they were never unseen.`
-      : `You moved the line into the holdout. ${when(div) === "Jan 2024" ? "Jan 2024 now counts" : `Jan 2024 to ${when(div)} now counts`} as “judged on”, although in the study the model never saw those days.`;
+      ? `You moved the line into the validation years. ${when(div) === "Dec 2023" ? "Dec 2023 now counts" : `Everything from ${when(div)} to Dec 2023 now counts`} as "came next". We did see those years while tuning, so in the study they were never unseen.`
+      : `You moved the line into the holdout. ${when(div) === "Jan 2024" ? "Jan 2024 now counts" : `Jan 2024 to ${when(div)} now counts`} as "judged on", although in the study the model never saw those days.`;
 
   const setDivSnap = (v: number) => {
     let d = clamp(v, LO, HI);
@@ -283,15 +311,20 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
 
   /* what-if read-out */
   const isStudy = share === 100 && bps === 0;
-  const dragYear = 1 - Math.pow(1 - (bps / 1e4) * (flip / 100) * (share / 100), 252);
   const hEnd = data.wh[data.wh.length - 1] - 1;
   const vEnd = data.wv[data.wv.length - 1] - 1;
   const hSt = HO.st[HO.st.length - 1] - 1;
   const hBh = HO.bh[HO.bh.length - 1] - 1;
   const vSt = V.st[V.st.length - 1] - 1;
-  const whatIfMsg = isStudy
-    ? "At these settings the what-if is just the strategy itself, before costs."
-    : `Costs at these settings take roughly ${(dragYear * 100).toFixed(1)}% a year off the whole portfolio.${share < 100 ? ` The other ${100 - share}% sits in buy-and-hold.` : ""}`;
+  const whatIfMsg = whatIfText(share, bps, flip);
+  type Knobs = { share: number; bps: number; flip: number };
+  const announceWhatIf = (k: Partial<Knobs>) => {
+    const { share: sh, bps: b, flip: f } = { share, bps, flip, ...k };
+    const h = whatIf(HO, sh / 100, b, f / 100).at(-1)! - 1;
+    const v = whatIf(V, sh / 100, b, f / 100).at(-1)! - 1;
+    setAnnounce(`What-if over the holdout ${pct(h)}, over validation ${pct(v)}. ${whatIfText(sh, b, f)}`);
+  };
+  const announceSplit = () => setAnnounce(`Dividing line at ${when(div)}. ${splitMsg}`);
   const touchWhatIf = () => setOn((o) => (o.wi ? o : { ...o, wi: true }));
 
   /* pointer handling on the plot */
@@ -324,6 +357,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
   };
   const onPlotUp = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
+    if (d?.kind === "split") announceSplit();
     if (d?.kind === "brush" && brush && Math.abs(brush[1] - brush[0]) > 8) {
       const a = yrAt(Math.min(brush[0], brush[1]));
       const b = yrAt(Math.max(brush[0], brush[1]));
@@ -365,6 +399,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
     e.preventDefault();
     e.stopPropagation();
   };
+  const onSplitKeyUp = () => announceSplit();
 
   const zoomed = z0 > LO + 1e-6 || z1 < HI - 1e-6;
   const hk = hover !== null && hover >= k0 && hover <= k1 ? hover : null;
@@ -376,15 +411,19 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
   // Window labels: shortened when the space to the right is tight.
   const valLabelX = Math.max(M.l, xScale(LO)) + 8;
   const hoLabelX = Math.max(M.l, xScale(SPLIT)) + 8;
-  const valLabel = Math.min(xScale(SPLIT), M.l + plotW) - valLabelX > 130 ? "Validation, 2019–23" : "Validation";
-  const hoLabel = M.l + plotW - hoLabelX > 120 ? "Holdout, 2024–26" : "Holdout";
+  const valLabel = Math.min(xScale(SPLIT), M.l + plotW) - valLabelX > 160 ? "Validation, 2019 to 2023" : "Validation";
+  const hoLabel = M.l + plotW - hoLabelX > 150 ? "Holdout, 2024 to 2026" : "Holdout";
 
   return (
-    <figure id="explorer" className="my-12 scroll-mt-24">
-      <header className="flex flex-col gap-4">
-        <h3 ref={headingRef} tabIndex={-1} className="type-h3">
-          Growth of $1, validation and holdout
-        </h3>
+    <FigureFrame
+      id="explorer"
+      number={4}
+      title="Growth of $1, explorer"
+      legend={LEGEND}
+      className="scroll-mt-24"
+      caption="Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout. The dashed vertical line is the study's split."
+      source="Holdout from the instructor's daily results; validation traced from our charts."
+      controls={
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label="Series shown" className="flex flex-wrap gap-2">
             {(Object.keys(SERIES) as SeriesId[]).map((s) => (
@@ -406,11 +445,15 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
             ]}
           />
         </div>
-      </header>
+      }
+    >
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
 
       {/* Read-out row: announced only while the keyboard drives it */}
       <div
-        className="mt-4 flex min-h-12 flex-col gap-0.5 type-caption tabular sm:min-h-6 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
+        className="flex min-h-12 flex-col gap-0.5 type-caption tabular sm:min-h-6 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
         aria-live={kbd ? "polite" : "off"}
       >
         {hk === null ? (
@@ -445,7 +488,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
         ref={parentRef}
         tabIndex={0}
         role="group"
-        aria-label="Fig. 2, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the stored points."
+        aria-label="Fig. 4, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the stored points."
         className="relative mt-2 touch-pan-y rounded-sm select-none"
         style={{ height: totalH, cursor: "crosshair" }}
         onPointerDown={onPlotDown}
@@ -541,12 +584,12 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
                 <g>
                   <Line from={{ x: xScale(X[hk]), y: M.t }} to={{ x: xScale(X[hk]), y: plotBottom }} stroke="var(--border-strong)" />
                   {shown.map((s) => (
-                    <circle key={s} cx={xScale(X[hk])} cy={yScale(valAt(s, hk) - 1)} r={3.5} fill="var(--background)" stroke={SERIES[s].color} strokeWidth={2} />
+                    <Circle key={s} cx={xScale(X[hk])} cy={yScale(valAt(s, hk) - 1)} r={3.5} fill="var(--background)" stroke={SERIES[s].color} strokeWidth={2} />
                   ))}
                 </g>
               )}
               {brush && (
-                <Bar x={Math.min(...brush)} width={Math.abs(brush[1] - brush[0])} y={M.t} height={MAIN_H} fill="var(--accent)" opacity={0.6} />
+                <Bar x={Math.min(...brush)} width={Math.abs(brush[1] - brush[0])} y={M.t} height={MAIN_H} fill="var(--foreground)" opacity={0.08} />
               )}
             </g>
 
@@ -594,6 +637,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
             aria-valuenow={divNow}
             aria-valuetext={`${when(div)}${atStudy ? ", where the study drew it" : ""}`}
             onKeyDown={onSplitKey}
+            onKeyUp={onSplitKeyUp}
             onPointerDown={(e) => {
               e.stopPropagation();
               drag.current = { kind: "split", x0: splitX, id: e.pointerId };
@@ -626,7 +670,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
             Put it back at Jan 2024
           </Button>
         </div>
-        <div className="mt-4 grid gap-6 sm:grid-cols-2" aria-live="polite">
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
           {(
             [
               ["Judged on", left, left ? when(left.from) : "", left ? when(lastBefore(left.to)) : ""],
@@ -667,8 +711,8 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
           Change one assumption
         </h4>
         <p className="mt-2 max-w-measure text-muted-foreground">
-          This is a what-if on the stored curves. Nothing is re-fitted: the forecasts stay exactly as they were.<FootnoteRef n={5} note={note(5)} />{" "}
-          The stored curves don’t include the daily positions, so long-only versus long/short can’t be replayed here.
+          This is a what-if on the stored curves. Nothing is re-fitted: the forecasts stay exactly as they were.<FootnoteRef n={8} note={note(8)} />{" "}
+          The stored curves don&apos;t include the daily positions, so long-only versus long/short can&apos;t be replayed here.
         </p>
         <div className="mt-6 grid gap-6 md:grid-cols-3">
           <SliderField
@@ -682,7 +726,8 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
               setShare(v);
               touchWhatIf();
             }}
-            minLabel="0, all buy & hold"
+            onValueCommit={([v]) => announceWhatIf({ share: v })}
+            minLabel="0, all buy and hold"
             maxLabel="100, all strategy"
           />
           <SliderField
@@ -696,6 +741,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
               setBps(v);
               touchWhatIf();
             }}
+            onValueCommit={([v]) => announceWhatIf({ bps: v })}
             minLabel="0, as reported"
             maxLabel="25 bps, 0.25%"
           />
@@ -710,11 +756,12 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
               setFlip(v);
               touchWhatIf();
             }}
+            onValueCommit={([v]) => announceWhatIf({ flip: v })}
             minLabel="never"
             maxLabel="every day"
           />
         </div>
-        <dl className="mt-6 grid gap-6 sm:grid-cols-2" aria-live="polite">
+        <dl className="mt-6 grid gap-6 sm:grid-cols-2">
           <div>
             <dt className="type-small text-muted-foreground">What-if, holdout, Jan 2024 to Jan 2026</dt>
             <dd className={cn("mt-1 type-figure-sm tabular", hEnd < 0 && "text-data-negative")}>{pct(hEnd)}</dd>
@@ -729,7 +776,7 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
           </div>
         </dl>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-measure type-small text-muted-foreground" aria-live="polite">
+          <p className="max-w-measure type-small text-muted-foreground">
             {whatIfMsg}
           </p>
           <Button
@@ -741,19 +788,11 @@ function ExplorerFigure({ headingRef }: { headingRef: RefObject<HTMLHeadingEleme
               setFlip(50);
             }}
           >
-            Back to the study’s settings
+            Back to the study&apos;s settings
           </Button>
         </div>
       </section>
 
-      <figcaption className="mt-8 max-w-caption type-caption">
-        <span className="font-semibold">Fig. 2. </span>
-        Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout.
-        <span className="mt-1 block text-muted-foreground">
-          Holdout from the instructor’s daily results; validation traced from our charts. The dashed line is the
-          study’s split.
-        </span>
-      </figcaption>
-    </figure>
+    </FigureFrame>
   );
 }

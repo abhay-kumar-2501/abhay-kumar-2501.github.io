@@ -6,24 +6,25 @@ import { AxisBottom, AxisLeft } from "@visx/axis";
 import { GridRows } from "@visx/grid";
 import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
-import { Bar, Line, LinePath } from "@visx/shape";
+import { Bar, Circle, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
 
+import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { FootnoteRef } from "@/components/content/footnote-ref";
 import { note } from "@/components/sentiment/notes";
 import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
 import { accuracyRows, formatDate, holdoutRows, type AccuracyRow } from "@/lib/sentiment";
-import { cn } from "@/lib/utils";
 
 /**
- * Fig. 4, the coin test: "Was 66% ever evidence?" The model's rolling 60-day accuracy over the 522 holdout days,
- * against the rolling 60-day hit rates of coins the visitor flips (simulated here, new every visit).
+ * Fig. 3, the coin test: could the model's 66% stretch have been luck? The model's rolling 60-day accuracy over
+ * the 522 holdout days, against the rolling 60-day hit rates of coins the visitor flips (simulated here, new
+ * every visit).
  *
- * Ported from the old coin.js: the visitor sets the coin's hit rate (40–60%, 50% is a fair coin); each coin keeps
- * its 522 uniform draws, thresholded by that rate, so moving the slider re-reads the same coins. The read-out
- * comes from 2,000 seeded coins per rate (note 8), the same for everyone; at 50% it is the old page's sentence word
- * for word. The 66% and 34% rules are the thresholds it counts. Drawn with visx; still, no animation.
+ * The visitor sets the coin's hit rate (40% to 60%, 50% is a fair coin); each coin keeps its 522 uniform draws,
+ * thresholded by that rate, so moving the slider re-reads the same coins. The read-out comes from 2,000 seeded
+ * coins per rate (note 7), the same for everyone. The 66% and 34% rules are the thresholds it counts. Drawn
+ * with visx; still, no animation. Screen readers hear the read-out once the slider is released.
  */
 
 const N = 522;
@@ -36,7 +37,7 @@ const Y_MIN = 0.2;
 const Y_MAX = 0.8;
 const HIT = 40 / WIN - 1e-9;
 const H = 300;
-const M = { l: 44, r: 72, t: 12, b: 28 };
+const M = { l: 44, r: 84, t: 12, b: 28 };
 const TICK_TEXT = { className: "fill-subtle type-caption tabular", fontFamily: "inherit" } as const;
 
 // Trading-day dates of the holdout (the $1 start row dropped): day i of a coin is holdout day i.
@@ -123,14 +124,14 @@ function Readout({ p }: { p: number }) {
     );
   }
   const h = share(st.hi);
-  const who = p > 50 ? `A coin with a real ${p}% edge` : `A coin that is right ${p}% of the time`;
+  const who = p > 50 ? `A coin with a true ${p}% edge` : `A coin that is right ${p}% of the time`;
   const out = MODEL < b0 || MODEL > b1;
   return (
     <>
       {lead(h)} of these coins {has(h)} a 60-day stretch at 66% or better. {who} finishes between {f1(b0)} and {f1(b1)}.{" "}
       {out
-        ? `The model’s 49.81% is outside that. ${p > 50 ? "An edge that size would have shown." : "A flaw that size would have shown too."}`
-        : "The model’s 49.81% sits inside that, so 522 days can’t tell the two apart."}
+        ? `The model's 49.81% is outside that. ${p > 50 ? "An edge that size would have shown." : "A flaw that size would have shown too."}`
+        : "The model's 49.81% sits inside that, so 522 days can't tell the two apart."}
     </>
   );
 }
@@ -155,8 +156,16 @@ function finish(u: Float32Array, p: number) {
   return s / N;
 }
 
+const LEGEND: LegendItem[] = [
+  { label: "The model", color: "var(--data-neutral)" },
+  { label: "Your coins", color: "var(--series-3)" },
+  { label: "The 66% and 34% thresholds counted above", color: "var(--border-strong)", kind: "dashed" },
+  { label: "Where 95% of such coins finish over all 522 days", color: "var(--series-3)", kind: "square" },
+];
+
 export function CoinTest() {
   const [p, setP] = useState(50);
+  const [committed, setCommitted] = useState(50);
   const [coins, setCoins] = useState<Coin[]>([]);
   const [flips, setFlips] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -200,7 +209,6 @@ export function CoinTest() {
   const y = useMemo(() => scaleLinear<number>({ domain: [Y_MIN, Y_MAX], range: [H - M.b, M.t] }), []);
   const [b0, b1] = band(p);
   const coinIdx = useMemo(() => Array.from({ length: N - WIN + 1 }, (_, i) => i), []);
-  const small = width < 520;
 
   /* crosshair */
   const dayAt = (px: number) => {
@@ -231,45 +239,57 @@ export function CoinTest() {
   const newest = drawn.at(-1);
 
   return (
-    <div id="coin" className="my-12 scroll-mt-24">
-      <p className="type-lede max-w-measure">
-        Was 66% ever evidence? Flip a {p}% coin 522 times and track its 60-day hit rate, the way we tracked the model.
-        <FootnoteRef n={8} note={note(8)} />
+    <div id="coin" className="scroll-mt-24">
+      <p className="mt-12 max-w-measure">
+        Could the 66% stretch have been luck? A fair coin, flipped 522 times and scored the way we scored the model,
+        shows how often that happens.
+        <FootnoteRef n={7} note={note(7)} />
       </p>
-      <p className="mt-4 max-w-measure" aria-live="polite">
+      <p className="mt-4 max-w-measure" aria-hidden>
         <Readout p={p} />
       </p>
+      {/* Announced once the slider is released, not on every step. */}
+      <p className="sr-only" aria-live="polite">
+        <Readout p={committed} />
+      </p>
 
-      <figure className="mt-8">
-        <SliderField
-          className="max-w-sm"
-          label="The coin’s hit rate"
-          valueText={p === 50 ? "50%, a fair coin" : `${p}%`}
-          min={40}
-          max={60}
-          step={1}
-          value={[p]}
-          onValueChange={([v]) => setP(v)}
-          minLabel="40%"
-          maxLabel="60%"
-        />
-
+      <FigureFrame
+        number={3}
+        title="The model's 60-day accuracy against fair coins"
+        legend={LEGEND}
+        className="mt-8"
+        controls={
+          <SliderField
+            className="max-w-sm"
+            label="The coin's hit rate"
+            valueText={p === 50 ? "50%, a fair coin" : `${p}%`}
+            min={40}
+            max={60}
+            step={1}
+            value={[p]}
+            onValueChange={([v]) => setP(v)}
+            onValueCommit={([v]) => setCommitted(v)}
+            minLabel="40%"
+            maxLabel="60%"
+          />
+        }
+        caption="The model's rolling 60-day accuracy (heavy line) against coins you flip."
+        source="Coins are simulated in your browser."
+      >
         {/* Read-out row: announced only while the keyboard drives it */}
-        <div className="mt-6 flex min-h-6 flex-wrap items-baseline gap-x-4 gap-y-0.5 type-caption tabular" aria-live={kbd ? "polite" : "off"}>
+        <div className="flex min-h-6 flex-wrap items-baseline gap-x-4 gap-y-0.5 type-caption tabular" aria-live={kbd ? "polite" : "off"}>
           {hover === null ? (
             <span className="text-subtle">Point at the chart, or focus it and use the arrow keys, to read a day.</span>
           ) : (
             <>
               <span className="text-subtle">{formatDate(DAY_DATES[hover])}</span>
               {modelAt(hover) !== null && (
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden className="inline-block h-[3px] w-4" style={{ background: "var(--data-neutral)" }} />
+                <span>
                   The model <span className="font-semibold">{f1(modelAt(hover)!)}</span>
                 </span>
               )}
               {newest && (
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden className="inline-block h-0.5 w-4" style={{ background: "var(--series-3)" }} />
+                <span>
                   Latest coin <span className="font-semibold">{f1(newest[hover - WIN + 1])}</span>
                 </span>
               )}
@@ -281,8 +301,8 @@ export function CoinTest() {
           ref={parentRef}
           tabIndex={0}
           role="group"
-          aria-label={`Fig. 4. The model's rolling 60-day accuracy over the 522 holdout days, which peaks near 66% in mid-2024 and falls to about 33% by late 2024, drawn against ${coins.length === 0 ? "no simulated coins yet" : `the rolling hit rates of ${Math.min(coins.length, MAX_DRAWN)} simulated ${p}% coins`}, with the range where 95% of such coins finish over all 522 days and the model's 49.81% marked at the right. With this chart focused, the left and right arrow keys step through the days.`}
-          className="relative mt-2 touch-pan-y rounded-sm select-none"
+          aria-label={`Fig. 3. The model's rolling 60-day accuracy over the 522 holdout days, which peaks near 66% in mid-2024 and falls to about 33% by late 2024, drawn against ${coins.length === 0 ? "no simulated coins yet" : `the rolling hit rates of ${Math.min(coins.length, MAX_DRAWN)} simulated ${p}% coins`}, with the range where 95% of such coins finish over all 522 days and the model's 49.81% marked at the right. With this chart focused, the left and right arrow keys step through the days.`}
+          className="relative mt-2 touch-pan-y select-none"
           style={{ height: H, cursor: "crosshair" }}
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
@@ -361,22 +381,19 @@ export function CoinTest() {
                 stroke="var(--series-3)"
                 strokeWidth={1}
               />
-              <Text x={right + 17} y={y(b1) - 6} textAnchor="middle" verticalAnchor="end" {...TICK_TEXT}>
-                522d
-              </Text>
               <Line from={{ x: right + 8, y: y(MODEL) }} to={{ x: right + 26, y: y(MODEL) }} stroke="var(--data-neutral)" strokeWidth={2.5} />
               <Text x={right + 30} y={y(MODEL)} verticalAnchor="middle" {...TICK_TEXT} className="fill-foreground type-caption tabular">
-                {small ? "49.8" : "49.81%"}
+                49.81%
               </Text>
 
               {hover !== null && (
                 <g>
                   <Line from={{ x: x(DAY_YEARS[hover]), y: M.t }} to={{ x: x(DAY_YEARS[hover]), y: H - M.b }} stroke="var(--border-strong)" />
                   {modelAt(hover) !== null && (
-                    <circle cx={x(DAY_YEARS[hover])} cy={y(modelAt(hover)!)} r={3.5} fill="var(--background)" stroke="var(--data-neutral)" strokeWidth={2} />
+                    <Circle cx={x(DAY_YEARS[hover])} cy={y(modelAt(hover)!)} r={3.5} fill="var(--background)" stroke="var(--data-neutral)" strokeWidth={2} />
                   )}
                   {newest && (
-                    <circle cx={x(DAY_YEARS[hover])} cy={y(newest[hover - WIN + 1])} r={3} fill="var(--background)" stroke="var(--series-3)" strokeWidth={2} />
+                    <Circle cx={x(DAY_YEARS[hover])} cy={y(newest[hover - WIN + 1])} r={3} fill="var(--background)" stroke="var(--series-3)" strokeWidth={2} />
                   )}
                 </g>
               )}
@@ -403,38 +420,14 @@ export function CoinTest() {
           >
             Clear
           </Button>
-          <p className={cn("type-small text-muted-foreground tabular")} aria-live="polite">
+          <p className="type-small text-muted-foreground tabular" aria-live="polite">
             {flips === 0
               ? "No coins flipped yet."
               : `${flips.toLocaleString("en-US")} ${flips === 1 ? "coin" : "coins"} flipped, ${tally.k.toLocaleString("en-US")} touched 66%, best stretch ${Math.round(tally.best * 100)}%.${tally.last !== null ? ` The last one finished at ${f1(tally.last)}.` : ""}${flips > MAX_DRAWN ? ` The chart shows the last ${MAX_DRAWN}.` : ""}`}
           </p>
         </div>
 
-        <ul aria-label="Legend" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 type-caption">
-          <li className="inline-flex items-center gap-2">
-            <span aria-hidden className="h-0 w-4 border-t-[3px]" style={{ borderColor: "var(--data-neutral)" }} />
-            The model
-          </li>
-          <li className="inline-flex items-center gap-2">
-            <span aria-hidden className="h-0 w-4 border-t-2" style={{ borderColor: "var(--series-3)" }} />
-            Your coins
-          </li>
-          <li className="inline-flex items-center gap-2">
-            <span aria-hidden className="h-0 w-4 border-t border-dotted border-strong" />
-            66% and 34%, the stretches the read-out counts
-          </li>
-          <li className="inline-flex items-center gap-2">
-            <span aria-hidden className="size-2.5 border border-current" style={{ color: "var(--series-3)", background: "color-mix(in srgb, var(--series-3) 22%, transparent)" }} />
-            Where 95% of such coins finish over all 522 days
-          </li>
-        </ul>
-
-        <figcaption className="mt-4 max-w-caption type-caption">
-          <span className="font-semibold">Fig. 4. </span>
-          The model’s rolling 60-day accuracy (heavy line) against coins you flip.
-          <span className="mt-1 block text-muted-foreground">Coins are simulated in your browser.</span>
-        </figcaption>
-      </figure>
+      </FigureFrame>
     </div>
   );
 }

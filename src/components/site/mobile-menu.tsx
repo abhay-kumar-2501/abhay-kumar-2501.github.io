@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 import { List, X } from "@phosphor-icons/react";
 
 import { NavLinks } from "@/components/site/nav-links";
+import { ResumeLink } from "@/components/site/resume";
 import { ThemeButton } from "@/components/site/theme";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { RESUME_LABEL, RESUME_PATH, SITE_NAME } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const menuButton =
@@ -16,7 +17,8 @@ const menuButton =
 
 /**
  * Below 768px: a "Menu" button that opens a sheet from the top (fade only). The sheet repeats the header row
- * (wordmark left, "Close" where "Menu" was), then the nav, then résumé and theme on the last row. Radix traps
+ * (wordmark left, "Close" where "Menu" was), then Work, Experience, About and Résumé (PDF), then the theme
+ * button with its text label ("Dark theme" / "Light theme"). Radix traps
  * focus, closes on Esc and returns focus to the Menu button. The sheet also closes on any route change
  * (links, Back/Forward) and when the viewport grows past 768px; if the Menu button is hidden by then, focus
  * goes to <main> instead of being lost.
@@ -73,12 +75,10 @@ export function MobileMenu({ className }: { className?: string }) {
         </div>
         <nav aria-label="Primary" className="site-container pt-2 pb-4">
           <NavLinks size="lg" onNavigate={close} />
+          <ResumeLink tone="quiet" onClick={close} className="flex py-2 type-h3" />
         </nav>
-        <div className="site-container flex items-center justify-between border-t border-border py-3">
-          <a href={RESUME_PATH} className="nav-link rounded-sm type-small">
-            {RESUME_LABEL}
-          </a>
-          <ThemeButton className="-mr-2" />
+        <div className="site-container border-t border-border py-3">
+          <ThemeButton labelled className="-ml-1" />
         </div>
       </SheetContent>
     </Sheet>

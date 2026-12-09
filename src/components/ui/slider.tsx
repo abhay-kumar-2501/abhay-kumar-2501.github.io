@@ -68,7 +68,7 @@ function Slider({
 
 /**
  * Labelled slider row: label left, formatted value right (small, tabular), slider, end labels (caption, subtle).
- * `<SliderField label="Share in the strategy" valueText="60%" value={[60]} onValueChange={…}
+ * `<SliderField label="Share in the strategy" valueText="60%" value={[60]} onValueChange={...}
  *    minLabel="0%" maxLabel="100%" />`
  */
 function SliderField({
@@ -104,4 +104,4 @@ function SliderField({
   )
 }
 
-export { Slider, SliderField }
+export { SliderField }

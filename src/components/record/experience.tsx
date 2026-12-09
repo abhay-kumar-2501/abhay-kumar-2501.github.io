@@ -3,9 +3,8 @@ import { ExternalLink, TextLink } from "@/components/content/links";
 import { ENTRIES, type Entry, type Site } from "./data";
 
 /**
- * Experience ledger (plan §5 Record wireframe): date and category rail in columns 1–3, the entry in 5–11, the
- * holdout-line rule between them. Mirrors <Row line> from content/rows.tsx, built locally because Row takes no
- * `id` and each entry must keep its old anchor (other pages link to /record#r-thon …).
+ * Experience rows: date and category in columns 1 to 3, the entry in 5 to 11, a rule between them. Built here
+ * because Row takes no `id` and each entry keeps its anchor (other pages link to /record#r-thon and the like).
  */
 
 function SiteLink({ site }: { site: Site }) {
@@ -20,7 +19,7 @@ function EntryRow({ e }: { e: Entry }) {
   return (
     <li id={e.id} className="grid scroll-mt-6 grid-cols-1 gap-x-6 gap-y-2 py-6 lg:grid-cols-12">
       <div className="min-w-0 lg:col-span-3">
-        <p className="tabular type-small font-medium text-foreground">{e.dates}</p>
+        <p className="tabular type-small font-semibold text-foreground">{e.dates}</p>
         <p className="type-small text-muted-foreground">{e.category}</p>
       </div>
       <div className="relative min-w-0 lg:col-span-7 lg:col-start-5 lg:before:absolute lg:before:-inset-y-6 lg:before:-left-3 lg:before:w-px lg:before:bg-strong">

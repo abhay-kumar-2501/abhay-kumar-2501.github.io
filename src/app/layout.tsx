@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { ViewTransition } from "react";
 
 import { LiveWindowProvider } from "@/components/site/live-window";
+import { PageTransition } from "@/components/site/page-transition";
 import { RouteFocus } from "@/components/site/route-focus";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { ThemeProvider } from "@/components/site/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { archivo } from "@/lib/fonts";
+import { fontVariables } from "@/lib/fonts";
 import { PERSON_JSON_LD, SITE_NAME, SITE_URL, shareDefaults } from "@/lib/metadata";
 import { THEME_COLOR } from "@/lib/site";
 
@@ -39,7 +39,7 @@ const personJsonLd = JSON.stringify(PERSON_JSON_LD).replace(/</g, "\\u003c");
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: public/theme.js sets data-theme and the "js" class on <html> before React hydrates.
-    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
         {/* Parser-blocking on purpose (no async/defer): sets data-theme before first paint and runs the
             anti-clickjacking guard. Same-origin file, so script-src 'self' covers it with no hash. */}
@@ -60,11 +60,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <LiveWindowProvider>
               <SiteHeader />
               {/* Page changes cross-fade <main> only (globals.css, "MOTION"); header and footer stay still. */}
-              <ViewTransition default="page-fade">
+              <PageTransition>
                 <main id="main" tabIndex={-1} className="site-container flex-1">
                   {children}
                 </main>
-              </ViewTransition>
+              </PageTransition>
               <SiteFooter />
               <RouteFocus />
             </LiveWindowProvider>

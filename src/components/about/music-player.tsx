@@ -1,14 +1,15 @@
 "use client";
 
 /**
- * The Weeknd preview player (plan §8: Keep, restyled). Behaviour ported from assets/js/about-play.js initWave:
+ * The Weeknd preview player:
  * - One <audio> element, preload="none", crossOrigin="anonymous" (no cookies to Apple). Nothing loads until play.
  * - Play uses the hard-coded preview first; the iTunes lookup runs at the first play press, never on load. If the
- *   preview errors (or stalls), it retries once with the lookup's fresh URL, else shows the old failure line and
+ *   preview errors (or stalls), it retries once with the lookup's fresh URL, else shows the failure line and
  *   disables play for that track. Every URL passes okPreview before it reaches the audio element.
  * - Pauses on Escape, when the tab is hidden, on pagehide, when the player scrolls out of view, on track change,
  *   and stops completely when the component unmounts (client-side navigation never leaves audio playing).
  * - Play/pause, a track select and the Apple Music link only (no seek or volume controls). Never autoplays.
+ * - When a track cannot load, the button is named and labelled "Preview unavailable" and the failure line shows.
  */
 
 import * as React from "react";
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 
 import { lookupPreviews, mmss, okPreview, SONGS } from "./preview-source";
 
-const FAIL_COPY = "Couldn’t load the preview. The Apple Music link still works.";
+const FAIL_COPY = "Could not load the preview. The Apple Music link still works.";
 const VOLUME = 0.6;
 const PREVIEW_LEN = 30;
 /** No "playing" event this long after pressing play counts as a failed load (then: retry once, then fail). */
@@ -269,7 +270,8 @@ export function MusicPlayer({ className }: { className?: string }) {
   }
 
   const active = status === "playing" || status === "loading";
-  const playLabel = active ? "Pause preview" : `Play preview of ${song.title}`;
+  const playLabel = isBad ? `Preview unavailable for ${song.title}` : active ? "Pause preview" : `Play preview of ${song.title}`;
+  const tipLabel = isBad ? "Preview unavailable" : active ? "Pause" : "Play";
 
   return (
     <div ref={rootRef} className={cn("max-w-measure", className)}>
@@ -277,7 +279,7 @@ export function MusicPlayer({ className }: { className?: string }) {
       <audio ref={audioRef} preload="none" crossOrigin="anonymous" />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-        <IconTooltip label={active ? "Pause" : "Play"}>
+        <IconTooltip label={tipLabel}>
           <button
             type="button"
             onClick={() => {
@@ -315,7 +317,7 @@ export function MusicPlayer({ className }: { className?: string }) {
         </div>
 
         <span className="type-small tabular text-muted-foreground" aria-hidden>
-          {mmss(time)} / {mmss(duration)}
+          {mmss(time)} of {mmss(duration)}
         </span>
 
       </div>

@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AxisBottom } from "@visx/axis";
 import { GridRows } from "@visx/grid";
 import { scaleLinear } from "@visx/scale";
 import { Area, Line, LinePath } from "@visx/shape";
 
 import { cn } from "@/lib/utils";
-import { MINUS, pct } from "./call-content";
+import { pct, pct2 } from "./call-content";
 
 /**
- * "Make the call": the real 2024–26 holdout as a drawing surface, built with visx (scales, GridRows, AxisBottom,
- * LinePath, Line, Area). Ported from makeChart() in assets/js/call.js:
+ * "Make the call": the actual 2024 to 2026 holdout as a drawing surface, built with visx (scales, GridRows,
+ * AxisBottom, LinePath, Line, Area):
  * - Buy and hold is drawn in full; the strategy only up to the cut, a quarter of the way into the holdout.
  * - The visitor's line is NB values, one per x-bucket between the cut and the right edge; the drawn buckets are
  *   always a run from the cut. A fast stroke is filled on a straight line, so it leaves no gaps. The line itself is
@@ -45,8 +45,8 @@ export function lastDrawn(B: Buckets): number {
   return i === -1 ? B.length - 1 : i - 1;
 }
 
-/** Holdout row index of the cut (call.js CUT). */
-export const cutIndex = (n: number) => Math.round((n - 1) * 0.25);
+/** Holdout row index of the cut: a quarter of the way into the holdout. */
+const cutIndex = (n: number) => Math.round((n - 1) * 0.25);
 
 /** Return in percentage points from growth of $1. */
 const val = (g: number) => (g - 1) * 100;
@@ -69,7 +69,7 @@ export function useHoldoutMath(rows: readonly HoldoutRow[]) {
       const Y = Math.floor(year);
       return MONTHS[Math.min(11, Math.floor((year - Y) * 12))] + " " + Y;
     };
-    /** The month the visitor's line first strays more than 10 points from ours; "" if it never does (api.parts). */
+    /** The month the visitor's line first strays more than 10 points from ours; "" if it never does. */
     const parts = (B: Buckets): string | null => {
       const maxD = lastDrawn(B);
       if (maxD < 0) return null;
@@ -83,12 +83,14 @@ export function useHoldoutMath(rows: readonly HoldoutRow[]) {
   }, [rows]);
 }
 
-/** Buckets on a straight line from the cut to `v` (api.line). */
+export type HoldoutMath = ReturnType<typeof useHoldoutMath>;
+
+/** Buckets on a straight line from the cut to `v`. */
 export function straightLine(cutVal: number, v: number): Buckets {
   return Array.from({ length: NB }, (_, j) => cutVal + ((v - cutVal) * (j + 1)) / NB);
 }
 
-/** Carry anything undrawn flat from the last point (api.finish). */
+/** Carry anything undrawn flat from the last point. */
 export function finishLine(B: Buckets, cutVal: number): Buckets {
   const maxD = lastDrawn(B);
   const v = maxD >= 0 ? (B[maxD] as number) : cutVal;
@@ -99,6 +101,7 @@ type Pt = { x: number; v: number };
 
 export function CallChart({
   rows,
+  math,
   buckets,
   onBuckets,
   locked,
@@ -109,6 +112,8 @@ export function CallChart({
   label,
 }: {
   rows: readonly HoldoutRow[];
+  /** From useHoldoutMath(rows), computed once by the parent. */
+  math: HoldoutMath;
   buckets: Buckets;
   onBuckets: (b: Buckets) => void;
   /** After "Check my line": no more drawing. */
@@ -126,7 +131,8 @@ export function CallChart({
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ W: 640, H: 300 });
   const { W, H } = size;
-  const { n, cut, cutVal } = useHoldoutMath(rows);
+  const { n, cut, cutVal } = math;
+  const gridFadeId = useId();
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -273,19 +279,18 @@ export function CallChart({
   const stAbove = clearAbove(endSt.y);
   const bhAbove = clearAbove(endBh.y);
 
-  // "Last time": beside its dot unless that would print over an end label; then the nearest clear slot above or
-  // below the dot.
-  const ghostOffset = useMemo(() => {
-    if (ghost == null) return 0;
+  // "Last time": beside its dot (to the left) unless that would print over an end label; then under its own dot,
+  // then above it. Boxes are [top, bottom] in px of the plot.
+  const ghostPlace = useMemo((): "beside" | "below" | "above" => {
+    if (ghost == null) return "beside";
     const gy = y(ghost);
     const box = (endY: number, above: boolean): [number, number] => (above ? [endY - 26, endY - 4] : [endY + 10, endY + 32]);
     const taken = [box(endBh.y, bhAbove), box(endSt.y, stAbove)];
-    for (const off of [0, 20, -20, 36, -36]) {
-      const a = gy + off - 9;
-      const b = gy + off + 9;
-      if (taken.every(([t0, t1]) => b < t0 || a > t1)) return off;
-    }
-    return 0;
+    const clear = (a: number, b: number) => taken.every(([t0, t1]) => b < t0 || a > t1);
+    if (clear(gy - 9, gy + 9)) return "beside";
+    if (gy + 30 < bot && clear(gy + 8, gy + 28)) return "below";
+    if (clear(gy - 28, gy - 8)) return "above";
+    return "below";
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghost, endBh.y, endSt.y, bhAbove, stAbove, H]);
 
@@ -311,7 +316,7 @@ export function CallChart({
       role="img"
       aria-label={label}
       className={cn(
-        "relative h-[17rem] w-full touch-pan-y select-none sm:h-80 lg:h-[clamp(14rem,calc(100svh-26rem),20rem)]",
+        "relative h-[17rem] w-full touch-pan-y select-none sm:h-80",
         !locked && "cursor-default",
       )}
       onPointerDown={onPointerDown}
@@ -326,12 +331,19 @@ export function CallChart({
         aria-hidden="true"
         fill="none"
       >
+        {/* Gridlines fade out at their open right end instead of stopping hard. */}
+        <defs>
+          <linearGradient id={gridFadeId} gradientUnits="userSpaceOnUse" x1={x0} x2={x1} y1={0} y2={0}>
+            <stop offset="0.85" stopColor="var(--grid)" />
+            <stop offset="1" stopColor="var(--grid)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
         <GridRows
           scale={yScale}
           tickValues={TICKS}
           left={x0}
           width={x1 - x0}
-          stroke="var(--grid)"
+          stroke={`url(#${gridFadeId})`}
           strokeWidth={1}
           shapeRendering="crispEdges"
         />
@@ -441,13 +453,13 @@ export function CallChart({
           </span>
         ))}
         <span
-          className="absolute -translate-x-full pr-2 leading-none whitespace-nowrap text-muted-foreground"
+          className={cn("absolute -translate-x-full pr-2 leading-none whitespace-nowrap text-muted-foreground", HALO)}
           style={{ left: px(cutX), top: 6 }}
         >
           Judged on
         </span>
         <span
-          className="absolute pl-2 leading-none whitespace-nowrap text-muted-foreground"
+          className={cn("absolute pl-2 leading-none whitespace-nowrap text-muted-foreground", HALO)}
           style={{ left: px(cutX), top: 6 }}
         >
           Came next
@@ -475,8 +487,13 @@ export function CallChart({
           style={{ left: px(x1), top: py(y(ghost)) }}
         >
           <span
-            className="absolute right-4 -translate-y-1/2 bg-background px-1 type-caption leading-none whitespace-nowrap text-series-3"
-            style={{ top: `calc(50% + ${ghostOffset}px)` }}
+            className={cn(
+              "absolute type-caption leading-none whitespace-nowrap text-series-3",
+              HALO,
+              ghostPlace === "beside" && "top-1/2 right-4 -translate-y-1/2",
+              ghostPlace === "below" && "top-[calc(100%+6px)] right-0",
+              ghostPlace === "above" && "right-0 bottom-[calc(100%+6px)]",
+            )}
           >
             Last time
           </span>
@@ -509,7 +526,8 @@ export function CallChart({
   );
 }
 
-const pct2 = (v: number) => (v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v).toFixed(2) + "%";
+/** A 3px halo in the page colour behind chart text, so a line running under a label never strikes through it. */
+const HALO = "[-webkit-text-stroke:6px_var(--background)] [paint-order:stroke_fill]";
 
 function EndLabel({
   at,
@@ -538,6 +556,7 @@ function EndLabel({
       <span
         className={cn(
           "absolute right-2 type-caption whitespace-nowrap text-muted-foreground",
+          HALO,
           above ? "bottom-1.5" : "top-3",
         )}
       >

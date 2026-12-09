@@ -10,7 +10,7 @@ import { ToolList } from "@/components/work/tool-list";
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
   description:
-    "Questions Abhay Kumar has tested: a news-sentiment study that lost to buy-and-hold, an AI-agent pricing simulation and six tools built to find things out (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank, Flight Deck).",
+    "Questions Abhay Kumar has tested: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools he built (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank, Flight Deck).",
   path: "/work",
 });
 
@@ -18,8 +18,8 @@ export default function Page() {
   return (
     <>
       <PageHeader
-        title="Questions I asked, and what I found"
-        lede="Each of these started with something I wanted to know. The cases show the question, the method and the answer, including when the answer was no. The tools are what I built to find out the rest. If you see a mistake in any of it, tell me."
+        title="Work"
+        lede="Two case studies and six tools. Each one started with a question I wanted answered. If you spot a mistake, tell me."
       />
 
       <Section id="case-studies" title="Case studies" className="scroll-mt-6">
@@ -32,7 +32,7 @@ export default function Page() {
         className="scroll-mt-6"
         sub={
           <>
-            All six are live. If one gives you a number that looks wrong, I’d like to hear about&nbsp;it:&nbsp;
+            All six are live. If one gives you a number that looks wrong,{" "}
             <a href={EMAIL_HREF} className="link rounded-[2px]">
               email me
             </a>

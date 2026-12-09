@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GithubLogo } from "@phosphor-icons/react";
 
 import { ExternalLink } from "@/components/content/links";
-import { MetaLine } from "@/components/content/prose";
+import { REPO, REPO_URL } from "@/lib/site";
 
-/** The GitHub repository this site is published from (matches `git remote get-url origin`). */
-const REPO = "abhay-kumar-2501/abhay-kumar-2501.github.io";
-const COMMITS_URL = `https://github.com/${REPO}/commits`;
+/**
+ * The date of the latest commit, from GitHub's public API, asked once when the page opens and kept in
+ * sessionStorage for ten minutes. Nothing else from GitHub is shown (no commit subject).
+ */
+const COMMITS_URL = `${REPO_URL}/commits`;
 const CACHE_KEY = "ak-commit";
 const CACHE_MS = 600_000;
 const TIMEOUT_MS = 8000;
 
-type Commit = { sha: string; message: string; date: string; url: string };
-type Shown = { commit: Commit; full: string; ago: string };
+type Commit = { sha: string; date: string; url: string };
+type Shown = { commit: Commit; full: string };
 type State = { status: "loading" } | { status: "ok"; shown: Shown } | { status: "failed" };
 
 const COMMIT_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/commit\/[0-9a-f]{7,40}$/i;
@@ -27,29 +28,14 @@ function clean(c: unknown): Commit | null {
   const date = String(o.date ?? "");
   const url = String(o.url ?? "");
   if (sha.length < 7 || Number.isNaN(Date.parse(date)) || !COMMIT_URL.test(url)) return null;
-  const message = String(o.message ?? "").split("\n")[0].slice(0, 300);
-  if (!message) return null;
-  return { sha, message, date, url };
-}
-
-function ago(d: Date): string {
-  const s = (Date.now() - d.getTime()) / 1000;
-  const units: [number, string][] = [[31536000, "year"], [2592000, "month"], [86400, "day"], [3600, "hour"], [60, "minute"]];
-  for (const [n, u] of units) {
-    if (s >= n) {
-      const v = Math.floor(s / n);
-      return `${v} ${u}${v === 1 ? "" : "s"} ago`;
-    }
-  }
-  return "just now";
+  return { sha, date, url };
 }
 
 function present(commit: Commit): Shown {
   const d = new Date(commit.date);
   return {
     commit,
-    full: d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
-    ago: ago(d),
+    full: d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
   };
 }
 
@@ -66,6 +52,7 @@ export function LastCommit() {
         const hit = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
         const c = clean(hit?.commit);
         if (c && Date.now() - Number(hit.at) < CACHE_MS) {
+          clearTimeout(timer);
           if (live) setState({ status: "ok", shown: present(c) });
           return;
         }
@@ -83,7 +70,6 @@ export function LastCommit() {
         const commit = clean(
           j && {
             sha: j.sha,
-            message: j.commit?.message,
             date: (j.commit?.committer ?? j.commit?.author)?.date,
             url: j.html_url,
           },
@@ -113,35 +99,30 @@ export function LastCommit() {
     <div aria-live="polite">
       {state.status === "loading" && (
         <>
-          <p className="text-muted-foreground">Asking GitHub for the latest commit…</p>
+          <p className="text-muted-foreground">Asking GitHub for the latest commit.</p>
           <p className="mt-4">
-            <ExternalLink href={COMMITS_URL} icon={<GithubLogo aria-hidden className="size-4" />}>
-              Read the source
-            </ExternalLink>
+            <ExternalLink href={COMMITS_URL}>View on GitHub</ExternalLink>
           </p>
         </>
       )}
       {state.status === "ok" && (
         <>
-          <p className="type-small text-muted-foreground">Latest commit</p>
-          <p className="mt-1 max-w-measure type-h4">{state.shown.commit.message}</p>
-          <MetaLine className="mt-2 tabular" items={[state.shown.commit.sha.slice(0, 7), state.shown.full, state.shown.ago]} />
+          <p className="max-w-measure">
+            Last updated <span className="tabular">{state.shown.full}</span>.
+          </p>
           <p className="mt-4">
-            <ExternalLink href={state.shown.commit.url} icon={<GithubLogo aria-hidden className="size-4" />}>
-              Read this change on GitHub
-            </ExternalLink>
+            <ExternalLink href={state.shown.commit.url}>View on GitHub</ExternalLink>
           </p>
         </>
       )}
       {state.status === "failed" && (
         <>
           <p className="max-w-measure">
-            GitHub didn’t answer, so there is no latest commit to show here. The full history is in the repository.
+            GitHub did not answer, so the date of the latest update is not shown here. The full history is in the
+            repository.
           </p>
           <p className="mt-4">
-            <ExternalLink href={COMMITS_URL} icon={<GithubLogo aria-hidden className="size-4" />}>
-              Read the source
-            </ExternalLink>
+            <ExternalLink href={COMMITS_URL}>View on GitHub</ExternalLink>
           </p>
         </>
       )}

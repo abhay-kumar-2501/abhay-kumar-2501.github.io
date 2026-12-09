@@ -3,10 +3,10 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A run of long-form text: 66ch measure, 16px between blocks (32px above an h3/h4, 8px under it), the prose link
+ * A run of long-form text: the 33rem measure, 16px between blocks (32px above an h3/h4, 8px under it), the prose link
  * style on plain <a> (TextLink, ExternalLink and buttons style themselves), disc/decimal lists with subtle
  * markers, italic only for <em>.
- * `<Prose><p>Markets react to headlines.</p><p>…</p></Prose>`
+ * `<Prose><p>Markets react to headlines.</p><p>...</p></Prose>`
  */
 export function Prose({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -22,9 +22,14 @@ export function Prose({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-// "Jan–May 2026", "May–Aug 2026", "2025–2026", "Oct 2024 – present": a date range never breaks across lines.
-const RANGE_RE =
-  /(?:[A-Z][a-z]{2,8} )?(?:\d{4} )?(?:[A-Z][a-z]{2,8}|\d{4}) ?– ?(?:(?:[A-Z][a-z]{2,8} )?\d{4}|present)/g;
+// "Jan to May 2026", "Sep 2025 to May 2026", "2019 to 2023", "Oct 2024 to present": a date range never breaks
+// across lines. Only month names (3 to 9 letters, capitalised) and four-digit years count as ends, so ordinary
+// prose ("from 0 to 100", "Go to note") is left alone.
+const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+const RANGE_RE = new RegExp(
+  `\\b(?:${MONTH} )?(?:\\d{4} )?(?:${MONTH}|\\d{4}) to (?:(?:${MONTH} )?\\d{4}\\b|present\\b)`,
+  "g"
+);
 
 /** Wraps every date range in a string in a no-wrap span; anything that is not a string passes through. */
 export function keepRangesTogether(value: ReactNode): ReactNode {
@@ -72,7 +77,7 @@ export function MetaLine({
 }
 
 /**
- * A quiet paragraph under a case header ("What I took from it: …" as running text): body size, muted, no
+ * A quiet paragraph under a case header ("What I took from it: ..." as running text): body size, muted, no
  * border and no bold label.
  * `<PullLine>What I took from it: the result I most want to be true is the one to check hardest.</PullLine>`
  */

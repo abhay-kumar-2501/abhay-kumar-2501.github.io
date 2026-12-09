@@ -1,39 +1,21 @@
-import Link from "next/link";
-
 import { MetaLine } from "@/components/content/prose";
-import { CASE_ITEMS, type CaseItem } from "./content";
+import { Row, RowList } from "@/components/content/rows";
+import { CASE_ITEMS } from "./content";
 
 /**
- * The two case studies as a plain list (design audit direction 5, the Bana/Clerici format), used on Home and Work:
- * title, role and dates, the question, the summary, the methods line. One left edge, no chart, no box.
+ * The two case studies as plain rows, used on Home and Work: the title (a link), role and dates at the right from
+ * 1024px (under the title below that), the question and summary, the methods line.
  */
 export function CaseList() {
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <RowList>
       {CASE_ITEMS.map((item) => (
-        <CaseRow key={item.href} item={item} />
+        <Row key={item.href} title={item.title} href={item.href} end={item.when} meta={<MetaLine items={item.meta} />}>
+          <p>
+            {item.question} {item.summary}
+          </p>
+        </Row>
       ))}
-    </ul>
-  );
-}
-
-function CaseRow({ item }: { item: CaseItem }) {
-  return (
-    <li className="py-6">
-      <div className="max-w-measure">
-      <h3>
-        <Link
-          href={item.href}
-          className="rounded-sm hover:text-primary hover:underline hover:decoration-1 hover:underline-offset-[0.2em]"
-        >
-          {item.title}
-        </Link>
-      </h3>
-      <p className="mt-1 type-small text-muted-foreground tabular">{item.when}</p>
-      <p className="mt-3">{item.question}</p>
-      <p className="mt-1">{item.summary}</p>
-      <MetaLine items={item.meta} className="mt-3" />
-      </div>
-    </li>
+    </RowList>
   );
 }

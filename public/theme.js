@@ -30,7 +30,7 @@
     try {
       document.addEventListener("DOMContentLoaded", function () {
         var m = document.querySelectorAll('meta[name="theme-color"]');
-        for (var i = 0; i < m.length; i++) m[i].setAttribute("content", "#131915");
+        for (var i = 0; i < m.length; i++) m[i].setAttribute("content", "#151412");
       });
     } catch (e) {}
   }

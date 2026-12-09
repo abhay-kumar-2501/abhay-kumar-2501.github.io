@@ -1,20 +1,18 @@
-import { DownloadSimple } from "@phosphor-icons/react/dist/ssr";
-
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { PAGES, RESUME_BUTTON_LABEL, RESUME_PATH } from "@/lib/site";
+import { PAGES } from "@/lib/site";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
 import { NextPage } from "@/components/site/page-end";
-import { Button } from "@/components/ui/button";
+import { ResumeButton } from "@/components/site/resume";
 import { Education } from "@/components/record/education";
 import { ExperienceList } from "@/components/record/experience";
 import { Notes } from "@/components/record/notes";
 import { RecordTimeline } from "@/components/record/timeline";
 
 export const metadata = pageMetadata({
-  title: pageTitle("Record"),
+  title: pageTitle("Experience"),
   description:
-    "Education, research, leadership and service from Abhay Kumar, Penn State finance and economics student, in the order it happened.",
+    "Education, work, research, clubs and volunteering from Abhay Kumar, a Penn State finance and economics student, in the order it happened.",
   path: "/record",
 });
 
@@ -22,22 +20,17 @@ export default function Page() {
   return (
     <>
       <PageHeader
-        title="The Record"
-        lede="Two years of work, in the order it happened: a campus job, research, clubs and volunteering."
+        title="Experience"
+        lede="Education, work, research, clubs and volunteering since I started at Penn State in 2024."
       >
         <div data-print="hide">
-          <Button asChild>
-            <a href={RESUME_PATH} download>
-              <DownloadSimple aria-hidden />
-              {RESUME_BUTTON_LABEL}
-            </a>
-          </Button>
+          <ResumeButton />
         </div>
       </PageHeader>
 
       <RecordTimeline />
 
-      {/* Old section ids (edu-h, time-h, notes-h) are kept: other pages link to them. */}
+      {/* Section ids (edu-h, time-h, notes-h) are kept: other pages link to them. */}
       <Section id="edu-h" title="Education" className="scroll-mt-6">
         <Education />
       </Section>

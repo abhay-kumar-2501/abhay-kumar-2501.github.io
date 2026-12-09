@@ -1,6 +1,6 @@
 /**
- * The music player's data and network policy, ported from assets/js/about-play.js (SONGS, LOOKUP, okPreview,
- * the 8 s abort timeout). Pure module: no React, safe to import anywhere.
+ * The music player's data and network policy (the track list, the one iTunes lookup, the preview-URL check and an
+ * 8 second abort timeout). Pure module: no React, safe to import anywhere.
  *
  * What goes to Apple: only the five fixed track ids below, in one lookup request, and only after the visitor
  * presses play (never on page load). No cookies (credentials: "omit"), no visitor or owner data.
@@ -16,7 +16,7 @@ export type Song = {
   link: string;
 };
 
-/** The track list, in the old order (about-play.js SONGS). */
+/** The track list, in play order. */
 export const SONGS: readonly Song[] = (
   [
     [1793654358, "Open Hearts", "AudioPreview221/v4/b0/4a/fb/b04afba9-3f11-6048-a4ca-dd963056aba4/mzaf_16682125676512392317", "open-hearts/1793654348"],
@@ -32,17 +32,17 @@ export const SONGS: readonly Song[] = (
   link: `https://music.apple.com/us/album/${album}?i=${id}`,
 }));
 
-export const LOOKUP_URL = "https://itunes.apple.com/lookup?country=US&id=" + SONGS.map((s) => s.id).join(",");
+const LOOKUP_URL = "https://itunes.apple.com/lookup?country=US&id=" + SONGS.map((s) => s.id).join(",");
 
-/** The old lookup gave up after 8 s. */
-export const LOOKUP_TIMEOUT_MS = 8000;
+/** The lookup gives up after 8 seconds. */
+const LOOKUP_TIMEOUT_MS = 8000;
 
 /** Preview hosts the CSP media-src allows: Apple's audio host, or a subdomain of mzstatic.com. */
 const PREVIEW_HOST = /^audio-ssl\.itunes\.apple\.com$|\.mzstatic\.com$/;
 
 /**
- * The old okPreview check, kept as strict (slightly stricter: a bare "mzstatic.com", credentials in the URL or an
- * explicit port are refused too). Returns the normalised URL, or null.
+ * Strict preview-URL check: https, no credentials, no port, and only Apple's audio host or a subdomain of
+ * mzstatic.com. Returns the normalised URL, or null.
  */
 export function okPreview(u: unknown): string | null {
   if (typeof u !== "string") return null;
@@ -55,8 +55,8 @@ export function okPreview(u: unknown): string | null {
   }
 }
 
-/** fetch with an AbortController timeout (the old helper's equivalent). Rejects on timeout or HTTP error. */
-export async function fetchWithTimeout(url: string, ms: number, init?: RequestInit): Promise<Response> {
+/** fetch with an AbortController timeout. Rejects on timeout or HTTP error. */
+async function fetchWithTimeout(url: string, ms: number, init?: RequestInit): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
   try {

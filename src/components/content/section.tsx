@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * A page section: 96px above (64px mobile), h2 (28ch), then 24px to the content. Sections are separated by
  * space only, never by rules. `sub` is rare: use it only for a fact the heading cannot carry
  * ("Available on request."), never for a tagline that restates the heading.
- * `<Section title="Selected work" id="work">…</Section>`
+ * `<Section title="Selected work" id="work">...</Section>`
  */
 export function Section({
   title,

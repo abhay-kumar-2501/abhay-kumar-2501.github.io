@@ -13,16 +13,8 @@ function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
-function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
-}
-
 function PopoverAnchor({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
   return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />
-}
-
-function PopoverClose({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Close>) {
-  return <PopoverPrimitive.Close data-slot="popover-close" {...props} />
 }
 
 function PopoverContent({
@@ -40,7 +32,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          "z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2 rounded-lg bg-raised p-4 type-caption text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
+          "z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2 rounded-lg bg-raised p-4 type-caption text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
           className
         )}
         {...props}
@@ -49,4 +41,4 @@ function PopoverContent({
   )
 }
 
-export { Popover, PopoverAnchor, PopoverClose, PopoverContent, PopoverTrigger }
+export { Popover, PopoverAnchor, PopoverContent }

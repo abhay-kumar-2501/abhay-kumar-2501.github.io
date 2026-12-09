@@ -11,6 +11,9 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowCounterClockwise, Pause, Play } from "@phosphor-icons/react";
+import { AxisBottom } from "@visx/axis";
+import { useParentSize } from "@visx/responsive";
+import { scaleUtc } from "@visx/scale";
 import type { HoverPoint, Padding, ReferenceLine } from "liveline";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +22,8 @@ import { cn } from "@/lib/utils";
 
 import { LIVELINE_SERIES_LABEL_FONT, measureLivelineText } from "./liveline-canvas";
 import { clockPoint, LivelineClock, PAUSE_EASE_SECONDS } from "./liveline-clock";
-import { LIVELINE_REVEAL_MS, LiveLine, type LiveLineHandle } from "./live-line";
+import { LiveLine, type LiveLineHandle } from "./live-line";
+import { MotionGate } from "./motion-gate";
 import { useChartColors, type ChartToken } from "./use-chart-colors";
 import { useInView } from "./use-in-view";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -39,10 +43,17 @@ import { useReducedMotion } from "./use-reduced-motion";
  * - The hold is Liveline's own `paused`, set one pause-ease (≈0.13 s) before the end, then the playback
  *   position is snapped to the exact end once the axis has stopped, so the last point sits exactly at the
  *   right edge and nothing keeps scrolling.
- * - The time axis and the read-out translate synthetic seconds back to real calendar dates. Axis labels are
- *   blank outside the data's dates and during a resume catch-up (when Liveline's labels would whizz by).
+ * - The time axis is a visx axis under the plots, not Liveline's: Liveline ticks fall at round numbers of
+ *   synthetic seconds, which are arbitrary calendar days. Its scale is the same mapping Liveline uses
+ *   (left edge = position − 98.5% of the window, right edge = position + 1.5%), so its month and year ticks
+ *   ("2024", "Apr", "Jul") sit exactly under the data, and it follows the playback position while playing.
+ *   Liveline's own time labels are pushed off the canvas (bottom padding 0).
  * - Read-outs are exact rows (nearest point), rendered in DOM; Liveline's own tooltip interpolates between
  *   points and fades out near the newest one, so it is turned off (the crosshair still draws).
+ * - No entrance motion: each Liveline instance (on mount, after a still, on a new timeline and on Replay)
+ *   paints its first frame finished, coloured and in range (./motion-gate.ts); the clock follows the same gate.
+ *   A new timeline (step change) keeps this component and its panels, and refreshes the Liveline instances,
+ *   because Liveline freezes a copy of the data while paused and would keep drawing the old step.
  * - Reduced motion: the complete series is shown at once, no streaming, no controls.
  * - `autoPlay={false}`: starts held on the complete series; Play replays it.
  * - Idle: once held, settled and untouched (no pointer over the plots, scrubber not focused), each panel's frame
@@ -121,9 +132,12 @@ export type ReplayLineProps = {
 };
 
 const blankTime = () => "";
-// right: Liveline draws y labels at width − right + 8; the extra room keeps them clear of the tip labels.
-const BASE_PADDING: Required<Padding> = { top: 14, right: 66, bottom: 30, left: 4 };
+// right: Liveline draws y labels at width - right + 8; the extra room keeps them clear of the end labels.
+// top: room for the top y label. bottom: 0, so Liveline's own time labels fall off the canvas (see header).
+const BASE_PADDING: Required<Padding> = { top: 22, right: 66, bottom: 0, left: 4 };
 const DAY = 86_400_000;
+/** Liveline keeps this share of the window right of "now" (multi-series, no badge). */
+const RIGHT_BUFFER = 0.015;
 
 type Prepared = {
   panelId: string;
@@ -222,7 +236,13 @@ export function ReplayLine({
   }, [panels, start, end, preloadUntil, duration]);
 
   /* ---------------- clock & status */
-  const [clock] = useState(() => new LivelineClock());
+  const [gate] = useState(() => new MotionGate());
+  const [clock] = useState(() => {
+    const c = new LivelineClock();
+    c.follow(() => gate.snapping);
+    return c;
+  });
+  useEffect(() => () => gate.dispose(), [gate]);
 
   const initialStatus = (): ReplayStatus => (timeline.isStatic || !autoPlay ? "held" : "playing");
   const initialCounts = () =>
@@ -233,12 +253,20 @@ export function ReplayLine({
   const [instance, setInstance] = useState(0);
   const [countsState, setCounts] = useState<number[][]>(initialCounts);
 
-  // New timeline (props changed): start over. Derived-state reset during render, no effect cascade.
+  // Still frame (see the header): Liveline is unmounted while the chart is held and idle.
+  const [still, setStill] = useState(false);
+  // New timeline (props changed): start over. Derived-state reset during render, no effect cascade. This
+  // render still finishes before React re-renders, so it reads the fresh counts too (old ones may overrun).
   const [seenTimeline, setSeenTimeline] = useState(timeline);
-  if (seenTimeline !== timeline) {
+  const [axisE, setAxisE] = useState(() => (initialStatus() === "held" ? timeline.total : timeline.e0));
+  const stale = seenTimeline !== timeline;
+  if (stale) {
     setSeenTimeline(timeline);
     setCounts(initialCounts());
     setStatus(initialStatus());
+    setAxisE(initialStatus() === "held" ? timeline.total : timeline.e0);
+    setInstance((n) => n + 1); // fresh Liveline instances for the new data (see header)
+    setStill(false);
   }
 
   const revealAll = useCallback(
@@ -247,15 +275,17 @@ export function ReplayLine({
   );
   // Reduced motion: the complete series at once, held.
   const status: ReplayStatus = reduced ? "held" : statusState;
-  const counts = useMemo(() => (reduced ? revealAll() : countsState), [reduced, revealAll, countsState]);
+  const counts = useMemo(
+    () => (reduced ? revealAll() : stale ? initialCounts() : countsState),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reduced, revealAll, countsState, stale],
+  );
 
   const effectivePaused = status !== "playing" || !inView;
 
   const [hover, setHover] = useState<{ t: number; source: "pointer" | "keyboard"; index?: number } | null>(null);
   const handles = useRef<(LiveLineHandle | null)[]>([]);
 
-  // Still frame (see the header): Liveline is unmounted while the chart is held and idle.
-  const [still, setStill] = useState(false);
   const [engaged, setEngaged] = useState({ pointer: false, focus: false });
   const [restTick, setRestTick] = useState(0);
   // A theme change needs a fresh frame.
@@ -264,7 +294,6 @@ export function ReplayLine({
     setSeenColors(colors);
     setStill(false);
   }
-  const mountedAt = useRef(0);
   const isStill = still && status === "held" && !engaged.pointer && !engaged.focus;
   const mounted = inView && !isStill;
 
@@ -277,22 +306,27 @@ export function ReplayLine({
   useLayoutEffect(() => {
     clock.seek(timeline.e0);
   }, [timeline, clock]);
+  const shownE = reduced ? timeline.total : axisE;
 
   useLayoutEffect(() => {
     clock.setReducedMotion(reduced);
     if (reduced) clock.seek(timeline.total);
   }, [reduced, clock, timeline]);
 
-  // Mirror Liveline's mount (fresh pp/debt) and paused prop in the same commit Liveline sees them.
+  // Mirror Liveline's mount (fresh pp/debt) and paused prop in the same commit Liveline sees them. The gate
+  // holds the fresh instances still for their first frames, so a held chart needs no pause ease: seek to the end.
   useLayoutEffect(() => {
     if (mounted) {
-      mountedAt.current = performance.now();
+      gate.hold();
       clock.mount(effectivePaused);
-      if (status === "held") clock.seek(Math.max(timeline.e0, timeline.total - (reduced ? 0 : PAUSE_EASE_SECONDS)));
+      if (status === "held") clock.seek(timeline.total);
     } else clock.unmount();
     // Only on (re)mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, instance, clock]);
+  }, [mounted, instance, clock, gate]);
+  useEffect(() => {
+    if (mounted) return gate.releaseAfterPaint();
+  }, [mounted, instance, gate]);
 
   useLayoutEffect(() => {
     clock.setPaused(effectivePaused);
@@ -318,6 +352,7 @@ export function ReplayLine({
       clock.step();
       const st = statusRef.current;
       const { total, prepared } = timeline;
+      setAxisE((a) => (Math.abs(a - clock.e) > 1e-4 ? clock.e : a));
       if (st === "playing" && clock.e >= total - PAUSE_EASE_SECONDS) {
         // Reveal everything and hold: the pause ease carries the axis to the end.
         setCounts(revealAll());
@@ -330,6 +365,7 @@ export function ReplayLine({
       if (st === "held" && clock.settled()) {
         // Axis has stopped: put the end of the data exactly on it.
         if (Math.abs(clock.e - total) > 1e-4) clock.seek(total);
+        setAxisE(total);
         setRestTick((n) => n + 1);
         return; // nothing moves any more
       }
@@ -357,13 +393,12 @@ export function ReplayLine({
   // Held, settled and nobody touching it: copy each panel to its still canvas and unmount Liveline.
   useEffect(() => {
     if (!mounted || status !== "held" || hover !== null || engaged.pointer || engaged.focus || restTick === 0) return;
-    // Wait out Liveline's fade-in on a fresh mount, so the copied frame is the finished chart.
-    const wait = Math.max(300, LIVELINE_REVEAL_MS + 100 - (performance.now() - mountedAt.current));
+    // A fresh instance paints finished, so a short pause is enough before copying the frame.
     const t = window.setTimeout(() => {
       if (!clock.settled()) return;
       const ok = handles.current.every((h) => h?.capture() ?? false);
       if (ok) setStill(true);
-    }, wait);
+    }, 400);
     return () => window.clearTimeout(t);
   }, [mounted, status, hover, engaged, restTick, clock]);
 
@@ -385,7 +420,8 @@ export function ReplayLine({
         setHover((h) => (h?.source === "pointer" ? null : h));
         return;
       }
-      const main = timeline.prepared[0][0];
+      const main = timeline.prepared[0]?.[0];
+      if (!main) return;
       const idx = nearestBefore(main.dates, countsRef.current[0][0], timeToDate(p.time), Infinity);
       const t = idx >= 0 ? main.dates[idx].getTime() : timeToDate(p.time);
       setHover((h) => (h && h.source === "pointer" && h.t === t ? h : { t, source: "pointer" }));
@@ -394,9 +430,9 @@ export function ReplayLine({
   );
 
   const readout: ReplayReadout = useMemo(() => {
-    const main = timeline.prepared[0][0];
+    const main = timeline.prepared[0]?.[0];
     const mainCount = counts[0]?.[0] ?? 0;
-    const t = hover ? hover.t : mainCount > 0 ? main.dates[mainCount - 1].getTime() : null;
+    const t = hover ? hover.t : main && mainCount > 0 ? main.dates[mainCount - 1].getTime() : null;
     const entries: ReplayReadoutEntry[] = [];
     timeline.prepared.forEach((p, pi) =>
       p.forEach((s, si) => {
@@ -424,22 +460,21 @@ export function ReplayLine({
   const [fontFamily] = useState(() =>
     typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "sans-serif",
   );
-  const reserves = panels.map((p) =>
-    Math.max(
-      0,
+  const { reserves, paddings } = useMemo(() => {
+    const reserves = panels.map((p) =>
       Math.max(
         0,
-        ...p.series.map((s) => measureLivelineText(s.label, LIVELINE_SERIES_LABEL_FONT, { fontFamily, minFontPx: 13 })),
-      ) - 2,
-    ),
-  );
-  const maxReserve = Math.max(0, ...reserves);
-  // Only the bottom panel carries time labels; the others keep a small bottom margin.
-  const paddings = reserves.map((r, i) => ({
-    ...BASE_PADDING,
-    bottom: i === panels.length - 1 ? BASE_PADDING.bottom : 6,
-    right: BASE_PADDING.right + (maxReserve - r),
-  }));
+        Math.max(
+          0,
+          ...p.series.map((s) => measureLivelineText(s.label, LIVELINE_SERIES_LABEL_FONT, { fontFamily, minFontPx: 13 })),
+        ) - 2,
+      ),
+    );
+    const maxReserve = Math.max(0, ...reserves);
+    // Equal plot widths across panels; the visx time axis sits under the last one.
+    const paddings = reserves.map((r) => ({ ...BASE_PADDING, right: BASE_PADDING.right + (maxReserve - r) }));
+    return { reserves, paddings };
+  }, [panels, fontFamily]);
 
   const scrubToIndex = useCallback(
     (idx: number) => {
@@ -451,7 +486,7 @@ export function ReplayLine({
         if (!h) return;
         const pad = paddings[i];
         const chartW = h.width() - pad.left - pad.right - reserves[i];
-        const right = now + timeline.windowSecs * 0.015;
+        const right = now + timeline.windowSecs * RIGHT_BUFFER;
         const left = right - timeline.windowSecs;
         h.scrubTo(pad.left + ((time - left) / timeline.windowSecs) * chartW);
       });
@@ -462,9 +497,9 @@ export function ReplayLine({
   );
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const main = timeline.prepared[0][0];
-    const count = counts[0][0];
-    if (count === 0) return;
+    const main = timeline.prepared[0]?.[0];
+    const count = counts[0]?.[0] ?? 0;
+    if (!main || count === 0) return;
     const cur = hover?.source === "keyboard" && hover.index !== undefined ? hover.index : count - 1;
     let next: number | null = null;
     if (e.key === "ArrowRight" || e.key === "ArrowUp") next = cur + (e.shiftKey ? 10 : 1);
@@ -485,17 +520,6 @@ export function ReplayLine({
     handles.current.forEach((h) => h?.clearScrub());
     setHover((h) => (h?.source === "keyboard" ? null : h));
   };
-
-  /* ---------------- formatters for Liveline */
-  const formatTime = useCallback(
-    (t: number) => {
-      if (clock.catchingUp()) return "";
-      const ms = timeToDate(t);
-      if (ms < timeline.t0 - DAY || ms > timeline.t1 + DAY) return "";
-      return formatDate(new Date(ms), "short");
-    },
-    [clock, timeToDate, timeline],
-  );
 
   const showControls = controls && !reduced && !timeline.isStatic;
   const fast = status !== "playing" || reduced; // converge tip and range at once when holding/paused
@@ -540,10 +564,12 @@ export function ReplayLine({
             })}
             referenceLine={p.referenceLine}
             formatValue={p.formatValue}
-            formatTime={pi === panels.length - 1 ? formatTime : blankTime}
+            formatTime={blankTime}
             onHover={onHover}
             lerpSpeed={fast ? 0.8 : 0.08}
             padding={paddings[pi]}
+            labelReserve={reserves[pi]}
+            gate={gate}
             pulse={false}
             edgeFade={false}
             emptyText={p.emptyText}
@@ -561,17 +587,23 @@ export function ReplayLine({
           onKeyDown={onKeyDown}
           onFocus={() => setEngaged((g) => ({ ...g, focus: true }))}
           onBlur={onBlur}
-          className="pointer-events-none absolute inset-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring,currentColor)]"
+          className="pointer-events-none absolute inset-0"
         />
       </div>
+      <ReplayAxis
+        timeline={timeline}
+        e={shownE}
+        left={paddings.at(-1)?.left ?? BASE_PADDING.left}
+        right={(paddings.at(-1)?.right ?? BASE_PADDING.right) + (reserves.at(-1) ?? 0)}
+      />
       {showControls ? (
         <div className="mt-3 flex items-center gap-2">
           <Button variant="outline" onClick={togglePlay} aria-label={status === "playing" ? "Pause the replay" : "Play the replay"}>
-            {status === "playing" ? <Pause aria-hidden /> : <Play aria-hidden />}
+            <SwapIcon on={status === "playing"} a={<Play weight="bold" />} b={<Pause weight="bold" />} />
             {status === "playing" ? "Pause" : "Play"}
           </Button>
           <Button variant="outline" onClick={replay}>
-            <ArrowCounterClockwise aria-hidden />
+            <ArrowCounterClockwise weight="bold" aria-hidden />
             Replay
           </Button>
         </div>
@@ -589,11 +621,82 @@ function DefaultReadout({ readout, format }: { readout: ReplayReadout; format: (
         <span key={`${e.panelId}:${e.id}`} className="inline-flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4" style={{ background: e.color }} />
           <span>{e.label}</span>
-          <span className={cn("font-medium", e.value !== null && e.value < 0 && "text-data-negative")}>
-            {e.value === null ? "–" : format(e.value, e.id)}
+          <span className={cn("font-semibold", e.value !== null && e.value < 0 && "text-data-negative")}>
+            {e.value === null ? "no data" : format(e.value, e.id)}
           </span>
         </span>
       ))}
+    </div>
+  );
+}
+
+/** Two icons in one slot: the shown one cross-fades in with a slight blur and scale (none under reduced motion). */
+function SwapIcon({ on, a, b }: { on: boolean; a: ReactNode; b: ReactNode }) {
+  const cls = "absolute inset-0 grid place-items-center transition-[opacity,filter,scale] duration-180 ease-out motion-reduce:transition-none";
+  return (
+    <span aria-hidden className="relative inline-block size-5 shrink-0">
+      <span className={cn(cls, on ? "scale-75 opacity-0 blur-[3px]" : "scale-100 opacity-100 blur-0")}>{a}</span>
+      <span className={cn(cls, on ? "scale-100 opacity-100 blur-0" : "scale-75 opacity-0 blur-[3px]")}>{b}</span>
+    </span>
+  );
+}
+
+/**
+ * The time axis under the plots (visx), on Liveline's own mapping for playback position `e`. Ticks are month and
+ * year starts inside the data's dates: the year on January, the short month otherwise.
+ */
+function ReplayAxis({
+  timeline,
+  e,
+  left,
+  right,
+}: {
+  timeline: { t0: number; t1: number; secPerMs: number; windowSecs: number };
+  e: number;
+  left: number;
+  right: number;
+}) {
+  const { parentRef, width } = useParentSize<HTMLDivElement>({ debounceTime: 0 });
+  const chartW = Math.max(0, width - left - right);
+  const { t0, t1, secPerMs, windowSecs } = timeline;
+  const dateAt = (r: number) => new Date(t0 + r / secPerMs);
+  const scale = useMemo(
+    () =>
+      scaleUtc<number>({
+        domain: [dateAt(e - windowSecs * (1 - RIGHT_BUFFER)), dateAt(e + windowSecs * RIGHT_BUFFER)],
+        range: [left, left + chartW],
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [e, windowSecs, t0, secPerMs, left, chartW],
+  );
+  const ticks = scale
+    .ticks(Math.max(2, Math.floor(chartW / 76)))
+    .filter((d) => d.getTime() >= t0 - DAY && d.getTime() <= t1 + DAY);
+  const H = 28;
+  return (
+    <div ref={parentRef} aria-hidden className="relative" style={{ height: H }}>
+      {chartW > 0 && (
+        <svg width={width} height={H} className="absolute inset-0 overflow-visible">
+          <AxisBottom
+            scale={scale}
+            top={0}
+            tickValues={ticks}
+            tickFormat={(v) => formatDate(v as Date, "tick")}
+            stroke="var(--border-strong)"
+            tickStroke="var(--border-strong)"
+            tickLength={4}
+            tickLabelProps={(v) => {
+              const x = scale(v as Date);
+              return {
+                className: "fill-subtle type-caption tabular",
+                fontFamily: "inherit",
+                dy: "0.4em",
+                textAnchor: x - left < 18 ? "start" : left + chartW - x < 18 ? "end" : "middle",
+              };
+            }}
+          />
+        </svg>
+      )}
     </div>
   );
 }

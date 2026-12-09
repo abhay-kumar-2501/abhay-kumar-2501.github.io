@@ -11,7 +11,7 @@ export const CSP_POLICY_TEMPLATE = [
   "img-src 'self' data:",
   "media-src 'self' https://audio-ssl.itunes.apple.com https://*.mzstatic.com",
   "connect-src 'self' https://api.github.com https://itunes.apple.com",
-  "frame-src https://abhay-kumar.com https://veritas-sec.streamlit.app https://tie-out.streamlit.app https://riverbank-ashen.vercel.app https://thon.org https://smeal.psu.edu",
+  "frame-src https://abhay-kumar.com https://veritas-sec.streamlit.app https://tie-out.streamlit.app https://riverbank-ashen.vercel.app",
   "worker-src 'none'",
   "manifest-src 'self'",
   "base-uri 'self'",

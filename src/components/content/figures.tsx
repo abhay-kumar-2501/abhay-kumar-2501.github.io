@@ -1,20 +1,19 @@
 import type { ReactNode } from "react";
 
+import { MINUS } from "@/lib/sentiment";
 import { cn } from "@/lib/utils";
 
-const MINUS = "−";
-
-/** "-12.95%" -> "−12.95%" (real minus sign, plan §9.17). Leaves everything else alone. */
+/** "-12.95%" -> "−12.95%" (real minus sign U+2212, the only dash allowed in visible text). Leaves everything else alone. */
 export function formatSigned(value: string): string {
-  return value.replace(/^[-−–]/, MINUS);
+  return value.replace(/^[-\u2212\u2013]/, MINUS);
 }
 
 function isNegative(value: ReactNode) {
-  return typeof value === "string" && /^[-−–]/.test(value.trim());
+  return typeof value === "string" && /^[-\u2212\u2013]/.test(value.trim());
 }
 
 /**
- * One headline figure: the number at 52px (40 mobile), Archivo wdth 62, tabular; the label
+ * One headline figure: the number in type-figure (h1 size, narrow, 600, tabular); the label
  * under it in caption, muted, max 18ch. A string value starting with "-" or "−" is set in --data-negative with a
  * real minus sign; pass `negative` to force it for a ReactNode value.
  * Semantics: <dt> label + <dd> value, shown value-first; every number in a row sits on the same top line.
@@ -42,8 +41,8 @@ export function Figure({
 }
 
 /**
- * Row of headline figures: 2×2 on mobile, one row on desktop, separated by 32px of space and no rules.
- * `<FactRow items={[{ value: "6.5M", label: "News stories, 2000–2023" }, { value: "-12.95%", label: "Strategy, vs +47.09% buy and hold" }]} />`
+ * Row of headline figures: 2x2 on mobile, one row on desktop, separated by 32px of space and no rules.
+ * `<FactRow items={[{ value: "6.5M", label: "News stories, 2000 to 2023" }, { value: "-12.95%", label: "Strategy, vs +47.09% for buy and hold" }]} />`
  */
 export function FactRow({
   items,
@@ -65,13 +64,4 @@ export function FactRow({
       ))}
     </dl>
   );
-}
-
-/**
- * An emphasised figure inside running text: weight 600, tabular; negative in red with a real minus.
- * `…lost by <InlineFigure value="-12.95%" />…`
- */
-export function InlineFigure({ value, negative }: { value: string; negative?: boolean }) {
-  const neg = negative ?? isNegative(value);
-  return <span className={cn("type-figure-sm", neg && "text-data-negative")}>{formatSigned(value)}</span>;
 }

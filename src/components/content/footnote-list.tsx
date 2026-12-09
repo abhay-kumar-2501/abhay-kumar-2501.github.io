@@ -4,7 +4,7 @@ import { fnId, fnRefId } from "@/components/content/footnote-ids";
 import { cn } from "@/lib/utils";
 
 /**
- * Notes list: caption size, 60ch, hanging numerals. Each numeral is the link back to its marker in the text
+ * Notes list: caption size, max-w-caption, hanging numerals. Each numeral is the link back to its marker in the text
  * (named "Back to text, note N"), so there is no repeated visible "Back to text". Numbers come from the list
  * order (1-based) unless `n` is given. Pass `noBackLinks` for notes that have no marker in the text.
  * `<FootnoteList notes={[{ n: 1, note: "Total return, dividends reinvested." }]} />`

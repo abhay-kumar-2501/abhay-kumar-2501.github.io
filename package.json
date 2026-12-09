@@ -11,21 +11,18 @@
     "build": "next build && node scripts/postbuild.mjs",
     "serve:out": "node scripts/serve-out.mjs",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
     "@visx/annotation": "^4.0.0",
     "@visx/axis": "^4.0.0",
     "@visx/brush": "^4.0.0",
-    "@visx/curve": "^4.0.0",
-    "@visx/event": "^4.0.0",
     "@visx/grid": "^4.0.0",
-    "@visx/group": "^4.0.0",
     "@visx/responsive": "^4.0.0",
     "@visx/scale": "^4.0.0",
     "@visx/shape": "^4.0.0",
-    "@visx/tooltip": "^4.0.0",
+    "@visx/text": "^4.0.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "liveline": "0.0.7",
@@ -43,8 +40,10 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "pdf-lib": "^1.17.1",
     "postcss": "^8.5.34",
     "shadcn": "^4.24.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^5"
   }

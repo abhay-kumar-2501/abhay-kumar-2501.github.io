@@ -8,9 +8,7 @@ import { pageMetadata, pageTitle } from "@/lib/metadata";
 export const metadata = pageMetadata({
   title: pageTitle("Colophon"),
   description:
-    "How Abhay Kumar’s site is built, what it loads from other places, when it last changed, and the color and type behind it.",
-  ogDescription:
-    "How this site is built, what it loads from other places, when it last changed, and the rules behind its color and type.",
+    "How Abhay Kumar's site is built, what it loads from other places, when it last changed, and the color and type behind it.",
   path: "/colophon",
 });
 
@@ -19,14 +17,14 @@ export default function Page() {
     <>
       <PageHeader
         title="Colophon"
-        lede="How this site is built, and what it loads."
+        lede="How this site is built and what it loads."
       />
 
-      <Section title="Last change">
+      <Section title="Latest update">
         <LastCommit />
       </Section>
 
-      <Section title="What it’s made of">
+      <Section title="What it is made of">
         <DefinitionList
           items={[
             {
@@ -35,7 +33,7 @@ export default function Page() {
                 <>
                   Next.js 16 and React 19, written in TypeScript and styled with Tailwind CSS 4. Every page is built
                   to plain HTML ahead of time, and links move between pages in the browser. The interface pieces are
-                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the line charts that replay or stream use Liveline.
+                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig. 1 of Reading the News uses Liveline.
                 </>
               ),
             },
@@ -43,17 +41,17 @@ export default function Page() {
             {
               label: "Served by",
               value:
-                "GitHub Pages, on abhay-kumar.com, built by a GitHub Actions workflow from the main branch. A strict Content-Security-Policy applies, with a hash for each page’s own scripts generated after the build.",
+                "GitHub Pages, on abhay-kumar.com, built by a GitHub Actions workflow from the main branch. A strict Content-Security-Policy applies, with a hash for each page's own scripts generated after the build.",
             },
             {
               label: "Third parties",
               value:
-                "Not Google Fonts: the typeface comes from this site, so nothing is requested from Google. This page asks GitHub for the latest commit. Elsewhere on the site, only when you ask: the About page’s song previews (The Weeknd) come from Apple’s iTunes servers when you press play; the live tool windows on Home and Work load those tools from streamlit.app and vercel.app; and the Website and THON windows on the Record and About pages load thon.org or smeal.psu.edu. This site itself runs no analytics and no trackers.",
+                "The typeface is served from this site, so nothing is requested from Google. This page asks GitHub for the latest commit. Other requests happen only when you ask: the song previews on About come from Apple's iTunes servers when you press play, and the live tool windows on Work and About load those tools from streamlit.app and vercel.app (the others are on this site). The site runs no analytics and no trackers.",
             },
             {
               label: "Kept in your browser",
               value:
-                "Your theme choice, if you make one. Light is the default, dark is opt-in, and a small script from this site sets it before the page first paints.",
+                "Your theme choice, if you make one (light is the default, dark is opt-in; a small script from this site applies it before the page first paints). For this visit only: your Make the call answer and the latest-commit lookup on this page.",
             },
           ]}
         />
@@ -62,8 +60,7 @@ export default function Page() {
       <Section title="Color and type">
         <div className="max-w-measure space-y-4">
           <p>
-            Each color does one job, so you can read a color like a label. Green is the only one that means “this
-            responds to you”. Red is kept for negative numbers. The page itself is the pale buff-green of columnar
+            Green means you can act on it. Red is kept for negative numbers. The page is the pale buff-green of
             ledger paper, and the ink is a near-black with the same tint.
           </p>
           <p>
@@ -82,7 +79,7 @@ export default function Page() {
             <a className="link rounded-[2px]" href={`${EMAIL_HREF}?subject=Something%20on%20your%20site`}>
               tell me
             </a>
-            . I’d like to know what I missed.
+            . I&apos;d like to know what I missed.
           </p>
         </div>
       </Section>

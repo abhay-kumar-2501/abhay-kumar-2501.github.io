@@ -7,7 +7,7 @@ import { NAV_ITEMS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /** True for the item's own page and anything below it (/work/sentiment counts as Work). */
-export function isCurrent(pathname: string, href: string) {
+function isCurrent(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

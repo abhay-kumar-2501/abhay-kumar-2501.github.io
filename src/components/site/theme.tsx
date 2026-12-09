@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Moon, Sun } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { IconTooltip } from "@/components/ui/tooltip";
 import { THEME_COLOR } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 /*
  * Theme state lives on <html data-theme="light|dark">. public/theme.js sets it before first paint from
@@ -35,18 +36,27 @@ function applyTheme(theme: Theme) {
 
 /**
  * A user-initiated switch cross-fades the whole page once (150ms, CSS in globals.css under html.theme-fade).
- * Instant when the browser has no View Transitions or the visitor prefers reduced motion.
+ * Instant when the browser has no View Transitions, the visitor prefers reduced motion or the tab is hidden.
+ * The update callback applies `target()` (the latest requested theme), so a press during a running fade is never
+ * lost; the browser may skip or abort a transition (another one started, page-fade running, tab hidden), which
+ * rejects its promises, so every promise is handled.
  */
-function applyThemeWithFade(theme: Theme) {
+function applyThemeWithFade(target: () => Theme, done: () => void) {
   const root = document.documentElement;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce || typeof document.startViewTransition !== "function") {
-    applyTheme(theme);
+  if (reduce || document.visibilityState !== "visible" || typeof document.startViewTransition !== "function") {
+    applyTheme(target());
+    done();
     return;
   }
   root.classList.add("theme-fade");
-  const vt = document.startViewTransition(() => applyTheme(theme));
-  vt.finished.finally(() => root.classList.remove("theme-fade"));
+  const vt = document.startViewTransition(() => applyTheme(target()));
+  vt.updateCallbackDone.then(done, () => {
+    applyTheme(target());
+    done();
+  });
+  vt.ready.catch(() => {});
+  vt.finished.catch(() => {}).finally(() => root.classList.remove("theme-fade"));
 }
 
 function persistTheme(theme: Theme) {
@@ -78,14 +88,23 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = useSyncExternalStore(subscribe, readTheme, getServerSnapshot);
+  // The theme a running fade is heading to. The attribute only changes inside the transition's update callback,
+  // so a second press before then must toggle from the pending target, not from the attribute.
+  const pending = useRef<Theme | null>(null);
 
   const setTheme = useCallback((next: Theme) => {
-    applyThemeWithFade(next);
+    pending.current = next;
     persistTheme(next);
+    applyThemeWithFade(
+      () => pending.current ?? next,
+      () => {
+        if (pending.current === readTheme()) pending.current = null;
+      }
+    );
   }, []);
 
   const toggleTheme = useCallback(() => {
-    const next: Theme = readTheme() === "dark" ? "light" : "dark";
+    const next: Theme = (pending.current ?? readTheme()) === "dark" ? "light" : "dark";
     setTheme(next);
     return next;
   }, [setTheme]);
@@ -129,15 +148,34 @@ export function useTheme(): ThemeContextValue {
  * tooltip name the action. The icon is chosen by CSS from <html data-theme>, so it is right from the first frame
  * (the label follows right after hydration).
  */
-export function ThemeButton({ className }: { className?: string }) {
+export function ThemeButton({ className, labelled = false }: { className?: string; labelled?: boolean }) {
   const { theme, toggleTheme } = useTheme();
   const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  if (labelled) {
+    // Mobile menu: icon plus a visible label naming the theme the button switches to.
+    return (
+      <Button variant="ghost" onClick={toggleTheme} className={cn("text-foreground", className)}>
+        <ThemeIcons weight="bold" />
+        {theme === "dark" ? "Light theme" : "Dark theme"}
+      </Button>
+    );
+  }
   return (
     <IconTooltip label={label}>
       <Button variant="ghost" size="icon" aria-label={label} onClick={toggleTheme} className={className}>
-        <Moon aria-hidden className="[[data-theme=dark]_&]:hidden" />
-        <Sun aria-hidden className="hidden [[data-theme=dark]_&]:block" />
+        <ThemeIcons />
       </Button>
     </IconTooltip>
+  );
+}
+
+/** Moon while light is active, Sun while dark is active, chosen by CSS from <html data-theme> (right from the first
+ *  frame); the swap cross-fades with a slight blur (`icon-swap` in globals.css). */
+function ThemeIcons({ weight = "regular" }: { weight?: "regular" | "bold" }) {
+  return (
+    <span aria-hidden className="icon-swap">
+      <Moon weight={weight} data-theme-icon="light" />
+      <Sun weight={weight} data-theme-icon="dark" />
+    </span>
   );
 }

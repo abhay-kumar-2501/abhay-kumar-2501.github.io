@@ -6,8 +6,7 @@
  * - Only https URLs on an explicit origin allowlist are ever framed. The allowlist must match the CSP
  *   `frame-src` in scripts/csp.mjs exactly; anything else is refused and callers fall back to a plain link.
  * - Never `allow-top-navigation`, so nothing framed can navigate this page away.
- * - The six tools (the owner's own code) get forms, popups and downloads. Pages that are not tools (THON, Smeal)
- *   get only what a page needs to render, submit its own forms and open its links in a new tab.
+ * - Only the six tools below are ever framed (the owner's own code); they get forms, popups and downloads.
  *   Note: the tools under abhay-kumar.com/ are same-origin with this site in production, so allow-scripts +
  *   allow-same-origin lets them reach this page: acceptable only because they are the owner's own code.
  * - Powerful features are denied to everything framed, except the camera for Riverbank's card scanner, and only
@@ -20,8 +19,6 @@ export const FRAME_ORIGINS = [
   "https://veritas-sec.streamlit.app",
   "https://tie-out.streamlit.app",
   "https://riverbank-ashen.vercel.app",
-  "https://thon.org",
-  "https://smeal.psu.edu",
 ] as const;
 
 /** The site's own production origin. The tools under it are the owner's subsites (same-origin in production). */
@@ -69,7 +66,7 @@ export const TOOLS: readonly Tool[] = [
   {
     id: "veritas",
     name: "VERITAS",
-    description: "Do a company’s claims match its own numbers?",
+    description: "Do a company's claims match its own numbers?",
     embed: "https://veritas-sec.streamlit.app/?embed=true",
     open: "https://veritas-sec.streamlit.app/",
     note: true,
@@ -124,20 +121,6 @@ export const TOOLS: readonly Tool[] = [
   },
 ];
 
-export type LivePage = { id: string; title: string; url: string; openUrl: string; note: boolean | string };
-
-/** Pages that are not tools but open in the live window (record.js, home.js, about-play.js). */
-export const LIVE_PAGES: readonly LivePage[] = [
-  { id: "thon", title: "Penn State THON", url: "https://thon.org/", openUrl: "https://thon.org/", note: false },
-  {
-    id: "smeal",
-    title: "Smeal College of Business",
-    url: "https://smeal.psu.edu/",
-    openUrl: "https://smeal.psu.edu/",
-    note: false,
-  },
-];
-
 export function toolById(id: string): Tool | undefined {
   return TOOLS.find((t) => t.id === id);
 }
@@ -169,7 +152,6 @@ export function allowedUrl(href: string | undefined | null): string | null {
 }
 
 export const SANDBOX_TOOL = "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads";
-export const SANDBOX_PAGE = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox";
 const ALLOW_REST = "microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'; display-capture 'none'";
 
 export type LiveRequest = { title?: string; url: string; openUrl?: string; note?: boolean | string };
@@ -186,15 +168,15 @@ export type LiveTarget = {
   note: string | null;
   /** note === true: a Streamlit app that may still be waking after its shell loads. */
   sleepy: boolean;
-  /** The tool this URL belongs to, if any. */
-  tool: Tool | undefined;
+  /** The registry tool this URL belongs to. */
+  tool: Tool;
   sandbox: string;
   allow: string;
 };
 
 /**
  * Validate a live-window request and work out the iframe's policy. Pure.
- * Returns null when the URL is not https or its origin is not on the allowlist: callers must then fall back to a
+ * Returns null when the URL is not https, its origin is not on the allowlist or it is not one of the registry's tools: callers must then fall back to a
  * plain external link (or do nothing), never frame it.
  */
 export function resolveLiveTarget(req: LiveRequest): LiveTarget | null {
@@ -204,6 +186,8 @@ export function resolveLiveTarget(req: LiveRequest): LiveTarget | null {
   const u = new URL(src);
   const o = new URL(openUrl);
   const tool = toolFor(src);
+  // Only the registry's tools are ever framed; any other allowlisted URL falls back to a plain link.
+  if (!tool) return null;
   const note =
     typeof req.note === "string" && req.note.trim() ? req.note.trim() : req.note ? STREAMLIT_NOTE : null;
   const camera = u.origin === CAMERA_ORIGIN ? `camera ${u.origin}` : "camera 'none'";
@@ -215,7 +199,7 @@ export function resolveLiveTarget(req: LiveRequest): LiveTarget | null {
     note,
     sleepy: req.note === true,
     tool,
-    sandbox: tool ? SANDBOX_TOOL : SANDBOX_PAGE,
+    sandbox: SANDBOX_TOOL,
     allow: `${camera}; ${ALLOW_REST}`,
   };
 }

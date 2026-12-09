@@ -48,10 +48,17 @@ export class LivelineClock {
   private last: number | null = null;
   private cached: { now: number; anchor: number } | null = null;
   reduced = false;
+  /** Reports Liveline's no-motion state (reduced motion, or a MotionGate holding a fresh chart still). */
+  private noMotion: () => boolean = () => this.reduced;
 
   /** Liveline snaps its pause ease under prefers-reduced-motion; mirror that. */
   setReducedMotion(reduced: boolean) {
     this.reduced = reduced;
+  }
+
+  /** Follow a MotionGate: while it reports no motion, the clock snaps exactly as Liveline does. */
+  follow(noMotion: () => boolean) {
+    this.noMotion = () => this.reduced || noMotion();
   }
 
   /** A fresh Liveline instance mounted (its pp and debt start at 0). */
@@ -118,7 +125,7 @@ export class LivelineClock {
       return;
     }
     const target = this.paused ? 1 : 0;
-    this.pp = this.reduced ? target : lerp(this.pp, target, PAUSE_SPEED, dt);
+    this.pp = this.noMotion() ? target : lerp(this.pp, target, PAUSE_SPEED, dt);
     if (this.pp < 0.005) this.pp = 0;
     if (this.pp > 0.995) this.pp = 1;
     // Liveline's axis advances (real − dt·pp) this frame before catch-up: `real` while playing, only the

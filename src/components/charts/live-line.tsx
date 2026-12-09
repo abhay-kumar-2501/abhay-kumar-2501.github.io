@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -17,11 +16,10 @@ import { cn } from "@/lib/utils";
 
 import {
   adaptLivelineCanvas,
-  LIVELINE_SERIES_LABEL_FONT,
   livelineColorMap,
-  measureLivelineText,
   type CanvasAdapterOptions,
 } from "./liveline-canvas";
+import { MotionGate } from "./motion-gate";
 import { useChartColors, type ChartColors, type ChartToken } from "./use-chart-colors";
 import { useInView } from "./use-in-view";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -33,6 +31,9 @@ import { useReducedMotion } from "./use-reduced-motion";
  * - Mounting: the canvas exists only while the chart is in or near the viewport (Liveline's draw loop repaints
  *   every frame forever, even when nothing moves). Pass `active` to control mounting yourself. When the tab is
  *   hidden Liveline's own loop stops (it checks document.hidden every frame) and restarts on return.
+ * - No entrance motion: every fresh Liveline instance draws its first frame finished (see ./motion-gate.ts),
+ *   and the adapter draws axis labels at rest during a short settle window. Pass `gate` when a parent owns
+ *   the timing (ReplayLine does, to keep its clock in step); otherwise LiveLine holds its own gate.
  * - Theme: maps the site theme to Liveline's 'light' | 'dark' and resolves series colours from CSS tokens.
  * - Type and colour: installs the canvas adapter (./liveline-canvas.ts): site font, 13px minimum, token greys,
  *   solid gridlines, optional removal of the left-edge fade.
@@ -48,13 +49,13 @@ import { useReducedMotion } from "./use-reduced-motion";
  *   and the page scrolls; a horizontal drag passes through and scrubs as before.
  * - Still frames: `capture()` (via ref) copies the canvas into a still canvas shown while Liveline is unmounted,
  *   so a finished chart costs nothing per frame. When Liveline mounts again the still stays underneath until
- *   the fresh instance has finished its fade-in.
+ *   the fresh instance has painted its first frame.
  * - Accessibility (Liveline has none): role="img" + aria-label on the plot, plus an optional visually hidden
  *   description (a summary or a <table> of the plotted data).
  *
  * Usage:
- *   <LiveLine height={280} ariaLabel="Growth of $1, 2024–26" window={30}
- *     series={[{ id: "bh", label: "Buy & hold", color: "--series-1", data, value }]} />
+ *   <LiveLine height={280} ariaLabel="Growth of $1, 2024 to 2026" window={30}
+ *     series={[{ id: "bh", label: "Buy and hold", color: "--series-1", data, value }]} />
  */
 
 export type LiveLineSeries = {
@@ -104,6 +105,10 @@ export type LiveLineProps = {
   /** Liveline lerpSpeed (0.08 default). Keep ≤ 0.8: its adaptive boost would push the factor past 1. */
   lerpSpeed?: number;
   padding?: Padding;
+  /** Width Liveline reserves right of the plot for end labels (gridlines and reference lines stop before it). */
+  labelReserve?: number;
+  /** Shared no-motion gate (see ./motion-gate.ts). Without one, LiveLine holds its own on each mount. */
+  gate?: MotionGate;
   grid?: boolean;
   scrub?: boolean;
   pulse?: boolean;
@@ -125,8 +130,11 @@ const LIVELINE_CSS = `
 .ak-liveline span { font-family: inherit !important; }
 `;
 
-/** Liveline fades a fresh chart in (chartReveal, lerp 0.09 per frame): about a second to settle. */
-export const LIVELINE_REVEAL_MS = 1200;
+/** Liveline's paddings for a grid-on, badge-off chart (what it uses for any side not passed). */
+const LIVELINE_PADDING = { top: 12, right: 54, bottom: 28, left: 12 };
+
+/** How long after a mount axis labels are drawn at rest (Liveline's own label fades settle within it). */
+export const LIVELINE_SETTLE_MS = 700;
 
 function resolveColor(color: string, colors: ChartColors): string {
   return color.startsWith("--") ? (colors[color as ChartToken] ?? color) : color;
@@ -150,6 +158,8 @@ export function LiveLine({
   onHover,
   lerpSpeed,
   padding,
+  labelReserve = 0,
+  gate: sharedGate,
   grid = true,
   scrub = true,
   pulse = true,
@@ -170,15 +180,40 @@ export function LiveLine({
   const [fontFamily, setFontFamily] = useState<string>("system-ui, sans-serif");
 
   // The adapter reads options through a ref, so theme/font changes apply on the next frame.
+  const fullPadding = useMemo(
+    () => ({ ...LIVELINE_PADDING, ...padding }),
+    // Compare by value: callers may pass a fresh object each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [padding?.top, padding?.right, padding?.bottom, padding?.left],
+  );
   const adapterOpts = useRef<CanvasAdapterOptions>({
     fontFamily,
     colorMap: new Map(),
     edgeFade,
     minFontPx: 13,
   });
+  const settleUntil = useRef(0);
   useLayoutEffect(() => {
-    adapterOpts.current = { fontFamily, edgeFade, minFontPx: 13, colorMap: livelineColorMapFor(colors) };
-  }, [fontFamily, edgeFade, colors]);
+    adapterOpts.current = {
+      fontFamily,
+      edgeFade,
+      minFontPx: 13,
+      colorMap: livelineColorMapFor(colors),
+      padding: fullPadding,
+      labelReserve,
+      settleUntil: settleUntil.current,
+    };
+  }, [fontFamily, edgeFade, colors, fullPadding, labelReserve]);
+
+  // Own gate when no parent shares one: hold before Liveline's mount effects, release after its first frames.
+  const [ownGate] = useState(() => (sharedGate ? null : new MotionGate()));
+  useLayoutEffect(() => {
+    if (mounted && ownGate) ownGate.hold();
+  }, [mounted, instanceKey, ownGate]);
+  useEffect(() => {
+    if (mounted && ownGate) return ownGate.releaseAfterPaint();
+  }, [mounted, instanceKey, ownGate]);
+  useEffect(() => () => ownGate?.dispose(), [ownGate]);
 
   // Install the adapter on each new canvas, before Liveline's first frame (its loop starts in a rAF).
   useLayoutEffect(() => {
@@ -187,6 +222,8 @@ export function LiveLine({
     if (!el) return;
     const ff = getComputedStyle(el).fontFamily;
     if (ff && ff !== fontFamily) setFontFamily(ff);
+    settleUntil.current = performance.now() + LIVELINE_SETTLE_MS;
+    adapterOpts.current = { ...adapterOpts.current, settleUntil: settleUntil.current };
     const canvas = el.querySelector<HTMLCanvasElement>("canvas:not([data-still])");
     if (!canvas) return;
     return adaptLivelineCanvas(canvas, () => adapterOpts.current);
@@ -237,15 +274,19 @@ export function LiveLine({
     };
   }, []);
 
-  /* Still frame: shown while Liveline is unmounted. It sits under Liveline's (transparent) canvas, so while a
-     fresh instance runs its ~1 s fade-in reveal the chart looks unchanged; then the still is hidden. */
+  /* Still frame: shown while Liveline is unmounted. It sits under Liveline's (transparent) canvas until the
+     fresh instance has painted its first frames, then it is hidden. */
   const stillRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!mounted) return;
-    const t = window.setTimeout(() => {
-      if (stillRef.current) stillRef.current.style.visibility = "hidden";
-    }, LIVELINE_REVEAL_MS);
-    return () => window.clearTimeout(t);
+    let left = 3;
+    let raf = 0;
+    const tick = () => {
+      if (--left > 0) raf = requestAnimationFrame(tick);
+      else if (stillRef.current) stillRef.current.style.visibility = "hidden";
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [mounted, instanceKey]);
 
   useImperativeHandle(
@@ -266,7 +307,8 @@ export function LiveLine({
       capture() {
         const src = plotRef.current?.querySelector<HTMLCanvasElement>("canvas:not([data-still])");
         const dst = stillRef.current;
-        if (!src || !dst || !src.width || !src.height) return false;
+        // Only a canvas Liveline has sized and drawn (it sets the CSS size when it paints) is worth keeping.
+        if (!src || !dst || !src.width || !src.height || !src.style.width) return false;
         dst.width = src.width;
         dst.height = src.height;
         const ctx = dst.getContext("2d");
@@ -322,7 +364,7 @@ export function LiveLine({
             formatTime={formatTime}
             onHover={onHover}
             lerpSpeed={lerpSpeed}
-            padding={padding}
+            padding={fullPadding}
             tooltipY={tooltip ? undefined : TOOLTIP_OFF}
             tooltipOutline={tooltip}
             emptyText={emptyText}
@@ -358,38 +400,3 @@ function livelineColorMapFor(c: ChartColors) {
   }
   return m;
 }
-
-/**
- * Mirror of Liveline's horizontal layout (multi-series mode, no badge), for callers that must place something
- * at a given time: keyboard scrubbing, or a check that an overlay would line up.
- *   chartW = width − pad.left − pad.right − labelReserve,  labelReserve = max(0, widest tip label − 2)
- *   rightEdge = now + window × 0.015,  leftEdge = rightEdge − window
- */
-export function useLivelineGeometry(fontFamily?: string) {
-  return useCallback(
-    (args: { width: number; padding: Required<Padding>; labels: (string | undefined)[]; window: number }) => {
-      const ff =
-        fontFamily ?? (typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "sans-serif");
-      let widest = 0;
-      for (const l of args.labels) {
-        if (!l) continue;
-        widest = Math.max(widest, measureLivelineText(l, LIVELINE_SERIES_LABEL_FONT, { fontFamily: ff, minFontPx: 13 }));
-      }
-      const labelReserve = Math.max(0, widest - 2);
-      const chartW = args.width - args.padding.left - args.padding.right - labelReserve;
-      return {
-        labelReserve,
-        chartW,
-        toX: (t: number, now: number) => {
-          const right = now + args.window * 0.015;
-          const left = right - args.window;
-          return args.padding.left + ((t - left) / args.window) * chartW;
-        },
-      };
-    },
-    [fontFamily],
-  );
-}
-
-/** Liveline's default paddings for a grid-on, badge-off chart. */
-export const LIVELINE_DEFAULT_PADDING: Required<Padding> = { top: 12, right: 54, bottom: 28, left: 12 };

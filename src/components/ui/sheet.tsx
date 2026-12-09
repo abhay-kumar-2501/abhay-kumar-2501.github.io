@@ -31,7 +31,7 @@ function SheetOverlay({ className, ...props }: React.ComponentProps<typeof Sheet
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-overlay data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
+        "fixed inset-0 z-50 bg-overlay data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
         className
       )}
       {...props}
@@ -55,7 +55,7 @@ function SheetContent({
         data-side={side}
         className={cn(
           "fixed z-50 flex flex-col bg-raised text-foreground shadow-float",
-          "data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100 data-closed:ease-in",
+          "data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100 data-closed:ease-in",
           "data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:rounded-b-xl",
           "data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:rounded-t-xl",
           "data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:w-3/4 data-[side=left]:max-w-sm",

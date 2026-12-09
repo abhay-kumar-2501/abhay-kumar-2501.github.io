@@ -1,17 +1,22 @@
 import { Archivo } from "next/font/google";
 
 /**
- * Archivo is the site's only family. The width axis is loaded so headings can use the narrow
- * cuts (wdth 72 display, 82 h1/h2, 62 large figures); weight is variable automatically. Self-hosted at build
- * time by next/font, so the browser never talks to Google (font-src 'self' covers it).
+ * The one place the typeface is chosen. To swap it: change the loader below (keep `variable: "--font-sans-family"`)
+ * and, if the new family has no width axis, set the --font-width-* tokens in globals.css to 100%. Nothing else in
+ * the site names the family; type utilities read --font-sans and the width tokens.
  *
- * Width is applied by the type utilities in globals.css (`type-display`, `type-h1` …) with `font-stretch: N%`;
- * the generated @font-face declares `font-stretch: 62% 125%`, so percentages drive the wdth axis directly.
+ * Archivo: one variable family, weights 400 and 600 in use, width axis loaded so headings and figures can go
+ * narrow (globals.css --font-width-*). Self-hosted at build time by next/font, so the browser never talks to Google
+ * (font-src 'self' covers it). Italic is used once (<em> in Agents); the browser fetches it only there.
+ * adjustFontFallback stays on (default), so the fallback is metric-matched and the first paint does not jump.
  */
-export const archivo = Archivo({
+const sans = Archivo({
   subsets: ["latin", "latin-ext"],
   style: ["normal", "italic"],
   axes: ["wdth"],
   display: "swap",
-  variable: "--font-archivo",
+  variable: "--font-sans-family",
 });
+
+/** Class names for <html> that define the font CSS variables. */
+export const fontVariables = sans.variable;
