@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Sheet: used once, for the mobile menu (from the top). Raised surface, 12px bottom corners, floating shadow,
- * fades in 120ms and out 100ms in place (no slide). The close control is the caller's (the menu puts its own "Close" button in
+ * fades in 150ms and out 100ms in place (no slide). The close control is the caller's (the menu puts its own "Close" button in
  * its header row), so there is no built-in X.
  */
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {

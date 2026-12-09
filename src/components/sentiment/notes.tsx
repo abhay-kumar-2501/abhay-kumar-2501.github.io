@@ -8,22 +8,17 @@ import type { ReactNode } from "react";
  */
 export const SENTIMENT_NOTES: readonly ReactNode[] = [
   <>
-    The news is Alexandria Technology&apos;s AE@USA feed of US-economy stories, 2000 to 2023, about 6.5M of
-    them. Market returns are daily S&amp;P 500 close-to-close. That was the data we built the model on; the news and
-    returns for the holdout, January 2024 to January 2026, were held back until it had been scored (note 3). The raw
-    data isn&apos;t posted here.
+    The feed and returns in step 1 are what we built the model on. The news and returns for the holdout, January
+    2024 to January 2026, were held back until the model had been scored (note 3). The raw data isn&apos;t posted here.
   </>,
   <>
-    The cutoff is the main guard against lookahead, which is using information that wasn&apos;t available yet: 4 PM
-    Eastern, timezone- and daylight-saving-aware, so a story only counts toward a return someone could have traded on.
-    We also shifted rolling features by a day, never shuffled rows, and fit the scaler on training data only. These
-    guard the obvious leaks; they don&apos;t prove there are none.
+    The 4 PM cutoff is adjusted for time zones and daylight saving. It is the main guard against lookahead, which is
+    using information that wasn&apos;t available yet. The others: rolling features shifted by a day, rows never
+    shuffled and the scaler fit on training data only. These guard the obvious leaks; they don&apos;t prove there are none.
   </>,
   <>
-    One fit, one split: trained on January 2000 to March 2019, tuned on March 2019 to December 2023, then scored on the
-    holdout with no refitting. We never saw the holdout data: our instructor ran our prediction file on it one trading
-    day at a time and sent back the results. A rolling walk-forward refit would be a different test, and we didn&apos;t
-    run one.
+    We never saw the holdout data: our instructor ran our prediction file on it one trading day at a time and sent
+    back the results.
   </>,
   <>
     The 2024 to 2026 holdout curves on this page are the instructor&apos;s daily results for our model, compounded from
@@ -47,7 +42,7 @@ export const SENTIMENT_NOTES: readonly ReactNode[] = [
   <>
     The coins in the coin test are simulated in your browser. The read-out uses 2,000 seeded coins of 522 flips each, so its
     numbers are the same for everyone; the coins you flip are new on every visit. The 522-day range is p plus or minus
-    1.96 times the square root of p times (1 minus p), divided by 522. It treats days as independent, which daily returns only roughly are.
+    1.96 times the square root of (p times (1 minus p) divided by 522). It treats days as independent, which daily returns only roughly are.
   </>,
   <>
     The study&apos;s results are before trading costs. The what-if in the explorer works only on the stored curves: the blend

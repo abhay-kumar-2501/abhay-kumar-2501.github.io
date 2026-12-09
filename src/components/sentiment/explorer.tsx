@@ -19,7 +19,6 @@ import { Circle, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
-import { fnRefId } from "@/components/content/footnote-ids";
 import { SentimentNoteRef, useFigureNumbers, useFigureOrder } from "@/components/sentiment/figure-order";
 import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
@@ -68,6 +67,8 @@ const kLast = X.length - 1;
 const LO = X[0];
 const HI = X[X.length - 1];
 const SPLIT = HO.x[0];
+/** Keys that move the dividing line (see onSplitKey). */
+const SPLIT_KEYS = new Set(["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Home", "End"]);
 const AX = accuracyRows.map((r) => r.year);
 const AV = accuracyRows.map((r) => r.accuracy);
 
@@ -169,8 +170,6 @@ export function Explorer() {
   if (!open) {
     return (
       <div className="mt-6">
-        {/* The what-if note's marker lives inside the explorer; while it is closed (note 8), "Back to text" returns here. */}
-        <span id={fnRefId(8)} />
         <Button
           variant="outline"
           onClick={() => {
@@ -343,7 +342,10 @@ function ExplorerFigure() {
     e.preventDefault();
     e.stopPropagation();
   };
-  const onSplitKeyUp = () => announceSplit();
+  // Announce only after a key that moves the line (not Tab arriving, Shift or letters).
+  const onSplitKeyUp = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (SPLIT_KEYS.has(e.key)) announceSplit();
+  };
 
   const hk = hover;
   const acc = hk !== null ? interp(AX, AV, X[hk]) : null;
@@ -368,7 +370,14 @@ function ExplorerFigure() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label="Series shown" className="flex flex-wrap gap-2">
             {(Object.keys(SERIES) as SeriesId[]).map((s) => (
-              <ToggleChip key={s} color={SERIES[s].color} pressed={on[s]} onPressedChange={(v) => setOn((o) => ({ ...o, [s]: v }))}>
+              <ToggleChip
+                key={s}
+                color={SERIES[s].color}
+                pressed={on[s]}
+                // At least one growth line stays on, so the plot is never empty.
+                disabled={on[s] && shown.length === 1}
+                onPressedChange={(v) => setOn((o) => ({ ...o, [s]: v }))}
+              >
                 {SERIES[s].label}
               </ToggleChip>
             ))}
@@ -381,8 +390,25 @@ function ExplorerFigure() {
             value={scale}
             onValueChange={setScale}
             options={[
-              { value: "rep", label: "Each window from $1" },
-              { value: "edge", label: "From the left edge" },
+              // Shorter labels below 640px, so the control fits a 320px screen.
+              {
+                value: "rep",
+                label: (
+                  <>
+                    <span className="sm:hidden">Each from $1</span>
+                    <span className="hidden sm:inline">Each window from $1</span>
+                  </>
+                ),
+              },
+              {
+                value: "edge",
+                label: (
+                  <>
+                    <span className="sm:hidden">From left edge</span>
+                    <span className="hidden sm:inline">From the left edge</span>
+                  </>
+                ),
+              },
             ]}
           />
         </div>

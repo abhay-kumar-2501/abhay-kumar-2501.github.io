@@ -144,10 +144,10 @@ export function Coefficients() {
                   aria-pressed={i === selected}
                   aria-controls={`coef-read-${f.id}`}
                   aria-label={`${f.name} (${f.id}): ${kept ? `${f.value > 0 ? "positive" : "negative"}, relative weight ${Math.abs(f.value).toFixed(2)}` : "zeroed"}`}
+                  // Selection changes on click or Enter/Space only, so tabbing past the rows announces nothing.
                   onClick={() => setSelected(i)}
-                  onFocus={() => setSelected(i)}
                   className={cn(
-                    "grid w-full items-center gap-3 rounded-sm px-2 py-1.5 text-left transition-colors duration-120 hover:bg-sunken",
+                    "grid w-full items-center gap-3 rounded-sm px-2 py-1.5 text-left transition-colors duration-120 hover:bg-accent",
                     ROW_GRID,
                     i === selected && "bg-sunken"
                   )}

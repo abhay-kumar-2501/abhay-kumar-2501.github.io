@@ -26,7 +26,7 @@ export const HOME_TOOLS: readonly { id: ToolId; sentence: string }[] = [
   },
   {
     id: "lookthrough",
-    sentence: "Measured, fund by fund, how many dollars of a 401(k) ride on the AI data-center boom.",
+    sentence: "Measured, in dollars, how much of a retirement fund rides on AI data centers.",
   },
   {
     id: "riverbank",

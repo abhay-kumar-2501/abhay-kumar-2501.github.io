@@ -10,7 +10,7 @@ import { ENTRIES, type Entry, type Site } from "./data";
 function SiteLink({ site }: { site: Site }) {
   return (
     <ExternalLink href={site.url} className="type-small">
-      Open site<span className="sr-only">: {site.name}</span>
+      Website<span className="sr-only">: {site.name}</span>
     </ExternalLink>
   );
 }

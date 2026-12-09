@@ -35,19 +35,21 @@ export const metadata = pageMetadata({
 
 const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(subject)}`;
 
-/** The method, in order: a plain ordered list, each step titled. */
-const METHOD = [
+/** The method, in order: a plain ordered list, each step titled. `note` is the note marker after the text. */
+const METHOD: readonly { title: string; text: string; note?: number }[] = [
   {
     title: "About 6.5M stories, and one return a day",
     text: `US-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. Nothing clever yet: two tables that have to agree on what "a day" means.`,
+    note: 1,
   },
   {
     title: "Every story gets a tone, and a trading day",
     text: "Each story carries a sentiment score from the feed; the features in the next step also use its positive and negative probabilities. The harder part is the clock: a story counts toward a day only if it landed before the 4 PM Eastern close. Stories after the close move to the next day; any that would land on a weekend or holiday (502,298 of them) roll on to the next trading day.",
+    note: 2,
   },
   {
     title: "15 ways to describe a news day",
-    text: "The 15 fall into six families: sentiment level, dispersion (how much stories disagree), volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum (the recent trend). Rolling features, the ones that look back over several days, are shifted by a day, so no row can peek at its own future.",
+    text: "The 15 measurements (features, in the jargon) fall into six families: sentiment level, dispersion (how much stories disagree), volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum (the recent trend). Rolling features, the ones that look back over several days, are shifted by a day, so no row can peek at its own future.",
   },
   {
     title: "An Elastic Net, tuned without shuffling",
@@ -56,6 +58,7 @@ const METHOD = [
   {
     title: "Train, validate, then stop touching it",
     text: "Trained on January 2000 to March 2019, validated on March 2019 to December 2023, then locked. We never shuffled the data. The holdout, 522 trading days from January 2024, was scored once, with no refitting. This is a single split. We didn't re-train the model as new data came in, which would be a rolling walk-forward test.",
+    note: 3,
   },
   {
     title: "Long if it expects up, short if it expects down",
@@ -64,7 +67,7 @@ const METHOD = [
 ];
 
 /** Follow-up tests the study points to (future work, not results). */
-const FOLLOW_UPS: readonly { title: string; text: string; link?: ReactNode }[] = [
+const FOLLOW_UPS: readonly { title: string; text: string; link?: ReactNode; note?: ReactNode }[] = [
   {
     title: "Intraday timing",
     text: "A daily close-to-close return blurs when news actually lands. Matching stories to intraday prices would test whether any edge lives in the first minutes, before the story is priced.",
@@ -77,6 +80,8 @@ const FOLLOW_UPS: readonly { title: string; text: string; link?: ReactNode }[] =
   {
     title: "Transaction costs",
     text: "Switching sides every day isn't free. Adding costs would raise the bar a signal has to clear, and this one didn't clear it even before costs.",
+    // The explorer's what-if note, so it has a marker on the page while the explorer is closed.
+    note: <SentimentNoteRef n={8} closedOnly />,
     link: <TextLink href="#explore">Try a cost in the explorer</TextLink>,
   },
   {
@@ -149,40 +154,24 @@ export default function Page() {
             </strong>
           </p>
           <p>
-            Mohammed Almasbah and I tested it for our Data Science for Finance class project. We scored about{" "}
-            <strong>6.5M US-economy news stories</strong> (Alexandria Technology&apos;s AE@USA feed, 2000 to 2023) and
-            lined them up against daily S&amp;P 500 close-to-close returns.
-            <FootnoteRef n={1} note={note(1)} />
-          </p>
-          <p>
-            Timing is where a study like this can fool itself, so we drew a hard line at <strong>4 PM Eastern</strong>,
-            the market close, adjusted for time zones and daylight saving. A story only counts toward a return if a
-            trader could have read it in time to act. Stories after the close move to the next day, and any that would
-            land on a weekend or holiday (502,298 of them) roll on to the next trading day.
-            <FootnoteRef n={2} note={note(2)} />
-          </p>
-          <p>
-            We described each day with 15 measurements (features, in the jargon) from six families: how positive the
-            news was, how much stories disagreed, how many there were, how confident the scores were, the tone of Fed
-            and market coverage, and which way tone was trending. Any feature that looks back over several days was
-            shifted by a day, so no day could see its own future.
-          </p>
-          <p>We used one standard model, an Elastic Net, tuned without ever letting it see the future. The steps below have the details.</p>
-          <p>
-            Then we locked it and pointed it at two years it had never seen. Those two years are the holdout.
-            <FootnoteRef n={3} note={note(3)} />
+            Mohammed Almasbah and I tested it for our Data Science for Finance class project. The steps below are the
+            method in order. Timing is where a study like this can fool itself, so step 2 matters most: a story only
+            counts toward a return if a trader could have read it before the close.
           </p>
         </Prose>
 
         <ChapterWide className="mt-12" >
           <h3 id="method" className="type-h3">
-            The method, one step at a time
+            Method
           </h3>
           <ol className="mt-6 flex list-decimal flex-col gap-8 pl-6 marker:text-subtle">
             {METHOD.map((m) => (
               <li key={m.title} className="pl-2">
                 <h4 className="type-h4">{m.title}</h4>
-                <p className="mt-2 max-w-measure">{m.text}</p>
+                <p className="mt-2 max-w-measure">
+                  {m.text}
+                  {m.note && <FootnoteRef n={m.note} note={note(m.note)} />}
+                </p>
               </li>
             ))}
           </ol>
@@ -255,7 +244,10 @@ export default function Page() {
         <RowList>
           {FOLLOW_UPS.map((q) => (
             <Row key={q.title} title={q.title}>
-              <p className="max-w-measure">{q.text}</p>
+              <p className="max-w-measure">
+                {q.text}
+                {q.note}
+              </p>
               {q.link && <p className="mt-2">{q.link}</p>}
             </Row>
           ))}
@@ -282,7 +274,7 @@ export default function Page() {
           ))}
         </RowList>
         <p className="mt-6 max-w-measure">
-          The group report and the deck aren&apos;t posted publicly, but I&apos;m happy to send either and walk through it. If you see a flaw in the method,{" "}
+          The group report and the deck aren&apos;t posted publicly, but I can send either. If you see a flaw in the method,{" "}
           <a className="link rounded-[2px]" href={mail("A flaw in the news sentiment study")}>
             tell me
           </a>

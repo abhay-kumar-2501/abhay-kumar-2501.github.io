@@ -225,17 +225,17 @@ if (!existsSync(OUT)) {
   process.exit(1);
 }
 
-// Old URLs serve the same files as their current ones: copied here, so public/ holds the only copy to update and
+// 1. Old URLs serve the same files as their current ones: copied here, so public/ holds the only copy to update and
 // the two can never drift apart.
 for (const [from, to] of LEGACY_COPIES) {
   mkdirSync(dirname(join(OUT, to)), { recursive: true });
   copyFileSync(join(OUT, from), join(OUT, to));
 }
 
-// d. Next's internal /_not-found route: 404.html is the only 404 page (this copy would be served with 200).
+// 2. Next's internal /_not-found route: 404.html is the only 404 page (this copy would be served with 200).
 for (const name of readdirSync(OUT)) if (name.startsWith("_not-found")) rmSync(join(OUT, name), { recursive: true, force: true });
 
-// a. X.html + X/ -> X/index.html
+// 3. X.html + X/ -> X/index.html
 let copied = 0;
 for (const file of walk(OUT)) {
   if (!file.endsWith(".html")) continue;
@@ -248,14 +248,14 @@ for (const file of walk(OUT)) {
   }
 }
 
-// b. CSP injection
+// 4. CSP injection
 const htmlFiles = walk(OUT).filter((f) => f.endsWith(".html"));
 for (const file of htmlFiles) {
   const html = readFileSync(file, "utf8");
   writeFileSync(file, injectCsp(html, rel(file)));
 }
 
-// c. Self-check (re-reads what was written)
+// 5. Self-check (re-reads what was written)
 for (const file of htmlFiles) checkHtml(readFileSync(file, "utf8"), rel(file));
 
 // The site frames nothing: frame-src stays 'none'.

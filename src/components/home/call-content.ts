@@ -28,7 +28,7 @@ export const CALL = {
   help: "Draw on the chart where you think our strategy went next.",
   helpTouch: "Drag the dot to draw where you think our strategy went next.",
   src: "Holdout, Jan 2024 to Jan 2026. The instructor's daily results for our model, figures from the final report.",
-  link: { href: "/work/sentiment", label: "Read what went wrong" },
+  link: { href: "/work/sentiment", label: "Read the case study" },
 } as const;
 
 /** A full sentence, without its full stop: "You were off by 8.05 points" / "You got it exactly right". */

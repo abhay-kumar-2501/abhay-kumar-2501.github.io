@@ -20,7 +20,7 @@ import { CALL, callPrompt, offBy, pct, pctWords, type CallEnd } from "./call-con
  *   top-aligned to the plot. Below that, one column: chart, controls, caption.
  * - Drawing by mouse, pen or touch (CallChart). The end-point slider sets a straight line from the cut instead.
  * - "Check my line" stays aria-disabled until a line exists. It is never truly disabled, so focus is not lost
- *   when "Start over" turns back into it.
+ *   when "Start over" turns back into it; Start over then moves focus to the slider, the next thing to act on.
  * - After "Skip to the answer" the slider and the "Your line" legend item are hidden: there is no line to show.
  * - Progress lives in sessionStorage ("ak-call-q1"), so a reload or a trip to a case resumes.
  * - The reveal runs only after "Check my line" or "Skip to the answer": the visitor's line stays, the truth draws
@@ -178,7 +178,9 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
     clearTimers();
     setInstant(false);
     setPhase(0);
-    setSt((s) => fresh(s.g ?? s.prev));
+    flushSync(() => setSt((s) => fresh(s.g ?? s.prev)));
+    // "Check my line" is aria-disabled again (no line yet): move focus to the end-point slider instead.
+    rootRef.current?.querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true });
   };
 
   /* ---- copy ---- */

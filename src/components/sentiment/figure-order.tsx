@@ -43,9 +43,14 @@ export function noteNumber(n: number, explorerOpen: boolean): number {
   return n >= EXPLORER_NOTE_OPEN ? n + 1 : n;
 }
 
-/** A note marker numbered in reading order (see noteNumber). */
-export function SentimentNoteRef({ n }: { n: number }) {
+/**
+ * A note marker numbered in reading order (see noteNumber). `closedOnly` renders it only while the explorer is
+ * closed: a second marker for the explorer's note, which the explorer's own marker replaces once it is open (one
+ * marker per note number, so the ids stay unique).
+ */
+export function SentimentNoteRef({ n, closedOnly = false }: { n: number; closedOnly?: boolean }) {
   const { explorerOpen } = useContext(FigureOrderContext);
+  if (closedOnly && explorerOpen) return null;
   return <FootnoteRef n={noteNumber(n, explorerOpen)} note={note(n)} />;
 }
 

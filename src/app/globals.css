@@ -138,7 +138,6 @@
   --container-caption: 30rem;  /* captions, footnotes: about 72 characters at 14px */
   --container-h1: 20ch;
   --container-h2: 28ch;
-  --container-page: 75rem;     /* 1200px content */
 
   /* The status panel's one exception to fade-only floating layers: it unfolds from its own line. The clip starts
      at the trigger's box (the panel has 8px padding, so the trigger sits 8px in from its top-left corner) and

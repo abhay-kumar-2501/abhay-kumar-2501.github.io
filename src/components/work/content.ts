@@ -85,7 +85,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "lookthrough",
     type: "Research tool",
-    description: "Measured, in dollars, how much of a retirement fund rides on AI's data centers.",
+    description: "Measured, in dollars, how much of a retirement fund rides on AI data centers.",
     detail: "The six builders have promised $1.7 trillion in borrowing and leases; the total includes leases signed but not started.",
     stack: ["Python", "SEC filings", "lease analysis"],
     source: githubRepoUrl("lookthrough"),

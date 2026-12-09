@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { usePathname } from "next/navigation";
 import { CaretDown } from "@phosphor-icons/react";
 
 import { TextLink } from "@/components/content/links";
 import { CopyEmailButton } from "@/components/site/copy-email";
+import { useOverlayHashLink } from "@/components/site/hash-links";
 import { ResumeLink } from "@/components/site/resume";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LOCATION, NOW, formatMetaDate } from "@/lib/site";
@@ -14,7 +15,8 @@ import { cn } from "@/lib/utils";
 const ABOUT_NOW = "/about#now";
 const AS_OF = formatMetaDate(NOW.asOf);
 
-/** The trigger and the panel's top row share this box, so the open panel's text lands on the trigger's text. */
+/** The trigger and the panel's top row share this box, so the open panel's text lands on the trigger's text (the
+ *  offsets -49/-9 are the panel's 8px padding plus its 1px border, plus the trigger's 40px height). */
 const lineBox = "inline-flex h-10 items-center gap-1 whitespace-nowrap px-2 type-small";
 
 function AsOf({ className }: { className?: string }) {
@@ -31,7 +33,8 @@ function AsOf({ className }: { className?: string }) {
  * (`animate-unfold`, globals.css); it closes with the usual 100ms fade. The panel lists Studying, Working on (only
  * when NOW.workingOn is set), Open to and Based in, then Copy email, Résumé (PDF) and Go to About, then
  * "As of" NOW.asOf. Escape, outside click, the top row, the two links and any route change close it; focus returns
- * to the line, or to <main> if the line is hidden by then. The trigger carries `data-now-as-of` so postbuild can
+ * to the line, or to <main> if the line is hidden by then. Go to About instead scrolls to and focuses #now, also when
+ * already on /about (useOverlayHashLink). The trigger carries `data-now-as-of` so postbuild can
  * warn when NOW is old.
  */
 export function StatusLine({ className }: { className?: string }) {
@@ -58,6 +61,7 @@ export function StatusLine({ className }: { className?: string }) {
   }, [open]);
 
   const close = () => setOpen(false);
+  const hashLink = useOverlayHashLink();
   const rows: { label: string; value: string }[] = [
     { label: "Studying", value: NOW.studying.join(", ") },
     ...(NOW.workingOn ? [{ label: "Working on", value: NOW.workingOn }] : []),
@@ -82,12 +86,13 @@ export function StatusLine({ className }: { className?: string }) {
       <PopoverContent
         side="bottom"
         align="start"
-        sideOffset={-48}
-        alignOffset={-8}
+        sideOffset={-49}
+        alignOffset={-9}
         avoidCollisions={false}
         aria-labelledby={titleId}
         className="w-[min(400px,calc(100dvw-2rem))] gap-0 p-2 type-small data-open:animate-unfold"
         onCloseAutoFocus={(e) => {
+          if (hashLink.onCloseAutoFocus(e)) return;
           const trigger = triggerRef.current;
           if (trigger && trigger.isConnected && trigger.getClientRects().length > 0) return;
           e.preventDefault();
@@ -114,9 +119,15 @@ export function StatusLine({ className }: { className?: string }) {
             ))}
           </dl>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <CopyEmailButton className="-ml-1" />
+            <CopyEmailButton className="-ml-1" showAddressOnFailure />
             <ResumeLink onClick={close} />
-            <TextLink href={ABOUT_NOW} onClick={close}>
+            <TextLink
+              href={ABOUT_NOW}
+              onClick={(e) => {
+                hashLink.onLinkClick(e);
+                close();
+              }}
+            >
               Go to About
             </TextLink>
           </div>
@@ -131,7 +142,13 @@ export function StatusLine({ className }: { className?: string }) {
  * The Menu sheet's copy of the status line (below 768px): the line, "As of" and Go to About. No rows and no
  * unfold; the sheet is already the open state. `onNavigate` closes the sheet (also needed on /about itself).
  */
-export function StatusNote({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
+export function StatusNote({
+  onNavigate,
+  className,
+}: {
+  onNavigate?: (e: ReactMouseEvent<HTMLAnchorElement>) => void;
+  className?: string;
+}) {
   return (
     <div className={className}>
       <p className="type-small text-foreground">{NOW.line}</p>

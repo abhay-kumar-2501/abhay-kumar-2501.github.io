@@ -56,15 +56,13 @@ export const LINKEDIN_URL = "https://www.linkedin.com/in/abhay-kumar2501/";
 export const GITHUB_URL = "https://github.com/abhay-kumar-2501";
 /** A repository under the owner's GitHub account, by name. */
 export const githubRepoUrl = (name: string) => `${GITHUB_URL}/${name}`;
-export const REPO = "abhay-kumar-2501/abhay-kumar-2501.github.io";
-export const REPO_URL = `https://github.com/${REPO}`;
 
 export type Now = {
   /** ISO date (YYYY-MM-DD) this was last checked; shown as "As of Dec 9, 2026". Postbuild warns after 120 days. */
   asOf: string;
   /** The header status line and the panel's top row. Keep it short: it must fit beside the nav at 768px. */
   line: string;
-  /** This term's courses, in order (About keeps each one unbroken). */
+  /** This term's courses, in order. */
   studying: readonly string[];
   /** Something ongoing. Optional: the panel and About show a "Working on" row only when it is set. */
   workingOn?: string;

@@ -35,7 +35,7 @@ export default function Page() {
         <Education />
       </Section>
 
-      <Section id="time-h" title="Experience" className="scroll-mt-6">
+      <Section id="time-h" title="Roles" className="scroll-mt-6">
         <ExperienceList />
       </Section>
 

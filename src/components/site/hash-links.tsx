@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 
 /**
  * Same-page `#` links (the skip link, footnote markers and "Back to text", timeline labels, in-page TextLinks)
@@ -25,6 +25,52 @@ export function HashLinks() {
 export function focusTarget(el: HTMLElement) {
   if (el.tabIndex < 0 && !el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
   el.focus({ preventScroll: true });
+}
+
+/** Scroll to and focus the element an in-site `href` names (`/about#now`), but only when the current page is that
+ *  href's page and the element exists; returns whether it did. */
+export function revealHashTarget(href: string): boolean {
+  const url = new URL(href, window.location.href);
+  const strip = (p: string) => (p.length > 1 ? p.replace(/\/$/, "") : p);
+  if (url.origin !== window.location.origin || strip(url.pathname) !== strip(window.location.pathname)) return false;
+  if (!url.hash || url.hash === "#") return false;
+  let el: HTMLElement | null = null;
+  try {
+    el = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+  } catch {
+    return false;
+  }
+  if (!el) return false;
+  el.scrollIntoView({ block: "start" });
+  focusTarget(el);
+  return true;
+}
+
+/**
+ * For in-site `#` links inside a Radix overlay (the status panel, the Menu sheet). The overlay closes on click and,
+ * after its exit fade, Radix returns focus to its trigger (`onCloseAutoFocus`) and releases the sheet's scroll lock.
+ * Both undo the jump: Next's scroll to the hash is blocked by the lock, and the trigger takes focus back from the
+ * target. So: `onLinkClick` marks the close as link-driven; `onCloseAutoFocus` (call it first in the overlay's own
+ * handler) then cancels the focus return and, a frame later (lock gone), scrolls to and focuses the target if its
+ * page is showing. If the route has not committed yet, RouteFocus does the same when it does. Returns true when it
+ * handled the close.
+ */
+export function useOverlayHashLink() {
+  const pending = useRef<string | null>(null);
+  return {
+    onLinkClick(e: ReactMouseEvent<HTMLAnchorElement>) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      pending.current = e.currentTarget.href;
+    },
+    onCloseAutoFocus(e: Event): boolean {
+      const href = pending.current;
+      pending.current = null;
+      if (!href) return false;
+      e.preventDefault();
+      requestAnimationFrame(() => revealHashTarget(href));
+      return true;
+    },
+  };
 }
 
 function onClick(e: MouseEvent) {

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { DefinitionList, ExternalLink, PageHeader, Prose, Section, TextLink } from "@/components/content";
 import { CopyEmailButton } from "@/components/site/copy-email";
@@ -19,12 +19,15 @@ function Line({ children }: { children: ReactNode }) {
   return <p className="max-w-measure">{children}</p>;
 }
 
-/** A tool named in running text: a plain external link to the tool's own site. */
-function ToolLink({ toolId, children }: { toolId: ToolId; children: string }) {
-  const tool = toolById(toolId);
-  if (!tool) return <>{children}</>;
-  return <ExternalLink href={tool.open}>{children}</ExternalLink>;
-}
+/** The tools in About's list: a short plain description each, then a link to the tool's own site. */
+const ABOUT_TOOLS: readonly { id: ToolId; text: string }[] = [
+  { id: "meridian", text: "a lookup for 970 types of business" },
+  { id: "veritas", text: "a checker for company filings" },
+  { id: "tie-out", text: "a merger-savings calculator" },
+  { id: "lookthrough", text: "a check on how much of a retirement fund rides on AI data centers" },
+  { id: "riverbank", text: "a poker helper" },
+  { id: "flight-deck", text: "an aircraft-systems simulator" },
+];
 
 const FLIGHT_DECK = toolById("flight-deck");
 
@@ -45,15 +48,23 @@ export default function Page() {
             days the model had never seen, our strategy lost 12.95% while buy and hold made 47.09%. Working out why is
             most of the case study. Over the summer I was a research assistant at Smeal, building a pricing simulation
             with AI agents in the participants&apos; seats, and I revised it across 20+ trials on faculty feedback. On my
-            own I build small tools and put them online:{" "}
-            <ToolLink toolId="meridian">a lookup for 970 types of business</ToolLink>,{" "}
-            <ToolLink toolId="veritas">a checker for company filings</ToolLink>,{" "}
-            <ToolLink toolId="tie-out">a merger-savings calculator</ToolLink>,{" "}
-            <ToolLink toolId="lookthrough">a look inside index funds</ToolLink>,{" "}
-            <ToolLink toolId="riverbank">a poker helper</ToolLink> and{" "}
-            <ToolLink toolId="flight-deck">an aircraft-systems simulator</ToolLink>. That&apos;s{" "}
-            <TextLink href={`${PAGES.work.href}#tools`}>six so far</TextLink>.
+            own I build small tools and put them online. There are{" "}
+            <TextLink href={`${PAGES.work.href}#tools`}>six so far</TextLink>:
           </p>
+          <ul>
+            {ABOUT_TOOLS.map(({ id, text }) => {
+              const tool = toolById(id);
+              if (!tool) return null;
+              return (
+                <li key={id}>
+                  {tool.name}, {text}.{" "}
+                  <ExternalLink href={tool.open} className="type-small">
+                    Open site<span className="sr-only">: {tool.name}</span>
+                  </ExternalLink>
+                </li>
+              );
+            })}
+          </ul>
           <p>
             I also work as a senior student manager at a campus dining facility. I run shifts of 40+ people and build
             the schedule for 200+ shifts a week from demand forecasts and labor costs. It&apos;s the most hands-on finance
@@ -87,7 +98,7 @@ export default function Page() {
               label: "The Weeknd",
               value: (
                 <Line>
-                  These are a few songs I keep going back to: Open Hearts, Secrets, Less Than Zero, Scared To Live and
+                  A few songs I keep going back to: Open Hearts, Secrets, Less Than Zero, Scared To Live and
                   Montreal.
                 </Line>
               ),
@@ -95,7 +106,7 @@ export default function Page() {
             {
               label: "Volunteering",
               value: (
-                <Line>I prepare tax returns at VITA and run weekly study groups at LEAP.</Line>
+                <Line>I prepared tax returns at VITA and ran weekly study groups at LEAP.</Line>
               ),
             },
           ]}
@@ -110,12 +121,7 @@ export default function Page() {
               label: "Studying",
               value: (
                 <Line>
-                  {NOW.studying.map((course, i) => (
-                    <Fragment key={course}>
-                      {i > 0 && ", "}
-                      <span className="whitespace-nowrap">{course}</span>
-                    </Fragment>
-                  ))}
+                  {NOW.studying.join(", ")}
                 </Line>
               ),
             },
@@ -131,7 +137,7 @@ export default function Page() {
       </Section>
 
       <Section title="Contact" id="contact">
-        <p className="max-w-lede type-lede">Email is the best way to reach me.</p>
+        <p className="max-w-lede type-h3">Email is the best way to reach me.</p>
         <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
           <a href={EMAIL_HREF} className="link min-w-0 rounded-[2px] type-h3 break-all">
             {EMAIL}

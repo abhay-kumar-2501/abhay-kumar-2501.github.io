@@ -19,7 +19,7 @@ export function RowList({ children, className }: { children: ReactNode; classNam
  *   separates aside and body (Experience page).
  * - `end`: right-aligned column (columns 9 to 12, wide enough that a role and a date range sit on one line): type and dates (ranges never break). Under the title on mobile.
  * - `meta`: comma-joined metadata under the description (use <MetaLine> or a string).
- * - `actions`: a row of text links or ghost buttons under everything ("Open site", "Try it here").
+ * - `actions`: a row of text links or ghost buttons under everything ("Open site", "Source code").
  * - `href`: makes the title an internal link. `id`: anchor for the row (other pages link to it).
  * `<Row title="Reading the News" href="/work/sentiment" end="Quantitative research, Jan to May 2026"
  *    meta="Python, Elastic Net, holdout test">Does news sentiment predict the S&P 500?</Row>`

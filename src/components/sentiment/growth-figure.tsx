@@ -211,9 +211,15 @@ export function GrowthFigure({ className }: { className?: string }) {
         />
       }
       caption="Growth of $1: validation, then the 2024 to 2026 holdout, with rolling 60-day accuracy beneath. Accuracy is an average over the last 60 trading days, so it starts in late March 2024. Values show the change from $1; the dashed lines mark $1 and 50% accuracy, a coin flip."
-      source="Holdout from the instructor's daily results; validation traced from our charts."
+      source="Holdout from the instructor's daily results; validation traced from our charts. The flat stretches in the validation strategy line come from that tracing."
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+      {/* Step text first, then the plot at the full figure width: a side column left the plot about 200px wide
+          and taller than wide at desktop sizes. */}
+      <div className="flex flex-col gap-6">
+        <div aria-live="polite" className="flex max-w-measure flex-col gap-2">
+          <h4 className="type-h4">{current.title}</h4>
+          <p className="type-body text-pretty">{current.body}</p>
+        </div>
         <div className="min-w-0">
           <ReplayLine
             panels={current.panels}
@@ -226,10 +232,6 @@ export function GrowthFigure({ className }: { className?: string }) {
             renderReadout={(r) => <Readout r={r} />}
             description={<p>{current.summary}</p>}
           />
-        </div>
-        <div aria-live="polite" className="flex flex-col gap-2">
-          <h4 className="type-h4">{current.title}</h4>
-          <p className="type-body text-pretty">{current.body}</p>
         </div>
       </div>
     </FigureFrame>

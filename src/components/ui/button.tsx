@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
  * - primary: green fill, one per view at most ("Check my line", "Download résumé (PDF)").
  * - outline: 1px border-strong, transparent.
  * - ghost: the text button. Green label, underline on hover, 32px tall with a 40px hit area
- *   ("Try it here", "Copy email", "Request by email", pager links).
+ *   ("Copy email", "Request by email", pager links).
  * Sizes: default (44px), icon (40x40, icon-only; give it aria-label + Tooltip), icon-sm (32x32).
  * Ghost + icon sizes render as a quiet ink icon with the pale hover wash instead of an underline.
  * Labels: type-small at 600, verb first, sentence case, no arrows. Icons: Phosphor, 20px in primary/outline and

@@ -76,7 +76,7 @@ const LESSONS = [
     text: (
       <>
         Results went to faculty; revised rules came back. Across the trials,
-        <FootnoteRef n={2} note={agentNote(2)} /> the design got better one revision at a time, not from one good idea.
+        <FootnoteRef n={1} note={agentNote(1)} /> the design got better one revision at a time, not from one good idea.
         It was slower, and more honest about what changed.
       </>
     ),
@@ -104,7 +104,7 @@ export default function Page() {
         />
       </PageHeader>
 
-      <p className="mt-12 max-w-measure type-lede">
+      <p className="mt-12 max-w-measure">
         The study isn&apos;t mine to publish, so this page has no results. It covers what I built, how I tested it and what I
         learned.
       </p>
@@ -119,7 +119,7 @@ export default function Page() {
           <p>
             I wrote the simulation in Python: four AI agents, a market, and the pricing and market rules that decide what
             each agent sees and how offers become a price. Not every participant knows the same things. Economists call
-            that <em>information asymmetry</em>,<FootnoteRef n={1} note={agentNote(1)} /> and it&apos;s the condition the
+            that <em>information asymmetry</em>, and it&apos;s the condition the
             agents&apos; decisions are evaluated under.
           </p>
           <p>Then I ran it, analyzed the results, took them to faculty and revised the rules. Then I did it again.</p>

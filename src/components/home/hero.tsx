@@ -1,6 +1,6 @@
 import { ExternalLink, Ledger, Portrait, TextLink } from "@/components/content";
 import { CopyEmailButton, ResumeButton } from "@/components/site";
-import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
+import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, NOW } from "@/lib/site";
 import { LedgerPaper } from "./ledger-paper";
 
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
@@ -70,7 +70,7 @@ export function Hero() {
               { label: "GPA", value: "3.99 of 4.00", figure: true },
               {
                 label: "Looking for",
-                value: "Internships in finance, consulting and research",
+                value: NOW.openTo,
               },
               {
                 label: "Email",

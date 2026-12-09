@@ -169,7 +169,7 @@ export function RecordTimeline() {
       title="Timeline"
       titleAs="h2"
       legend={<Legend />}
-      caption="One lane per entry, oldest first. Bars run from an entry's first month to its last; open-ended ones run to now. Every entry is written out under Experience."
+      caption="One lane per entry, oldest first. Bars run from an entry's first month to its last; open-ended ones run to now. Every entry is written out under Roles."
       className="[print-color-adjust:exact]"
     >
       <div className="relative">

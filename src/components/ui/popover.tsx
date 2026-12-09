@@ -6,7 +6,8 @@ import { Popover as PopoverPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Popover: footnotes and the status panel. Raised surface, 8px radius, floating shadow, caption text, max 360px wide,
+ * Popover: footnotes and the status panel. Raised surface with a hairline `border-border` edge (in dark the
+ * elevation's own ring alone is too faint against the ground), 8px radius, floating shadow, caption text, max 360px wide,
  * fades in 150ms, out 100ms. For footnote markers use <FootnoteRef> from src/components/content, and for the status
  * panel <StatusLine> from src/components/site, not this directly. The status panel replaces the fade-in with
  * `data-open:animate-unfold` (globals.css).
@@ -42,7 +43,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          "z-50 flex w-[min(360px,calc(100dvw-2rem))] flex-col gap-2 rounded-lg bg-raised p-4 type-caption text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
+          "z-50 flex w-[min(360px,calc(100dvw-2rem))] flex-col gap-2 rounded-lg border border-border bg-raised p-4 type-caption text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
           className
         )}
         {...props}

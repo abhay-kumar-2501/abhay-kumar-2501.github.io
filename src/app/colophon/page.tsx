@@ -23,11 +23,11 @@ export default function Page() {
         <DefinitionList
           items={[
             {
-              label: "Made of",
+              label: "Stack",
               value: (
                 <>
                   Next.js 16 and React 19, written in TypeScript and styled with Tailwind CSS 4. Every page is built
-                  to plain HTML ahead of time, and links move between pages in the browser. The interface pieces are
+                  to plain HTML ahead of time, and moving between pages does not reload the site. The interface pieces are
                   shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig. 1 of Reading the News uses Liveline.
                 </>
               ),
@@ -64,14 +64,14 @@ export default function Page() {
             and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
-            The Home page sits on faint accountant&apos;s columnar paper. The line pencilled on it is the S&amp;P 500
+            The Home page sits on faint accountant&apos;s columnar paper. The line penciled on it is the S&amp;P 500
             from March 2019 to December 2023, the sentiment study&apos;s validation period, which ends where the holdout
             begins.
           </p>
         </div>
       </Section>
 
-      <Section title="Getting around">
+      <Section title="Printing and access">
         <div className="max-w-measure space-y-4">
           <p>Each page prints as a plain document.</p>
           <p>

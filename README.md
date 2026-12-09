@@ -34,3 +34,4 @@ every pull request.
 - Favicon, apple-touch-icon and share image: `node scripts/brand-assets.mjs` (see the comment at its top).
 - Email, LinkedIn and the résumé label: `src/lib/site.ts`.
 - Tools (names and site links): `src/lib/tools.ts`.
+- What I am doing now (courses, "Open to", header status line): the `NOW` object in `src/lib/site.ts`. Update it about once a term and move `asOf` forward whenever any of it is checked; the build warns when it is more than 120 days old.

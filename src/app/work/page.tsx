@@ -10,7 +10,7 @@ import { ToolList } from "@/components/work/tool-list";
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
   description:
-    "Work by Abhay Kumar: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation, and six tools from a market lookup to an aircraft-systems simulator.",
+    "Work by Abhay Kumar: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools, including a flight simulator.",
   path: "/work",
 });
 
