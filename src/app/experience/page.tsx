@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
   title: pageTitle("Experience"),
   description:
     "Education, work, research, clubs and volunteering from Abhay Kumar, a Penn State finance and economics student, in the order it happened.",
-  path: "/record",
+  path: "/experience",
 });
 
 export default function Page() {

@@ -10,7 +10,7 @@ import { EMAIL } from "@/lib/site";
  * The one copy-email control: ghost button "Copy email" with the Copy icon; after copying it reads "Copied" with a
  * Check for 2s. The label sits in a polite live region, so screen readers hear the change once. If the clipboard is
  * unavailable the label reads "Couldn't copy" for 2s. The hero and About show the address next to the button; where
- * it is not shown (the status panel), pass `showAddressOnFailure` and the address appears as selectable text after
+ * it is not shown (the phone menu card), pass `showAddressOnFailure` and the address appears as selectable text after
  * the button once a copy fails, and stays, so it can be copied by hand. The label stays visible on every width.
  */
 export function CopyEmailButton({

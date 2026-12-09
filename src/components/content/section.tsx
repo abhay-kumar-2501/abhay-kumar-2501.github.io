@@ -18,7 +18,7 @@ export function Section({
   title: ReactNode;
   /** Optional factual note under the heading. Not a tagline. */
   sub?: ReactNode;
-  /** Anchor id for the section (links like /record#education). */
+  /** Anchor id for the section (links like /experience#education). */
   id?: string;
   children?: ReactNode;
   className?: string;

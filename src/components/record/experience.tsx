@@ -4,7 +4,8 @@ import { ENTRIES, type Entry, type Site } from "./data";
 
 /**
  * Experience rows: date and category in columns 1 to 3, the entry in 5 to 11, a rule between them. Built here
- * because Row takes no `id` and each entry keeps its anchor (other pages link to /record#r-thon and the like).
+ * rather than from Row because an entry has an aside, a holdout line and per-entry site links, and keeps its
+ * anchor (other pages link to /experience#r-thon and the like).
  */
 
 function SiteLink({ site }: { site: Site }) {
@@ -34,16 +35,6 @@ function EntryRow({ e }: { e: Entry }) {
         </p>
 
         {e.summary && <p className="mt-3 max-w-measure">{e.summary}</p>}
-
-        {e.tools && (
-          <ul className="mt-3 max-w-measure divide-y divide-border border-y border-border">
-            {e.tools.map((t) => (
-              <li key={t.tool} className="py-3">
-                <span className="font-semibold">{t.name}</span> {t.text}
-              </li>
-            ))}
-          </ul>
-        )}
 
         {e.note && <p className="mt-3 max-w-measure type-small text-muted-foreground">{e.note}</p>}
 

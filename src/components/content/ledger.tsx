@@ -5,17 +5,17 @@ import { cn } from "@/lib/utils";
 export type LedgerRow = {
   label: ReactNode;
   value: ReactNode;
-  /** A figure (GPA): weight 600. Plain 600 weight. */
+  /** A figure (the GPA): set at weight 600. */
   figure?: boolean;
   /** Rendered under the value (e.g. <CopyEmailButton />). */
   action?: ReactNode;
 };
 
 /**
- * The home hero's ruled statement of first-glance facts: label left, value right, a strong top rule, hairline
+ * The home hero's ruled statement of first-glance facts: label in the first column, value (left-aligned) in the second, a strong top rule, hairline
  * rules between rows and an accountant's double rule under the last row. The rules are CSS borders on
  * pseudo-elements (`rule-t` / `rule-b` in globals.css) that fade out over the last 3rem on the right, where they
- * run into space. No background, radius or shadow. Used once, on Home.
+ * run into space. No background, radius or shadow. Used once, on Home, where it fills the hero's right column and its rows share the spare height (`lg:grid lg:flex-1 [&>div]:content-center`).
  * `<Ledger rows={[{ label: "GPA", value: "3.99 of 4.00", figure: true }, { label: "Email", value: <a ...>, action: <CopyEmailButton /> }]} />`
  */
 export function Ledger({ rows, className }: { rows: readonly LedgerRow[]; className?: string }) {

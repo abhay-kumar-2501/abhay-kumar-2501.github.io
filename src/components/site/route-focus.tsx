@@ -20,7 +20,7 @@ function hashTarget(): HTMLElement | null {
  * - The URL names an element (`/work#tools`): scroll to and focus it, so the next Tab continues there.
  * - Focus was lost, or is still on a footer link (off-screen at the bottom of the new page): focus <main> without
  *   scrolling, so the next Tab starts at the top of the new content.
- * - Focus is somewhere sensible (a header link, the Menu button): leave it.
+ * - Focus is somewhere sensible (a header link, the menu pill): leave it.
  * Runs only when the pathname actually changes, never on the initial load (StrictMode runs effects twice in dev,
  * so this compares against the previous pathname rather than using a "first run" flag).
  */
@@ -35,7 +35,7 @@ export function RouteFocus() {
     const target = hashTarget();
     if (target) {
       // Next normally scrolls to the hash first; scrolling again is a no-op then, and covers the case where it
-      // could not (a closing overlay's scroll lock; useOverlayHashLink repeats this once the lock is gone).
+      // could not.
       target.scrollIntoView({ block: "start" });
       focusTarget(target);
       return;

@@ -12,17 +12,16 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
  * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
  * - Without a photo (the default; PORTRAIT.src is null) it holds only the ledger: its strong top rule sits on the
  *   name's cap height and its double rule on the bottom edge of the résumé button, so both columns start and end
- *   together. With a photo, the portrait (240x300, 4:5) takes the cap-height line and the ledger follows under it.
+ *   together (the ledger's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the ledger follows under it.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
  *   phone) so the ledger stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, from 640px, `LedgerPaper` fills the rest of the first screen (from 768px) with a sheet of
- *   accountant's columnar paper and a pencilled market line. Below 640px there is no paper: the ledger's double
- *   rule ends the hero (see ledger-paper.tsx).
+ * - Under it all, from 640px, `LedgerPaper`: a fixed band (280px, 336px from 1024px) of accountant's columnar
+ *   paper with the S&P 500 pencilled on it and a pencil note naming it. Below 640px there is no paper: the
+ *   ledger's double rule ends the hero (see ledger-paper.tsx).
  */
 export function Hero() {
   return (
-    <div className="flex flex-col md:min-h-[calc(100dvh-4rem)]">
-
+    <div>
       <header className="site-grid pt-page-top">
         <div className="col-span-full lg:col-span-7">
           <div className="flex items-end gap-4">
@@ -53,13 +52,16 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="col-span-full mt-6 max-w-measure lg:col-span-5 lg:col-start-8 lg:mt-0 lg:max-w-none lg:pt-3 xl:col-span-4 xl:col-start-9">
+        <div className="col-span-full mt-6 max-w-measure lg:col-span-5 lg:col-start-8 lg:mt-0 lg:flex lg:max-w-none lg:flex-col lg:pt-3 xl:col-span-4 xl:col-start-9">
           <Portrait
             width={240}
             preload
             className="mb-8 hidden lg:block"
           />
+          {/* From 1024px the ledger fills the column down to the résumé button's bottom edge: its rows are grid tracks
+              that share the spare height equally, each row's text centred in its own track. */}
           <Ledger
+            className="lg:grid lg:flex-1 lg:[&>div]:content-center"
             rows={[
               {
                 label: "Degrees",
@@ -89,7 +91,7 @@ export function Hero() {
         </div>
       </header>
 
-      <LedgerPaper className="hidden min-h-72 flex-1 sm:block" />
+      <LedgerPaper className="hidden sm:block" />
     </div>
   );
 }

@@ -3,8 +3,9 @@ import { Row, RowList } from "@/components/content/rows";
 import { CASE_ITEMS } from "./content";
 
 /**
- * The two case studies as plain rows, used on Home and Work: the title (a link), role and dates at the right from
- * 1024px (under the title below that), the summary, the methods line.
+ * The two case studies as plain rows, used on Home and Work: the title (a link), the summary, then Row's "Read the case study" link. From
+ * 1024px the role and dates and the methods line sit in the facts column at the right; below that the dates sit
+ * under the title and the methods line follows the summary.
  */
 export function CaseList() {
   return (

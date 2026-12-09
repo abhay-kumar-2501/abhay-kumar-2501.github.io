@@ -21,14 +21,11 @@ export const SENTIMENT_NOTES: readonly ReactNode[] = [
     back the results.
   </>,
   <>
-    The 2024 to 2026 holdout curves on this page are the instructor&apos;s daily results for our model, compounded from
-    $1, so they end exactly on the report&apos;s −12.95% and +47.09%, with the −41.08% drawdown bottoming on April 9,
-    2025. Only the 2019 to 2023 validation curves are traced from the charts in our deck, so they are close, not exact.
-    They end at about +43% and +68%, but our notebook&apos;s final values are $1.33 for the strategy and $1.68 for buy
-    and hold, so read the strategy&apos;s validation curve as a rough shape, not a result. The trace also misses the
-    strategy&apos;s brief fall in the March 2020 crash. The validation rates, 8.31% and 13.17% a year, are the average
-    daily return times 252, not compounded; compounded, $1.33 and $1.68 over those 1,208 trading days come to about
-    6.2% and 11.4% a year. Wherever a figure has two decimals, it is the report&apos;s.
+    The 2024 to 2026 holdout curves are the instructor&apos;s daily results for our model, compounded from $1, so they
+    end exactly on the report&apos;s −12.95% and +47.09%. The 2019 to 2023 validation curves are traced from the charts
+    in our deck, so they are approximate: they end near +43% and +68%, where our notebook has $1.33 and $1.68, and they
+    miss the strategy&apos;s brief fall in March 2020. The validation rates, 8.31% and 13.17% a year, are the average
+    daily return times 252, not compounded. Wherever a figure has two decimals, it is the report&apos;s.
   </>,
   <>
     The model saw standardized features, so the coefficients compare like with like. The magnitudes under What the model kept are read

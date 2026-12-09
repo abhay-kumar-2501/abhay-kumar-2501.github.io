@@ -4,9 +4,9 @@ import { toolById } from "@/lib/tools";
 import { TOOL_ITEMS, type ToolItem } from "./content";
 
 /**
- * The six tools, each listed once, as rows of at most four lines: the name (with the kind of tool at the right from
- * 1024px), the description and one concrete fact (at most three lines), a meta line (stack and load note), then the actions
- * (external links: Open site, then Landing page and Source code where they exist).
+ * The six tools, each listed once, as rows: the name, the registry sentence with its detail, then the actions (external
+ * links: Open site, then Landing page and Source code where they exist). From 1024px the kind of tool sits in the
+ * facts column at the right, with the meta line (stack and load note) under it; below that the meta line follows the text.
  */
 export function ToolList() {
   return (
@@ -49,7 +49,7 @@ function ToolRow({ item }: { item: ToolItem }) {
       }
     >
       <p>
-        {item.description} {item.detail}
+        {tool.sentence} {item.detail}
       </p>
     </Row>
   );

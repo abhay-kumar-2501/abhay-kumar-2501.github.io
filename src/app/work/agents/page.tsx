@@ -1,10 +1,7 @@
-import { AGENT_NOTES, agentNote } from "@/components/agents/notes";
 import {
   ChapterLayout,
   ChapterWide,
   DefinitionList,
-  FootnoteList,
-  FootnoteRef,
   PageHeader,
   Prose,
 } from "@/components/content";
@@ -28,7 +25,7 @@ const METHOD = [
   },
   {
     title: "Write the rules",
-    text: "The pricing and market rules go into Python: what each seat sees, what counts as a valid offer, and how offers become a price. People fill gaps in instructions sensibly; code needs every one written down.",
+    text: "The pricing and market rules go into Python: what each seat sees, what counts as a valid offer, and how offers become a price.",
   },
   {
     title: "Seat four agents",
@@ -44,7 +41,7 @@ const METHOD = [
   },
   {
     title: "Review and revise",
-    text: "The results go to faculty, the rules get revised, and the market runs again. That loop, from the rules to the review and back, ran many times.",
+    text: "The results go to faculty, the rules get revised, and the market runs again. That loop ran across 20+ trials.",
   },
   {
     title: "Compare with people",
@@ -54,16 +51,16 @@ const METHOD = [
 
 const LESSONS = [
   {
-    title: "Fair rules were the hard part.",
+    title: "Setting the rules",
     text: (
       <>
-        Every pricing and market rule is a decision about what the market rewards. When a rule is loose, it shows up in
-        the results before it shows up in the code.
+        This was the hardest part. Every pricing and market rule is a decision about what the market rewards, and a
+        loose rule usually showed up in the results before I found it in the code.
       </>
     ),
   },
   {
-    title: "Replicating it forced precision.",
+    title: "Replicating a human experiment",
     text: (
       <>
         Human participants read instructions and fill gaps sensibly. A simulation can&apos;t. Rebuilding the experiment meant
@@ -72,12 +69,10 @@ const LESSONS = [
     ),
   },
   {
-    title: "Feedback came in rounds.",
+    title: "Faculty feedback",
     text: (
       <>
-        Results went to faculty; revised rules came back. Across the trials,
-        <FootnoteRef n={1} note={agentNote(1)} /> the design got better one revision at a time, not from one good idea.
-        It was slower, and more honest about what changed.
+        The design improved one revision at a time. It was slower, but each revision made clear what had changed.
       </>
     ),
   },
@@ -112,17 +107,13 @@ export default function Page() {
       <ChapterLayout id="ag-setup" title="The setup">
         <Prose>
           <p>
-            Economics experiments usually run on people. Participants set prices, make offers and react to what they
-            know, and to what they don&apos;t. Over the summer my job was to rebuild one of those experiments with AI agents
-            sitting in the participants&apos; seats.
+            Economics experiments usually run on people. Over the summer my job was to rebuild one of them with AI agents
+            in the participants&apos; seats.
           </p>
           <p>
-            I wrote the simulation in Python: four AI agents, a market, and the pricing and market rules that decide what
-            each agent sees and how offers become a price. Not every participant knows the same things. Economists call
-            that <em>information asymmetry</em>, and it&apos;s the condition the
-            agents&apos; decisions are evaluated under.
+            Not every participant knows the same things. Economists call that <em>information asymmetry</em>, and
+            it&apos;s the condition the agents&apos; decisions are evaluated under.
           </p>
-          <p>Then I ran it, analyzed the results, took them to faculty and revised the rules. Then I did it again.</p>
         </Prose>
       </ChapterLayout>
 
@@ -155,13 +146,6 @@ export default function Page() {
           If you&apos;ve run something similar, I&apos;d like to compare notes.
         </a>
       </p>
-
-      <section aria-labelledby="notes-h" className="mt-section">
-        <h2 id="notes-h" className="type-h3">
-          Notes
-        </h2>
-        <FootnoteList className="mt-6" notes={AGENT_NOTES.map((n) => ({ note: n }))} />
-      </section>
 
       <CasePager prev={{ href: "/work/sentiment", title: "Reading the News" }} />
     </>

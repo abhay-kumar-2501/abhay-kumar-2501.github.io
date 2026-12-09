@@ -136,7 +136,7 @@ const STEPS: Step[] = [
   {
     id: "break",
     short: "Break",
-    title: "Then the streak runs out",
+    title: "Late 2024 to 2025: the hit rate falls",
     body: `By late 2024 the hit rate falls to about ${formatPercent(RA.trough, 0, { plus: false })}. The April 2025 sell-off takes the strategy to a ${formatPercent(R.strategy_mdd)} maximum drawdown, its worst fall from a peak; the worst for buy and hold was ${formatPercent(R.bh_mdd)}.`,
     panels: [
       holdoutGrowth({
@@ -155,7 +155,7 @@ const STEPS: Step[] = [
   {
     id: "verdict",
     short: "Verdict",
-    title: "In the end, a coin flip, already priced in",
+    title: "The full holdout: about as good as a coin flip",
     body: `Over the holdout the strategy made ${formatPercent(R.strategy_total)} against ${formatPercent(R.bh_total)}. It called the direction right on ${formatPercent(R.dir_acc, 2, { plus: false })} of days. The information coefficient (forecast vs next-day return) was ${formatSigned(R.ic)}, t = ${formatSigned(R.ic_t)}, and the Sharpe ratio ${formatSigned(R.strategy_sharpe)} against ${formatSigned(R.bh_sharpe)}.`,
     panels: [holdoutGrowth(), accuracyPanel],
     preloadUntil: holdoutRows.at(-1)!.date,
@@ -170,7 +170,7 @@ const readDate = (d: Date) => (d.getTime() < Date.UTC(2024, 0, 1) ? formatDate(d
 const LEGEND: LegendItem[] = [
   { label: "Buy and hold", color: "var(--series-1)" },
   { label: "Strategy", color: "var(--series-2)" },
-  { label: "60-day accuracy (from step 2)", color: "var(--data-neutral)" },
+  { label: "60-day accuracy (from the holdout)", color: "var(--data-neutral)" },
   { label: "$1 and 50%, a coin flip", color: "var(--annotation)", kind: "dashed" },
 ];
 

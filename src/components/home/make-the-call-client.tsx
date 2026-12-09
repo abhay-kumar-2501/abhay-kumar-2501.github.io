@@ -239,7 +239,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
                   <b className="text-data-negative tabular">{formatPercent(end.strategy)}</b>
                   {st.g == null && <>, against {formatPercent(end.buyHold)} for buy and hold</>}.
                   {part ? ` Your line and ours part ways in ${part}.` : part === "" ? " Your line stayed within 10 points of ours the whole way." : ""}{" "}
-                  In validation it had looked like skill. On days it hadn&apos;t seen, it wasn&apos;t.{" "}
+                  It had looked good in validation, but not on days it hadn&apos;t seen.{" "}
                   <Link href={CALL.link.href} className="link rounded-[2px] type-small whitespace-nowrap">
                     {CALL.link.label}
                   </Link>

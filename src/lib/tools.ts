@@ -1,6 +1,7 @@
 /**
- * The tool registry: one source for each tool's name and site URL. Pages link to `open` with a plain external
- * link ("Open site"); per-page copy lives with the page (Home: home/content.ts, Work: work/content.ts).
+ * The tool registry: one source for each tool's name, site URL and the one sentence that describes it. Home and
+ * Work both read `sentence` from here; Work adds its own detail line (work/content.ts). Pages link to `open` with a
+ * plain external link ("Open site").
  */
 
 export type ToolId = "meridian" | "veritas" | "tie-out" | "lookthrough" | "riverbank" | "flight-deck";
@@ -10,16 +11,56 @@ export type Tool = {
   name: string;
   /** The tool's own site ("Open site"). */
   open: string;
+  /**
+   * One complete sentence saying what the tool does. It always sits under the tool's name, so it does not open with the
+   * name ("It maps ..."). At most one number, with its status.
+   */
+  sentence: string;
 };
 
 /** Every tool, in display order. */
 export const TOOLS: readonly Tool[] = [
-  { id: "meridian", name: "MERIDIAN", open: "https://abhay-kumar.com/meridian-site/" },
-  { id: "veritas", name: "VERITAS", open: "https://veritas-sec.streamlit.app/" },
-  { id: "tie-out", name: "Tie-Out", open: "https://tie-out.streamlit.app/" },
-  { id: "lookthrough", name: "Lookthrough", open: "https://abhay-kumar.com/lookthrough/" },
-  { id: "riverbank", name: "Riverbank", open: "https://riverbank-ashen.vercel.app/" },
-  { id: "flight-deck", name: "Flight Deck", open: "https://abhay-kumar.com/flight-deck/" },
+  {
+    id: "meridian",
+    name: "MERIDIAN",
+    open: "https://abhay-kumar.com/meridian-site/",
+    sentence:
+      "It maps 970 types of business county by county, showing how many there are, what one takes in and the best towns to buy one.",
+  },
+  {
+    id: "veritas",
+    name: "VERITAS",
+    open: "https://veritas-sec.streamlit.app/",
+    sentence:
+      "It reads a company's SEC filings and gives a score from 0 to 100 for how well what management says matches the company's own numbers.",
+  },
+  {
+    id: "tie-out",
+    name: "Tie-Out",
+    open: "https://tie-out.streamlit.app/",
+    sentence:
+      "On a demo merger, Tie-Out traces the purchasing savings to source rows and finds that $6M to $13M of a $32M quick estimate holds up.",
+  },
+  {
+    id: "lookthrough",
+    name: "Lookthrough",
+    open: "https://abhay-kumar.com/lookthrough/",
+    sentence: "Pick a retirement fund and Lookthrough shows, in dollars, how much of it rides on AI data centers.",
+  },
+  {
+    id: "riverbank",
+    name: "Riverbank",
+    open: "https://riverbank-ashen.vercel.app/",
+    sentence:
+      "Built for home games of Texas Hold'em, it shows your chance to win and whether to fold, call or raise.",
+  },
+  {
+    id: "flight-deck",
+    name: "Flight Deck",
+    open: "https://abhay-kumar.com/flight-deck/",
+    sentence:
+      "It simulates the electrical, hydraulic, fuel and engine systems of six aircraft, with checkrides.",
+  },
 ];
 
 export function toolById(id: string): Tool | undefined {

@@ -5,8 +5,8 @@ import { CopyEmailButton } from "@/components/site/copy-email";
 import { NextPage } from "@/components/site/page-end";
 import { ResumeLink } from "@/components/site/resume";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, NOW, PAGES } from "@/lib/site";
-import { toolById, type ToolId } from "@/lib/tools";
+import { CASES, EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, NOW, PAGES, formatMetaDate } from "@/lib/site";
+import { toolById } from "@/lib/tools";
 
 export const metadata = pageMetadata({
   title: pageTitle("About"),
@@ -19,52 +19,28 @@ function Line({ children }: { children: ReactNode }) {
   return <p className="max-w-measure">{children}</p>;
 }
 
-/** The tools in About's list: a short plain description each, then a link to the tool's own site. */
-const ABOUT_TOOLS: readonly { id: ToolId; text: string }[] = [
-  { id: "meridian", text: "a lookup for 970 types of business" },
-  { id: "veritas", text: "a checker for company filings" },
-  { id: "tie-out", text: "a merger-savings calculator" },
-  { id: "lookthrough", text: "a check on how much of a retirement fund rides on AI data centers" },
-  { id: "riverbank", text: "a poker helper" },
-  { id: "flight-deck", text: "an aircraft-systems simulator" },
-];
-
 const FLIGHT_DECK = toolById("flight-deck");
 
 export default function Page() {
   return (
     <>
       {/* Portrait slot: when a photo is supplied, place it beside the header (columns 9-12, 4:5). Nothing is rendered until then. */}
-      <PageHeader title="About" lede="Where I study, what I do outside class, and how to reach me." />
+      <PageHeader title="About" lede="I study finance and economics at Penn State, manage shifts in campus dining and build small tools on the side." />
 
       <Section title="Background" id="background">
         <Prose>
           <p>
-            I&apos;m a double major at Penn State: finance at Smeal, economics in the College of the Liberal Arts. I like
-            work that ends in a number I can check twice: a backtest, a company filing, a staff schedule.
+            My two majors sit in two colleges: finance at Smeal, economics in the College of the Liberal Arts. I like
+            work that ends in a number I can check, like a backtest, a company filing or a staff schedule.
           </p>
           <p>
             In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P 500. On 522 trading
             days the model had never seen, our strategy lost 12.95% while buy and hold made 47.09%. Working out why is
-            most of the case study. Over the summer I was a research assistant at Smeal, building a pricing simulation
+            most of <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at Smeal, building a pricing simulation
             with AI agents in the participants&apos; seats, and I revised it across 20+ trials on faculty feedback. On my
-            own I build small tools and put them online. There are{" "}
-            <TextLink href={`${PAGES.work.href}#tools`}>six so far</TextLink>:
+            own I build small tools and put them online. There are six so far, from a market lookup to a poker helper,
+            and they&apos;re all on the <TextLink href={`${PAGES.work.href}#tools`}>Work page</TextLink>.
           </p>
-          <ul>
-            {ABOUT_TOOLS.map(({ id, text }) => {
-              const tool = toolById(id);
-              if (!tool) return null;
-              return (
-                <li key={id}>
-                  {tool.name}, {text}.{" "}
-                  <ExternalLink href={tool.open} className="type-small">
-                    Open site<span className="sr-only">: {tool.name}</span>
-                  </ExternalLink>
-                </li>
-              );
-            })}
-          </ul>
           <p>
             I also work as a senior student manager at a campus dining facility. I run shifts of 40+ people and build
             the schedule for 200+ shifts a week from demand forecasts and labor costs. It&apos;s the most hands-on finance
@@ -74,7 +50,7 @@ export default function Page() {
         </Prose>
       </Section>
 
-      <Section title="Outside class" id="off-the-clock">
+      <Section title="Outside class" id="outside-class">
         <DefinitionList
           className="gap-y-8"
           items={[
@@ -82,7 +58,7 @@ export default function Page() {
               label: "Aviation",
               value: (
                 <>
-                  <Line>Aircraft systems interest me; I built a simulator to understand them.</Line>
+                  <Line>I wanted to understand how aircraft systems work, so I built Flight Deck, a simulator of them.</Line>
                   {FLIGHT_DECK && (
                     <p className="mt-2 type-small">
                       <ExternalLink href={FLIGHT_DECK.open}>
@@ -93,7 +69,7 @@ export default function Page() {
                 </>
               ),
             },
-            { label: "Soccer", value: <Line>I play and watch it.</Line> },
+            { label: "Soccer", value: <Line>I play soccer and watch it.</Line> },
             {
               label: "The Weeknd",
               value: (
@@ -103,18 +79,20 @@ export default function Page() {
                 </Line>
               ),
             },
-            {
-              label: "Volunteering",
-              value: (
-                <Line>I prepared tax returns at VITA and ran weekly study groups at LEAP.</Line>
-              ),
-            },
           ]}
         />
       </Section>
 
-      {/* "Currently" reads NOW from @/lib/site, the same source as the header status line. */}
-      <Section title="Currently" id="now">
+      {/* "Currently" reads NOW from @/lib/site, the same source as the footer's status line. */}
+      <Section
+        title="Currently"
+        id="now"
+        sub={
+          <>
+            {NOW.line}, as of <time dateTime={NOW.asOf}>{formatMetaDate(NOW.asOf)}</time>.
+          </>
+        }
+      >
         <DefinitionList
           items={[
             {
@@ -137,7 +115,7 @@ export default function Page() {
       </Section>
 
       <Section title="Contact" id="contact">
-        <p className="max-w-lede type-h3">Email is the best way to reach me.</p>
+        <p className="max-w-measure">Email is the best way to reach me.</p>
         <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
           <a href={EMAIL_HREF} className="link min-w-0 rounded-[2px] type-h3 break-all">
             {EMAIL}

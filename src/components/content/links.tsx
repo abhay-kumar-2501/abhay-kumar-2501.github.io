@@ -14,14 +14,26 @@ const toneClass: Record<Tone, string> = {
 /**
  * Internal link. `tone="prose"` (default): green, 1px underline at 40%, full and 2px on hover.
  * `tone="quiet"`: navigation style (muted, no underline, ink on hover). Internal links never get an icon.
- * `<TextLink href="/record#edu-h">GPA 3.99 of 4.00</TextLink>`
+ * `<TextLink href="/experience#edu-h">GPA 3.99 of 4.00</TextLink>`
  */
 export function TextLink({
   tone = "prose",
   className,
   ...props
 }: ComponentProps<typeof Link> & { tone?: Tone }) {
-  return <Link className={cn(toneClass[tone], "rounded-[2px]", className)} {...props} />;
+  const cls = cn(toneClass[tone], "rounded-[2px]", className);
+  // Same-page "#" links are plain anchors: next/link would hand them to the router, which neither focuses the
+  // target nor handles a hash that is already in the URL. HashLinks (site/hash-links.tsx) handles the click.
+  if (typeof props.href === "string" && props.href.startsWith("#")) {
+    const { href, children, ...rest } = props;
+    const anchor = rest as ComponentProps<"a">;
+    return (
+      <a className={cls} href={href} {...anchor}>
+        {children}
+      </a>
+    );
+  }
+  return <Link className={cls} {...props} />;
 }
 
 /**
