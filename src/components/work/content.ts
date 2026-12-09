@@ -7,6 +7,7 @@
  * - Other experience: `anchor` links to the Experience entry where one exists.
  */
 import { formatRange } from "@/lib/format";
+import { githubRepoUrl, SITE_URL } from "@/lib/site";
 import type { ToolId } from "@/lib/tools";
 
 export type CaseItem = {
@@ -68,10 +69,10 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     id: "veritas",
     type: "Filing checker",
     description: "Do a company's claims match its own numbers?",
-    detail: 'It checks the MD&A against receivables, inventory, accruals and recurring "one-time" charges, and redlines footnotes year over year.',
+    detail: 'It checks the MD&A against receivables, inventory, accruals and recurring "one-\u2060time" charges, and redlines footnotes year over year.',
     stack: ["Python", "SEC EDGAR", "XBRL", "Streamlit"],
     note: SLOW_START,
-    source: "https://github.com/abhay-kumar-2501/veritas",
+    source: githubRepoUrl("veritas"),
   },
   {
     id: "tie-out",
@@ -80,8 +81,8 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     detail: "Vendors are matched at 99.6% precision, against 3.3% for a naive baseline.",
     stack: ["Python", "entity matching", "Streamlit"],
     note: SLOW_START,
-    source: "https://github.com/abhay-kumar-2501/tieout",
-    landing: "https://abhay-kumar.com/tieout/",
+    source: githubRepoUrl("tieout"),
+    landing: `${SITE_URL}/tieout/`,
   },
   {
     id: "lookthrough",
@@ -90,7 +91,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
       "How much of your retirement fund rides on AI's data centers, in dollars. The six builders have promised $1.7 trillion in borrowing and leases.",
     detail: "The total includes leases signed but not started.",
     stack: ["Python", "SEC filings", "lease analysis"],
-    source: "https://github.com/abhay-kumar-2501/lookthrough",
+    source: githubRepoUrl("lookthrough"),
   },
   {
     id: "riverbank",
@@ -98,7 +99,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     description: "A poker helper that says when to fold, call or raise.",
     detail: "Odds are within 0.6 points at 30,000 deals (95% margin); a learned layer trained on 543,000 simulated decisions was checked against 10,000 actual ones.",
     stack: ["TypeScript", "Next.js", "Monte Carlo", "Bayesian ranges"],
-    source: "https://github.com/abhay-kumar-2501/riverbank",
+    source: githubRepoUrl("riverbank"),
   },
   {
     id: "flight-deck",

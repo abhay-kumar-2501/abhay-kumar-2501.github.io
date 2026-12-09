@@ -103,7 +103,7 @@ function Mark({ e }: { e: Entry }) {
         <Line
           from={{ x: xm(s + 0.5), y: -3 }}
           to={{ x: xm(s + 0.5), y: BAR_H + 3 }}
-          stroke="var(--primary)"
+          stroke="var(--data-neutral)"
           strokeWidth={3}
         />
       ) : (
@@ -112,9 +112,9 @@ function Mark({ e }: { e: Entry }) {
           y={0}
           width={xm(t) - xm(s)}
           height={BAR_H}
-          fill="var(--primary)"
-          fillOpacity={e.approx ? 0.2 : 1}
-          stroke={e.approx ? "var(--primary)" : "none"}
+          fill="var(--data-neutral)"
+          fillOpacity={e.approx ? 0.15 : 1}
+          stroke={e.approx ? "var(--data-neutral)" : "none"}
           strokeWidth={1}
           strokeDasharray={e.approx ? "3 2" : undefined}
         />
@@ -141,15 +141,15 @@ function Legend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 type-caption text-foreground">
       <li className="inline-flex items-center gap-2">
-        <span aria-hidden className="h-2 w-4 bg-primary" />
+        <span aria-hidden className="h-2 w-4 bg-data-neutral" />
         Dated span
       </li>
       <li className="inline-flex items-center gap-2">
-        <span aria-hidden className="h-3.5 w-[3px] bg-primary" />
+        <span aria-hidden className="h-3.5 w-[3px] bg-data-neutral" />
         Single event
       </li>
       <li className="inline-flex items-center gap-2">
-        <span aria-hidden className="h-2 w-4 border border-dashed border-primary bg-primary/20" />
+        <span aria-hidden className="h-2 w-4 border border-dashed border-data-neutral bg-data-neutral/15" />
         Dated by year only
       </li>
       <li className="inline-flex items-center gap-2">

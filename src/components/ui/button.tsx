@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
  * icon buttons, 16px in ghost. 4px radius.
  */
 const buttonVariants = cva(
-  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-sm whitespace-nowrap type-small font-semibold select-none transition-[background-color,color,border-color,text-decoration-color] duration-120 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-sm whitespace-nowrap type-small font-semibold select-none transition-[background-color,color,border-color,text-decoration-color] duration-120 ease-out disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {

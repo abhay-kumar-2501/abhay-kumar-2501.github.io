@@ -41,12 +41,28 @@ function applyTheme(theme: Theme) {
  * lost; the browser may skip or abort a transition (another one started, page-fade running, tab hidden), which
  * rejects its promises, so every promise is handled.
  */
+let switching = 0;
+
 function applyThemeWithFade(target: () => Theme, done: () => void) {
   const root = document.documentElement;
+  // data-theme-switching suppresses the 120ms colour transitions of links and buttons (globals.css) while the
+  // theme changes, so controls do not animate a second time inside the fade (or at all on the instant path).
+  // Fades can overlap (a second press during a fade aborts the running one); the attribute and the theme-fade
+  // class stay until the last one has finished, so an earlier fade's end never strips them from a later one.
+  switching += 1;
+  root.dataset.themeSwitching = "";
+  const settle = () => {
+    switching = Math.max(0, switching - 1);
+    if (switching > 0) return;
+    delete root.dataset.themeSwitching;
+    root.classList.remove("theme-fade");
+  };
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || document.visibilityState !== "visible" || typeof document.startViewTransition !== "function") {
     applyTheme(target());
     done();
+    // Next frame, so the new colours are applied with transitions still off.
+    requestAnimationFrame(settle);
     return;
   }
   root.classList.add("theme-fade");
@@ -56,7 +72,9 @@ function applyThemeWithFade(target: () => Theme, done: () => void) {
     done();
   });
   vt.ready.catch(() => {});
-  vt.finished.catch(() => {}).finally(() => root.classList.remove("theme-fade"));
+  vt.finished
+    .catch(() => {})
+    .finally(settle);
 }
 
 function persistTheme(theme: Theme) {

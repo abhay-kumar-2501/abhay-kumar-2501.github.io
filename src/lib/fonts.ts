@@ -6,10 +6,12 @@ import { Schibsted_Grotesk, Source_Serif_4 } from "next/font/google";
  * - Source Serif 4 (opsz axis) for the name, headings, ledes and reading text. The browser maps CSS px to the
  *   optical-size axis (font-optical-sizing: auto), so the name gets the display cut and body the text cut.
  * - Schibsted Grotesk for interface text and data: nav, buttons, labels, the ledger, captions, tables, charts.
+ * - Italic is loaded for the serif only (the one <em> in running text); the sans is upright only. Latin subset only,
+ *   which covers the site's text (accents included) and keeps the preloads small.
  * Both self-hosted at build time by next/font (font-src 'self'). Fallbacks are metric-matched (adjustFontFallback).
  */
 const serif = Source_Serif_4({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   style: ["normal", "italic"],
   axes: ["opsz"],
   display: "swap",
@@ -17,8 +19,7 @@ const serif = Source_Serif_4({
 });
 
 const sans = Schibsted_Grotesk({
-  subsets: ["latin", "latin-ext"],
-  style: ["normal", "italic"],
+  subsets: ["latin"],
   display: "swap",
   variable: "--font-sans-family",
 });

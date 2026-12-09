@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 
 /**
  * The case study's eight notes, in the order they are first referenced with the explorer closed (the
- * explorer's what-if note comes last). Shared by the page, Fig. 3 and Fig. 4.
+ * explorer's what-if note comes last). Shared by the page, the coin test and the explorer.
+ * The figures after Fig. 1 renumber when the explorer opens, so the notes name them instead of numbering them.
  */
 export const SENTIMENT_NOTES: readonly ReactNode[] = [
   <>
-    The news is Alexandria Technology&apos;s AE@USA feed of US-economy stories, 2000 to 2023, about 6.5 million of
+    The news is Alexandria Technology&apos;s AE@USA feed of US-economy stories, 2000 to 2023, about 6.5M of
     them. Market returns are daily S&amp;P 500 close-to-close. That was the data we built the model on; the news and
     returns for the holdout, January 2024 to January 2026, were held back until it had been scored (note 3). The raw
     data isn&apos;t posted here.
@@ -34,7 +35,7 @@ export const SENTIMENT_NOTES: readonly ReactNode[] = [
     6.2% and 11.4% a year. Wherever a figure has two decimals, it is the report&apos;s.
   </>,
   <>
-    The model saw standardized features, so the coefficients compare like with like. The magnitudes in Fig. 2 are read
+    The model saw standardized features, so the coefficients compare like with like. The magnitudes under What the model kept are read
     off our coefficient chart and shown relative to the largest; the signs are exact.
   </>,
   <>
@@ -43,12 +44,12 @@ export const SENTIMENT_NOTES: readonly ReactNode[] = [
     one isn&apos;t distinguishable from zero.
   </>,
   <>
-    The coins in Fig. 3 are simulated in your browser. The read-out uses 2,000 seeded coins of 522 flips each, so its
+    The coins in the coin test are simulated in your browser. The read-out uses 2,000 seeded coins of 522 flips each, so its
     numbers are the same for everyone; the coins you flip are new on every visit. The 522-day range is p plus or minus
-    1.96 times the square root of p(1 - p)/522. It treats days as independent, which daily returns only roughly are.
+    1.96 times the square root of p times (1 minus p), divided by 522. It treats days as independent, which daily returns only roughly are.
   </>,
   <>
-    The study&apos;s results are before trading costs. The what-if in Fig. 4 works only on the stored curves: the blend
+    The study&apos;s results are before trading costs. The what-if in the explorer works only on the stored curves: the blend
     rebalances at each stored point (roughly every four trading days in the traced validation, every trading day in
     the holdout), and the cost is charged on the strategy&apos;s share as the cost times the assumed share of days the
     position changes, per trading day. Both are your assumptions, not measurements from the study. For scale: in the

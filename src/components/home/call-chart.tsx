@@ -272,27 +272,80 @@ export function CallChart({
   const handle = pos ?? (maxD >= 0 ? { x: bx(maxD), y: y(buckets[maxD] as number) } : { x: cutX, y: y(cutVal) });
   const endBh = { x: x1, y: y(val(rows[n - 1][1])) };
   const endSt = { x: x1, y: y(val(rows[n - 1][2])) };
-  // An end label sits above its end unless the visitor's line ends just above it: then below, so the two don't
-  // overlap.
-  const userEnd = buckets[NB - 1];
-  const clearAbove = (endY: number) => userEnd == null || y(userEnd) > endY || endY - y(userEnd) > 22;
-  const stAbove = clearAbove(endSt.y);
-  const bhAbove = clearAbove(endBh.y);
+  // End labels run leftward from their dot, above it by default. Each one takes the first of four slots (above,
+  // below, then further out) where no line passes under its text: its own line, the other series, the visitor's
+  // line, and the label already placed. Rows are read by x from the same scales; the text width is estimated.
+  const rowY = (col: 1 | 2, x: number) => {
+    const f = clamp(xScale.invert(x), 0, n - 1);
+    const k = Math.floor(f);
+    const a = rows[k][col];
+    const c = rows[Math.min(k + 1, n - 1)][col];
+    return y(val(a + (c - a) * (f - k)));
+  };
+  const lineYs = (x: number): number[] => {
+    // The strategy counts before it is drawn in too, so a label never jumps when the answer appears.
+    const out = [rowY(1, x), rowY(2, x)];
+    if (maxD >= 0 && x >= cutX) {
+      const k = xScale.invert(x);
+      if (x <= bx(maxD)) out.push(y(userAt(k)));
+    }
+    return out;
+  };
+  const LABEL_H = 18;
+  const SLOTS = [-6 - LABEL_H, 10, -10 - 2 * LABEL_H, 14 + LABEL_H];
+  const placeLabel = (at: { x: number; y: number }, chars: number, taken: [number, number][]): number => {
+    const w = chars * 7.5 + 8;
+    let best = SLOTS[0];
+    let bestHits = Infinity;
+    for (const off of SLOTS) {
+      const t = at.y + off;
+      const b = t + LABEL_H;
+      if (t < 0 || b > bot + 4) continue;
+      let hits = taken.some(([t0, b0]) => b > t0 && t < b0) ? 1000 : 0;
+      for (let x = Math.max(x0, at.x - w); x <= at.x - 4; x += 3) {
+        if (lineYs(x).some((ly) => ly > t - 2 && ly < b + 2)) hits++;
+      }
+      if (hits < bestHits) {
+        best = off;
+        bestHits = hits;
+      }
+      if (hits === 0) break;
+    }
+    return best;
+  };
+  const bhFigure = pct2(val(rows[n - 1][1]));
+  const stFigure = pct2(val(rows[n - 1][2]));
+  const bhOff = placeLabel(endBh, `Buy and hold ${bhFigure}`.length, []);
+  const stOff = placeLabel(endSt, `Strategy ${stFigure}`.length, [[endBh.y + bhOff, endBh.y + bhOff + LABEL_H]]);
 
-  // "Last time": beside its dot (to the left) unless that would print over an end label; then under its own dot,
-  // then above it. Boxes are [top, bottom] in px of the plot.
-  const ghostPlace = useMemo((): "beside" | "below" | "above" => {
+  // "Last time": beside its dot (to the left), under it or above it, whichever crosses no end label and the fewest
+  // lines. Boxes are [top, bottom, right edge] in px of the plot.
+  const ghostPlace = ((): "beside" | "below" | "above" => {
     if (ghost == null) return "beside";
     const gy = y(ghost);
-    const box = (endY: number, above: boolean): [number, number] => (above ? [endY - 26, endY - 4] : [endY + 10, endY + 32]);
-    const taken = [box(endBh.y, bhAbove), box(endSt.y, stAbove)];
-    const clear = (a: number, b: number) => taken.every(([t0, t1]) => b < t0 || a > t1);
-    if (clear(gy - 9, gy + 9)) return "beside";
-    if (gy + 30 < bot && clear(gy + 8, gy + 28)) return "below";
-    if (clear(gy - 28, gy - 8)) return "above";
-    return "below";
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ghost, endBh.y, endSt.y, bhAbove, stAbove, H]);
+    const w = 9 * 7.5;
+    const taken: [number, number][] = [
+      [endBh.y + bhOff - 2, endBh.y + bhOff + LABEL_H + 2],
+      [endSt.y + stOff - 2, endSt.y + stOff + LABEL_H + 2],
+    ];
+    const options: ["beside" | "below" | "above", number, number, number][] = [
+      ["beside", gy - 9, gy + 9, x1 - 16],
+      ["below", gy + 10, gy + 28, x1 + 5],
+      ["above", gy - 28, gy - 10, x1 + 5],
+    ];
+    let best: "beside" | "below" | "above" = "below";
+    let bestHits = Infinity;
+    for (const [place, t, b, right] of options) {
+      if (t < 0 || b > bot + 4) continue;
+      let hits = taken.some(([t0, b0]) => b > t0 && t < b0) ? 1000 : 0;
+      for (let x = right - w; x <= right; x += 3) if (lineYs(x).some((ly) => ly > t - 2 && ly < b + 2)) hits++;
+      if (hits < bestHits) {
+        best = place;
+        bestHits = hits;
+      }
+    }
+    return best;
+  })();
 
   const xTicks = useMemo(() => {
     const out: { k: number; label: string; minor: boolean }[] = [];
@@ -467,14 +520,14 @@ export function CallChart({
       </div>
 
       {/* end labels: buy and hold from the start, the strategy once its line has drawn in */}
-      <EndLabel at={endBh} px={px} py={py} above={bhAbove} name="Buy and hold" figure={pct2(val(rows[n - 1][1]))} color="var(--series-1)" />
+      <EndLabel at={endBh} px={px} py={py} offset={bhOff} name="Buy and hold" figure={bhFigure} color="var(--series-1)" />
       <EndLabel
-        above={stAbove}
+        offset={stOff}
         at={endSt}
         px={px}
         py={py}
         name="Strategy"
-        figure={pct2(val(rows[n - 1][2]))}
+        figure={stFigure}
         color="var(--series-2)"
         negative={val(rows[n - 1][2]) < 0}
         style={{ opacity: phase >= 4 ? 1 : 0, transition: anim ? "opacity 200ms ease-out" : "none" }}
@@ -533,7 +586,7 @@ function EndLabel({
   at,
   px,
   py,
-  above = false,
+  offset,
   name,
   figure,
   color,
@@ -543,7 +596,8 @@ function EndLabel({
   at: { x: number; y: number };
   px: (x: number) => string;
   py: (y: number) => string;
-  above?: boolean;
+  /** Top of the label text, in px from the end point (negative: above it). */
+  offset: number;
   name: string;
   figure: string;
   color: string;
@@ -554,11 +608,8 @@ function EndLabel({
     <span aria-hidden="true" className="pointer-events-none absolute" style={{ left: px(at.x), top: py(at.y), ...style }}>
       <span className="absolute size-[7px] -translate-1/2 rounded-full" style={{ background: color }} />
       <span
-        className={cn(
-          "absolute right-2 type-caption whitespace-nowrap text-muted-foreground",
-          HALO,
-          above ? "bottom-1.5" : "top-3",
-        )}
+        className={cn("absolute right-2 type-caption leading-[18px] whitespace-nowrap text-muted-foreground", HALO)}
+        style={{ top: offset }}
       >
         {name}{" "}
         <span className={cn("font-semibold tabular", negative ? "text-data-negative" : "text-foreground")}>{figure}</span>

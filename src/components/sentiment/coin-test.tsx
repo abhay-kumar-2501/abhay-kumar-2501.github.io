@@ -11,13 +11,14 @@ import { Text } from "@visx/text";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { FootnoteRef } from "@/components/content/footnote-ref";
+import { useFigureNumbers } from "@/components/sentiment/figure-order";
 import { note } from "@/components/sentiment/notes";
 import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
 import { accuracyRows, formatDate, holdoutRows, type AccuracyRow } from "@/lib/sentiment";
 
 /**
- * Fig. 3, the coin test: could the model's 66% stretch have been luck? The model's rolling 60-day accuracy over
+ * Fig. 3 (Fig. 4 once the explorer is open), the coin test: could the model's 66% stretch have been luck? The model's rolling 60-day accuracy over
  * the 522 holdout days, against the rolling 60-day hit rates of coins the visitor flips (simulated here, new
  * every visit).
  *
@@ -172,6 +173,7 @@ export function CoinTest() {
   const [kbd, setKbd] = useState(false);
   const [seed0] = useState(() => (Math.random() * 2147483647) | 0);
   const flipRef = useRef<HTMLButtonElement>(null);
+  const { coin: figNumber } = useFigureNumbers();
   const { parentRef, width } = useParentSize<HTMLDivElement>({ debounceTime: 0 });
 
   const flip = (n: number) => {
@@ -239,7 +241,7 @@ export function CoinTest() {
   const newest = drawn.at(-1);
 
   return (
-    <div id="coin" className="scroll-mt-24">
+    <div id="coin">
       <p className="mt-12 max-w-measure">
         Could the 66% stretch have been luck? A fair coin, flipped 522 times and scored the way we scored the model,
         shows how often that happens.
@@ -254,7 +256,7 @@ export function CoinTest() {
       </p>
 
       <FigureFrame
-        number={3}
+        number={figNumber}
         title="The model's 60-day accuracy against fair coins"
         legend={LEGEND}
         className="mt-8"
@@ -301,7 +303,7 @@ export function CoinTest() {
           ref={parentRef}
           tabIndex={0}
           role="group"
-          aria-label={`Fig. 3. The model's rolling 60-day accuracy over the 522 holdout days, which peaks near 66% in mid-2024 and falls to about 33% by late 2024, drawn against ${coins.length === 0 ? "no simulated coins yet" : `the rolling hit rates of ${Math.min(coins.length, MAX_DRAWN)} simulated ${p}% coins`}, with the range where 95% of such coins finish over all 522 days and the model's 49.81% marked at the right. With this chart focused, the left and right arrow keys step through the days.`}
+          aria-label={`Fig. ${figNumber}. The model's rolling 60-day accuracy over the 522 holdout days, which peaks near 66% in mid-2024 and falls to about 33% by late 2024, drawn against ${coins.length === 0 ? "no simulated coins yet" : `the rolling hit rates of ${Math.min(coins.length, MAX_DRAWN)} simulated ${p}% coins`}, with the range where 95% of such coins finish over all 522 days and the model's 49.81% marked at the right. With this chart focused, the left and right arrow keys step through the days.`}
           className="relative mt-2 touch-pan-y select-none"
           style={{ height: H, cursor: "crosshair" }}
           onPointerMove={onMove}
@@ -402,7 +404,7 @@ export function CoinTest() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button ref={flipRef} onClick={() => flip(1)}>
+          <Button ref={flipRef} variant="outline" onClick={() => flip(1)}>
             Flip a coin
           </Button>
           <Button variant="outline" onClick={() => flip(10)}>

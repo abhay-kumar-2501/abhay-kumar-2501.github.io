@@ -18,6 +18,7 @@ import { Coefficients } from "@/components/sentiment/coefficients";
 import { CoinTest } from "@/components/sentiment/coin-test";
 import { Explorer } from "@/components/sentiment/explorer";
 import { GrowthFigure } from "@/components/sentiment/growth-figure";
+import { FigureOrder } from "@/components/sentiment/figure-order";
 import { note, SENTIMENT_NOTES } from "@/components/sentiment/notes";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { CasePager } from "@/components/site/page-end";
@@ -28,8 +29,9 @@ import { EMAIL_HREF } from "@/lib/site";
 export const metadata = pageMetadata({
   title: pageTitle("Reading the News"),
   description:
-    "Case 02.1: a Data Science for Finance class project on whether daily news sentiment predicts the S&P 500. 6.5M stories, one Elastic Net, 522 unseen trading days: the strategy lost 12.95% while buy and hold gained 47.09%. IC −0.02.",
+    "Abhay Kumar tested whether daily news sentiment predicts the S&P 500. On 522 unseen trading days the strategy lost 12.95% while buy and hold gained 47.09%.",
   path: "/work/sentiment",
+  type: "article",
 });
 
 const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(subject)}`;
@@ -37,7 +39,7 @@ const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(su
 /** The method, in order: a plain ordered list, each step titled. */
 const METHOD = [
   {
-    title: "Roughly 6.5 million stories, and one return a day",
+    title: "About 6.5M stories, and one return a day",
     text: `US-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. Nothing clever yet: two tables that have to agree on what "a day" means.`,
   },
   {
@@ -45,12 +47,12 @@ const METHOD = [
     text: "Each story carries a sentiment score from the feed; the features in the next step also use its positive and negative probabilities. The harder part is the clock: a story counts toward a day only if it landed before the 4 PM Eastern close. Stories after the close move to the next day; any that would land on a weekend or holiday (502,298 of them) roll on to the next trading day.",
   },
   {
-    title: "Fifteen ways to describe a news day",
-    text: "Six families: sentiment level, dispersion (how much stories disagree), volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum (the recent trend). Rolling features, the ones that look back over several days, are shifted by a day, so no row can peek at its own future.",
+    title: "15 ways to describe a news day",
+    text: "The 15 fall into six families: sentiment level, dispersion (how much stories disagree), volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum (the recent trend). Rolling features, the ones that look back over several days, are shifted by a day, so no row can peek at its own future.",
   },
   {
     title: "An Elastic Net, tuned without shuffling",
-    text: "We used an Elastic Net, a kind of linear regression that penalizes a model for leaning on too many inputs. It blends LASSO's habit of zeroing out weak inputs with Ridge's steadiness when inputs move together, and fifteen sentiment measures are mostly cousins of each other. A grid search over five time-ordered folds (GridSearchCV with TimeSeriesSplit) picked alpha = 0.00006 and l1_ratio = 0.95; the scaler was fit on training data only. It kept six of fifteen features (see What the model kept).",
+    text: "We used an Elastic Net, a kind of linear regression that penalizes a model for leaning on too many inputs. It blends LASSO's habit of zeroing out weak inputs with Ridge's steadiness when inputs move together, and 15 sentiment measures are mostly cousins of each other. A grid search over five time-ordered folds (GridSearchCV with TimeSeriesSplit) picked alpha = 0.00006 and l1_ratio = 0.95; the scaler was fit on training data only. It kept six of the 15 features (see What the model kept).",
   },
   {
     title: "Train, validate, then stop touching it",
@@ -104,7 +106,7 @@ const DELIVERABLES = [
 
 export default function Page() {
   return (
-    <>
+    <FigureOrder>
       <PageHeader
         title="Reading the News"
         back={{ href: "/work", label: "Work" }}
@@ -112,8 +114,7 @@ export default function Page() {
         meta="Quantitative research, class project for Data Science for Finance, Jan to May 2026"
       >
         <PullLine>
-          <span className="font-semibold">What I took from it: </span>
-          The result I most want to be true is the one to check hardest.
+          The result I most want to be true is the one to check hardest. That is what I took from this study.
         </PullLine>
         <DefinitionList
           className="mt-8"
@@ -154,8 +155,8 @@ export default function Page() {
             </strong>
           </p>
           <p>
-            Mohammed Almasbah and I tested it for our Data Science for Finance class project. We scored roughly{" "}
-            <strong>6.5 million US-economy news stories</strong> (Alexandria Technology&apos;s AE@USA feed, 2000 to 2023) and
+            Mohammed Almasbah and I tested it for our Data Science for Finance class project. We scored about{" "}
+            <strong>6.5M US-economy news stories</strong> (Alexandria Technology&apos;s AE@USA feed, 2000 to 2023) and
             lined them up against daily S&amp;P 500 close-to-close returns.
             <FootnoteRef n={1} note={note(1)} />
           </p>
@@ -220,7 +221,7 @@ export default function Page() {
         <Prose>
           <p>
             Tuning landed on <strong>alpha = 0.00006</strong> and an <strong>l1_ratio of 0.95</strong>: an Elastic Net
-            that is almost pure LASSO, the penalty that drops weak inputs altogether. It kept six of the fifteen
+            that is almost pure LASSO, the penalty that drops weak inputs altogether. It kept six of the 15
             features and set the other nine to exactly zero.
           </p>
           <p>
@@ -308,6 +309,6 @@ export default function Page() {
       </section>
 
       <CasePager next={{ href: "/work/agents", title: "Agents at Market" }} />
-    </>
+    </FigureOrder>
   );
 }

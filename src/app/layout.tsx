@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { HashLinks } from "@/components/site/hash-links";
 import { LiveWindowProvider } from "@/components/site/live-window";
 import { PageTransition } from "@/components/site/page-transition";
 import { RouteFocus } from "@/components/site/route-focus";
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </PageTransition>
               <SiteFooter />
               <RouteFocus />
+              <HashLinks />
             </LiveWindowProvider>
             <Toaster />
           </TooltipProvider>

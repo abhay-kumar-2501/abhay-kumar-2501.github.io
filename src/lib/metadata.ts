@@ -70,6 +70,6 @@ export const PERSON_JSON_LD = {
   name: SITE_NAME,
   url: SITE_URL,
   sameAs: [LINKEDIN_URL, GITHUB_URL],
-  alumniOf: { "@type": "CollegeOrUniversity", name: "The Pennsylvania State University" },
+  affiliation: { "@type": "CollegeOrUniversity", name: "The Pennsylvania State University" },
   knowsAbout: ["Finance", "Economics"],
 } as const;

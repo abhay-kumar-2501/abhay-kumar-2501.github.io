@@ -42,7 +42,9 @@ const HEIGHT_MAIN = 300;
 const HEIGHT_ACC = 96;
 const GAP = 12;
 
-const pctAxis = (v: number) => formatPercent(v / 100, 0);
+/** Decimals a tick value needs (0 to 2), so close ticks never round to the same label ("+1%, +1%"). */
+const tickDigits = (v: number) => [0, 1].find((d) => Math.abs(Math.round(v * 10 ** d) - v * 10 ** d) < 1e-6) ?? 2;
+const pctAxis = (v: number) => formatPercent(v / 100, tickDigits(v));
 const pctReadout = (v: number, id: string) =>
   id === "acc" ? formatPercent(v / 100, 2, { plus: false }) : formatPercent(v / 100, 2);
 
@@ -55,7 +57,7 @@ const drawdown = maxDrawdown(holdoutRows, "strategy")!;
 // Old page: the holdout step ran to the accuracy peak + 0.03 years.
 const midYearEnd = holdoutRows.find((r) => r.year >= accPeak.year + 0.03)!.date;
 
-// Validation starts at $1 on its first day, as in Fig. 2 (the traced rows begin a few days in).
+// Validation starts at $1 on its first day, as in the explorer (the traced rows begin a few days in).
 const validationFrom1 = [
   { ...validationRows[0], year: 2019.2, date: new Date(Date.UTC(2019, 2, 15)), buyHold: 1, strategy: 1 },
   ...validationRows.filter((r) => r.year > 2019.2 + 1e-6),
@@ -70,10 +72,11 @@ const accuracyPanel: ReplayPanel = {
   id: "acc",
   height: HEIGHT_ACC,
   ariaLabel: "Rolling 60-day directional accuracy of the strategy, with a 50% coin-flip line",
-  formatValue: (v) => `${v.toFixed(0)}%`,
+  formatValue: (v) => `${v.toFixed(tickDigits(v))}%`,
   // Unlabelled, so Liveline draws it dashed (a label would sit on the line itself); the caption names it.
   referenceLine: { value: 50 },
-  emptyText: `Accuracy starts ${formatDate(accuracyRows[0].date)}, after 60 trading days`,
+  // Short enough for a phone-width plot; the legend and step copy say it is a 60-day window.
+  emptyText: `Accuracy starts ${formatDate(accuracyRows[0].date)}`,
   series: [
     { id: "acc", label: "60-day accuracy", color: "--data-neutral", points: accuracyRows.map((r) => ({ date: r.date, value: r.accuracy * 100 })) },
   ],
@@ -152,7 +155,7 @@ const STEPS: Step[] = [
   {
     id: "verdict",
     short: "Verdict",
-    title: "The verdict: a coin flip, already priced in",
+    title: "In the end, a coin flip, already priced in",
     body: `Over the holdout the strategy made ${formatPercent(R.strategy_total)} against ${formatPercent(R.bh_total)}. It called the direction right on ${formatPercent(R.dir_acc, 2, { plus: false })} of days. The information coefficient (forecast vs next-day return) was ${formatSigned(R.ic)}, t = ${formatSigned(R.ic_t)}, and the Sharpe ratio ${formatSigned(R.strategy_sharpe)} against ${formatSigned(R.bh_sharpe)}.`,
     panels: [holdoutGrowth(), accuracyPanel],
     preloadUntil: holdoutRows.at(-1)!.date,

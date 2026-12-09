@@ -65,7 +65,7 @@ export function MobileMenu({ className }: { className?: string }) {
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">Site navigation</SheetDescription>
         <div className="site-container flex h-14 items-center justify-between">
-          <Link href="/" onClick={close} className="type-small font-semibold text-foreground">
+          <Link href="/" onClick={close} className="font-serif type-h3 text-foreground">
             {SITE_NAME}
           </Link>
           <SheetClose className={menuButton}>
@@ -75,7 +75,7 @@ export function MobileMenu({ className }: { className?: string }) {
         </div>
         <nav aria-label="Primary" className="site-container pt-2 pb-4">
           <NavLinks size="lg" onNavigate={close} />
-          <ResumeLink tone="quiet" onClick={close} className="flex py-2 type-h3" />
+          <ResumeLink tone="quiet" onClick={close} className="flex py-3 type-small" />
         </nav>
         <div className="site-container border-t border-border py-3">
           <ThemeButton labelled className="-ml-1" />

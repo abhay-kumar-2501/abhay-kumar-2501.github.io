@@ -2,7 +2,8 @@
 # Requires Settings > Pages > Source = "GitHub Actions" (not changed by this file).
 # `npm run build` = next build + scripts/postbuild.mjs (CSP hashing, punctuation check and self-check; fails the job
 # on any problem). Pull requests run lint, typecheck and the build as a check; only main is deployed.
-# A monthly scheduled run rebuilds main so the footer's "Updated" line and the timeline's "now" stay current.
+# A monthly scheduled run rebuilds main so the Experience timeline's "now" stays current (the footer's "Updated" date is
+# the last commit date, which a rebuild does not change).
 name: Deploy to GitHub Pages
 
 on:

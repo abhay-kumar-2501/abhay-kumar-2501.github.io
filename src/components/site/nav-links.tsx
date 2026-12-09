@@ -27,7 +27,7 @@ export function NavLinks({ size = "sm", onNavigate }: { size?: "sm" | "lg"; onNa
               href={item.href}
               aria-current={current ? "page" : undefined}
               onClick={onNavigate}
-              className={cn("nav-link rounded-sm", size === "sm" ? "type-small" : "flex py-2 type-h3")}
+              className={cn("nav-link rounded-sm", size === "sm" ? "type-small" : "flex py-3 type-small")}
             >
               {item.label}
             </Link>

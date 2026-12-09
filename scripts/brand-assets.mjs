@@ -2,7 +2,7 @@
 // Brand assets: public/favicon.svg, public/apple-touch-icon.png and public/og.png. Run by hand after a design
 // change (`node scripts/brand-assets.mjs`); the outputs are committed, the build does not run this.
 //
-// - favicon.svg: "AK" drawn as plain polygons (no font in an SVG favicon), paper-coloured on an ink square.
+// - favicon.svg: "AK" in Source Serif 4 600, drawn as glyph outlines (no font in an SVG favicon), paper-coloured on an ink square.
 // - apple-touch-icon.png (180×180): the same mark, full-bleed (iOS rounds the corners), rasterised with sharp.
 // - og.png (1200×630): name, one line and the real holdout chart (src/data/sentiment.json). The text is set in
 //   Source Serif 4 (name) and Schibsted Grotesk (small text). Only a browser can render them here (sharp's librsvg
@@ -27,13 +27,14 @@ const BLUE = "#2f62ac";
 const RED = "#ae2e2a";
 
 // ---------- favicon ----------
-// 64-unit square; cap height 30 (y 17 to 47); stems about 6 units, a sturdy grotesque weight.
+// 64-unit square; "AK" in Source Serif 4 at weight 600 (the site's wordmark face), cap height 25, centred. The outlines
+// are the glyph paths of the static 600 instance (fonts.googleapis.com, "AK" subset), converted once to path data, so no
+// font is needed to draw the icon. Paper letters on an ink square.
 const AK =
-  "M9.5 47 17.2 17h6.9L31.8 47h-6.3l-1.5-6.3h-7.8L14.7 47Zm8.1-11.4h5.2L20.2 24.4Z" + // A with its counter
-  "M34.6 17h6v12.2L48.6 17h7L46.8 29.6 56 47h-7l-6.5-12.6-1.9 2.6V47h-6Z"; // K
+  "M15.55 44.5L7.84 44.5L7.84 43.15L11.21 42.67L11.92 42.67L15.55 43.15L15.55 44.5M11.73 44.5L10.09 44.5L18.4 19.5L20.98 19.5L29.36 44.5L24.68 44.5L17.95 23.24L18.62 23.24L18.47 23.77L11.73 44.5M24.23 36.49L13.79 36.49L13.79 34.92L24.23 34.92L24.23 36.49M31.31 44.5L20.98 44.5L20.98 43.19L25.28 42.67L27.23 42.67L31.31 43.19L31.31 44.5M40.66 44.5L36.1 44.5Q36.17 42.78 36.19 40.83Q36.21 38.89 36.21 36.85Q36.21 34.81 36.21 32.86L36.21 32.86L36.21 31.21Q36.21 29.27 36.21 27.27Q36.21 25.26 36.19 23.32Q36.17 21.37 36.1 19.65L36.1 19.65L40.66 19.65Q40.63 21.37 40.59 23.32Q40.55 25.26 40.55 27.27Q40.55 29.27 40.55 31.21L40.55 31.21L40.55 33.24Q40.55 34.96 40.55 36.9Q40.55 38.85 40.59 40.79Q40.63 42.74 40.66 44.5L40.66 44.5M43.55 44.5L33.14 44.5L33.14 43.15L37.78 42.63L39.09 42.63L43.55 43.15L43.55 44.5M37.78 21.52L33.14 21L33.14 19.65L43.66 19.65L43.66 21L39.09 21.52L37.78 21.52M56.16 44.5L46.46 44.5L46.46 43.15L50.81 42.63L52 42.63L56.16 43.15L56.16 44.5M50.66 21.56L47.03 21L47.03 19.65L55.37 19.65L55.37 21L51.48 21.52L50.66 21.56M53.46 19.65L38.34 38.32L38.23 35.85L38.61 35.85L39.62 34.58L51.44 19.65L53.46 19.65M54.59 44.5L49.76 44.5L43.02 31.29L45.75 27.96L54.59 44.5";
 
 function markSvg({ radius }) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="${radius}" fill="${INK}"/><path fill="${GROUND}" fill-rule="evenodd" d="${AK}"/></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="${radius}" fill="${INK}"/><path fill="${GROUND}" d="${AK}"/></svg>\n`;
 }
 
 writeFileSync(join(PUBLIC, "favicon.svg"), markSvg({ radius: 12 }));
@@ -73,9 +74,9 @@ async function latinFont(query, family) {
   if (!url) throw new Error(`${family} latin woff2 not found`);
   return Buffer.from(await (await fetch(url)).arrayBuffer()).toString("base64");
 }
-const serifB64 = await latinFont("Source+Serif+4:opsz,wght@8..60,600", "Source Serif 4");
+const serifB64 = await latinFont("Source+Serif+4:opsz,wght@8..60,500", "Source Serif 4");
 const sansB64 = await latinFont("Schibsted+Grotesk:wght@400..600", "Schibsted Grotesk");
-const faceCss = `@font-face{font-family:"Source Serif 4";font-weight:600;src:url(data:font/woff2;base64,${serifB64}) format("woff2")}@font-face{font-family:"Schibsted Grotesk";font-weight:400 600;src:url(data:font/woff2;base64,${sansB64}) format("woff2")}`;
+const faceCss = `@font-face{font-family:"Source Serif 4";font-weight:500;src:url(data:font/woff2;base64,${serifB64}) format("woff2")}@font-face{font-family:"Schibsted Grotesk";font-weight:400 600;src:url(data:font/woff2;base64,${sansB64}) format("woff2")}`;
 
 const serif = (size, weight) => `font-family="Source Serif 4" font-size="${size}" font-weight="${weight}"`;
 const sans = (size, weight) => `font-family="Schibsted Grotesk" font-size="${size}" font-weight="${weight}"`;
@@ -83,7 +84,7 @@ const sans = (size, weight) => `font-family="Schibsted Grotesk" font-size="${siz
 const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
 <defs><style>${faceCss}</style></defs>
 <rect width="1200" height="630" fill="${GROUND}"/>
-<text x="80" y="250" ${serif(112, 600)} letter-spacing="-2" fill="${INK}">Abhay Kumar</text>
+<text x="80" y="250" ${serif(112, 500)} letter-spacing="-2" fill="${INK}">Abhay Kumar</text>
 <text x="80" y="318" ${sans(36, 400)} fill="${MUTED}">Finance and economics, Penn State, class of 2028</text>
 <line x1="${box.x}" x2="${box.x + box.w}" y1="${sy(1).toFixed(1)}" y2="${sy(1).toFixed(1)}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="6 6"/>
 <path d="${line(1)}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
@@ -97,7 +98,7 @@ const page = `<!doctype html><meta charset="utf-8"><title>og.png</title><body st
 <canvas id="c" width="1200" height="630" style="width:600px"></canvas><p id="s">Rendering…</p>
 <script type="module">
 const svg = await (await fetch("/og.svg")).text();
-for (const [name, b64, weight] of [["Source Serif 4", "${serifB64}", "600"], ["Schibsted Grotesk", "${sansB64}", "400 600"]]) {
+for (const [name, b64, weight] of [["Source Serif 4", "${serifB64}", "500"], ["Schibsted Grotesk", "${sansB64}", "400 600"]]) {
   const ff = new FontFace(name, "url(data:font/woff2;base64," + b64 + ")", { weight });
   await ff.load();
   document.fonts.add(ff);

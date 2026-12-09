@@ -22,8 +22,8 @@ export function DefinitionList({
   return (
     <dl className={cn("grid rule-t gap-x-12", columns === 2 && "lg:grid-cols-2", className)}>
       {items.map((item, i) => (
-        <div key={i} className="grid rule-b gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6">
-          <dt className="type-small text-muted-foreground sm:pt-[0.15em]">{item.label}</dt>
+        <div key={i} className="grid rule-b items-baseline gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6">
+          <dt className="type-small text-muted-foreground">{item.label}</dt>
           <dd className="min-w-0 max-w-measure">{item.value}</dd>
         </div>
       ))}

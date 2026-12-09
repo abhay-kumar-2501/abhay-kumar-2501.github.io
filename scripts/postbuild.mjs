@@ -52,9 +52,6 @@ const EXPECTED_FILES = [
   "assets/favicon.svg",
 ];
 
-// The only files allowed under out/assets/ (everything else there would be the old site leaking in).
-const ALLOWED_UNDER_ASSETS = new Set(["assets/docs/Abhay_Kumar_Resume.pdf", "assets/og.png", "assets/favicon.svg"]);
-
 // Old URL -> current file in out/.
 const LEGACY_COPIES = [
   ["Abhay_Kumar_Resume.pdf", "resume.pdf"],
@@ -177,8 +174,6 @@ function checkHtml(html, file) {
     const src = attr(m[1], "src");
     if (src !== null && !src.startsWith("/")) fail(`${file}: non-root-relative script src ${src}`);
   }
-  // Old-site markers.
-  if (/assets\/(?:js|css)\//.test(html)) fail(`${file}: references old-site assets/js or assets/css`);
   // Copy rule: none of BANNED in anything a visitor sees or hears (text, <title>, meta descriptions, aria-label,
   // alt, title and placeholder attributes). U+2212 (the minus sign of a number) is allowed.
   for (const { where, text } of visibleStrings(html)) {
@@ -220,14 +215,6 @@ function visibleStrings(html) {
   const body = noCode.replace(/<head\b[\s\S]*?<\/head\s*>/i, "").replace(/<[^>]*>/g, " ");
   out.push({ where: "page text", text: decode(body) });
   return out;
-}
-
-function oldSiteHtml() {
-  const list = [];
-  for (const name of readdirSync(ROOT)) if (name.endsWith(".html")) list.push(join(ROOT, name));
-  const work = join(ROOT, "work");
-  if (existsSync(work)) for (const name of readdirSync(work)) if (name.endsWith(".html")) list.push(join(work, name));
-  return list.map((p) => readFileSync(p));
 }
 
 // ---------- run ----------
@@ -280,16 +267,6 @@ for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing exp
 for (const [from, to] of LEGACY_COPIES) {
   if (existsSync(join(OUT, to)) && !readFileSync(join(OUT, from)).equals(readFileSync(join(OUT, to)))) {
     fail(`out/${to} differs from out/${from}`);
-  }
-}
-
-const oldHtml = oldSiteHtml();
-for (const file of walk(OUT)) {
-  const r = rel(file);
-  if (r.startsWith("assets/") && !ALLOWED_UNDER_ASSETS.has(r)) fail(`old-site file leaked into out/: ${r}`);
-  if (r.endsWith(".html")) {
-    const buf = readFileSync(file);
-    if (oldHtml.some((o) => o.equals(buf))) fail(`out/${r} is byte-identical to an old-site HTML file`);
   }
 }
 

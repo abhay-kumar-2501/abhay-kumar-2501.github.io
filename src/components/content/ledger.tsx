@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type LedgerRow = {
   label: ReactNode;
   value: ReactNode;
-  /** A figure (GPA): weight 600. Not tabular: the sans tnum period is full width ("3 . 99"). */
+  /** A figure (GPA): weight 600. Plain 600 weight. */
   figure?: boolean;
   /** Rendered under the value (e.g. <CopyEmailButton />). */
   action?: ReactNode;
@@ -25,14 +25,14 @@ export function Ledger({ rows, className }: { rows: readonly LedgerRow[]; classN
         <div
           key={i}
           className={cn(
-            "grid rule-b grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 py-2 [--rule-fade:3rem] max-[22.5rem]:grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:py-3",
+            "grid rule-b items-baseline grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 py-2 [--rule-fade:3rem] max-[22.5rem]:grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:py-3 lg:py-2",
             i === rows.length - 1
-              ? "pb-3 [--rule-color:var(--border-strong)] [--rule-style:double] [--rule-width:3px] sm:pb-4"
+              ? "pb-3 [--rule-color:var(--border-strong)] [--rule-style:double] [--rule-width:3px] sm:pb-4 lg:pb-2"
               : "[--rule-color:var(--border)]"
           )}
         >
-          <dt className="type-small pt-[0.15em] text-muted-foreground">{row.label}</dt>
-          <dd className="type-small min-w-0 [overflow-wrap:anywhere]">
+          <dt className="type-small text-muted-foreground">{row.label}</dt>
+          <dd className="type-small min-w-0">
             <span className={cn(row.figure && "font-semibold")}>{row.value}</span>
             {row.action && <div className="mt-1">{row.action}</div>}
           </dd>

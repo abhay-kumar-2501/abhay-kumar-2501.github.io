@@ -17,7 +17,7 @@ export default function NotFound() {
       <PageHeader title="Page not found" lede="The address may be old or mistyped." />
 
       <nav aria-label="Where to go" className="mt-8">
-        <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 type-small [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center sm:[&_a]:min-h-0">
           <li>
             <TextLink href="/">Go to the home page</TextLink>
           </li>

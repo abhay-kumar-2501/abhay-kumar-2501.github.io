@@ -136,7 +136,7 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
               className={cn(
                 "fixed top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden",
                 "h-dvh w-dvw rounded-none bg-raised text-foreground shadow-float",
-                "sm:h-[min(820px,calc(100dvh-48px))] sm:w-[min(1200px,calc(100vw-48px))] sm:rounded-xl sm:border sm:border-border",
+                "sm:h-[min(820px,calc(100dvh-48px))] sm:w-[min(1200px,calc(100dvw-48px))] sm:rounded-xl sm:border sm:border-border",
                 // Same motion as every floating layer: fade only, 150ms in, 100ms out.
                 "data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-open:ease-out",
                 "data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100 data-closed:ease-in",

@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 import {
   adaptLivelineCanvas,
+  chartFontFamily,
+  chartMinFontPx,
   livelineColorMap,
   type CanvasAdapterOptions,
 } from "./liveline-canvas";
@@ -177,7 +179,9 @@ export function LiveLine({
   const mounted = active ?? autoInView;
   const reduced = useReducedMotion();
   const { colors, theme } = useChartColors();
-  const [fontFamily, setFontFamily] = useState<string>("system-ui, sans-serif");
+  // Canvas text is always the site's sans (charts and labels), whatever the figure around it inherits.
+  const [fontFamily] = useState(chartFontFamily);
+  const [minFontPx] = useState(chartMinFontPx);
 
   // The adapter reads options through a ref, so theme/font changes apply on the next frame.
   const fullPadding = useMemo(
@@ -190,20 +194,23 @@ export function LiveLine({
     fontFamily,
     colorMap: new Map(),
     edgeFade,
-    minFontPx: 13,
+    minFontPx,
   });
   const settleUntil = useRef(0);
+  const labelKey = series.map((s) => s.label ?? "").join("\n");
+  const endLabels = useMemo(() => new Set(labelKey.split("\n").filter(Boolean)), [labelKey]);
   useLayoutEffect(() => {
     adapterOpts.current = {
       fontFamily,
       edgeFade,
-      minFontPx: 13,
+      minFontPx,
       colorMap: livelineColorMapFor(colors),
       padding: fullPadding,
       labelReserve,
       settleUntil: settleUntil.current,
+      endLabels,
     };
-  }, [fontFamily, edgeFade, colors, fullPadding, labelReserve]);
+  }, [fontFamily, minFontPx, edgeFade, colors, fullPadding, labelReserve, endLabels]);
 
   // Own gate when no parent shares one: hold before Liveline's mount effects, release after its first frames.
   const [ownGate] = useState(() => (sharedGate ? null : new MotionGate()));
@@ -220,8 +227,6 @@ export function LiveLine({
     if (!mounted) return;
     const el = plotRef.current;
     if (!el) return;
-    const ff = getComputedStyle(el).fontFamily;
-    if (ff && ff !== fontFamily) setFontFamily(ff);
     settleUntil.current = performance.now() + LIVELINE_SETTLE_MS;
     adapterOpts.current = { ...adapterOpts.current, settleUntil: settleUntil.current };
     const canvas = el.querySelector<HTMLCanvasElement>("canvas:not([data-still])");

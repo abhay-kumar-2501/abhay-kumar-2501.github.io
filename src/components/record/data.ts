@@ -1,8 +1,20 @@
 /**
  * The entries on the Experience page: dates, bullets and organisation websites. `from`/`to` are "YYYY-MM" and place
- * the bars on the timeline; `dates` is the visible date, written as "Jan to May 2026" (design-v2 section 7a).
+ * the bars on the timeline; `dates` is the visible date (see `dates()`), written as "Jan to May 2026" (design-v2 section 7a).
  */
+import { formatSigned } from "@/components/content/figures";
+import { formatRange } from "@/lib/format";
 import type { ToolId } from "@/lib/tools";
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2025-09" -> "Sep 2025"; "present" stays. */
+const ym = (v: string) => {
+  if (v === "present") return v;
+  const [y, m] = v.split("-");
+  return `${MONTH_NAMES[Number(m) - 1]} ${y}`;
+};
+/** The visible dates of an entry, from its own from/to so the two cannot drift. */
+const dates = (from: string, to: string) => formatRange(ym(from), ym(to));
 
 /** The organisation's own website (opens in a new tab). */
 export type Site = { url: string; name: string };
@@ -39,7 +51,7 @@ export const ENTRIES: readonly Entry[] = [
     short: "Student manager, dining",
     from: "2024-10",
     to: "present",
-    dates: "Oct 2024 to present",
+    dates: dates("2024-10", "present"),
     category: "Work, leadership",
     org: "Penn State Auxiliary & Business Services",
     role: "Senior Student Manager",
@@ -59,7 +71,7 @@ export const ENTRIES: readonly Entry[] = [
     from: "2025-02",
     to: "2025-02",
     point: true,
-    dates: "Feb 2025",
+    dates: dates("2025-02", "2025-02"),
     category: "Leadership, service",
     org: "Penn State THON",
     role: "Dancer Relations Committee Member, Administrative Lead",
@@ -68,7 +80,7 @@ export const ENTRIES: readonly Entry[] = [
       "Administrative lead for that committee.",
       "Supported engagement for 700+ dancers.",
     ],
-    note: "Context: THON 2025 raised $17.7M across the whole organization. My part was one Dancer Relations committee and its administrative side.",
+    note: "THON 2025 raised $17.7M across the whole organization. My part was one Dancer Relations committee and its administrative side.",
     site: { url: "https://thon.org/", name: "Penn State THON" },
   },
   {
@@ -76,7 +88,7 @@ export const ENTRIES: readonly Entry[] = [
     short: "Nittany Markets",
     from: "2025-09",
     to: "2026-05",
-    dates: "Sep 2025 to May 2026",
+    dates: dates("2025-09", "2026-05"),
     category: "Research",
     org: "Nittany Markets Analysis Association",
     role: "Active Member",
@@ -87,7 +99,7 @@ export const ENTRIES: readonly Entry[] = [
     short: "VITA tax prep",
     from: "2025-09",
     to: "2026-05",
-    dates: "Sep 2025 to May 2026",
+    dates: dates("2025-09", "2026-05"),
     category: "Service",
     org: "Penn State VITA",
     role: "Volunteer",
@@ -98,14 +110,14 @@ export const ENTRIES: readonly Entry[] = [
     short: "Sentiment study",
     from: "2026-01",
     to: "2026-05",
-    dates: "Jan to May 2026",
+    dates: dates("2026-01", "2026-05"),
     category: "Research",
     org: "Class project, Data Science for Finance",
     role: "News Sentiment Analysis of S&P 500 Returns",
     bullets: [
       "With a teammate, tested whether daily sentiment from about 6.5M news stories predicts next-day S&P 500 returns, in Python.",
       "Built a 15-feature Elastic Net (LASSO and Ridge penalties combined), tuned with time-series cross-validation.",
-      "On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy and hold. What looked like skill early on was noise; the holdout is the result.",
+      `On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold. What looked like skill early on was noise; the holdout is the result.`,
     ],
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
@@ -114,7 +126,7 @@ export const ENTRIES: readonly Entry[] = [
     short: "Research assistant",
     from: "2026-05",
     to: "2026-08",
-    dates: "May to Aug 2026",
+    dates: dates("2026-05", "2026-08"),
     category: "Research",
     org: "Smeal College of Business",
     role: "Undergraduate Research Assistant",
@@ -152,7 +164,7 @@ export const ENTRIES: readonly Entry[] = [
     short: "LEAP mentor",
     from: "2026-06",
     to: "2026-08",
-    dates: "Jun to Aug 2026",
+    dates: dates("2026-06", "2026-08"),
     category: "Leadership, service",
     org: "Learning Edge Academic Program",
     role: "LEAP Mentor",

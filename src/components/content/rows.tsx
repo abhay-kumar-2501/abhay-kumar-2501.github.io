@@ -53,7 +53,7 @@ export function Row({
   const H = `h${headingLevel}` as "h2" | "h3" | "h4";
   const endNode = keepRangesTogether(end);
   return (
-    <li id={id} className={cn("grid rule-b grid-cols-1 gap-x-6 gap-y-3 py-6 lg:grid-cols-12", className)}>
+    <li id={id} className={cn("grid rule-b grid-cols-1 gap-x-6 gap-y-3 py-6 lg:grid-cols-12 lg:items-baseline", className)}>
       {aside && <div className="min-w-0 lg:col-span-3">{aside}</div>}
       <div
         className={cn(
@@ -78,7 +78,7 @@ export function Row({
         {actions && <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 type-small">{actions}</div>}
       </div>
       {end && (
-        <div className="hidden pt-[0.2em] text-right type-small text-muted-foreground lg:col-span-3 lg:col-start-10 lg:block">
+        <div className="hidden text-right type-small text-muted-foreground lg:col-span-3 lg:col-start-10 lg:block">
           {endNode}
         </div>
       )}

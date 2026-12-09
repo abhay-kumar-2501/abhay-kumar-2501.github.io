@@ -16,8 +16,9 @@ import { EMAIL_HREF } from "@/lib/site";
 export const metadata = pageMetadata({
   title: pageTitle("Agents at Market"),
   description:
-    "As a research assistant at Penn State Smeal, I built a Python pricing simulation in which four AI agents replicate a human-participant economics experiment.",
+    "As a research assistant at Smeal, Abhay Kumar built a Python pricing simulation in which four AI agents replicate a human-participant economics experiment.",
   path: "/work/agents",
+  type: "article",
 });
 
 /** The old seven-step method stepper, read as a list (plan: no set pieces). */
@@ -92,7 +93,7 @@ export default function Page() {
         title="Agents at Market"
         back={{ href: "/work", label: "Work" }}
         lede="What happens when the participants in an economics experiment are AI agents?"
-        meta="Research, Smeal College of Business, May to Aug 2026"
+        meta="Research assistant, Smeal College of Business, May to Aug 2026"
       >
         <DefinitionList
           items={[
@@ -129,11 +130,9 @@ export default function Page() {
       <ChapterLayout id="ag-method" title="Method">
         <ChapterWide className="mt-0">
           <ol className="max-w-measure divide-y divide-border border-y border-border">
-            {METHOD.map((m, i) => (
+            {METHOD.map((m) => (
               <li key={m.title} className="py-6">
-                <h3 className="type-h4">
-                  {i + 1}. {m.title}
-                </h3>
+                <h3 className="type-h4">{m.title}</h3>
                 <p className="mt-2">{m.text}</p>
               </li>
             ))}

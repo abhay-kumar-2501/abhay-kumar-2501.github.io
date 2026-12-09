@@ -113,7 +113,7 @@ export default function Page() {
                   {QUESTIONS.map((q) => (
                     <li key={q}>
                       {q}{" "}
-                      <TextLink href="/#asking" aria-label={`Where it came from: ${q}`}>
+                      <TextLink href="/#asking" className="whitespace-nowrap" aria-label={`Where it came from, for the question ${q}`}>
                         Where it came from
                       </TextLink>
                     </li>

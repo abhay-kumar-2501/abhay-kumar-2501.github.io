@@ -17,10 +17,10 @@ import { scaleUtc } from "@visx/scale";
 import type { HoverPoint, Padding, ReferenceLine } from "liveline";
 
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/sentiment";
+import { formatDate } from "@/lib/sentiment-format";
 import { cn } from "@/lib/utils";
 
-import { LIVELINE_SERIES_LABEL_FONT, measureLivelineText } from "./liveline-canvas";
+import { chartFontFamily, chartMinFontPx, LIVELINE_SERIES_LABEL_FONT, measureLivelineText } from "./liveline-canvas";
 import { clockPoint, LivelineClock, PAUSE_EASE_SECONDS } from "./liveline-clock";
 import { LiveLine, type LiveLineHandle } from "./live-line";
 import { MotionGate } from "./motion-gate";
@@ -457,16 +457,16 @@ export function ReplayLine({
       .join(", ");
 
   /* ---------------- geometry: equal plot widths across panels, keyboard scrub positions */
-  const [fontFamily] = useState(() =>
-    typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "sans-serif",
-  );
+  // The canvas draws in the sans (see chartFontFamily), so measure the end labels in it too.
+  const [fontFamily] = useState(chartFontFamily);
+  const [minFontPx] = useState(chartMinFontPx);
   const { reserves, paddings } = useMemo(() => {
     const reserves = panels.map((p) =>
       Math.max(
         0,
         Math.max(
           0,
-          ...p.series.map((s) => measureLivelineText(s.label, LIVELINE_SERIES_LABEL_FONT, { fontFamily, minFontPx: 13 })),
+          ...p.series.map((s) => measureLivelineText(s.label, LIVELINE_SERIES_LABEL_FONT, { fontFamily, minFontPx })),
         ) - 2,
       ),
     );
@@ -474,7 +474,7 @@ export function ReplayLine({
     // Equal plot widths across panels; the visx time axis sits under the last one.
     const paddings = reserves.map((r) => ({ ...BASE_PADDING, right: BASE_PADDING.right + (maxReserve - r) }));
     return { reserves, paddings };
-  }, [panels, fontFamily]);
+  }, [panels, fontFamily, minFontPx]);
 
   const scrubToIndex = useCallback(
     (idx: number) => {
@@ -615,7 +615,7 @@ export function ReplayLine({
 
 function DefaultReadout({ readout, format }: { readout: ReplayReadout; format: (v: number, id: string) => string }) {
   return (
-    <div className="mb-2 flex min-h-6 flex-wrap items-baseline gap-x-4 gap-y-1 type-caption tabular-nums" aria-hidden>
+    <div className="mb-2 flex min-h-6 flex-wrap items-baseline gap-x-4 gap-y-1 type-caption tabular" aria-hidden>
       <span className="text-muted-foreground">{readout.date ? formatDate(readout.date) : " "}</span>
       {readout.entries.map((e) => (
         <span key={`${e.panelId}:${e.id}`} className="inline-flex items-center gap-1.5">

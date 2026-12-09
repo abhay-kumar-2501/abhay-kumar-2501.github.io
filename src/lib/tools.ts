@@ -1,8 +1,7 @@
 /**
  * The live tool window's registry and URL policy.
- * Ported from assets/js/live-dialog.js (AK.TOOLS, AK.toolFor, safeUrl, and the sandbox/allow logic in load()).
  *
- * Security model (unchanged from the old site):
+ * Security model:
  * - Only https URLs on an explicit origin allowlist are ever framed. The allowlist must match the CSP
  *   `frame-src` in scripts/csp.mjs exactly; anything else is refused and callers fall back to a plain link.
  * - Never `allow-top-navigation`, so nothing framed can navigate this page away.
@@ -21,9 +20,6 @@ export const FRAME_ORIGINS = [
   "https://riverbank-ashen.vercel.app",
 ] as const;
 
-/** The site's own production origin. The tools under it are the owner's subsites (same-origin in production). */
-export const SITE_ORIGIN = "https://abhay-kumar.com";
-
 /** Riverbank is the only origin granted the camera (its card scanner). */
 export const CAMERA_ORIGIN = "https://riverbank-ashen.vercel.app";
 
@@ -35,7 +31,7 @@ export type ToolId = "meridian" | "veritas" | "tie-out" | "lookthrough" | "river
 export type Tool = {
   id: ToolId;
   name: string;
-  /** One line, from the old command palette (assets/js/craft.js). */
+  /** One line. */
   description: string;
   /** What the iframe loads. Always absolute: the subsites exist only on the production domain. */
   embed: string;

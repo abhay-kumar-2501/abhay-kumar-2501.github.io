@@ -49,12 +49,13 @@ export const PORTRAIT: { src: string | null; alt: string } = {
   alt: "Abhay Kumar",
 };
 
-/** Same plain constant the old site used (site.js EMAIL). */
 export const EMAIL = "codeabhay3@gmail.com";
 export const EMAIL_HREF = `mailto:${EMAIL}`;
 
 export const LINKEDIN_URL = "https://www.linkedin.com/in/abhay-kumar2501/";
 export const GITHUB_URL = "https://github.com/abhay-kumar-2501";
+/** A repository under the owner's GitHub account, by name. */
+export const githubRepoUrl = (name: string) => `${GITHUB_URL}/${name}`;
 export const REPO = "abhay-kumar-2501/abhay-kumar-2501.github.io";
 export const REPO_URL = `https://github.com/${REPO}`;
 

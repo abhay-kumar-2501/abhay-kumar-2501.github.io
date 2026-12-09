@@ -16,8 +16,7 @@ Built with Next.js as a static export. Every push to `main`, and a scheduled reb
 | `/about` | `src/app/about/page.tsx` |
 | `/colophon` | `src/app/colophon/page.tsx` |
 
-Conventions for anyone editing the code are in `AGENTS.md`. The root `*.html`, `work/*.html` and `assets/` are the
-old static site, kept for reference only; they are not deployed.
+Conventions for anyone editing the code are in `AGENTS.md`.
 
 ## Run locally
 ```bash

@@ -1,14 +1,14 @@
 import Link from "next/link";
 
-import { formatPercent } from "@/lib/sentiment";
-import { CALL, END } from "./call-content";
+import { formatPercent } from "@/lib/sentiment-format";
+import { CALL, type CallEnd } from "./call-content";
 
 /** "Make the call" without JS (rendered inside <noscript>): the answer, stated, with the link to the case. */
-export function CallAnswer() {
+export function CallAnswer({ end }: { end: CallEnd }) {
   return (
     <p className="max-w-measure">
-      Our strategy finished <b className="text-data-negative tabular">{formatPercent(END.strategy)}</b>, against{" "}
-      {formatPercent(END.buyHold)} for buy and hold. In validation it had looked like skill. On days it hadn&apos;t seen, it
+      Our strategy finished <b className="text-data-negative tabular">{formatPercent(end.strategy)}</b>, against{" "}
+      {formatPercent(end.buyHold)} for buy and hold. In validation it had looked like skill. On days it hadn&apos;t seen, it
       wasn&apos;t.{" "}
       <Link href={CALL.link.href} className="link rounded-[2px] type-small whitespace-nowrap">
         {CALL.link.label}

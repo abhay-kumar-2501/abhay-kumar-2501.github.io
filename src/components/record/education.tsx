@@ -58,7 +58,7 @@ export function Education() {
             label: "Coursework in progress",
             value: <Lines items={["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"]} />,
           },
-          { label: "Invitation", value: "Spring 2027: Invited to the Corporate Finance Bootcamp" },
+          { label: "Invitation", value: "Invited to the Corporate Finance Bootcamp, Spring 2027" },
         ]}
       />
     </div>

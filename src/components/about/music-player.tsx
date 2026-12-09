@@ -16,6 +16,7 @@ import * as React from "react";
 import { Pause, Play } from "@phosphor-icons/react";
 
 import { ExternalLink } from "@/components/content/links";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { IconTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -280,8 +281,9 @@ export function MusicPlayer({ className }: { className?: string }) {
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
         <IconTooltip label={tipLabel}>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon"
             onClick={() => {
               if (isBad) return;
               if (active) pause();
@@ -290,14 +292,10 @@ export function MusicPlayer({ className }: { className?: string }) {
             aria-disabled={isBad || undefined}
             aria-label={playLabel}
             aria-busy={status === "loading" || undefined}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[background-color] duration-120 ease-out hover:bg-[color-mix(in_oklch,var(--primary)_88%,var(--foreground))] active:translate-y-px aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-primary"
+            className="aria-disabled:hover:bg-transparent"
           >
-            {active ? (
-              <Pause weight="fill" aria-hidden className="size-4" />
-            ) : (
-              <Play weight="fill" aria-hidden className="size-4 translate-x-px" />
-            )}
-          </button>
+            {active ? <Pause aria-hidden /> : <Play aria-hidden />}
+          </Button>
         </IconTooltip>
 
         <div className="order-last basis-full sm:order-none sm:basis-auto">

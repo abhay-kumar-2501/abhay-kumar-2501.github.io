@@ -34,7 +34,7 @@ export function FootnoteRef({ n, note, prefix }: { n: number; note: ReactNode; p
               e.preventDefault();
               setOpen((o) => !o);
             }}
-            className="relative -mx-0.5 inline-block rounded-[2px] px-0.5 font-semibold text-primary no-underline after:absolute after:top-1/2 after:left-1/2 after:size-6 after:-translate-x-1/2 after:-translate-y-1/2 hover:underline"
+            className="relative -mx-0.5 inline rounded-[2px] px-0.5 font-semibold text-primary no-underline after:absolute after:top-1/2 after:left-1/2 after:size-6 after:-translate-x-1/2 after:-translate-y-1/2 hover:underline"
           >
             {n}
           </a>

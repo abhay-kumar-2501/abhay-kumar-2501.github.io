@@ -7,12 +7,13 @@ import { scaleLinear } from "@visx/scale";
 import { Bar, Circle } from "@visx/shape";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
+import { useFigureNumbers } from "@/components/sentiment/figure-order";
 import raw from "@/data/sentiment.json";
 import { MINUS } from "@/lib/sentiment";
 import { cn } from "@/lib/utils";
 
 /**
- * Fig. 2, "What the model kept": the fitted Elastic Net's 15 coefficients, relative to the largest
+ * Fig. 2 (Fig. 3 once the explorer is open), "What the model kept": the fitted Elastic Net's 15 coefficients, relative to the largest
  * (market_sentiment = -1). Signs exact; magnitudes read from the study's coefficient chart.
  *
  * Each bar is drawn with visx (one shared scaleLinear [-1, 1], Bar, Circle for a zeroed feature, a LineSubject
@@ -122,11 +123,12 @@ const ROW_GRID = "grid-cols-[minmax(0,1fr)_6rem_3rem] sm:grid-cols-[minmax(0,14r
 export function Coefficients() {
   const [selected, setSelected] = useState(0);
   const sel = FEATURES[selected];
+  const { coefficients: figNumber } = useFigureNumbers();
 
   return (
     <FigureFrame
       id="coefficients"
-      number={2}
+      number={figNumber}
       title="What the model kept: coefficients relative to the largest"
       legend={LEGEND}
       caption={`Coefficients relative to the largest: ${KEPT} of ${FEATURES.length} kept, ${FEATURES.length - KEPT} set to zero. Signs exact; magnitudes read from our coefficient chart.`}

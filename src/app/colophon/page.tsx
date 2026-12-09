@@ -66,11 +66,12 @@ export default function Page() {
           <p>
             The name, headings and reading text are set in Source Serif 4. Navigation, buttons, labels, captions and
             charts are set in Schibsted Grotesk. Both are self-hosted through next/font. Headings balance their lines
-            and paragraphs avoid leaving one word alone on the last. Digits share one width, so columns line up.
+            and paragraphs avoid leaving one word alone on the last.
           </p>
           <p>
-            The lines falling down the Home page are the daily moves from the sentiment study&apos;s holdout period.
-            They play once when you first open the page, then stop.
+            The Home page sits on faint accountant&apos;s columnar paper. The line pencilled on it is the S&amp;P 500
+            from March 2019 to December 2023, the sentiment study&apos;s validation period, which ends where the holdout
+            begins.
           </p>
         </div>
       </Section>

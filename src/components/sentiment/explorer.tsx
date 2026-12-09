@@ -11,6 +11,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { LineSubject } from "@visx/annotation";
 import { AxisBottom, AxisLeft } from "@visx/axis";
 import { GridRows } from "@visx/grid";
@@ -22,6 +23,7 @@ import { Text } from "@visx/text";
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { fnRefId } from "@/components/content/footnote-ids";
 import { FootnoteRef } from "@/components/content/footnote-ref";
+import { useFigureNumbers, useFigureOrder } from "@/components/sentiment/figure-order";
 import { note } from "@/components/sentiment/notes";
 import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
@@ -31,8 +33,8 @@ import { accuracyRows, decimalYearToDate, formatDate, holdoutRows, MINUS, valida
 import { cn } from "@/lib/utils";
 
 /**
- * Fig. 4, "Growth of $1, explorer": the validation and holdout curves on one timeline, for reading closely.
- * It opens on request ("Open the explorer"), so the always-visible figures keep the numbers 1 to 3. Drawn with visx (scales, LinePath, GridRows, axes, LineSubject for
+ * Fig. 2, "Growth of $1, explorer": the validation and holdout curves on one timeline, for reading closely.
+ * It opens on request ("Open the explorer"); the figures after it renumber so numbers follow the page (figure-order.tsx). Drawn with visx (scales, LinePath, GridRows, axes, LineSubject for
  * the reference lines and the dividing line, Bar for the zoom brush). Pointer handling is our own: one surface
  * serves the crosshair, the drag-to-zoom brush and the dividing line, which @visx/brush's persistent selection
  * does not model.
@@ -94,7 +96,7 @@ function whatIfText(share: number, bps: number, flip: number): string {
   const rest = share < 100 ? ` The other ${100 - share}% sits in buy and hold.` : "";
   if (bps === 0) return `No trading costs.${rest}`;
   const dragYear = 1 - Math.pow(1 - (bps / 1e4) * (flip / 100) * (share / 100), 252);
-  return `Costs at these settings take roughly ${(dragYear * 100).toFixed(1)}% a year off the whole portfolio.${rest}`;
+  return `Costs at these settings take about ${(dragYear * 100).toFixed(1)}% a year off the whole portfolio.${rest}`;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -162,7 +164,7 @@ const LEGEND: LegendItem[] = [
 ];
 
 export function Explorer() {
-  const [open, setOpen] = useState(false);
+  const { explorerOpen: open, setExplorerOpen: setOpen } = useFigureOrder();
   const rootRef = useRef<HTMLDivElement>(null);
   const focusOnOpen = useRef(false);
 
@@ -217,6 +219,10 @@ function ExplorerFigure() {
   const [announce, setAnnounce] = useState("");
 
   const frameRef = useRef<HTMLDivElement>(null);
+  const splitHandleRef = useRef<HTMLDivElement>(null);
+  const splitHeadingRef = useRef<HTMLHeadingElement>(null);
+  const whatIfRef = useRef<HTMLElement>(null);
+  const { explorer: figNumber } = useFigureNumbers();
   const { parentRef, width } = useParentSize<HTMLDivElement>({ debounceTime: 0, externalRef: frameRef });
   const drag = useRef<{ kind: "brush" | "split"; x0: number; id: number } | null>(null);
 
@@ -417,10 +423,9 @@ function ExplorerFigure() {
   return (
     <FigureFrame
       id="explorer"
-      number={4}
+      number={figNumber}
       title="Growth of $1, explorer"
       legend={LEGEND}
-      className="scroll-mt-24"
       caption="Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout. The dashed vertical line is the study's split."
       source="Holdout from the instructor's daily results; validation traced from our charts."
       controls={
@@ -488,7 +493,7 @@ function ExplorerFigure() {
         ref={parentRef}
         tabIndex={0}
         role="group"
-        aria-label="Fig. 4, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the stored points."
+        aria-label={`Fig. ${figNumber}, growth of $1 over validation and holdout. With this chart focused, the left and right arrow keys step through the stored points.`}
         className="relative mt-2 touch-pan-y rounded-sm select-none"
         style={{ height: totalH, cursor: "crosshair" }}
         onPointerDown={onPlotDown}
@@ -628,6 +633,7 @@ function ExplorerFigure() {
         {/* Dividing line: the handle (the line itself is drawn in the SVG) */}
         {width > 0 && splitInView && (
           <div
+            ref={splitHandleRef}
             role="slider"
             tabIndex={0}
             aria-label="Dividing line between judged on and came next"
@@ -655,7 +661,15 @@ function ExplorerFigure() {
         <p className="type-caption text-muted-foreground tabular" aria-live="polite">
           {zoomed ? `Showing ${when(z0)} to ${when(z1)}` : "Showing everything stored"}. Drag across the chart to zoom.
         </p>
-        <Button variant="ghost" onClick={() => setZoom([LO, HI])} disabled={!zoomed}>
+        <Button
+          variant="ghost"
+          disabled={!zoomed}
+          onClick={() => {
+            // The button disables itself; hand focus to the plot it just reset first.
+            frameRef.current?.focus();
+            setZoom([LO, HI]);
+          }}
+        >
           Reset zoom
         </Button>
       </div>
@@ -663,10 +677,19 @@ function ExplorerFigure() {
       {/* The dividing line */}
       <section aria-labelledby="sx-split-h" className="mt-10">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h4 id="sx-split-h" className="type-h4">
+          <h4 id="sx-split-h" ref={splitHeadingRef} tabIndex={-1} className="type-h4">
             The dividing line
           </h4>
-          <Button variant="ghost" onClick={() => setDiv(SPLIT)} disabled={atStudy}>
+          <Button
+            variant="ghost"
+            disabled={atStudy}
+            onClick={() => {
+              flushSync(() => setDiv(SPLIT));
+              // The button is now disabled: focus the line itself, or the heading if the line is zoomed out of view.
+              (splitHandleRef.current ?? splitHeadingRef.current)?.focus();
+              setAnnounce(`Dividing line at ${when(SPLIT)}, where the study drew it.`);
+            }}
+          >
             Put it back at Jan 2024
           </Button>
         </div>
@@ -706,7 +729,7 @@ function ExplorerFigure() {
       </section>
 
       {/* What-if */}
-      <section aria-labelledby="sx-whatif-h" className="mt-10">
+      <section ref={whatIfRef} aria-labelledby="sx-whatif-h" className="mt-10">
         <h4 id="sx-whatif-h" className="type-h4">
           Change one assumption
         </h4>
@@ -781,11 +804,15 @@ function ExplorerFigure() {
           </p>
           <Button
             variant="ghost"
-            disabled={isStudy && flip === 50}
+            disabled={isStudy && flip === 50 && !on.wi}
             onClick={() => {
+              // The study's settings: no what-if series. The button then disables itself, so focus the first slider.
+              whatIfRef.current?.querySelector<HTMLElement>('[role="slider"]')?.focus();
               setShare(100);
               setBps(0);
               setFlip(50);
+              setOn((o) => ({ ...o, wi: false }));
+              setAnnounce("Back to the study's settings. The what-if is off.");
             }}
           >
             Back to the study&apos;s settings

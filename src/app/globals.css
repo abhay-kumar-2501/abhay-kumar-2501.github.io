@@ -68,8 +68,6 @@
   --data-positive: oklch(0.23 0.006 85);          /* positive figures are ink (accounting convention) */
   --data-negative: oklch(0.501 0.165 27);         /* negative figures, always with a real minus sign */
   --data-neutral: oklch(0.515 0.008 85);          /* secondary series, reference lines */
-  --waterfall: oklch(0.23 0.006 85);              /* the waterfall backdrop lines (ink) */
-  --waterfall-alpha: 0.12;
   --grid: oklch(0.23 0.006 85 / 0.09);            /* gridlines (decorative) */
   --annotation: oklch(0.44 0.008 85);             /* annotation text, leader lines, the holdout split */
 
@@ -125,8 +123,6 @@
   --data-positive: oklch(0.93 0.006 85);
   --data-negative: oklch(0.72 0.146 27);
   --data-neutral: oklch(0.685 0.008 85);
-  --waterfall: oklch(0.93 0.006 85);
-  --waterfall-alpha: 0.09;
   --grid: oklch(0.93 0.006 85 / 0.08);
   --annotation: oklch(0.78 0.008 85);
 
@@ -338,7 +334,7 @@
   font-size: 2.5rem;
   line-height: 1;
   font-weight: 400;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   @media (width >= 40rem) {
     font-size: 3.25rem;
   }
@@ -346,12 +342,12 @@
 /* An emphasised figure inside running text (keeps the surrounding size). */
 @utility type-figure-sm {
   font-weight: 600;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
-/* Tabular lining figures: tables, axis labels, dates, times, read-outs. */
+/* Lining proportional figures for tables, axis labels, dates, times, read-outs. Not tnum: Schibsted's tnum gives . , : a digit-sized advance ("0 : 00"). */
 @utility tabular {
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 /* Prose link: green, 1px underline at 40%, full and 2px on hover. Used by TextLink, ExternalLink and Prose. */
@@ -469,7 +465,7 @@
     text-size-adjust: 100%;
   }
   svg,
-  figure,
+  figcaption,
   button,
   input,
   select,
@@ -539,6 +535,12 @@
    ===================================================================== */
 ::view-transition {
   pointer-events: none;
+}
+/* While the theme fades, no element runs its own colour transition on top of the cross-fade. */
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
 }
 /* Page navigation: the root (header, footer, ground) swaps instantly; only <main> fades. */
 ::view-transition-old(root),
