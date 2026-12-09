@@ -60,23 +60,23 @@ export const githubRepoUrl = (name: string) => `${GITHUB_URL}/${name}`;
 export type Now = {
   /** ISO date (YYYY-MM-DD) this was last checked; shown as "As of Dec 9, 2026". Postbuild warns after 120 days. */
   asOf: string;
-  /** The header status line and the panel's top row. Keep it short: it must fit beside the nav at 768px. */
+  /** One short sentence-case line: the footer's status line and the first line of About's "Currently". */
   line: string;
   /** This term's courses, in order. */
   studying: readonly string[];
-  /** Something ongoing. Optional: the panel and About show a "Working on" row only when it is set. */
+  /** Something ongoing. Optional: About shows a "Working on" row only when it is set. */
   workingOn?: string;
-  /** The panel's and About's "Open to" row (the Home ledger's "Looking for" wording). */
+  /** About's "Open to" row and the Home ledger's "Looking for" row. */
   openTo: string;
 };
 
 /**
- * What I'm doing now. The header status line, the Menu sheet and About's "Currently" read only this. Update it
+ * What I'm doing now. The footer's status line, About's "Currently" and the Home ledger read only this. Update it
  * about once a term, and move asOf forward whenever any of it is checked.
  */
 export const NOW: Now = {
   asOf: "2026-12-09",
-  line: "Open to internships",
+  line: "Open to opportunities",
   studying: ["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"],
   openTo: "Internships in finance, consulting and research",
 };
@@ -94,7 +94,7 @@ export type NavItem = { href: string; label: string };
 /** Primary navigation, in order. The wordmark is the home link, so Home is not listed. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/work", label: "Work" },
-  { href: "/record", label: "Experience" },
+  { href: "/experience", label: "Experience" },
   { href: "/about", label: "About" },
 ];
 
@@ -102,7 +102,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export const PAGES = {
   home: { href: "/", title: "Home" },
   work: { href: "/work", title: "Work" },
-  record: { href: "/record", title: "Experience" },
+  record: { href: "/experience", title: "Experience" },
   about: { href: "/about", title: "About" },
   colophon: { href: "/colophon", title: "Colophon" },
 } as const satisfies Record<string, { href: string; title: string }>;

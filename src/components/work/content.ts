@@ -1,10 +1,9 @@
 /**
  * Copy for the Work page.
  * - Case rows: title, one summary (action first) and one role-and-dates line per case, shared with Home.
- * - Tools: `description` is one sentence, a past-tense verb first, saying what he made and what it shows; `detail`
- *   adds the strongest concrete fact (together at most three lines at the measure); `stack` and `note` share the
- *   meta line under it; `type` is the kind of tool, shown at the right. "Open site" URLs come from the registry in
- *   @/lib/tools, never from here.
+ * - Tools: the one-sentence description and the "Open site" URL come from the registry in @/lib/tools (shared with
+ *   Home); `detail` adds the strongest concrete fact (together at most three lines at the measure); `stack` and
+ *   `note` share the meta line under it; `type` is the kind of tool, shown at the right.
  * - Other experience: `anchor` links to the Experience entry where one exists.
  */
 import { formatRange } from "@/lib/format";
@@ -42,8 +41,7 @@ export const CASE_ITEMS: readonly CaseItem[] = [
 export type ToolItem = {
   id: ToolId;
   type: string;
-  description: string;
-  /** One plain sentence with the tool's strongest concrete fact, appended to the description on Work. */
+  /** One plain sentence with the tool's strongest concrete fact, appended to the registry sentence on Work. */
   detail: string;
   stack: readonly string[];
   /** Load note, on the meta line after the stack. */
@@ -59,15 +57,13 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "meridian",
     type: "Market lookup",
-    description: "Mapped every US industry by county to show how many businesses there are, how big they are and what one takes in.",
-    detail: "It uses six-digit NAICS data from Census County Business Patterns and exports a 12-slide deck and an Excel databook.",
+    detail: "The data comes from Census County Business Patterns at the six-digit NAICS level. It exports a 12-slide deck and an Excel databook.",
     stack: ["TypeScript", "Census data", "static site"],
   },
   {
     id: "veritas",
     type: "Filing checker",
-    description: "Built a filing checker to test whether a company's claims match its own numbers.",
-    detail: 'It checks the MD&A against receivables, inventory, accruals and recurring "one-\u2060time" charges, and redlines footnotes year over year.',
+    detail: 'It checks the MD&A against receivables, inventory, accruals and recurring "one-time" charges, redlines footnotes year over year and gives a PDF summary.',
     stack: ["Python", "SEC EDGAR", "XBRL", "Streamlit"],
     note: SLOW_START,
     source: githubRepoUrl("veritas"),
@@ -75,7 +71,6 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "tie-out",
     type: "M&A tool",
-    description: "Traced a demo merger's purchasing savings to source rows: a $32M quick estimate becomes $6M to $13M that holds up.",
     detail: "Vendors are matched at 99.6% precision, against 3.3% for a naive baseline.",
     stack: ["Python", "entity matching", "Streamlit"],
     note: SLOW_START,
@@ -85,24 +80,21 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "lookthrough",
     type: "Research tool",
-    description: "Measured, in dollars, how much of a retirement fund rides on AI data centers.",
-    detail: "The six builders have promised $1.7 trillion in borrowing and leases; the total includes leases signed but not started.",
+    detail: "The six builders have promised $1.7 trillion in borrowing and leases. The total includes leases signed but not started.",
     stack: ["Python", "SEC filings", "lease analysis"],
     source: githubRepoUrl("lookthrough"),
   },
   {
     id: "riverbank",
     type: "Decision tool",
-    description: "Built a poker helper for home games that says when to fold, call or raise.",
-    detail: "Odds are within 0.6 points at 30,000 deals (95% margin); a learned layer trained on 543,000 simulated decisions was checked against 10,000 actual ones.",
+    detail: "With 30,000 deals, its odds are within 0.6 points at a 95% margin. A learned layer, trained on 543,000 simulated decisions, was checked against 10,000 actual ones.",
     stack: ["TypeScript", "Next.js", "Monte Carlo", "Bayesian ranges"],
     source: githubRepoUrl("riverbank"),
   },
   {
     id: "flight-deck",
     type: "Simulator",
-    description: "Simulated the electrical, hydraulic, fuel and engine systems of six aircraft in the browser, with checkrides.",
-    detail: "Its large 3D models run entirely in the browser.",
+    detail: "Everything runs in the browser, large 3D models included.",
     stack: ["3D", "simulation", "static site"],
     note: "Large 3D models can take a few seconds to load.",
   },
@@ -114,12 +106,12 @@ export const ALSO_ITEMS: readonly AlsoItem[] = [
   {
     title: "Nittany Markets Analysis Association",
     sentence:
-      "I presented market outlooks to 100+ members at general body meetings, covering macro and equity trends.",
+      "At general body meetings, I gave 100+ members market outlooks on macro and equity trends.",
     anchor: "r-nmaa",
   },
   {
     title: "Consultant Training Program",
-    sentence: "It gave me practice structuring a case: framing the problem, testing a hypothesis and saying what the evidence supports.",
+    sentence: "I practiced working through consulting cases, from framing the problem to testing a hypothesis against the evidence.",
   },
   {
     title: "Happy Valley Communications",

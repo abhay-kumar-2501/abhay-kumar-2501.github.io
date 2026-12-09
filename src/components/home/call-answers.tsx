@@ -8,8 +8,8 @@ export function CallAnswer({ end }: { end: CallEnd }) {
   return (
     <p className="max-w-measure">
       Our strategy finished <b className="text-data-negative tabular">{formatPercent(end.strategy)}</b>, against{" "}
-      {formatPercent(end.buyHold)} for buy and hold. In validation it had looked like skill. On days it hadn&apos;t seen, it
-      wasn&apos;t.{" "}
+      {formatPercent(end.buyHold)} for buy and hold. It had looked good in validation, but not on days it
+      hadn&apos;t seen.{" "}
       <Link href={CALL.link.href} className="link rounded-[2px] type-small whitespace-nowrap">
         {CALL.link.label}
       </Link>

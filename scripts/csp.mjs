@@ -22,7 +22,7 @@ export const CSP_POLICY_TEMPLATE = [
 
 /** @param {string[]} hashes e.g. ["'sha256-abc='", ...] (already quoted) */
 export function buildCsp(hashes) {
-  const policy = CSP_POLICY_TEMPLATE.replace("{{SCRIPT_HASHES}}", hashes.join(" ")).replace(/ {2,}/g, " ");
+  const policy = CSP_POLICY_TEMPLATE.replace("{{SCRIPT_HASHES}}", hashes.join(" ")).replace(/ {2,}/g, " ").replace(/ ;/g, ";");
   if (/'unsafe-(inline|eval)'/.test(policy.match(/script-src[^;]*/)?.[0] ?? "")) {
     throw new Error("script-src must never contain 'unsafe-inline' or 'unsafe-eval'");
   }

@@ -170,11 +170,11 @@ export function ThemeButton({ className, labelled = false }: { className?: strin
   const { theme, toggleTheme } = useTheme();
   const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
   if (labelled) {
-    // Mobile menu: icon plus a visible label naming the theme the button switches to.
+    // Phone menu card: icon plus the same verb-first label as the icon button's tooltip.
     return (
       <Button variant="ghost" onClick={toggleTheme} className={cn("text-foreground", className)}>
         <ThemeIcons weight="bold" />
-        {theme === "dark" ? "Light theme" : "Dark theme"}
+        {label}
       </Button>
     );
   }

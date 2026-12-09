@@ -4,7 +4,6 @@
  */
 import { formatSigned } from "@/components/content/figures";
 import { formatRange } from "@/lib/format";
-import type { ToolId } from "@/lib/tools";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2025-09" -> "Sep 2025"; "present" stays. */
@@ -19,10 +18,8 @@ const dates = (from: string, to: string) => formatRange(ym(from), ym(to));
 /** The organisation's own website (opens in a new tab). */
 export type Site = { url: string; name: string };
 
-export type ToolLine = { tool: ToolId; name: string; text: string };
-
 export type Entry = {
-  /** Element id: other pages link to /record#<id>. Keep. */
+  /** Element id: other pages link to /experience#<id>. Keep. */
   id: string;
   /** Lane label on the timeline. */
   short: string;
@@ -41,7 +38,6 @@ export type Entry = {
   summary?: string;
   /** Muted context line after the summary. */
   note?: string;
-  tools?: readonly ToolLine[];
   link?: { href: string; label: string };
   site?: Site;
 };
@@ -57,7 +53,7 @@ export const ENTRIES: readonly Entry[] = [
     org: "Penn State Auxiliary & Business Services",
     role: "Senior Student Manager",
     summary:
-      "In a campus dining facility with about 250 staff, I direct 40+ employees per shift and control labor spend across 200+ weekly shifts using demand forecasts and labor cost analysis. I trained 25+ new hires by standardizing onboarding: service, food safety and POS.",
+      "In a campus dining facility with about 250 staff, I direct 40+ employees a shift and keep labor spend in check across 200+ shifts a week, working from demand forecasts and labor costs. I standardized onboarding for service, food safety and the POS, then trained 25+ new hires with it.",
     site: {
       url: "https://liveon.psu.edu/university-park/dining",
       name: "Penn State Auxiliary & Business Services",
@@ -109,7 +105,7 @@ export const ENTRIES: readonly Entry[] = [
     category: "Research",
     org: "Class project, Data Science for Finance",
     role: "News Sentiment Analysis of S&P 500 Returns",
-    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts next-day S&P 500 returns, using a 15-feature Elastic Net (LASSO and Ridge penalties combined) tuned with time-series cross-validation. On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold. What looked like skill early on was noise; the holdout is the result.`,
+    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts the next day's S&P 500 return. The model was an Elastic Net on 15 features, tuned with cross-validation that kept the days in order. On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold.`,
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
   {
@@ -122,7 +118,7 @@ export const ENTRIES: readonly Entry[] = [
     org: "Smeal College of Business",
     role: "Undergraduate Research Assistant",
     summary:
-      "At Smeal, I built a Python pricing simulation in which AI agents replicate a human-participant economics experiment. I implemented pricing and market rules to evaluate agent decisions under information asymmetry, took results to faculty and revised the design across 20+ trials.",
+      "At Smeal, I built a Python pricing simulation in which AI agents replicate a human-participant economics experiment. I wrote the pricing and market rules, including who knows what, to see how the agents decide when information is uneven. Then I took the results to faculty and revised the design across 20+ trials.",
     link: { href: "/work/agents", label: "Read the case study" },
     site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
   },
@@ -136,14 +132,8 @@ export const ENTRIES: readonly Entry[] = [
     category: "Research",
     org: "Independent projects",
     role: "Six tools I built",
-    tools: [
-      { tool: "meridian", name: "MERIDIAN", text: "covers any of 970 US industries, county by county. It builds a 12-slide deck and an Excel databook." },
-      { tool: "veritas", name: "VERITAS", text: "checks what a company's managers said in its SEC filings against its own numbers. It gives a consistency score from 0 to 100 and a PDF summary." },
-      { tool: "tie-out", name: "Tie-Out", text: "checks how much of a merger's purchasing savings holds up. On the demo merger, a $32M quick estimate becomes $6M to $13M." },
-      { tool: "lookthrough", name: "Lookthrough", text: "shows how much of a retirement fund rides on AI data centers. Six builders have promised $1.7 trillion." },
-      { tool: "riverbank", name: "Riverbank", text: "is a Texas Hold'em helper that says fold, call or raise. Its win odds are within 0.6 points (30,000 deals), and a learned layer is trained on 543,000 simulated decisions." },
-      { tool: "flight-deck", name: "Flight Deck", text: "is a browser simulator of aircraft electrical, hydraulic, fuel and engine systems. It simulates six aircraft, with checkrides." },
-    ],
+    summary:
+      "On my own I've built six tools, from a market lookup to an aircraft-systems simulator.",
     link: { href: "/work#tools", label: "See the six tools" },
   },
   {

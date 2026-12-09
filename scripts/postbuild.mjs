@@ -6,6 +6,7 @@
 //  3. Directory URLs: for every X.html that has a sibling directory X/ (Next 16 emits one per route for its
 //     segment RSC payloads), copy it to X/index.html, so /work/ (and any host that redirects /X to /X/) serves
 //     the page instead of a 404.
+//     Also written here: /record (moved to /experience) as a meta-refresh redirect page, record.html and record/index.html.
 //  4. Strict CSP: hash every inline <script> of each HTML file and insert a <meta http-equiv=CSP> at the top of
 //     <head> (right after <meta charset>, which must stay within the first 1024 bytes; everything that can
 //     load or run code comes after the CSP meta).
@@ -14,7 +15,7 @@
 //     its source, the CSP's frame-src is not 'none' (the site frames nothing), or a page shows a banned
 //     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
 //     site's copy rule; scripts and data blocks are not checked).
-//  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the header status
+//  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the footer's status
 //     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
 // Node built-ins only.
 import { createHash } from "node:crypto";
@@ -31,7 +32,10 @@ const EXPECTED_FILES = [
   "index.html",
   "404.html",
   "about.html",
+  "experience.html",
+  "experience/index.html",
   "record.html",
+  "record/index.html",
   "colophon.html",
   "work.html",
   "work/index.html",
@@ -44,6 +48,7 @@ const EXPECTED_FILES = [
   "Abhay_Kumar_Resume.pdf",
   "resume.pdf",
   "theme.js",
+  "record-redirect.js",
   "favicon.svg",
   "apple-touch-icon.png",
   "og.png",
@@ -248,6 +253,15 @@ for (const file of walk(OUT)) {
   }
 }
 
+// 3b. /record moved to /experience: a static redirect page (public/record-redirect.js keeps the #hash and query; the meta refresh is the no-script fallback).
+// Written as record.html and record/index.html so it answers with or without a trailing slash. Not in the sitemap.
+const REDIRECT_HTML = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><title>Moved to Experience | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="https://abhay-kumar.com/experience"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=/experience"/></noscript></head><body><p>This page moved. Go to <a href="/experience">Experience</a>.</p></body></html>
+`;
+mkdirSync(join(OUT, "record"), { recursive: true });
+writeFileSync(join(OUT, "record.html"), REDIRECT_HTML);
+writeFileSync(join(OUT, "record", "index.html"), REDIRECT_HTML);
+
 // 4. CSP injection
 const htmlFiles = walk(OUT).filter((f) => f.endsWith(".html"));
 for (const file of htmlFiles) {
@@ -269,7 +283,7 @@ for (const [from, to] of LEGACY_COPIES) {
   }
 }
 
-// 6. NOW staleness: a warning only. The status line is honest only while NOW is kept up to date.
+// 6. NOW staleness: a warning only. The footer's status line is honest only while NOW is kept up to date.
 const NOW_MAX_AGE_DAYS = 120;
 const asOf = /data-now-as-of="(\d{4}-\d{2}-\d{2})"/.exec(readFileSync(join(OUT, "index.html"), "utf8"))?.[1];
 if (!asOf) {

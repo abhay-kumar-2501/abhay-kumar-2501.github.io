@@ -39,7 +39,7 @@ const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(su
 const METHOD: readonly { title: string; text: string; note?: number }[] = [
   {
     title: "About 6.5M stories, and one return a day",
-    text: `US-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. Nothing clever yet: two tables that have to agree on what "a day" means.`,
+    text: `US-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. The work at this stage is getting two tables to agree on what "a day" means.`,
     note: 1,
   },
   {
@@ -48,15 +48,15 @@ const METHOD: readonly { title: string; text: string; note?: number }[] = [
     note: 2,
   },
   {
-    title: "15 ways to describe a news day",
-    text: "The 15 measurements (features, in the jargon) fall into six families: sentiment level, dispersion (how much stories disagree), volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum (the recent trend). Rolling features, the ones that look back over several days, are shifted by a day, so no row can peek at its own future.",
+    title: "15 features for each news day",
+    text: "The 15 measurements, or features, fall into six families: sentiment level, dispersion (how much stories disagree), volume and attention, probability and confidence, topic tone for the Fed and markets, and momentum (the recent trend). Rolling features, the ones that look back over several days, are shifted by a day, so no row can peek at its own future.",
   },
   {
     title: "An Elastic Net, tuned without shuffling",
-    text: "We used an Elastic Net, a kind of linear regression that penalizes a model for leaning on too many inputs. It blends LASSO's habit of zeroing out weak inputs with Ridge's steadiness when inputs move together, and 15 sentiment measures are mostly cousins of each other. A grid search over five time-ordered folds (GridSearchCV with TimeSeriesSplit) picked alpha = 0.00006 and l1_ratio = 0.95; the scaler was fit on training data only. It kept six of the 15 features (see What the model kept).",
+    text: "We used an Elastic Net, a kind of linear regression that penalizes a model for leaning on too many inputs. It blends LASSO's habit of zeroing out weak inputs with Ridge's steadiness when inputs move together, and many of our 15 measures do. A grid search over five time-ordered folds (GridSearchCV with TimeSeriesSplit) picked alpha = 0.00006 and l1_ratio = 0.95; the scaler was fit on training data only. It kept six of the 15 features (see What the model kept).",
   },
   {
-    title: "Train, validate, then stop touching it",
+    title: "Train, validate, then lock the model",
     text: "Trained on January 2000 to March 2019, validated on March 2019 to December 2023, then locked. We never shuffled the data. The holdout, 522 trading days from January 2024, was scored once, with no refitting. This is a single split. We didn't re-train the model as new data came in, which would be a rolling walk-forward test.",
     note: 3,
   },
@@ -98,7 +98,7 @@ const DELIVERABLES = [
   },
   {
     title: "Presentation",
-    text: "The same story, shorter: the question, the pipeline, what the model kept and why the holdout is the result.",
+    text: "A shorter version of the report: the question, the pipeline, what the model kept and the holdout results.",
     subject: "Request: presentation, news sentiment and S&P 500 study",
   },
 ];
@@ -113,7 +113,8 @@ export default function Page() {
         meta="Quantitative research, class project for Data Science for Finance, Jan to May 2026"
       >
         <PullLine>
-          The result I most want to be true is the one to check hardest. That is what I took from this study.
+          The model looked skilled in validation, then lost to the index on days it had never seen. The main thing I
+          learned is to trust the holdout over the validation run.
         </PullLine>
         <DefinitionList
           className="mt-8"
@@ -155,7 +156,7 @@ export default function Page() {
           </p>
           <p>
             Mohammed Almasbah and I tested it for our Data Science for Finance class project. The steps below are the
-            method in order. Timing is where a study like this can fool itself, so step 2 matters most: a story only
+            method in order. Timing is the easiest place for a study like this to go wrong, so step 2 matters most: a story only
             counts toward a return if a trader could have read it before the close.
           </p>
         </Prose>
@@ -208,7 +209,7 @@ export default function Page() {
             features and set the other nine to exactly zero.
           </p>
           <p>
-            The signs on the six tell one story: good news about the market is already in the price. Pick a feature to
+            The signs on the six point the same way: good news about the market is already in the price. Pick a feature to
             see what its sign says.
             <SentimentNoteRef n={5} />
           </p>
@@ -218,15 +219,11 @@ export default function Page() {
         </ChapterWide>
         <Prose>
           <p>
-            The penalty did its job: it kept the model small and honest inside the sample. It couldn&apos;t make the inputs
-            predictive. On the holdout the results are what the efficient-markets view would predict: by the time a
+            The penalty kept the model small inside the sample. It couldn&apos;t make the inputs predictive. On the holdout the results are what the efficient-markets view would predict: by the time a
             story is published, its sentiment is in the price.
             <SentimentNoteRef n={6} /> <strong>Daily news sentiment alone is not a basis for trading.</strong>
           </p>
-          <p>
-            What I took from it is the line at the top of this page. The validation run looked like skill. The holdout
-            said otherwise, and the holdout is the result. The follow-up tests we would run next are listed below.
-          </p>
+          <p>The follow-up tests we would run next are listed below.</p>
         </Prose>
         <ChapterWide>
           <CoinTest />
@@ -236,7 +233,8 @@ export default function Page() {
       {/* In the chapter body's column, but past the end of the holdout line: a plain muted paragraph. */}
       <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 lg:gap-x-6">
         <PullLine className="lg:col-span-8 lg:col-start-5">
-          A hot streak in mid-2024 looked like a signal. The rest of the holdout called it noise.
+          The model&apos;s run of good calls in mid-2024 looked like a signal, but it didn&apos;t last through the rest of
+          the holdout.
         </PullLine>
       </div>
 

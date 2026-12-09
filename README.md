@@ -12,9 +12,11 @@ Built with Next.js as a static export. Every push to `main`, and a scheduled reb
 | `/work` | `src/app/work/page.tsx` |
 | `/work/sentiment` | `src/app/work/sentiment/page.tsx` (Reading the News) |
 | `/work/agents` | `src/app/work/agents/page.tsx` (Agents at Market) |
-| `/record` | `src/app/record/page.tsx` (Experience) |
+| `/experience` | `src/app/experience/page.tsx` (Experience) |
 | `/about` | `src/app/about/page.tsx` |
 | `/colophon` | `src/app/colophon/page.tsx` |
+
+The old `/record` URL is an alias: `scripts/postbuild.mjs` writes a redirect page there that sends visitors to `/experience`, keeping any `#hash` (`public/record-redirect.js`, with a meta refresh when scripts are off).
 
 Conventions for anyone editing the code are in `AGENTS.md`.
 
@@ -34,4 +36,4 @@ every pull request.
 - Favicon, apple-touch-icon and share image: `node scripts/brand-assets.mjs` (see the comment at its top).
 - Email, LinkedIn and the résumé label: `src/lib/site.ts`.
 - Tools (names and site links): `src/lib/tools.ts`.
-- What I am doing now (courses, "Open to", header status line): the `NOW` object in `src/lib/site.ts`. Update it about once a term and move `asOf` forward whenever any of it is checked; the build warns when it is more than 120 days old.
+- What I am doing now (courses, "Open to", the footer's "Open to opportunities" line): the `NOW` object in `src/lib/site.ts`. Update it about once a term and move `asOf` forward whenever any of it is checked; the build warns when it is more than 120 days old.

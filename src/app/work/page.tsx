@@ -10,7 +10,7 @@ import { ToolList } from "@/components/work/tool-list";
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
   description:
-    "Work by Abhay Kumar: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools, including a flight simulator.",
+    "Work by Abhay Kumar: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools, including an aircraft-systems simulator.",
   path: "/work",
 });
 
@@ -26,12 +26,7 @@ export default function Page() {
         <CaseList />
       </Section>
 
-      <Section
-        id="tools"
-        title="Tools"
-        className="scroll-mt-6"
-        sub="All six are live."
-      >
+      <Section id="tools" title="Tools" className="scroll-mt-6">
         <ToolList />
       </Section>
 

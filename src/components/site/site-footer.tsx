@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ResumeLink } from "@/components/site/resume";
-import { EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, SITE_NAME, SITE_UPDATED_LABEL } from "@/lib/site";
+import { EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, NOW, SITE_NAME, SITE_UPDATED_LABEL } from "@/lib/site";
 
 const linkClass = "nav-link inline-flex rounded-sm py-1";
 
@@ -12,8 +12,9 @@ const LINKS = [
 ] as const;
 
 /**
- * Site footer: one muted block under a 1px rule. Name and place, then "Updated Month YYYY" (the last commit,
- * SITE_UPDATED_LABEL) on the left; text-only links on the right (no icons). On mobile the links wrap into two
+ * Site footer: one muted block under a 1px rule. Name, place and NOW.line ("Open to opportunities", plain text),
+ * then "Updated Month YYYY" (the last commit, SITE_UPDATED_LABEL) on the left; the NOW line carries
+ * `data-now-as-of` so postbuild can warn when NOW is old; text-only links on the right (no icons). On mobile the links wrap into two
  * columns under the name. LinkedIn, GitHub and the résumé open in a new tab (said in hidden text).
  */
 export function SiteFooter() {
@@ -23,6 +24,7 @@ export function SiteFooter() {
         <div>
           <p className="font-serif type-h3 text-foreground">{SITE_NAME}</p>
           <p className="mt-1">{LOCATION}</p>
+          <p data-now-as-of={NOW.asOf}>{NOW.line}</p>
           <p className="type-caption">{SITE_UPDATED_LABEL}</p>
         </div>
         <nav aria-label="Footer">

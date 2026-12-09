@@ -42,7 +42,7 @@ export function shareDefaults(type: "website" | "article" = "website") {
 /**
  * Per-page metadata. Next merges metadata shallowly, so openGraph/twitter must be complete on every page
  * (a page-level openGraph object replaces the layout's, it does not extend it).
- * `export const metadata = pageMetadata({ title: pageTitle("Experience"), description: "...", path: "/record" });`
+ * `export const metadata = pageMetadata({ title: pageTitle("Experience"), description: "...", path: "/experience" });`
  */
 export function pageMetadata({ title, description, path, type = "website" }: PageMeta): Metadata {
   const share = shareDefaults(type);

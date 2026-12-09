@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+import { TextLink } from "@/components/content/links";
 import { keepRangesTogether } from "@/components/content/prose";
 import { cn } from "@/lib/utils";
 
@@ -14,19 +15,27 @@ export function RowList({ children, className }: { children: ReactNode; classNam
 }
 
 /**
- * One row. Title is h4 size (never h2). Optional pieces:
+ * One row: a reading column (title, text, actions) and, from 1024px, a facts column on the right. Title is h4 size
+ * (never h2). Optional pieces:
+ * - `end`: the first line of the facts column (columns 8 to 12 at 1024px, 9 to 12 from 1280px, the same columns as
+ *   the Home ledger, so on Home the rows' facts line up under it): role and dates, or the kind of tool, in ink (meta under it stays muted). Ranges never
+ *   break. Under the title below 1024px. Left-aligned like everything else.
+ * - `meta`: comma-joined metadata (use <MetaLine> or a string): under `end` in the facts column from 1024px, under
+ *   the text below that (and always under the text when there is no `end`).
+ * - `actions`: a row of text links or ghost buttons under the text ("Open site", "Source code").
+ * - `href`: makes the title an internal link and adds an explicit text link to it at the head of the actions,
+ *   labelled `hrefLabel` (default "Read the case study": `href` rows are the case studies). The title link stays,
+ *   so the whole heading is a target too.
  * - `aside`: left column (columns 1 to 3 on desktop): a date line or a category. With `line` the holdout rule
- *   separates aside and body (Experience page).
- * - `end`: right-aligned column (columns 9 to 12, wide enough that a role and a date range sit on one line): type and dates (ranges never break). Under the title on mobile.
- * - `meta`: comma-joined metadata under the description (use <MetaLine> or a string).
- * - `actions`: a row of text links or ghost buttons under everything ("Open site", "Source code").
- * - `href`: makes the title an internal link. `id`: anchor for the row (other pages link to it).
+ *   separates aside and body. `id`: anchor for the row (other pages link to it).
+ * The reading column spans columns 1 to 7 (its text keeps the prose measure); with `aside`, columns 5 to 7.
  * `<Row title="Reading the News" href="/work/sentiment" end="Quantitative research, Jan to May 2026"
- *    meta="Python, Elastic Net, holdout test">Does news sentiment predict the S&P 500?</Row>`
+ *    meta="Python, Elastic Net, holdout test">We tested whether ...</Row>`
  */
 export function Row({
   title,
   href,
+  hrefLabel = "Read the case study",
   aside,
   end,
   meta,
@@ -39,6 +48,8 @@ export function Row({
 }: {
   title: ReactNode;
   href?: string;
+  /** Label of the explicit link added for `href`. */
+  hrefLabel?: string;
   aside?: ReactNode;
   end?: ReactNode;
   meta?: ReactNode;
@@ -52,14 +63,26 @@ export function Row({
 }) {
   const H = `h${headingLevel}` as "h2" | "h3" | "h4";
   const endNode = keepRangesTogether(end);
+  // With `end`, meta moves to the facts column from 1024px; without it, it stays under the text.
+  const metaInFacts = Boolean(end && meta);
+  const actionNodes = (href || actions) && (
+    <>
+      {href && (
+        <TextLink href={href}>
+          {hrefLabel}
+          <span className="sr-only">: {title}</span>
+        </TextLink>
+      )}
+      {actions}
+    </>
+  );
   return (
     <li id={id} className={cn("grid rule-b grid-cols-1 gap-x-6 gap-y-3 py-6 lg:grid-cols-12 lg:items-baseline", className)}>
       {aside && <div className="min-w-0 lg:col-span-3">{aside}</div>}
       <div
         className={cn(
           "relative min-w-0",
-          aside ? "lg:col-start-5" : "lg:col-start-1",
-          aside ? (end ? "lg:col-span-4" : "lg:col-span-7") : end ? "lg:col-span-8" : "lg:col-span-8",
+          aside ? "lg:col-span-3 lg:col-start-5" : "lg:col-span-7 lg:col-start-1",
           line && aside && "lg:before:absolute lg:before:-inset-y-6 lg:before:-left-3 lg:before:w-px lg:before:bg-strong"
         )}
       >
@@ -74,12 +97,13 @@ export function Row({
         </H>
         {end && <div className="mt-1 type-small text-muted-foreground lg:hidden">{endNode}</div>}
         {children && <div className="mt-2 max-w-measure [&>*+*]:mt-2">{children}</div>}
-        {meta && <div className="mt-3 type-small text-muted-foreground">{meta}</div>}
-        {actions && <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 type-small">{actions}</div>}
+        {meta && <div className={cn("mt-3 type-small text-muted-foreground", metaInFacts && "lg:hidden")}>{meta}</div>}
+        {actionNodes && <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 type-small">{actionNodes}</div>}
       </div>
       {end && (
-        <div className="hidden text-right type-small text-muted-foreground lg:col-span-4 lg:col-start-9 lg:block">
-          {endNode}
+        <div className="hidden min-w-0 type-small text-muted-foreground lg:col-span-5 lg:col-start-8 lg:block xl:col-span-4 xl:col-start-9">
+          <div className="text-foreground">{endNode}</div>
+          {metaInFacts && <div className="mt-1">{meta}</div>}
         </div>
       )}
     </li>

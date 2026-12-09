@@ -6,11 +6,12 @@ import { Popover as PopoverPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Popover: footnotes and the status panel. Raised surface with a hairline `border-border` edge (in dark the
- * elevation's own ring alone is too faint against the ground), 8px radius, floating shadow, caption text, max 360px wide,
- * fades in 150ms, out 100ms. For footnote markers use <FootnoteRef> from src/components/content, and for the status
- * panel <StatusLine> from src/components/site, not this directly. The status panel replaces the fade-in with
- * `data-open:animate-unfold` (globals.css).
+ * Popover: footnotes and the phone menu card. Raised surface with a hairline `border-border` edge (in dark the
+ * elevation's own ring alone is too faint against the ground), 8px radius, floating shadow, caption text (unless the
+ * caller passes its own type-*), max 360px wide, fades in 150ms, out 100ms. For footnote markers use <FootnoteRef>
+ * from src/components/content, and for the phone menu <NavMenu> from src/components/site/nav-pill, not this
+ * directly. The menu card passes `fade={false}` and brings its own grow and shrink (`animate-unfold` /
+ * `animate-fold`, globals.css).
  */
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
@@ -33,8 +34,13 @@ function PopoverContent({
   align = "start",
   sideOffset = 6,
   collisionPadding = 16,
+  fade = true,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & {
+  /** The default 150ms in / 100ms out fade. The menu card turns it off and brings its own (`cn` does not merge
+   *  classes, so two `animate-*` on one state would fight). */
+  fade?: boolean
+}) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -43,7 +49,11 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          "z-50 flex w-[min(360px,calc(100dvw-2rem))] flex-col gap-2 rounded-lg border border-border bg-raised p-4 type-caption text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
+          "z-50 flex w-[min(360px,calc(100dvw-2rem))] flex-col gap-2 rounded-lg border border-border bg-raised p-4 text-foreground shadow-float",
+          fade &&
+            "data-open:animate-in data-open:fade-in-0 data-open:duration-150 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
+          // caption text unless the caller sets its own type-* (two type-* on one element never stack well)
+          !/(^|\s)type-/.test(className ?? "") && "type-caption",
           className
         )}
         {...props}

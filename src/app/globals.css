@@ -139,25 +139,53 @@
   --container-h1: 20ch;
   --container-h2: 28ch;
 
-  /* The status panel's one exception to fade-only floating layers: it unfolds from its own line. The clip starts
-     at the trigger's box (the panel has 8px padding, so the trigger sits 8px in from its top-left corner) and
-     opens to the full panel on a strong ease-out; opacity runs over the first 120ms. Closing is the usual fade.
-     The caret on its top row turns up on the same curve. Reduced motion zeroes both (see the media block below). */
-  --animate-unfold: unfold-clip 220ms cubic-bezier(0.22, 1, 0.36, 1) both, unfold-fade 120ms linear both;
+  /* The phone menu card's one exception to fade-only floating layers: it grows out of the header pill and shrinks
+     back into it. The card sits with its top 1px (its border) above the pill's, centred on the pill or, near a viewport
+     edge, slid sideways by --pill-dx (the pill's centre minus the card's, set by NavMenu), so the clip starts as
+     the pill's own box (fully round) and opens to the full card (12px) on a strong ease-out; the surface fades in
+     over the first 90ms and the body (everything under the top row) fades in just after. Closing runs the clip
+     back to the pill, faster and accelerating, fading out over its second half. The caret on the top row turns up
+     on the open curve. Reduced motion zeroes all of it (see the media block below). */
+  --animate-unfold: unfold-clip 240ms cubic-bezier(0.22, 1, 0.36, 1) both, unfold-fade 90ms linear both;
+  --animate-fold: fold-clip 140ms cubic-bezier(0.4, 0, 1, 1) both, fold-fade 140ms linear both;
+  --animate-unfold-body: unfold-fade 160ms 80ms ease-out both;
   --animate-caret-up: caret-up 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   @keyframes unfold-clip {
     from {
       clip-path: inset(
-        8px calc(100% - var(--radix-popover-trigger-width) - 8px) calc(100% - var(--radix-popover-trigger-height) - 8px)
-          8px round 4px
+        1px calc(50% - var(--pill-dx, 0px) - var(--radix-popover-trigger-width) / 2)
+          calc(100% - var(--radix-popover-trigger-height) - 1px)
+          calc(50% + var(--pill-dx, 0px) - var(--radix-popover-trigger-width) / 2)
+          round calc(var(--radix-popover-trigger-height) / 2)
       );
     }
     to {
-      clip-path: inset(0 round 8px);
+      clip-path: inset(0 round 12px);
+    }
+  }
+  @keyframes fold-clip {
+    from {
+      clip-path: inset(0 round 12px);
+    }
+    to {
+      clip-path: inset(
+        1px calc(50% - var(--pill-dx, 0px) - var(--radix-popover-trigger-width) / 2)
+          calc(100% - var(--radix-popover-trigger-height) - 1px)
+          calc(50% + var(--pill-dx, 0px) - var(--radix-popover-trigger-width) / 2)
+          round calc(var(--radix-popover-trigger-height) / 2)
+      );
     }
   }
   @keyframes unfold-fade {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes fold-fade {
+    50% {
+      opacity: 1;
+    }
+    to {
       opacity: 0;
     }
   }
@@ -577,6 +605,7 @@ html.theme-fade::view-transition-new(root) {
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
