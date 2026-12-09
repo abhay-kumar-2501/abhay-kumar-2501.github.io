@@ -1,5 +1,5 @@
 /**
- * Site-wide constants: one source for names, URLs and contact details (ported from assets/js/site.js).
+ * Site-wide constants: one source for names, URLs and contact details.
  * Import from here; never retype a URL or the email address in a page.
  */
 
@@ -36,7 +36,7 @@ export const PAGES = {
   work: { href: "/work", title: "Work" },
   record: { href: "/record", title: "The Record" },
   about: { href: "/about", title: "About" },
-  colophon: { href: "/colophon", title: "How it’s made" },
+  colophon: { href: "/colophon", title: "Colophon" },
 } as const satisfies Record<string, { href: string; title: string }>;
 
 /** Case studies, in pager order. */
@@ -45,5 +45,5 @@ export const CASES = [
   { href: "/work/agents", title: "Agents at Market" },
 ] as const;
 
-/** theme-color meta per theme (plan §3). */
-export const THEME_COLOR = { light: "#efefdf", dark: "#131915" } as const;
+/** theme-color meta per theme (= --background in globals.css; public/theme.js repeats the dark value). */
+export const THEME_COLOR = { light: "#f4f4ec", dark: "#131915" } as const;

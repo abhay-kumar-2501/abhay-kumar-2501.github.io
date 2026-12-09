@@ -4,7 +4,7 @@ import { CaretDown, CaretUp, CaretUpDown } from "@phosphor-icons/react/dist/ssr"
 import { cn } from "@/lib/utils"
 
 /**
- * Table (plan §6): sunken header row (small 500, muted, sentence case), 1px decorative rules under body rows,
+ * Table: sunken header row (small 500, muted, sentence case), 1px decorative rules under body rows,
  * 12px vertical padding, tabular figures, no zebra, no outer border, no radius. Number columns: pass
  * className="text-right" on both the <TableHead> and its <TableCell>s.
  * For a simple data table use <DataTable> from src/components/content.

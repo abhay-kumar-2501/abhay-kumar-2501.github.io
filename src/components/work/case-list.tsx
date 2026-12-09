@@ -1,14 +1,11 @@
 import Link from "next/link";
 
-import { HoldoutMiniChart } from "@/components/charts/holdout-mini";
 import { MetaLine } from "@/components/content/prose";
 import { CASE_ITEMS, type CaseItem } from "./content";
 
 /**
- * Case studies on the Work index (plan §5 "How lists of work are shown"): two rows on the paper, no box.
- * Desktop: the static holdout chart in columns 1–3, the text in columns 5–9, type and year right-aligned in 10–12.
- * Mobile: chart full width above the title; type and year under the title.
- * Titles are h3 (plan §5): the case rows rank above the tool rows, whose names are h4.
+ * The two case studies as a plain list (design audit direction 5, the Bana/Clerici format), used on Home and Work:
+ * title, role and dates, the question, the summary, the methods line. One left edge, no chart, no box.
  */
 export function CaseList() {
   return (
@@ -21,31 +18,22 @@ export function CaseList() {
 }
 
 function CaseRow({ item }: { item: CaseItem }) {
-  const end = `${item.type}, ${item.year}`;
   return (
-    <li className="grid grid-cols-1 gap-x-6 gap-y-4 py-6 lg:grid-cols-12">
-      {item.chart && (
-        <div className="min-w-0 lg:col-span-3 lg:pt-1">
-          <HoldoutMiniChart className="w-full" height={120} />
-        </div>
-      )}
-      <div className="min-w-0 lg:col-span-5 lg:col-start-5">
-        <h3 className="type-h3">
-          <Link
-            href={item.href}
-            className="rounded-sm hover:text-primary hover:underline hover:decoration-1 hover:underline-offset-[0.2em]"
-          >
-            {item.title}
-          </Link>
-        </h3>
-        <p className="mt-1 type-small text-muted-foreground lg:hidden">{end}</p>
-        <p className="mt-2 type-lede">{item.question}</p>
-        <p className="mt-2">{item.summary}</p>
-        <MetaLine items={item.meta} className="mt-3" />
+    <li className="py-6">
+      <div className="max-w-measure">
+      <h3>
+        <Link
+          href={item.href}
+          className="rounded-sm hover:text-primary hover:underline hover:decoration-1 hover:underline-offset-[0.2em]"
+        >
+          {item.title}
+        </Link>
+      </h3>
+      <p className="mt-1 type-small text-muted-foreground tabular">{item.when}</p>
+      <p className="mt-3">{item.question}</p>
+      <p className="mt-1">{item.summary}</p>
+      <MetaLine items={item.meta} className="mt-3" />
       </div>
-      <p className="hidden pt-[0.45em] text-right type-small text-muted-foreground tabular lg:col-span-3 lg:col-start-10 lg:block">
-        {end}
-      </p>
     </li>
   );
 }

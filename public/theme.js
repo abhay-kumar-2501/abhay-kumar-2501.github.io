@@ -24,4 +24,14 @@
     else if (t !== null) localStorage.removeItem("ak-theme-2");
   } catch (e) {}
   try { h.setAttribute("data-theme", theme); } catch (e) {}
+  // The static HTML carries the light theme-color; a stored dark choice fixes the browser chrome before
+  // hydration (React keeps it in step afterwards). Same value as THEME_COLOR.dark in src/lib/site.ts.
+  if (theme === "dark") {
+    try {
+      document.addEventListener("DOMContentLoaded", function () {
+        var m = document.querySelectorAll('meta[name="theme-color"]');
+        for (var i = 0; i < m.length; i++) m[i].setAttribute("content", "#131915");
+      });
+    } catch (e) {}
+  }
 })();

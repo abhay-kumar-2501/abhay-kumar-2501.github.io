@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import { ViewTransition } from "react";
 
+import { LiveWindowProvider } from "@/components/site/live-window";
+import { RouteFocus } from "@/components/site/route-focus";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
-import { LiveWindowProvider } from "@/components/site/live-window";
 import { ThemeProvider } from "@/components/site/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { archivo } from "@/lib/fonts";
-import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/metadata";
+import { PERSON_JSON_LD, SITE_NAME, SITE_URL, shareDefaults } from "@/lib/metadata";
 import { THEME_COLOR } from "@/lib/site";
 
 import "./globals.css";
@@ -17,15 +19,22 @@ export const metadata: Metadata = {
   title: { absolute: SITE_NAME },
   applicationName: SITE_NAME,
   referrer: "strict-origin-when-cross-origin",
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
-  openGraph: { type: "website", images: [{ url: OG_IMAGE }] },
-  twitter: { card: "summary_large_image", images: [OG_IMAGE] },
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  ...shareDefaults(),
 };
 
-// Light value at build time; ThemeProvider rewrites it when the theme changes (no inline script).
+// Light value in the HTML (the site default). A stored dark choice is applied by public/theme.js before
+// hydration and kept in step by ThemeProvider.
 export const viewport: Viewport = {
   themeColor: THEME_COLOR.light,
 };
+
+// Data block, not a script: the browser never executes application/ld+json, so script-src does not apply and
+// postbuild does not hash it. "<" is escaped so the JSON can never close the element.
+const personJsonLd = JSON.stringify(PERSON_JSON_LD).replace(/</g, "\\u003c");
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -36,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             anti-clickjacking guard. Same-origin file, so script-src 'self' covers it with no hash. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/theme.js" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJsonLd }} />
       </head>
       <body className="flex min-h-dvh flex-col">
         <a
@@ -49,14 +59,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TooltipProvider>
             <LiveWindowProvider>
               <SiteHeader />
-              <main
-                id="main"
-                tabIndex={-1}
-                className="site-container flex-1 outline-none"
-              >
-                {children}
-              </main>
+              {/* Page changes cross-fade <main> only (globals.css, "MOTION"); header and footer stay still. */}
+              <ViewTransition default="page-fade">
+                <main id="main" tabIndex={-1} className="site-container flex-1">
+                  {children}
+                </main>
+              </ViewTransition>
               <SiteFooter />
+              <RouteFocus />
             </LiveWindowProvider>
             <Toaster />
           </TooltipProvider>

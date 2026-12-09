@@ -6,7 +6,7 @@ import { Tooltip as TooltipPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Tooltip (plan §6): only for icon-only buttons and chart read-outs, never to hide copy.
+ * Tooltip: only for icon-only buttons and chart read-outs, never to hide copy.
  * Raised surface, 1px border-strong, 4px radius, caption text, 300ms in / instant out, no arrow.
  * The provider lives in the root layout.
  */

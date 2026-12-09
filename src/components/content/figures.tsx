@@ -14,10 +14,11 @@ function isNegative(value: ReactNode) {
 }
 
 /**
- * One headline figure (plan §4 figure-lg): the number at 52px (40 mobile), Archivo wdth 62, tabular; the label
+ * One headline figure: the number at 52px (40 mobile), Archivo wdth 62, tabular; the label
  * under it in caption, muted, max 18ch. A string value starting with "-" or "−" is set in --data-negative with a
  * real minus sign; pass `negative` to force it for a ReactNode value.
- * Semantics: <dt> label + <dd> value, shown value-first. Use inside <FactRow>.
+ * Semantics: <dt> label + <dd> value, shown value-first; every number in a row sits on the same top line.
+ * Use inside <FactRow>.
  */
 export function Figure({
   value,
@@ -33,7 +34,7 @@ export function Figure({
   const neg = negative ?? isNegative(value);
   const shown = typeof value === "string" ? formatSigned(value) : value;
   return (
-    <div className={cn("flex flex-col-reverse gap-2", className)}>
+    <div className={cn("flex flex-col-reverse justify-end gap-2", className)}>
       <dt className="max-w-[18ch] type-caption text-muted-foreground">{label}</dt>
       <dd className={cn("type-figure", neg && "text-data-negative")}>{shown}</dd>
     </div>
@@ -41,7 +42,7 @@ export function Figure({
 }
 
 /**
- * Row of headline figures (plan §5): 2×2 on mobile, one row on desktop, separated by 32px of space and no rules.
+ * Row of headline figures: 2×2 on mobile, one row on desktop, separated by 32px of space and no rules.
  * `<FactRow items={[{ value: "6.5M", label: "News stories, 2000–2023" }, { value: "-12.95%", label: "Strategy, vs +47.09% buy and hold" }]} />`
  */
 export function FactRow({

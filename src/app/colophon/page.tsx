@@ -1,5 +1,4 @@
 import { LastCommit } from "@/components/colophon/last-commit";
-import { RequestTable } from "@/components/colophon/request-table";
 import { DefinitionList } from "@/components/content/definition-list";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
@@ -9,9 +8,9 @@ import { pageMetadata, pageTitle } from "@/lib/metadata";
 export const metadata = pageMetadata({
   title: pageTitle("Colophon"),
   description:
-    "How Abhay Kumar’s site is made: what it loads, how much it weighs, when it last changed, and the color and type behind it. Measured live in your browser.",
+    "How Abhay Kumar’s site is built, what it loads from other places, when it last changed, and the color and type behind it.",
   ogDescription:
-    "How this site is made: what it loads, how much it weighs, when it last changed, and the rules behind its color and type. Measured live.",
+    "How this site is built, what it loads from other places, when it last changed, and the rules behind its color and type.",
   path: "/colophon",
 });
 
@@ -19,19 +18,11 @@ export default function Page() {
   return (
     <>
       <PageHeader
-        title="How it’s made"
-        lede="I ask where numbers come from, so here are this site’s. The figures and the table below are measured in your browser, on this visit."
+        title="Colophon"
+        lede="How this site is built, and what it loads."
       />
 
-      <Section title="This visit" sub="What your browser just loaded">
-        <RequestTable />
-        <p className="mt-6 max-w-caption type-caption text-muted-foreground">
-          Read from the browser’s Performance API, and kept up to date: links can fetch their pages early, so the list
-          may grow while you read. Reload and the numbers move; a file already in your cache shows its stored size.
-        </p>
-      </Section>
-
-      <Section title="Last change" sub="Straight from the repository">
+      <Section title="Last change">
         <LastCommit />
       </Section>
 
@@ -44,7 +35,7 @@ export default function Page() {
                 <>
                   Next.js 16 and React 19, written in TypeScript and styled with Tailwind CSS 4. Every page is built
                   to plain HTML ahead of time, and links move between pages in the browser. The interface pieces are
-                  shadcn/ui components on Radix, restyled, with Phosphor icons; the line charts use Liveline.
+                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the line charts that replay or stream use Liveline.
                 </>
               ),
             },
@@ -68,7 +59,7 @@ export default function Page() {
         />
       </Section>
 
-      <Section title="Color and type" sub="One job per color, one typeface">
+      <Section title="Color and type">
         <div className="max-w-measure space-y-4">
           <p>
             Each color does one job, so you can read a color like a label. Green is the only one that means “this
@@ -83,7 +74,7 @@ export default function Page() {
         </div>
       </Section>
 
-      <Section title="Getting around" sub="Without a mouse, or on paper">
+      <Section title="Getting around">
         <div className="max-w-measure space-y-4">
           <p>Every page can be used from the keyboard, and each one prints as a plain document.</p>
           <p>

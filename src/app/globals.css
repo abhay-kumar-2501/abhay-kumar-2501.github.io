@@ -7,63 +7,64 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* =====================================================================
-   DESIGN TOKENS (design plan §3, "ledger paper"). The one place colour values live.
-   Light = :root (default). Dark = :root[data-theme="dark"]. Keep both lists in the same order.
-   Values are the plan's hex literals, so canvas code can read them with
-   getComputedStyle(document.documentElement).getPropertyValue("--series-2") and use them as-is.
+   DESIGN TOKENS: the one place colour values live. Light = :root (default), dark = :root[data-theme="dark"];
+   keep both lists in the same order. Plain hex so canvas code can read them with
+   getComputedStyle(document.documentElement).getPropertyValue("--series-2").
+   Contrast (WCAG 2.2, checked for both themes): every text colour below passes 4.5:1 on background, raised,
+   sunken and accent; --border-strong passes 3:1 against all four. --border and --grid are decorative only.
    ===================================================================== */
 :root {
   color-scheme: light;
 
   /* shadcn contract. Note the renames: brand green = --primary; shadcn --accent = pale hover wash. */
-  --background: #efefdf;            /* page ground */
+  --background: #f4f4ec;            /* page ground (warm paper, low chroma) */
   --foreground: #1b241f;            /* body and headings */
-  --card: #f8f8f1;                  /* = surface-raised (no Card component; floating layers only) */
+  --card: #fbfbf7;                  /* = surface-raised (no Card component; floating layers and fields only) */
   --card-foreground: #1b241f;
-  --popover: #f8f8f1;
+  --popover: #fbfbf7;
   --popover-foreground: #1b241f;
-  --primary: #1b674c;               /* ledger-rule green: links, primary button, focus ring, slider fill */
+  --primary: #1b674c;               /* green: links, primary button, focus ring, slider fill */
   --primary-foreground: #f8f8f1;
-  --secondary: #e5e5d3;             /* = surface-sunken */
+  --secondary: #e9e9de;             /* = surface-sunken */
   --secondary-foreground: #1b241f;
-  --muted: #e5e5d3;                 /* = surface-sunken */
+  --muted: #e9e9de;                 /* = surface-sunken */
   --muted-foreground: #49534c;      /* secondary text, metadata, captions */
   --accent: #d6ebdc;                /* hover wash on ghost buttons and menu items, selected row tint */
   --accent-foreground: #1b241f;
   --destructive: #ae2e2a;           /* = data-negative */
-  --border: #d1d2c4;                /* decorative only: row dividers, table rules */
+  --border: #d6d6cb;                /* decorative only: row dividers, table rules */
   --input: #78847a;                 /* = border-strong: every control boundary */
   --ring: #1b674c;
   --chart-1: #1b241f;
   --chart-2: #2f62ac;
-  --chart-3: #945f0e;
+  --chart-3: #8a580c;
   --chart-4: #1b674c;
-  --chart-5: #676e68;
+  --chart-5: #616862;
   --radius: 0.5rem;
 
   /* site tokens */
   --text-subtle: #5d665f;           /* tertiary text: footnote numbers, axis ticks, timestamps */
   --border-strong: #78847a;         /* = --input */
-  --surface-raised: #f8f8f1;        /* = --card */
-  --surface-sunken: #e5e5d3;        /* = --muted */
+  --surface-raised: #fbfbf7;        /* = --card */
+  --surface-sunken: #e9e9de;        /* = --muted */
   --selection: #b4ddc3;
 
   /* data (plain hex for canvas) */
-  --series-1: #1b241f;              /* benchmark: buy & hold, agent A1 (ink) */
-  --series-2: #2f62ac;              /* blue pencil: the model / strategy, agent A2 */
-  --series-3: #945f0e;              /* ochre crayon: the visitor's own marks, agent A3 */
+  --series-1: #1b241f;              /* benchmark: buy and hold (ink) */
+  --series-2: #2f62ac;              /* blue: the model or strategy */
+  --series-3: #8a580c;              /* ochre: the visitor's own marks */
   --series-4: #1b674c;              /* fourth series only */
   --data-positive: #1b241f;         /* positive figures are ink (accounting convention) */
   --data-negative: #ae2e2a;         /* negative figures, always with a real minus sign */
-  --data-neutral: #676e68;          /* secondary series, reference lines */
-  --grid: #d9dace;                  /* gridlines (decorative) */
+  --data-neutral: #616862;          /* secondary series, reference lines */
+  --grid: #dedfd4;                  /* gridlines (decorative) */
   --annotation: #49534c;            /* annotation text, leader lines, the holdout split (dashed 4 4) */
 
   /* floating layers only (dialog, popover, select menu, toast, sheet, tooltip) */
   --elevation: 0 1px 2px oklch(0.25 0.016 160 / 0.06), 0 12px 32px -12px oklch(0.25 0.016 160 / 0.22);
   --overlay: oklch(0.25 0.016 160 / 0.35);
 
-  /* layout rhythm (plan §5); mobile-first, widened below */
+  /* layout rhythm; mobile first, widened below */
   --gutter: 20px;
   --grid-gap: 16px;
   --space-section: 64px;
@@ -89,16 +90,16 @@
   --accent-foreground: #eaeae1;
   --destructive: #f27d72;
   --border: #2f3833;
-  --input: #656f68;
+  --input: #6f7a72;
   --ring: #74d0aa;
   --chart-1: #eaeae1;
   --chart-2: #87b3f4;
   --chart-3: #e8b966;
   --chart-4: #74d0aa;
-  --chart-5: #818882;
+  --chart-5: #959c95;
 
   --text-subtle: #9ba099;
-  --border-strong: #656f68;
+  --border-strong: #6f7a72;
   --surface-raised: #1b221e;
   --surface-sunken: #0c120f;
   --selection: #1a533e;
@@ -109,7 +110,7 @@
   --series-4: #74d0aa;
   --data-positive: #eaeae1;
   --data-negative: #f27d72;
-  --data-neutral: #818882;
+  --data-neutral: #959c95;
   --grid: #28302c;
   --annotation: #b9bcb3;
 
@@ -214,12 +215,10 @@
 }
 
 /* =====================================================================
-   TYPE SCALE (plan §4). One mechanism: `type-*` utilities. Each sets size, line-height, width, weight and
-   tracking; mobile values first, desktop from 640px. Width uses plain `font-stretch: N%`: next/font's
-   @font-face for Archivo declares `font-stretch: 62% 125%`, so the percentage maps straight onto the wdth axis
-   (verified in the browser: an h1 measures 697px at 82% vs 810px at 100%). Don't use font-variation-settings
-   for width; it inherits and would override font-stretch on descendants.
-   Do not stack two type-* utilities on one element.
+   TYPE SCALE. Six sizes: display (home name only), h1, h2, h3/h4 (one size), body and lede, small/caption.
+   Each `type-*` utility sets size, line-height, width, weight and tracking; mobile first, desktop from 640px.
+   Width uses `font-stretch: N%` (next/font declares Archivo's wdth axis as `font-stretch: 62% 125%`).
+   Never stack two type-* utilities on one element.
    ===================================================================== */
 @utility type-display {
   font-size: 3rem;
@@ -234,38 +233,39 @@
   }
 }
 @utility type-h1 {
-  font-size: 2.5rem;
-  line-height: 1.08;
+  font-size: 2.25rem;
+  line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.015em;
   font-stretch: 82%;
   text-wrap: balance;
   @media (width >= 40rem) {
-    font-size: 4rem;
-    line-height: 1.04;
+    font-size: 3rem;
+    line-height: 1.06;
   }
 }
 @utility type-h2 {
-  font-size: 1.75rem;
-  line-height: 1.18;
+  font-size: 1.5rem;
+  line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.01em;
   font-stretch: 82%;
   text-wrap: balance;
   @media (width >= 40rem) {
-    font-size: 2.0625rem;
-    line-height: 1.15;
+    font-size: 1.75rem;
+    line-height: 1.18;
   }
 }
+/* h3 and h4 share one size (21px desktop): case titles, chapter subheads, figure titles, row titles. */
 @utility type-h3 {
-  font-size: 1.4375rem;
-  line-height: 1.25;
+  font-size: 1.1875rem;
+  line-height: 1.35;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
   font-stretch: 100%;
   text-wrap: balance;
   @media (width >= 40rem) {
-    font-size: 1.625rem;
+    font-size: 1.3125rem;
   }
 }
 @utility type-h4 {
@@ -279,6 +279,7 @@
     font-size: 1.3125rem;
   }
 }
+/* Lede: only directly under an h1. */
 @utility type-lede {
   font-size: 1.1875rem;
   line-height: 1.5;
@@ -301,11 +302,14 @@
   }
 }
 @utility type-small {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   font-weight: 500;
   letter-spacing: 0;
   font-stretch: 100%;
+  @media (width >= 40rem) {
+    font-size: 0.875rem;
+  }
 }
 @utility type-caption {
   font-size: 0.8125rem;
@@ -318,7 +322,7 @@
     font-size: 0.875rem;
   }
 }
-/* figure-lg: headline numbers in a fact row */
+/* Headline numbers in a case-study fact row (the only place for this size). */
 @utility type-figure {
   font-size: 2.5rem;
   line-height: 1;
@@ -330,7 +334,7 @@
     font-size: 3.25rem;
   }
 }
-/* figure-sm: an emphasised figure inside running text (keeps the surrounding size) */
+/* An emphasised figure inside running text (keeps the surrounding size). */
 @utility type-figure-sm {
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
@@ -341,7 +345,7 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Prose link (plan §4 rule 10). Used by <TextLink>, <ExternalLink> and inside .prose. */
+/* Prose link: green, 1px underline at 40%, full and 2px on hover. Used by TextLink, ExternalLink and Prose. */
 @utility link {
   color: var(--primary);
   text-decoration-line: underline;
@@ -354,13 +358,20 @@
     text-decoration-thickness: 2px;
   }
 }
-/* Navigation / footer link: no underline, muted, hover to full ink. */
+/* Navigation and footer link: muted, no underline, ink on hover; the current page is ink with a green rule. */
 @utility nav-link {
   color: var(--muted-foreground);
   text-decoration-line: none;
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
   transition: color 120ms ease-out;
-  &:hover {
+  &:hover,
+  &[aria-current="page"] {
     color: var(--foreground);
+  }
+  &[aria-current="page"] {
+    text-decoration-line: underline;
   }
 }
 
@@ -425,58 +436,68 @@
     background-color: var(--selection);
     color: var(--foreground);
   }
-  /* The one focus style, site-wide (plan §6). Components must not remove it. */
+  /* The one focus style, site-wide. Components must not remove it from controls. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* Programmatic focus targets (main, headings, notes: tabindex="-1", no role) are not controls: no ring. */
+  :where(main, section, article, header, div, figure, h1, h2, h3, h4, p, ol, ul, li, dl)[tabindex="-1"]:not([role]):focus-visible,
+  [role="dialog"][tabindex="-1"]:focus-visible {
+    outline: none;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   summary {
     cursor: pointer;
   }
-  :target {
-    scroll-margin-top: 24px;
+  /* In-page and cross-page anchors land with a little air above the target (the header is not sticky). */
+  [id] {
+    scroll-margin-top: 1.5rem;
   }
 }
 
-/* Long-form text: paragraph rhythm, lists and links. Wrap a run of prose in <Prose> (src/components/content). */
-@layer components {
-  .prose {
-    max-width: var(--container-measure);
+/* =====================================================================
+   MOTION. One system: page changes cross-fade <main> (React <ViewTransition default="page-fade"> in the root
+   layout), the theme switch cross-fades the whole page (src/components/site/theme.tsx adds html.theme-fade),
+   floating layers fade without travel (src/components/ui). Header and footer never move. Nothing animates on
+   scroll. Reduced motion turns all of it off.
+   ===================================================================== */
+::view-transition {
+  pointer-events: none;
+}
+/* Page navigation: the root (header, footer, ground) swaps instantly; only <main> fades. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(.page-fade) {
+  animation: none;
+}
+::view-transition-old(.page-fade) {
+  animation: 120ms ease-out both vt-fade-out;
+}
+::view-transition-new(.page-fade) {
+  animation: 160ms ease-out 40ms both vt-fade-in;
+}
+/* Theme switch: the whole page cross-fades once. */
+html.theme-fade::view-transition-old(root) {
+  animation: 150ms ease-out both vt-fade-out;
+}
+html.theme-fade::view-transition-new(root) {
+  animation: 150ms ease-out both vt-fade-in;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
   }
-  .prose > * + * {
-    margin-top: 1rem;
-  }
-  .prose > :is(h3, h4) {
-    margin-top: 2rem;
-  }
-  .prose > :is(h3, h4) + * {
-    margin-top: 0.5rem;
-  }
-  .prose a:not([data-slot]) {
-    @apply link;
-  }
-  .prose ul {
-    list-style: disc;
-    padding-left: 1.25em;
-  }
-  .prose ol {
-    list-style: decimal;
-    padding-left: 1.5em;
-  }
-  .prose li + li {
-    margin-top: 0.5rem;
-  }
-  .prose li::marker {
-    color: var(--text-subtle);
-  }
-  .prose em {
-    font-style: italic;
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
   }
 }
 
-/* Motion: with reduced motion, nothing moves. Floating layers fade in 80ms without travel; spinners keep turning. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -486,15 +507,10 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  [data-slot="dialog-content"],
-  [data-slot="sheet-content"] {
-    --tw-enter-translate-y: 0 !important;
-    --tw-exit-translate-y: 0 !important;
-    animation-duration: 80ms !important;
-  }
-  .animate-spin {
-    animation-duration: 900ms !important;
-    animation-iteration-count: infinite !important;
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
@@ -519,7 +535,7 @@
     --border-strong: #666;
     --series-1: #000;
     --series-2: #2f62ac;
-    --series-3: #945f0e;
+    --series-3: #8a580c;
     --data-positive: #000;
     --data-negative: #ae2e2a;
     --grid: #ddd;

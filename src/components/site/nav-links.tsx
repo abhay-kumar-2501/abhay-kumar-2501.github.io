@@ -12,8 +12,8 @@ export function isCurrent(pathname: string, href: string) {
 }
 
 /**
- * Primary nav links with the current-page state (ink + 2px green underline 6px below the baseline).
- * `size="lg"` is the mobile menu's h3-size column.
+ * Primary nav links. States come from the `nav-link` utility: muted, ink on hover, and the current page ink with
+ * a 2px green underline 6px below the baseline. `size="lg"` is the mobile menu's column.
  */
 export function NavLinks({ size = "sm", onNavigate }: { size?: "sm" | "lg"; onNavigate?: () => void }) {
   const pathname = usePathname() ?? "/";
@@ -27,10 +27,7 @@ export function NavLinks({ size = "sm", onNavigate }: { size?: "sm" | "lg"; onNa
               href={item.href}
               aria-current={current ? "page" : undefined}
               onClick={onNavigate}
-              className={cn(
-                "nav-link rounded-sm decoration-primary decoration-2 underline-offset-[6px] aria-[current=page]:text-foreground aria-[current=page]:underline",
-                size === "sm" ? "type-small" : "flex py-2 type-h3"
-              )}
+              className={cn("nav-link rounded-sm", size === "sm" ? "type-small" : "flex py-2 type-h3")}
             >
               {item.label}
             </Link>

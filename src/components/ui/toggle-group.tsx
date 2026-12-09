@@ -7,7 +7,7 @@ import { toggleVariants } from "@/components/ui/toggle"
 import { cn } from "@/lib/utils"
 
 /**
- * Segmented control (plan §6; Fig. 1's four steps, Fig. 2's view switch). A sunken 4px-radius track with 2px
+ * Segmented control. A sunken 4px-radius track with 2px
  * padding; items are 32px, small 500, muted; the selected item is raised, ink, with a 1px border-strong outline.
  * No sliding pill. Arrow keys move between items (Radix roving focus).
  *

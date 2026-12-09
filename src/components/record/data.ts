@@ -5,9 +5,8 @@
  */
 import type { ToolId } from "@/lib/tools";
 
-export type Site =
-  | { kind: "live"; id: "thon" | "smeal"; name: string }
-  | { kind: "external"; url: string; name: string };
+/** The organisation's own website (opens in a new tab). */
+export type Site = { url: string; name: string };
 
 export type ToolLine = { tool: ToolId; name: string; text: string };
 
@@ -31,8 +30,6 @@ export type Entry = {
   /** Muted context line after the bullets (old li.note). */
   note?: string;
   tools?: readonly ToolLine[];
-  /** A figure from the old entry's big number that the bullets do not already state. */
-  meta?: string;
   link?: { href: string; label: string };
   site?: Site;
 };
@@ -53,7 +50,6 @@ export const ENTRIES: readonly Entry[] = [
       "Trained 25+ new hires by standardizing onboarding: service, food safety and POS.",
     ],
     site: {
-      kind: "external",
       url: "https://liveon.psu.edu/university-park/dining",
       name: "Penn State Auxiliary & Business Services",
     },
@@ -74,7 +70,7 @@ export const ENTRIES: readonly Entry[] = [
       "Supported engagement for 700+ dancers.",
     ],
     note: "Context: the $17.7M is THON 2025’s total, raised by the whole organization. My part was one Dancer Relations committee, and its administrative side.",
-    site: { kind: "live", id: "thon", name: "Penn State THON" },
+    site: { url: "https://thon.org/", name: "Penn State THON" },
   },
   {
     id: "r-nmaa",
@@ -110,7 +106,7 @@ export const ENTRIES: readonly Entry[] = [
     bullets: [
       "With a teammate, tested whether daily sentiment from ~6.5M news stories predicts next-day S&P 500 returns, in Python.",
       "Built a 15-feature Elastic Net (LASSO and Ridge penalties combined), tuned with time-series cross-validation.",
-      "On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy-and-hold. What looked like skill early on was noise. I trust the holdout now.",
+      "On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy-and-hold. What looked like skill early on was noise; the holdout is the result.",
     ],
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
@@ -128,9 +124,8 @@ export const ENTRIES: readonly Entry[] = [
       "Implemented pricing and market rules to evaluate agent decisions under information asymmetry.",
       "Took results to faculty and revised the design across 20+ trials.",
     ],
-    meta: "4 AI agents",
     link: { href: "/work/agents", label: "Read the case study" },
-    site: { kind: "live", id: "smeal", name: "Smeal College of Business" },
+    site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
   },
   {
     id: "r-shipped",
@@ -163,7 +158,7 @@ export const ENTRIES: readonly Entry[] = [
     org: "Learning Edge Academic Program",
     role: "LEAP Mentor",
     bullets: ["Mentored ~70 of 2,500 first-year students.", "Ran weekly study groups alongside instructors and staff."],
-    site: { kind: "external", url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program" },
+    site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program" },
   },
 ];
 
@@ -173,16 +168,8 @@ export const HONORS = [
   "Campus Dining Leadership Award",
 ] as const;
 
-/** Old Note 2 table. PowerPoint: the résumé lists it with no scope (public/resume.pdf), so the cell stays empty ("—"). */
-export const SKILLS: readonly { tool: string; scope: string | null }[] = [
-  { tool: "Excel", scope: "modeling, pivots" },
-  { tool: "Python", scope: "pandas, scikit-learn" },
-  { tool: "SQL", scope: "basic" },
-  { tool: "PowerPoint", scope: null },
-  { tool: "Bloomberg", scope: "familiar" },
-];
-
-export const ALSO = [
-  { title: "Consultant Training Program, Smeal", text: "Case structuring: framing a problem and testing a hypothesis." },
-  { title: "Happy Valley Communications", text: "Marketing research for a client, on a team of five." },
-] as const;
+/**
+ * Skills as one line, in the résumé's order and wording (public/resume.pdf). PowerPoint has no stated scope there,
+ * so it has no parentheses here.
+ */
+export const SKILLS = "Excel (modeling, pivots), Python (pandas, scikit-learn), SQL (basic), PowerPoint, Bloomberg (familiar).";

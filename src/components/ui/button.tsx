@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Button (plan §6). Three variants only:
+ * Button. Three variants only:
  * - primary: green fill, one per view at most ("Check my line", "Download résumé (PDF)").
  * - outline: 1px border-strong, transparent.
  * - ghost: the text button. Green label, underline on hover, 32px tall with a 40px hit area

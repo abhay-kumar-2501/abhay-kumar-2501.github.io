@@ -33,6 +33,22 @@ function applyTheme(theme: Theme) {
   document.documentElement.setAttribute("data-theme", theme);
 }
 
+/**
+ * A user-initiated switch cross-fades the whole page once (150ms, CSS in globals.css under html.theme-fade).
+ * Instant when the browser has no View Transitions or the visitor prefers reduced motion.
+ */
+function applyThemeWithFade(theme: Theme) {
+  const root = document.documentElement;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || typeof document.startViewTransition !== "function") {
+    applyTheme(theme);
+    return;
+  }
+  root.classList.add("theme-fade");
+  const vt = document.startViewTransition(() => applyTheme(theme));
+  vt.finished.finally(() => root.classList.remove("theme-fade"));
+}
+
 function persistTheme(theme: Theme) {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -64,7 +80,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = useSyncExternalStore(subscribe, readTheme, getServerSnapshot);
 
   const setTheme = useCallback((next: Theme) => {
-    applyTheme(next);
+    applyThemeWithFade(next);
     persistTheme(next);
   }, []);
 
@@ -84,8 +100,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  // theme-color meta + a window event for non-React listeners (canvas widgets).
+  // theme-color meta + a window event for non-React listeners (canvas widgets). The hydration pass renders the
+  // server snapshot ("light") even when the page is dark; skip it so listeners only ever hear the real theme.
   useEffect(() => {
+    if (theme !== readTheme()) return;
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement("meta");
@@ -107,8 +125,9 @@ export function useTheme(): ThemeContextValue {
 }
 
 /**
- * Header theme switch (plan §6): ghost icon button, Moon while light is active, Sun while dark is active,
- * label and tooltip name the action. The swap is instant.
+ * Header theme switch: ghost icon button, Moon while light is active, Sun while dark is active; label and
+ * tooltip name the action. The icon is chosen by CSS from <html data-theme>, so it is right from the first frame
+ * (the label follows right after hydration).
  */
 export function ThemeButton({ className }: { className?: string }) {
   const { theme, toggleTheme } = useTheme();
@@ -116,11 +135,9 @@ export function ThemeButton({ className }: { className?: string }) {
   return (
     <IconTooltip label={label}>
       <Button variant="ghost" size="icon" aria-label={label} onClick={toggleTheme} className={className}>
-        {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
+        <Moon aria-hidden className="[[data-theme=dark]_&]:hidden" />
+        <Sun aria-hidden className="hidden [[data-theme=dark]_&]:block" />
       </Button>
     </IconTooltip>
   );
 }
-
-/** @deprecated Use ThemeButton. */
-export const ThemeToggle = ThemeButton;

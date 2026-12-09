@@ -6,9 +6,10 @@ import { Slider as SliderPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Slider (plan §6): 4px sunken track with a 1px border-strong outline, green range, 18px raised thumb with a
+ * Slider: 4px sunken track with a 1px border-strong outline, green range, 18px raised thumb with a
  * 2px green border. The focus ring sits on the thumb. Always give it an accessible name (aria-label or
- * aria-labelledby) and, for formatted values, aria-valuetext — or use <SliderField>.
+ * aria-labelledby) and, for formatted values, aria-valuetext, or use <SliderField>. aria-label, aria-labelledby,
+ * aria-describedby and aria-valuetext are moved to the focusable thumb.
  */
 function Slider({
   className,
@@ -25,6 +26,7 @@ function Slider({
   const thumbLabel = props["aria-label"]
   const thumbLabelledBy = props["aria-labelledby"]
   const thumbValueText = props["aria-valuetext"]
+  const thumbDescribedBy = props["aria-describedby"]
 
   return (
     <SliderPrimitive.Root
@@ -41,6 +43,7 @@ function Slider({
       aria-label={undefined}
       aria-labelledby={undefined}
       aria-valuetext={undefined}
+      aria-describedby={undefined}
     >
       <SliderPrimitive.Track
         data-slot="slider-track"
@@ -55,6 +58,7 @@ function Slider({
           aria-label={thumbLabel}
           aria-labelledby={thumbLabelledBy}
           aria-valuetext={thumbValueText}
+          aria-describedby={thumbDescribedBy}
           className="relative block size-[18px] shrink-0 cursor-grab rounded-full border-2 border-primary bg-raised transition-colors duration-120 after:absolute after:-inset-3 active:cursor-grabbing data-disabled:cursor-not-allowed"
         />
       ))}

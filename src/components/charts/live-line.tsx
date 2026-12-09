@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -40,6 +41,14 @@ import { useReducedMotion } from "./use-reduced-motion";
  *   The crosshair line and dots still draw.
  * - Liveline's series toggle chips (DOM buttons it adds above multi-series charts) are hidden; legends are the
  *   caller's job, in DOM, with real text.
+ * - Touch: Liveline cancels every one-finger touchmove (a non-passive listener on its container that always calls
+ *   preventDefault), which blocks page scrolling on phones. The plot box has `touch-action: pan-y` and a
+ *   capture-phase touch listener on an ancestor of Liveline's container: a gesture that starts out mostly
+ *   vertical is stopped there (stopPropagation), so Liveline's handler never runs, nothing calls preventDefault
+ *   and the page scrolls; a horizontal drag passes through and scrubs as before.
+ * - Still frames: `capture()` (via ref) copies the canvas into a still canvas shown while Liveline is unmounted,
+ *   so a finished chart costs nothing per frame. When Liveline mounts again the still stays underneath until
+ *   the fresh instance has finished its fade-in.
  * - Accessibility (Liveline has none): role="img" + aria-label on the plot, plus an optional visually hidden
  *   description (a summary or a <table> of the plotted data).
  *
@@ -66,6 +75,11 @@ export type LiveLineHandle = {
   clearScrub: () => void;
   /** Width of the plot container in px (0 before mount). */
   width: () => number;
+  /**
+   * Copy the current frame into a still canvas kept in the same box, so the caller can unmount Liveline (stop
+   * its draw loop) while the chart looks exactly the same. Returns false if there was nothing to copy.
+   */
+  capture: () => boolean;
 };
 
 export type LiveLineProps = {
@@ -110,6 +124,9 @@ const LIVELINE_CSS = `
 .ak-liveline > div:not(:last-child) { display: none !important; }
 .ak-liveline span { font-family: inherit !important; }
 `;
+
+/** Liveline fades a fresh chart in (chartReveal, lerp 0.09 per frame): about a second to settle. */
+export const LIVELINE_REVEAL_MS = 1200;
 
 function resolveColor(color: string, colors: ChartColors): string {
   return color.startsWith("--") ? (colors[color as ChartToken] ?? color) : color;
@@ -170,12 +187,66 @@ export function LiveLine({
     if (!el) return;
     const ff = getComputedStyle(el).fontFamily;
     if (ff && ff !== fontFamily) setFontFamily(ff);
-    const canvas = el.querySelector("canvas");
+    const canvas = el.querySelector<HTMLCanvasElement>("canvas:not([data-still])");
     if (!canvas) return;
     return adaptLivelineCanvas(canvas, () => adapterOpts.current);
   }, [mounted, instanceKey, fontFamily]);
 
-  const container = () => plotRef.current?.querySelector("canvas")?.parentElement ?? null;
+  const container = () => plotRef.current?.querySelector("canvas:not([data-still])")?.parentElement ?? null;
+
+  /* Touch: let vertical swipes scroll the page (see the header). */
+  useEffect(() => {
+    const el = plotRef.current;
+    if (!el) return;
+    let start: { x: number; y: number } | null = null;
+    let vertical: boolean | null = null;
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      vertical = null;
+      // Liveline's touchstart only places the crosshair; wait until the direction is known.
+      e.stopPropagation();
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!start || e.touches.length !== 1) return;
+      if (vertical === null) {
+        const dx = Math.abs(e.touches[0].clientX - start.x);
+        const dy = Math.abs(e.touches[0].clientY - start.y);
+        if (dx < 4 && dy < 4) {
+          e.stopPropagation();
+          return;
+        }
+        vertical = dy > dx;
+      }
+      if (vertical) e.stopPropagation();
+    };
+    const onEnd = () => {
+      start = null;
+      vertical = null;
+    };
+    const opts = { capture: true, passive: true } as const;
+    el.addEventListener("touchstart", onStart, opts);
+    el.addEventListener("touchmove", onMove, opts);
+    el.addEventListener("touchend", onEnd, opts);
+    el.addEventListener("touchcancel", onEnd, opts);
+    return () => {
+      el.removeEventListener("touchstart", onStart, opts);
+      el.removeEventListener("touchmove", onMove, opts);
+      el.removeEventListener("touchend", onEnd, opts);
+      el.removeEventListener("touchcancel", onEnd, opts);
+    };
+  }, []);
+
+  /* Still frame: shown while Liveline is unmounted. It sits under Liveline's (transparent) canvas, so while a
+     fresh instance runs its ~1 s fade-in reveal the chart looks unchanged; then the still is hidden. */
+  const stillRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!mounted) return;
+    const t = window.setTimeout(() => {
+      if (stillRef.current) stillRef.current.style.visibility = "hidden";
+    }, LIVELINE_REVEAL_MS);
+    return () => window.clearTimeout(t);
+  }, [mounted, instanceKey]);
 
   useImperativeHandle(
     ref,
@@ -191,6 +262,19 @@ export function LiveLine({
       },
       width() {
         return plotRef.current?.getBoundingClientRect().width ?? 0;
+      },
+      capture() {
+        const src = plotRef.current?.querySelector<HTMLCanvasElement>("canvas:not([data-still])");
+        const dst = stillRef.current;
+        if (!src || !dst || !src.width || !src.height) return false;
+        dst.width = src.width;
+        dst.height = src.height;
+        const ctx = dst.getContext("2d");
+        if (!ctx) return false;
+        ctx.clearRect(0, 0, dst.width, dst.height);
+        ctx.drawImage(src, 0, 0);
+        dst.style.visibility = "visible";
+        return true;
       },
     }),
     [],
@@ -210,9 +294,16 @@ export function LiveLine({
         ref={plotRef}
         role="img"
         aria-label={ariaLabel}
-        className="relative"
+        className="relative touch-pan-y"
         style={{ height }}
       >
+        <canvas
+          ref={stillRef}
+          data-still
+          aria-hidden
+          className="pointer-events-none absolute inset-0 size-full"
+          style={{ visibility: "hidden" }}
+        />
         <div className="ak-liveline absolute inset-0">
         {mounted ? (
           <Liveline

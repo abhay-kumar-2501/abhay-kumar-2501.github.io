@@ -1,5 +1,0 @@
-/* Fidgets (fidget.js): throwable ticker */
-.ticker.is-throw { cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.ticker.is-throw a { -webkit-user-drag: none; cursor: inherit; }
-.ticker.is-grabbing, .ticker.is-grabbing a { cursor: grabbing; }
-.ticker.is-held .ticker-track { animation: none; }

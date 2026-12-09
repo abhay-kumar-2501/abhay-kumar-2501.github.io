@@ -6,8 +6,8 @@ import { Popover as PopoverPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Popover (plan §6): footnotes. Raised surface, 8px radius, floating shadow, caption text, max 360px wide,
- * opacity-only 120ms. For footnote markers use <FootnoteRef> from src/components/content, not this directly.
+ * Popover: footnotes. Raised surface, 8px radius, floating shadow, caption text, max 360px wide,
+ * fades in 120ms, out 100ms. For footnote markers use <FootnoteRef> from src/components/content, not this directly.
  */
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
@@ -40,7 +40,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          "z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2 rounded-lg bg-raised p-4 type-caption text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-120 focus-visible:outline-none",
+          "z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2 rounded-lg bg-raised p-4 type-caption text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100",
           className
         )}
         {...props}

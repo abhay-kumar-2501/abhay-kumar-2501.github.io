@@ -3,9 +3,10 @@ import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A page section (plan §5): 96px above (64px mobile), h2 (28ch), an optional one-sentence sub in muted, then
- * 24px to the content. Sections are separated by space only, never by rules.
- * `<Section title="Selected work" sub="Two questions, written up in full.">…</Section>`
+ * A page section: 96px above (64px mobile), h2 (28ch), then 24px to the content. Sections are separated by
+ * space only, never by rules. `sub` is rare: use it only for a fact the heading cannot carry
+ * ("Available on request."), never for a tagline that restates the heading.
+ * `<Section title="Selected work" id="work">…</Section>`
  */
 export function Section({
   title,
@@ -15,6 +16,7 @@ export function Section({
   className,
 }: {
   title: ReactNode;
+  /** Optional factual note under the heading. Not a tagline. */
   sub?: ReactNode;
   /** Anchor id for the section (links like /record#education). */
   id?: string;

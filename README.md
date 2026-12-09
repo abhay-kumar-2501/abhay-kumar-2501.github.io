@@ -1,4 +1,4 @@
-# abhay-kumar — personal site
+# abhay-kumar: personal site
 
 Personal site for Abhay Kumar (Penn State, B.S. Finance and B.S. Economics), live at https://abhay-kumar.com.
 
@@ -17,16 +17,20 @@ Built with Next.js as a static export. Every push to `main` is built and deploye
 | `/colophon` | `src/app/colophon/page.tsx` |
 
 Conventions for anyone editing the code are in `AGENTS.md`. The root `*.html`, `work/*.html` and `assets/` are the
-old static site, kept as the content source; they are not deployed.
+old static site, kept for reference only; they are not deployed.
 
 ## Run locally
 ```bash
 npm install
 npm run dev
 ```
-Then open http://localhost:3000. `npm run build` writes the deployable site to `out/`; `npm run serve:out` serves it.
+Then open http://localhost:3000. `npm run build` writes the deployable site to `out/` (and fails on a CSP problem
+or an em dash in page output); `npm run serve:out` serves it. `npm run lint` and `npm run typecheck` run in CI on
+every pull request.
 
 ## Updating content
-- Résumé: replace `public/resume.pdf`. The old link (`/assets/docs/Abhay_Kumar_Resume.pdf`) is copied from it at build time.
+- Résumé: replace `public/resume.pdf`. The old link (`/assets/docs/Abhay_Kumar_Resume.pdf`) is copied from it at build time,
+  as are `/assets/og.png` and `/assets/favicon.svg` for old link previews.
+- Favicon, apple-touch-icon and share image: `node scripts/brand-assets.mjs` (see the comment at its top).
 - Email, LinkedIn and the résumé label: `src/lib/site.ts`.
 - Tools (names, links, live windows): `src/lib/tools.ts`.

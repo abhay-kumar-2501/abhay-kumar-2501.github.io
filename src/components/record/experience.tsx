@@ -1,8 +1,4 @@
-import { ExternalLink } from "@/components/content/links";
-import { TextLink } from "@/components/content/links";
-import { LiveButton, TryToolButton } from "@/components/site/live-window";
-import { LIVE_PAGES } from "@/lib/tools";
-import { cn } from "@/lib/utils";
+import { ExternalLink, TextLink } from "@/components/content/links";
 
 import { ENTRIES, type Entry, type Site } from "./data";
 
@@ -13,23 +9,10 @@ import { ENTRIES, type Entry, type Site } from "./data";
  */
 
 function SiteLink({ site }: { site: Site }) {
-  if (site.kind === "external") {
-    return (
-      <ExternalLink href={site.url} className="type-small" aria-label={`${site.name} website`}>
-        Open site
-      </ExternalLink>
-    );
-  }
-  const page = LIVE_PAGES.find((p) => p.id === site.id);
-  if (!page) return null;
   return (
-    <LiveButton
-      request={{ title: page.title, url: page.url, openUrl: page.openUrl, note: page.note }}
-      aria-label={`Open the ${site.name} website here, in a live window`}
-      className="-ml-1"
-    >
-      Open site
-    </LiveButton>
+    <ExternalLink href={site.url} className="type-small">
+      Open site<span className="sr-only">: {site.name}</span>
+    </ExternalLink>
   );
 }
 
@@ -62,25 +45,19 @@ function EntryRow({ e }: { e: Entry }) {
         )}
 
         {e.tools && (
-          <ul className="mt-3 divide-y divide-border border-y border-border">
+          <ul className="mt-3 max-w-measure divide-y divide-border border-y border-border">
             {e.tools.map((t) => (
-              <li key={t.tool} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-                <p className="max-w-measure">
-                  <span className="font-semibold">{t.name}</span>: {t.text}
-                </p>
-                <span data-print="hide" className="-ml-1 shrink-0 sm:ml-0">
-                  <TryToolButton toolId={t.tool} />
-                </span>
+              <li key={t.tool} className="py-3">
+                <span className="font-semibold">{t.name}</span>: {t.text}
               </li>
             ))}
           </ul>
         )}
 
         {e.note && <p className="mt-3 max-w-measure type-small text-muted-foreground">{e.note}</p>}
-        {e.meta && <p className="mt-3 tabular type-small text-muted-foreground">{e.meta}</p>}
 
         {e.link && (
-          <p className={cn("mt-3 type-small")}>
+          <p className="mt-3 type-small">
             <TextLink href={e.link.href}>{e.link.label}</TextLink>
           </p>
         )}

@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import { DownloadSimple, EnvelopeSimple, GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 
-import { LocalTime } from "@/components/about/local-time";
 import { MusicPlayer } from "@/components/about/music-player";
-import { RouteSketch } from "@/components/about/route-sketch";
 import { ToolLink } from "@/components/about/tool-link";
 import { DefinitionList, ExternalLink, PageHeader, Prose, Section, TextLink } from "@/components/content";
 import { CopyEmailButton } from "@/components/site/copy-email";
@@ -17,7 +15,7 @@ import { toolById } from "@/lib/tools";
 export const metadata = pageMetadata({
   title: pageTitle("About"),
   description:
-    "About Abhay Kumar, a Penn State finance and economics student who likes questions he can test — and how to ask him one.",
+    "About Abhay Kumar, a Penn State finance and economics student who likes questions he can test, and how to ask him one.",
   path: "/about",
 });
 
@@ -37,9 +35,10 @@ function Line({ children }: { children: ReactNode }) {
 export default function Page() {
   return (
     <>
+      {/* Portrait slot: when a photo is supplied, place it beside the header (columns 9-12, 4:5). Nothing is rendered until then. */}
       <PageHeader
         title="About"
-        lede="Hi — I’m Abhay. Thanks for reading this far. The other pages are about the work. This one is about me, and how to reach me."
+        lede="I’m Abhay. The other pages are about the work; this one is about me and how to reach me."
       />
 
       <section aria-labelledby="questions-first" className="mt-16">
@@ -84,8 +83,7 @@ export default function Page() {
               value: (
                 <>
                   <Line>A lot of systems that all have to work at once. I built a simulator to understand them.</Line>
-                  <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
-                    <RouteSketch />
+                  <div className="mt-4">
                     {flightDeck && (
                       <LiveButton
                         request={{
@@ -105,10 +103,6 @@ export default function Page() {
             },
             { label: "Soccer", value: <Line>Ninety minutes of getting into position for a handful of chances.</Line> },
             {
-              label: "Chipotle",
-              value: <Line>Same order every time. I’ve stopped pretending I’ll try something new.</Line>,
-            },
-            {
               label: "The Weeknd",
               value: (
                 <>
@@ -121,7 +115,7 @@ export default function Page() {
               label: "Volunteering",
               value: (
                 <Line>
-                  Tax returns at VITA, weekly study groups at LEAP. An hour spent helping early tends to keep paying off.
+                  Tax returns at VITA, weekly study groups at LEAP.
                 </Line>
               ),
             },
@@ -154,10 +148,7 @@ export default function Page() {
             {
               label: "Based in",
               value: (
-                <Line>
-                  {LOCATION}
-                  <LocalTime />
-                </Line>
+                <Line>{LOCATION}</Line>
               ),
             },
             {
@@ -165,10 +156,7 @@ export default function Page() {
               value: (
                 <>
                   <Line>Opportunities in finance, consulting and research, including internships</Line>
-                  <p className="mt-1 flex items-center gap-2 text-muted-foreground">
-                    <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
-                    Open to conversations and advice
-                  </p>
+                  <p className="mt-1 max-w-measure text-muted-foreground">Open to conversations and advice</p>
                 </>
               ),
             },
@@ -179,11 +167,10 @@ export default function Page() {
 
       <section id="contact" aria-labelledby="contact-title" className="mt-section">
         <h2 id="contact-title" className="max-w-h2 type-h2">
-          Ask me anything.
+          Contact
         </h2>
         <p className="mt-4 max-w-lede type-lede">
-          Or tell me where I’m wrong: about a model, a market or this site. I’ll probably have a few questions for you
-          too.
+          Questions are welcome, and so are corrections to a model, a market view or this site.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
           <a href={EMAIL_HREF} className="link inline-flex min-w-0 items-center gap-2 rounded-[2px] type-h3 break-all">

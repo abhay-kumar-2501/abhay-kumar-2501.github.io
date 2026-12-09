@@ -2,18 +2,21 @@
 
 /**
  * The live tool window: a dialog that frames one of the owner's tools (or THON / Smeal) in a sandboxed iframe.
- * Ported from assets/js/live-dialog.js. URL policy lives in src/lib/tools.ts (resolveLiveTarget).
+ * URL policy lives in src/lib/tools.ts (resolveLiveTarget).
  *
  * - The iframe exists only while the window is open: it is rendered from `open` state, not from the dialog's
  *   presence, so it is removed the moment the window closes (even while the close animation runs).
  * - Each open and each reload bumps a counter that keys the iframe, so a quick close-and-reopen or a reload can
  *   never leave a stale frame or a stale loading state (the old code's race guard, made structural).
- * - Focus returns to the opener (the element passed in, else whatever had focus when the window opened).
+ * - Focus returns to the opener (the element passed in, else whatever had focus when the window opened), or to
+ *   <main> when the opener is gone.
+ * - Any route change (links, Back/Forward) closes the window, so nothing is left open on the next page.
  */
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { AppWindow, ArrowClockwise, ArrowSquareOut, CircleNotch, LockSimple, X } from "@phosphor-icons/react";
+import { AppWindow, ArrowClockwise, ArrowUpRight, ArrowSquareOut, CircleNotch, LockSimple, X } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
@@ -48,6 +51,15 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
   const [slowKey, setSlowKey] = React.useState(-1);
   const openerRef = React.useRef<HTMLElement | null>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+
+  // A route change (including browser Back/Forward) closes the window. Adjusting state during render when the
+  // pathname changes is React's recommended pattern for "reset on prop change" (no effect, no extra frame).
+  const [lastPath, setLastPath] = React.useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    if (state.open) setState((s) => ({ ...s, open: false }));
+  }
 
   const show = React.useCallback((target: LiveTarget, opener: Opener) => {
     const active = typeof document !== "undefined" ? document.activeElement : null;
@@ -116,24 +128,21 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
                 const el = openerRef.current;
-                if (el && el.isConnected) el.focus();
+                if (el && el.isConnected && el.getClientRects().length > 0) el.focus();
+                else document.getElementById("main")?.focus({ preventScroll: true });
               }}
               className={cn(
                 "fixed top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden outline-none",
-                "h-dvh w-screen rounded-none bg-card text-card-foreground",
-                "sm:h-[min(820px,calc(100dvh-48px))] sm:w-[min(1200px,calc(100vw-48px))] sm:rounded-[12px] sm:border sm:border-border",
-                "shadow-[0_1px_2px_oklch(0.25_0.016_160/0.06),0_12px_32px_-12px_oklch(0.25_0.016_160/0.22)]",
-                "dark:shadow-[0_0_0_1px_oklch(0.33_0.014_160),0_16px_40px_-12px_oklch(0_0_0/0.55)]",
-                // Motion (design plan §8): open 180 ms ease-out, opacity + 8px rise; close 120 ms ease-in.
-                "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 data-[state=open]:duration-180 data-[state=open]:ease-out",
-                "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=closed]:duration-120 data-[state=closed]:ease-in",
-                // Reduced motion: no translate, opacity only, 80 ms.
-                "motion-reduce:data-[state=open]:slide-in-from-bottom-0 motion-reduce:data-[state=closed]:slide-out-to-bottom-0 motion-reduce:data-[state=open]:duration-80 motion-reduce:data-[state=closed]:duration-80",
+                "h-dvh w-screen rounded-none bg-raised text-foreground shadow-float",
+                "sm:h-[min(820px,calc(100dvh-48px))] sm:w-[min(1200px,calc(100vw-48px))] sm:rounded-xl sm:border sm:border-border",
+                // Same motion as every floating layer: fade only, 120ms in, 100ms out.
+                "data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-open:ease-out",
+                "data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100 data-closed:ease-in",
               )}
             >
               <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4">
-                <DialogTitle className="shrink-0 truncate text-sm leading-none font-semibold">{target.title}</DialogTitle>
-                <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-sm bg-muted px-2 text-sm text-muted-foreground">
+                <DialogTitle className="max-w-[40%] shrink-0 truncate type-small font-semibold">{target.title}</DialogTitle>
+                <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-sm bg-sunken px-2 type-small font-normal text-muted-foreground">
                   <LockSimple size={14} aria-hidden="true" className="shrink-0" />
                   <span className="sr-only">Address: </span>
                   <span className="truncate" translate="no">
@@ -153,7 +162,7 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
                 </DialogPrimitive.Close>
               </div>
 
-              <DialogDescription className={cn("shrink-0 border-b border-border px-4 py-2 text-sm text-muted-foreground", !target.note && "sr-only")}>
+              <DialogDescription className={cn("shrink-0 border-b border-border px-4 py-2 type-caption text-muted-foreground", !target.note && "sr-only")}>
                 {target.note ? (
                   <>
                     {target.note} If it stalls,{" "}
@@ -161,11 +170,11 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
                       href={target.openUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary underline underline-offset-[0.2em]"
+                      className="link rounded-[2px]"
                     >
                       open it in a new tab
                     </a>
-                    .
+                    <span className="sr-only"> (opens in a new tab)</span>.
                   </>
                 ) : (
                   `${target.title}, running live in a window on this page.`
@@ -174,8 +183,8 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
 
               <div className="relative min-h-0 flex-1 bg-background">
                 {loading && (
-                  <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                    <CircleNotch size={16} aria-hidden="true" className="animate-spin [animation-duration:900ms]" />
+                  <div className="absolute inset-0 flex items-center justify-center gap-2 type-small font-normal text-muted-foreground">
+                    <CircleNotch size={16} aria-hidden="true" className="animate-spin [animation-duration:900ms] motion-reduce:hidden" />
                     <span role="status">{status}</span>
                   </div>
                 )}
@@ -183,7 +192,7 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
                   <iframe
                     key={frameKey}
                     src={target.src}
-                    title={`${target.title} — live app`}
+                    title={`${target.title}, live app`}
                     loading="lazy"
                     referrerPolicy="strict-origin-when-cross-origin"
                     sandbox={target.sandbox}
@@ -231,7 +240,10 @@ function IconButton({ label, ariaLabel, href, children, ...props }: IconButtonPr
   );
 }
 
-/** "Try it here": opens a registry tool in the live window. */
+/**
+ * "Try it here": opens a registry tool in the live window. The only control with the AppWindow mark. The
+ * accessible name starts with the visible words (WCAG 2.5.3): "Try it here: MERIDIAN, in a live window".
+ */
 export function TryToolButton({
   toolId,
   className,
@@ -251,29 +263,33 @@ export function TryToolButton({
       type="button"
       variant="ghost"
       aria-haspopup="dialog"
-      aria-label={`Try ${tool.name} here, in a live window`}
       className={className}
       onClick={() => openTool(toolId, ref.current)}
     >
       <AppWindow size={16} aria-hidden="true" />
       {children ?? "Try it here"}
+      <span className="sr-only">: {tool.name}, in a live window</span>
     </Button>
   );
 }
 
 /**
- * Opens any live target (e.g. THON, Smeal) in the window. When resolveLiveTarget refuses the URL, it renders a
- * plain new-tab link instead (only for https URLs; anything else renders the label as text).
+ * Opens any live target (e.g. THON, Smeal) in the window. Label it "Try it here" (the AppWindow mark comes with
+ * `icon`, which only a "Try it here" label should use). When resolveLiveTarget refuses the URL, it renders a plain
+ * external link instead (only for https URLs; anything else renders the label as text).
  */
 export function LiveButton({
   request,
   children,
   className,
+  icon = false,
   "aria-label": ariaLabel,
 }: {
   request: LiveRequest;
   children: React.ReactNode;
   className?: string;
+  /** Show the AppWindow mark (only with the label "Try it here"). */
+  icon?: boolean;
   "aria-label"?: string;
 }) {
   const { openLive } = useLiveWindow();
@@ -289,8 +305,9 @@ export function LiveButton({
     }
     if (!safe) return <span className={className}>{children}</span>;
     return (
-      <a href={safe} target="_blank" rel="noopener noreferrer" className={cn("text-primary underline", className)}>
+      <a href={safe} target="_blank" rel="noopener noreferrer" className={cn("link rounded-[2px]", className)}>
         {children}
+        <ArrowUpRight aria-hidden className="ml-0.5 inline-block size-3.5 align-[-0.1em]" />
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     );
@@ -305,7 +322,7 @@ export function LiveButton({
       className={className}
       onClick={() => openLive({ ...request, opener: ref.current })}
     >
-      <AppWindow size={16} aria-hidden="true" />
+      {icon && <AppWindow size={16} aria-hidden="true" />}
       {children}
     </Button>
   );

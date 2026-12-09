@@ -8,7 +8,7 @@ import { Toggle as TogglePrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Toggle (plan §6). `outline` is the toggle chip: 32px, 4px radius, 1px border-strong, pressed = pale-green
+ * Toggle. `outline` is the toggle chip: 32px, 4px radius, 1px border-strong, pressed = pale-green
  * wash. `segment` is used by <SegmentedControl> (toggle-group.tsx). aria-pressed drives the state.
  */
 const toggleVariants = cva(

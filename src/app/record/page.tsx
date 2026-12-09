@@ -38,15 +38,15 @@ export default function Page() {
       <RecordTimeline />
 
       {/* Old section ids (edu-h, time-h, notes-h) are kept: other pages link to them. */}
-      <Section id="edu-h" title="Education" sub="Where and what I study.">
+      <Section id="edu-h" title="Education" className="scroll-mt-6">
         <Education />
       </Section>
 
-      <Section id="time-h" title="Experience" sub="What I’ve done, in order, oldest first.">
+      <Section id="time-h" title="Experience" className="scroll-mt-6">
         <ExperienceList />
       </Section>
 
-      <Section id="notes-h" title="Notes" sub="Honors, skills and the rest.">
+      <Section id="notes-h" title="Honors and skills" className="scroll-mt-6">
         <Notes />
       </Section>
 

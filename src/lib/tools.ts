@@ -14,7 +14,7 @@
  *   for Riverbank's own origin (the browser still asks the visitor first).
  */
 
-/** Origins that may be framed. Keep identical to `frame-src` in scripts/csp.mjs. */
+/** Origins that may be framed. Must equal `frame-src` in scripts/csp.mjs (postbuild checks it). */
 export const FRAME_ORIGINS = [
   "https://abhay-kumar.com",
   "https://veritas-sec.streamlit.app",

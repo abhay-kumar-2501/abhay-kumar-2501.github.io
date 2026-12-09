@@ -3,7 +3,7 @@ import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Case-study chapter (plan §5): rail (columns 1–3: h2 + one-line sub) and body (columns 5–12), with the
+ * Case-study chapter: rail (columns 1–3: h2 + one-line sub) and body (columns 5–12), with the
  * holdout line — one 1px border-strong vertical rule in the gap before column 5 — between them from 1024px up.
  * Below 1024px the rail stacks above the body with 24px between.
  *
@@ -46,6 +46,7 @@ export function ChapterLayout({
               {title}
             </h2>
           )}
+          {/* Rare: only a fact the heading cannot carry, never a tagline. */}
           {sub && <p className="mt-2 text-muted-foreground">{sub}</p>}
         </div>
       )}

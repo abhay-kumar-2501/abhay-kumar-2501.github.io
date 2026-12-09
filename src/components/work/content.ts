@@ -1,11 +1,11 @@
 /**
  * Copy for the Work index, ported word for word from the old work/index.html.
- * - Case rows: title, question and summary from the old index rows (02.1, 02.2); type and year from their columns;
- *   metadata from their tags (re-cased).
+ * - Case rows: title and question from the old index rows (02.1, 02.2); one summary and one role-and-dates line per
+ *   case, shared with Home.
  * - Tools: `sentence` is the old index-row one-liner (the `<small>` under each name); `detail` is the old card's
  *   "Under the hood" line (`.wi-stat`); `stack` is the card's tag list (re-cased, shown as plain text); `type` is the
  *   old Type column. URLs for "Try it here" and "Open site" come from the registry in @/lib/tools, never from here.
- * - Also on file: the old "B" cards, linked to the old Record anchors (record.html ids).
+ * - Other experience: the old "B" cards; `anchor` links to the Record entry where one exists.
  */
 import type { ToolId } from "@/lib/tools";
 
@@ -14,11 +14,9 @@ export type CaseItem = {
   title: string;
   question: string;
   summary: string;
-  type: string;
-  year: string;
+  /** Role and dates, one string used on both Home and Work (design audit P2-8). */
+  when: string;
   meta: readonly string[];
-  /** true: the static holdout mini chart sits beside the row (sentiment only; the agents chart is cut, plan §8). */
-  chart: boolean;
 };
 
 export const CASE_ITEMS: readonly CaseItem[] = [
@@ -26,21 +24,19 @@ export const CASE_ITEMS: readonly CaseItem[] = [
     href: "/work/sentiment",
     title: "Reading the News",
     question: "Does news sentiment predict the S&P 500?",
-    summary: "6.5M stories, one Elastic Net, 522 unseen trading days. The answer was no.",
-    type: "Quant research",
-    year: "2026",
-    meta: ["Python", "Elastic Net", "holdout test"],
-    chart: true,
+    summary:
+      "6.5M stories and one Elastic Net. On 522 unseen trading days it returned −12.95% against +47.09% for buy-and-hold. The case study explains why.",
+    when: "Quantitative research, Jan–May 2026",
+    meta: ["Python", "Elastic Net", "holdout testing"],
   },
   {
     href: "/work/agents",
     title: "Agents at Market",
     question: "Can AI agents stand in for people in an economics experiment?",
-    summary: "Research assistant work at Smeal College of Business.",
-    type: "Research",
-    year: "2026",
-    meta: ["Python", "4 AI agents", "20+ trials"],
-    chart: false,
+    summary:
+      "I rebuilt a human-participant pricing experiment in Python with four AI agents in the seats, then revised it across 20+ trials on faculty feedback.",
+    when: "Research assistant, Smeal, May–Aug 2026",
+    meta: ["Python", "agent simulation", "experimental economics"],
   },
 ];
 
@@ -118,7 +114,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   },
 ];
 
-export type AlsoItem = { title: string; sentence: string; anchor: string };
+export type AlsoItem = { title: string; sentence: string; anchor?: string };
 
 export const ALSO_ITEMS: readonly AlsoItem[] = [
   {
@@ -130,11 +126,9 @@ export const ALSO_ITEMS: readonly AlsoItem[] = [
   {
     title: "Consultant Training Program",
     sentence: "Practice at structuring a case: frame the problem, test a hypothesis, say what the evidence supports.",
-    anchor: "notes-h",
   },
   {
     title: "Happy Valley Communications",
     sentence: "Marketing research for a client, on a team of five.",
-    anchor: "notes-h",
   },
 ];

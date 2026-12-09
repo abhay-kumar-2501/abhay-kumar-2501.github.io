@@ -7,14 +7,19 @@
 //     <head> (right after <meta charset>, which must stay within the first 1024 bytes; everything that can
 //     load or run code comes after the CSP meta).
 //  c. Self-check: exit non-zero if any inline script is not covered by its page's CSP, the CSP meta is not at the
-//     top of <head>, an expected file is missing, or a file from the old static site leaked into out/.
+//     top of <head>, an expected file is missing, a file from the old static site leaked into out/, or a page
+//     shows an em dash (the site's copy rule; data blocks and scripts are not checked).
+//  Old share and icon URLs (/assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf) are kept
+//  alive by copying the current files there.
 // Node built-ins only.
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildCsp } from "./csp.mjs";
+import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
+// Node 24 strips the types; tools.ts has no imports, so this is the same list the live window allows.
+import { FRAME_ORIGINS } from "../src/lib/tools.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "out");
@@ -36,13 +41,23 @@ const EXPECTED_FILES = [
   "resume.pdf",
   "theme.js",
   "favicon.svg",
+  "apple-touch-icon.png",
   "og.png",
-  // Old résumé URL kept alive on purpose (links already out in the world).
+  // Old URLs kept alive on purpose (links and link previews already out in the world).
   "assets/docs/Abhay_Kumar_Resume.pdf",
+  "assets/og.png",
+  "assets/favicon.svg",
 ];
 
 // The only files allowed under out/assets/ (everything else there would be the old site leaking in).
-const ALLOWED_UNDER_ASSETS = new Set(["assets/docs/Abhay_Kumar_Resume.pdf"]);
+const ALLOWED_UNDER_ASSETS = new Set(["assets/docs/Abhay_Kumar_Resume.pdf", "assets/og.png", "assets/favicon.svg"]);
+
+// Old URL -> current file in out/.
+const LEGACY_COPIES = [
+  ["resume.pdf", "assets/docs/Abhay_Kumar_Resume.pdf"],
+  ["og.png", "assets/og.png"],
+  ["favicon.svg", "assets/favicon.svg"],
+];
 
 const errors = [];
 const fail = (msg) => errors.push(msg);
@@ -160,6 +175,10 @@ function checkHtml(html, file) {
   }
   // Old-site markers.
   if (/assets\/(?:js|css)\//.test(html)) fail(`${file}: references old-site assets/js or assets/css`);
+  // Copy rule: no em dash in anything a visitor sees or hears (text, titles, meta descriptions, attributes).
+  const visible = html.replace(SCRIPT_RE, "");
+  const at = visible.indexOf("\u2014");
+  if (at >= 0) fail(`${file}: em dash in page output near ${JSON.stringify(visible.slice(Math.max(0, at - 50), at + 10))}`);
 }
 
 function oldSiteHtml() {
@@ -177,10 +196,12 @@ if (!existsSync(OUT)) {
   process.exit(1);
 }
 
-// The old résumé URL serves the same file as /resume.pdf: copied here, so public/resume.pdf is the only copy to
-// update and the two can never drift apart.
-mkdirSync(join(OUT, "assets/docs"), { recursive: true });
-copyFileSync(join(OUT, "resume.pdf"), join(OUT, "assets/docs/Abhay_Kumar_Resume.pdf"));
+// Old URLs serve the same files as their current ones: copied here, so public/ holds the only copy to update and
+// the two can never drift apart.
+for (const [from, to] of LEGACY_COPIES) {
+  mkdirSync(dirname(join(OUT, to)), { recursive: true });
+  copyFileSync(join(OUT, from), join(OUT, to));
+}
 
 // a. X.html + X/ -> X/index.html
 let copied = 0;
@@ -204,6 +225,12 @@ for (const file of htmlFiles) {
 
 // c. Self-check (re-reads what was written)
 for (const file of htmlFiles) checkHtml(readFileSync(file, "utf8"), rel(file));
+
+// The live window's allowlist and the CSP's frame-src must name the same origins.
+const frameSrc = (/frame-src\s+([^;]*)/.exec(CSP_POLICY_TEMPLATE)?.[1] ?? "").trim().split(/\s+/).sort();
+if (frameSrc.join(" ") !== [...FRAME_ORIGINS].sort().join(" ")) {
+  fail(`frame-src in scripts/csp.mjs (${frameSrc.join(" ")}) differs from FRAME_ORIGINS in src/lib/tools.ts`);
+}
 
 for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing expected file out/${f}`);
 

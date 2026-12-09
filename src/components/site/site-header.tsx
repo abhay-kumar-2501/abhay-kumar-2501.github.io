@@ -6,7 +6,7 @@ import { ThemeButton } from "@/components/site/theme";
 import { RESUME_LABEL, RESUME_PATH, SITE_NAME } from "@/lib/site";
 
 /**
- * Site header (plan §5): static (not sticky), page-coloured, no bottom border. 64px desktop / 56px mobile.
+ * Site header: static (not sticky), page-coloured, no bottom border. 64px desktop / 56px mobile.
  * Wordmark (home link) left; Work, Record, About, Résumé (PDF) and the theme button right; "Menu" below 768px.
  */
 export function SiteHeader() {

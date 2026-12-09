@@ -1,21 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AxisBottom } from "@visx/axis";
+import { GridRows } from "@visx/grid";
+import { scaleLinear } from "@visx/scale";
+import { Area, Line, LinePath } from "@visx/shape";
 
 import { cn } from "@/lib/utils";
 import { MINUS, pct } from "./call-content";
 
 /**
- * Round 1 of "Make the call": the real 2024–26 holdout, drawn by hand in SVG (a drawing surface, not a Liveline
- * chart). Ported from makeChart() in assets/js/call.js:
+ * "Make the call": the real 2024–26 holdout as a drawing surface, built with visx (scales, GridRows, AxisBottom,
+ * LinePath, Line, Area). Ported from makeChart() in assets/js/call.js:
  * - Buy and hold is drawn in full; the strategy only up to the cut, a quarter of the way into the holdout.
  * - The visitor's line is NB values, one per x-bucket between the cut and the right edge; the drawn buckets are
- *   always a run from the cut. A fast stroke is filled on a straight line, so it leaves no gaps.
+ *   always a run from the cut. A fast stroke is filled on a straight line, so it leaves no gaps. The line itself is
+ *   a visx LinePath over those points.
  * - Mouse and pen draw anywhere right of the cut. A finger draws only from the dot, so a finger anywhere else
  *   scrolls the page (touch-action: pan-y on the plot, none on the dot).
- * - Geometry is in px of the measured box. Before measuring (server render, no JS) the viewBox uses a default
- *   size with preserveAspectRatio="none", and every text label is HTML placed by percentages, so the resting
- *   chart still lines up at any width.
+ * - Geometry is in px of the measured box. Before measuring (server render, no JS) the viewBox uses a default size
+ *   with preserveAspectRatio="none" and non-scaling strokes, and every text label is HTML placed by percentages
+ *   from the same visx scales, so the resting chart lines up at any width and its text is never stretched.
  */
 
 export const NB = 48;
@@ -23,7 +28,7 @@ export type Buckets = (number | null)[];
 export type HoldoutRow = readonly [year: number, buyHold: number, strategy: number];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const TICKS = [75, 50, 25, 0, -25, -50];
+const TICKS = [75, 50, 25, 0, -25];
 const MIN = -50;
 const MAX = 75;
 const PAD_L = 44;
@@ -33,7 +38,6 @@ const PAD_B = 28;
 const EASE = "cubic-bezier(0.25, 0.1, 0.25, 1)";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const f1 = (n: number) => n.toFixed(1);
 
 /** Last bucket of the drawn run from the cut (−1: nothing drawn). */
 export function lastDrawn(B: Buckets): number {
@@ -91,6 +95,8 @@ export function finishLine(B: Buckets, cutVal: number): Buckets {
   return B.map((x, j) => (j <= maxD ? x : v));
 }
 
+type Pt = { x: number; v: number };
+
 export function CallChart({
   rows,
   buckets,
@@ -101,8 +107,6 @@ export function CallChart({
   ghost,
   kbFocus,
   label,
-  bhLabel,
-  stLabel,
 }: {
   rows: readonly HoldoutRow[];
   buckets: Buckets;
@@ -111,15 +115,13 @@ export function CallChart({
   locked: boolean;
   /** Reveal beat: 0 resting, 1 armed, 2 truth drawing, 3 gap shaded, 4 end label shown. */
   phase: number;
-  /** Show the reveal's end state without transitions (reduced motion, or a restored round). */
+  /** Show the reveal's end state without transitions (reduced motion, or a restored call). */
   instant: boolean;
-  /** The previous run's call ("last time"), if any. */
+  /** The previous run's call ("Last time"), if any. */
   ghost: number | null;
   /** The end-point slider has keyboard focus: ring the dot so the two read as one control. */
   kbFocus: boolean;
   label: string;
-  bhLabel: string;
-  stLabel: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ W: 640, H: 300 });
@@ -141,35 +143,39 @@ export function CallChart({
 
   const x0 = PAD_L;
   const x1 = W - PAD_R;
-  const top = TOP;
   const bot = H - PAD_B;
-  const y = useCallback((v: number) => top + ((MAX - v) / (MAX - MIN)) * (bot - top), [top, bot]);
-  const vAt = (py: number) => MAX - ((py - top) / (bot - top)) * (MAX - MIN);
-  const xr = useCallback((k: number) => x0 + ((x1 - x0) * k) / (n - 1), [x0, x1, n]);
-  const cutX = xr(cut);
+  const xScale = useMemo(() => scaleLinear<number>({ domain: [0, n - 1], range: [x0, x1] }), [n, x0, x1]);
+  const yScale = useMemo(() => scaleLinear<number>({ domain: [MIN, MAX], range: [bot, TOP] }), [bot]);
+  const y = (v: number) => yScale(v);
+  const vAt = (py: number) => yScale.invert(py);
+  const cutX = xScale(cut);
   const bx = (b: number) => cutX + ((x1 - cutX) * (b + 1)) / NB;
 
-  const paths = useMemo(() => {
-    const line = (col: 1 | 2, from: number, to: number) => {
-      let d = "";
-      for (let k = from; k <= to; k++) d += (k === from ? "M" : "L") + f1(xr(k)) + " " + f1(y(val(rows[k][col])));
-      return d;
-    };
-    return { bh: line(1, 0, n - 1), stBefore: line(2, 0, cut), stAfter: line(2, cut, n - 1) };
-  }, [rows, n, cut, xr, y]);
+  const series = useMemo(
+    () => ({
+      before: rows.slice(0, cut + 1).map((r, k) => ({ k, r })),
+      after: rows.slice(cut).map((r, k) => ({ k: k + cut, r })),
+      all: rows.map((r, k) => ({ k, r })),
+    }),
+    [rows, cut],
+  );
 
   const maxD = lastDrawn(buckets);
-  let pen = "";
-  if (maxD >= 0) {
-    pen = `M${f1(cutX)} ${f1(y(cutVal))}`;
-    for (let b = 0; b <= maxD; b++) pen += ` L${f1(bx(b))} ${f1(y(buckets[b] as number))}`;
-  }
-  let gap = "";
-  if (locked && maxD === NB - 1) {
-    gap = pen;
-    for (let k = n - 1; k >= cut; k--) gap += ` L${f1(xr(k))} ${f1(y(val(rows[k][2])))}`;
-    gap += " Z";
-  }
+  const pen: Pt[] =
+    maxD >= 0
+      ? [{ x: cutX, v: cutVal }, ...buckets.slice(0, maxD + 1).map((v, b) => ({ x: bx(b), v: v as number }))]
+      : [];
+
+  /** The visitor's value at holdout row k, read off their line (linear between the bucket points). */
+  const userAt = (k: number) => {
+    const p = ((xScale(k) - cutX) / (x1 - cutX)) * NB - 1;
+    if (p <= -1) return cutVal;
+    const j = Math.floor(p);
+    const a = j < 0 ? cutVal : (buckets[Math.min(j, NB - 1)] as number);
+    const c = buckets[Math.min(j + 1, NB - 1)] as number;
+    return a + (c - a) * (p - j);
+  };
+  const showGap = locked && maxD === NB - 1;
 
   /* ---- drawing ---- */
   const live = useRef(buckets);
@@ -260,27 +266,44 @@ export function CallChart({
   const handle = pos ?? (maxD >= 0 ? { x: bx(maxD), y: y(buckets[maxD] as number) } : { x: cutX, y: y(cutVal) });
   const endBh = { x: x1, y: y(val(rows[n - 1][1])) };
   const endSt = { x: x1, y: y(val(rows[n - 1][2])) };
-  // The strategy's label sits above its end unless the visitor's line ends just above it: then below, so the two
-  // don't overlap.
+  // An end label sits above its end unless the visitor's line ends just above it: then below, so the two don't
+  // overlap.
   const userEnd = buckets[NB - 1];
   const clearAbove = (endY: number) => userEnd == null || y(userEnd) > endY || endY - y(userEnd) > 22;
   const stAbove = clearAbove(endSt.y);
   const bhAbove = clearAbove(endBh.y);
 
+  // "Last time": beside its dot unless that would print over an end label; then the nearest clear slot above or
+  // below the dot.
+  const ghostOffset = useMemo(() => {
+    if (ghost == null) return 0;
+    const gy = y(ghost);
+    const box = (endY: number, above: boolean): [number, number] => (above ? [endY - 26, endY - 4] : [endY + 10, endY + 32]);
+    const taken = [box(endBh.y, bhAbove), box(endSt.y, stAbove)];
+    for (const off of [0, 20, -20, 36, -36]) {
+      const a = gy + off - 9;
+      const b = gy + off + 9;
+      if (taken.every(([t0, t1]) => b < t0 || a > t1)) return off;
+    }
+    return 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ghost, endBh.y, endSt.y, bhAbove, stAbove, H]);
+
   const xTicks = useMemo(() => {
-    const out: { x: number; label: string; minor: boolean }[] = [];
+    const out: { k: number; label: string; minor: boolean }[] = [];
     const first = Math.ceil(rows[0][0] * 2) / 2;
     for (let t = first; t <= rows[n - 1][0]; t += 0.5) {
       let k = 0;
       while (k < n - 1 && rows[k][0] < t) k++;
       const minor = t % 1 !== 0;
-      out.push({ x: xr(k), label: minor ? "Jul" : String(t), minor });
+      out.push({ k, label: minor ? "Jul" : String(t), minor });
     }
     return out;
-  }, [rows, n, xr]);
+  }, [rows, n]);
 
   const truthOn = phase >= 2;
   const anim = !instant;
+  const xOf = (d: { k: number }) => xScale(d.k);
 
   return (
     <div
@@ -297,56 +320,50 @@ export function CallChart({
       onPointerCancel={end}
     >
       <svg
-        className="absolute inset-0 size-full overflow-visible"
+        className="absolute inset-0 size-full overflow-visible [&_*]:[vector-effect:non-scaling-stroke]"
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
         aria-hidden="true"
         fill="none"
       >
-        {/* gridlines (horizontal only) and the x axis */}
-        {TICKS.map((t) => (
-          <line
-            key={t}
-            x1={x0}
-            x2={x1}
-            y1={f1(y(t))}
-            y2={f1(y(t))}
-            stroke={t === MIN ? "var(--border-strong)" : "var(--grid)"}
-            strokeWidth={1}
-            vectorEffect="non-scaling-stroke"
-            shapeRendering="crispEdges"
-          />
-        ))}
-        {xTicks.map((t) => (
-          <line
-            key={t.x}
-            x1={f1(t.x)}
-            x2={f1(t.x)}
-            y1={f1(bot)}
-            y2={f1(bot + 4)}
-            stroke="var(--border-strong)"
-            vectorEffect="non-scaling-stroke"
-            shapeRendering="crispEdges"
-          />
-        ))}
+        <GridRows
+          scale={yScale}
+          tickValues={TICKS}
+          left={x0}
+          width={x1 - x0}
+          stroke="var(--grid)"
+          strokeWidth={1}
+          shapeRendering="crispEdges"
+        />
+        <AxisBottom
+          scale={xScale}
+          top={bot}
+          tickValues={xTicks.map((t) => t.k)}
+          tickLength={4}
+          stroke="var(--border-strong)"
+          tickStroke="var(--border-strong)"
+          tickComponent={() => null}
+          axisLineClassName="[shape-rendering:crispEdges]"
+          tickClassName="[shape-rendering:crispEdges]"
+        />
 
         {/* the holdout split */}
-        <line
-          x1={f1(cutX)}
-          x2={f1(cutX)}
-          y1={4}
-          y2={f1(bot)}
+        <Line
+          from={{ x: cutX, y: 4 }}
+          to={{ x: cutX, y: bot }}
           stroke="var(--annotation)"
           strokeWidth={1}
           strokeDasharray="4 4"
-          vectorEffect="non-scaling-stroke"
           shapeRendering="crispEdges"
         />
 
         {/* area between the visitor's line and the truth */}
-        {gap && (
-          <path
-            d={gap}
+        {showGap && (
+          <Area
+            data={series.after}
+            x={xOf}
+            y0={(d) => y(userAt(d.k))}
+            y1={(d) => y(val(d.r[2]))}
             fill="var(--series-3)"
             fillOpacity={0.12}
             stroke="none"
@@ -354,29 +371,21 @@ export function CallChart({
           />
         )}
 
-        <path
-          d={paths.bh}
-          stroke="var(--series-1)"
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d={paths.stBefore}
-          stroke="var(--series-2)"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
+        <LinePath data={series.all} x={xOf} y={(d) => y(val(d.r[1]))} stroke="var(--series-1)" strokeWidth={1.5} strokeLinejoin="round" />
+        <LinePath data={series.before} x={xOf} y={(d) => y(val(d.r[2]))} stroke="var(--series-2)" strokeWidth={2} strokeLinejoin="round" />
         {phase >= 1 && (
-          <path
-            d={paths.stAfter}
+          <LinePath
+            data={series.after}
+            x={xOf}
+            y={(d) => y(val(d.r[2]))}
             stroke="var(--series-2)"
             strokeWidth={2}
             strokeLinejoin="round"
             pathLength={1}
             strokeDasharray="1 1"
             style={{
+              // pathLength-based dashes need the path's own coordinate space (no non-scaling stroke).
+              vectorEffect: "none",
               strokeDashoffset: truthOn ? 0 : 1,
               transition: anim && truthOn ? `stroke-dashoffset 1200ms ${EASE}` : "none",
             }}
@@ -385,33 +394,31 @@ export function CallChart({
 
         {/* hint: a dashed ochre stub from the cut until something is drawn */}
         {!locked && maxD < 0 && (
-          <line
-            x1={f1(cutX + 12)}
-            x2={f1(cutX + 40)}
-            y1={f1(y(cutVal))}
-            y2={f1(y(cutVal))}
+          <Line
+            from={{ x: cutX + 12, y: y(cutVal) }}
+            to={{ x: cutX + 40, y: y(cutVal) }}
             stroke="var(--series-3)"
             strokeWidth={1.5}
             strokeDasharray="4 4"
             strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
           />
         )}
-        {pen && (
-          <path
-            d={pen}
+        {pen.length > 0 && (
+          <LinePath
+            data={pen}
+            x={(p) => p.x}
+            y={(p) => y(p.v)}
             stroke="var(--series-3)"
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
           />
         )}
       </svg>
 
-      {/* axis labels */}
+      {/* axis labels, placed from the same scales */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 type-caption text-subtle tabular">
-        {TICKS.map((t) => (
+        {[...TICKS, MIN].map((t) => (
           <span
             key={t}
             className="absolute right-[calc(100%-2.25rem)] -translate-y-1/2 leading-none whitespace-nowrap"
@@ -422,13 +429,13 @@ export function CallChart({
         ))}
         {xTicks.map((t, i) => (
           <span
-            key={t.x}
+            key={t.k}
             className={cn(
               "absolute leading-none whitespace-nowrap",
-              i === xTicks.length - 1 && t.x > W - 24 ? "-translate-x-full" : "-translate-x-1/2",
+              i === xTicks.length - 1 && xScale(t.k) > W - 24 ? "-translate-x-full" : "-translate-x-1/2",
               t.minor && "max-sm:hidden",
             )}
-            style={{ left: px(t.x), top: py(bot + 10) }}
+            style={{ left: px(xScale(t.k)), top: py(bot + 10) }}
           >
             {t.label}
           </span>
@@ -448,13 +455,13 @@ export function CallChart({
       </div>
 
       {/* end labels: buy and hold from the start, the strategy once its line has drawn in */}
-      <EndLabel at={endBh} px={px} py={py} above={bhAbove} name={bhLabel} figure={pct2(val(rows[n - 1][1]))} color="var(--series-1)" />
+      <EndLabel at={endBh} px={px} py={py} above={bhAbove} name="Buy and hold" figure={pct2(val(rows[n - 1][1]))} color="var(--series-1)" />
       <EndLabel
         above={stAbove}
         at={endSt}
         px={px}
         py={py}
-        name={stLabel}
+        name="Strategy"
         figure={pct2(val(rows[n - 1][2]))}
         color="var(--series-2)"
         negative={val(rows[n - 1][2]) < 0}
@@ -467,7 +474,10 @@ export function CallChart({
           className="pointer-events-none absolute size-2.5 -translate-1/2 rounded-full border-[1.5px] border-dashed border-series-3"
           style={{ left: px(x1), top: py(y(ghost)) }}
         >
-          <span className="absolute top-1/2 right-4 -translate-y-1/2 type-caption whitespace-nowrap text-series-3">
+          <span
+            className="absolute right-4 -translate-y-1/2 bg-background px-1 type-caption leading-none whitespace-nowrap text-series-3"
+            style={{ top: `calc(50% + ${ghostOffset}px)` }}
+          >
             Last time
           </span>
         </span>
@@ -475,11 +485,7 @@ export function CallChart({
 
       {/* the drawable zone and the pen dot */}
       {!locked && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-0 right-0 cursor-crosshair"
-          style={{ left: px(cutX) }}
-        />
+        <div aria-hidden="true" className="absolute inset-y-0 right-0 cursor-crosshair" style={{ left: px(cutX) }} />
       )}
       <span
         aria-hidden="true"

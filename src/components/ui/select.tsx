@@ -7,7 +7,7 @@ import { Select as SelectPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Select (plan §6; the About music track picker). Trigger 36px, 1px border-strong, 4px radius, raised fill,
+ * Select. Trigger 36px, 1px border-strong, 4px radius, raised fill,
  * CaretDown 16px. The list is a floating layer: 8px radius, floating shadow, pale-green hover wash.
  */
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {

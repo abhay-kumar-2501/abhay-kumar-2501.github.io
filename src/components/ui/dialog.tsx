@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 /**
- * Dialog (plan §6): raised surface, 12px radius, floating shadow, no blur on the overlay.
- * Opens with opacity + 8px rise over 180ms ease-out, closes in 120ms ease-in. Esc closes and focus returns
+ * Dialog: raised surface, 12px radius, floating shadow, no blur on the overlay.
+ * Fades in over 120ms and out over 100ms, no travel (the one motion language). Esc closes and focus returns
  * to the opener (Radix). Size it with className, e.g. the live tool window passes its own width/height.
  */
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -33,7 +33,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-overlay data-open:animate-in data-open:fade-in-0 data-open:duration-180 data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:duration-120 data-closed:ease-in",
+        "fixed inset-0 isolate z-50 bg-overlay data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100 data-closed:ease-in",
         className
       )}
       {...props}
@@ -55,7 +55,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-auto rounded-xl bg-raised p-6 text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-2 data-open:duration-180 data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-2 data-closed:duration-120 data-closed:ease-in focus-visible:outline-none",
+          "fixed top-1/2 left-1/2 z-50 flex w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-auto rounded-xl bg-raised p-6 text-foreground shadow-float data-open:animate-in data-open:fade-in-0 data-open:duration-120 data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:duration-100 data-closed:ease-in",
           className
         )}
         {...props}

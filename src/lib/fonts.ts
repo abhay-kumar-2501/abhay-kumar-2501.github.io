@@ -1,7 +1,7 @@
 import { Archivo } from "next/font/google";
 
 /**
- * Archivo is the site's only family (design plan §4). The width axis is loaded so headings can use the narrow
+ * Archivo is the site's only family. The width axis is loaded so headings can use the narrow
  * cuts (wdth 72 display, 82 h1/h2, 62 large figures); weight is variable automatically. Self-hosted at build
  * time by next/font, so the browser never talks to Google (font-src 'self' covers it).
  *

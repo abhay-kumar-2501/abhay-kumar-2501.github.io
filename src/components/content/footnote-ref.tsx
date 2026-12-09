@@ -7,7 +7,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { fnId, fnRefId } from "@/components/content/footnote-ids";
 
 /**
- * Footnote marker (plan §6): a superscript numeral in green (no pill) inside a 24×24 hit area. It is a real
+ * Footnote marker: a superscript numeral in green (no pill) inside a 24×24 hit area. It is a real
  * anchor to the note in <FootnoteList>, so it works without JS; with JS a click opens a popover with the note and
  * "Go to note". Pass the same note text you give the list.
  * `…lost to buy-and-hold<FootnoteRef n={1} note="Total return, dividends reinvested." />.`

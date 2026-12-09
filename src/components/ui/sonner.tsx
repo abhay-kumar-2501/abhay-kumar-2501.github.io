@@ -6,7 +6,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { useTheme } from "@/components/site/theme"
 
 /**
- * Toast (plan §6): bottom-left, 8px radius, raised surface, floating shadow, 4s. Mounted once in the root layout.
+ * Toast: bottom-left, 8px radius, raised surface, floating shadow, 4s. Mounted once in the root layout.
  * Call `toast.success("Copied email address")` from "sonner". Messages are sentence case, no exclamation marks.
  */
 function Toaster(props: ToasterProps) {

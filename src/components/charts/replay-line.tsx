@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 import { LIVELINE_SERIES_LABEL_FONT, measureLivelineText } from "./liveline-canvas";
 import { clockPoint, LivelineClock, PAUSE_EASE_SECONDS } from "./liveline-clock";
-import { LiveLine, type LiveLineHandle } from "./live-line";
+import { LIVELINE_REVEAL_MS, LiveLine, type LiveLineHandle } from "./live-line";
 import { useChartColors, type ChartToken } from "./use-chart-colors";
 import { useInView } from "./use-in-view";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -44,6 +44,10 @@ import { useReducedMotion } from "./use-reduced-motion";
  * - Read-outs are exact rows (nearest point), rendered in DOM; Liveline's own tooltip interpolates between
  *   points and fades out near the newest one, so it is turned off (the crosshair still draws).
  * - Reduced motion: the complete series is shown at once, no streaming, no controls.
+ * - `autoPlay={false}`: starts held on the complete series; Play replays it.
+ * - Idle: once held, settled and untouched (no pointer over the plots, scrubber not focused), each panel's frame
+ *   is copied to a still canvas (LiveLine `capture()`) and Liveline is unmounted, so nothing runs per frame.
+ *   Pointer enter, focus, Play/Replay or a theme change mount it again.
  */
 
 export type ReplayPoint = { date: Date; value: number };
@@ -220,8 +224,11 @@ export function ReplayLine({
   /* ---------------- clock & status */
   const [clock] = useState(() => new LivelineClock());
 
-  const initialStatus = (): ReplayStatus => (timeline.isStatic ? "held" : autoPlay ? "playing" : "paused");
-  const initialCounts = () => timeline.prepared.map((p) => p.map((s) => upperBound(s.r, timeline.e0)));
+  const initialStatus = (): ReplayStatus => (timeline.isStatic || !autoPlay ? "held" : "playing");
+  const initialCounts = () =>
+    timeline.prepared.map((p) =>
+      p.map((s) => (timeline.isStatic || !autoPlay ? s.r.length : upperBound(s.r, timeline.e0))),
+    );
   const [statusState, setStatus] = useState<ReplayStatus>(initialStatus);
   const [instance, setInstance] = useState(0);
   const [countsState, setCounts] = useState<number[][]>(initialCounts);
@@ -243,7 +250,23 @@ export function ReplayLine({
   const counts = useMemo(() => (reduced ? revealAll() : countsState), [reduced, revealAll, countsState]);
 
   const effectivePaused = status !== "playing" || !inView;
-  const mounted = inView;
+
+  const [hover, setHover] = useState<{ t: number; source: "pointer" | "keyboard"; index?: number } | null>(null);
+  const handles = useRef<(LiveLineHandle | null)[]>([]);
+
+  // Still frame (see the header): Liveline is unmounted while the chart is held and idle.
+  const [still, setStill] = useState(false);
+  const [engaged, setEngaged] = useState({ pointer: false, focus: false });
+  const [restTick, setRestTick] = useState(0);
+  // A theme change needs a fresh frame.
+  const [seenColors, setSeenColors] = useState(colors);
+  if (seenColors !== colors) {
+    setSeenColors(colors);
+    setStill(false);
+  }
+  const mountedAt = useRef(0);
+  const isStill = still && status === "held" && !engaged.pointer && !engaged.focus;
+  const mounted = inView && !isStill;
 
   // Points whose time follows the clock (created once per timeline).
   const clockPoints = useMemo(
@@ -263,6 +286,7 @@ export function ReplayLine({
   // Mirror Liveline's mount (fresh pp/debt) and paused prop in the same commit Liveline sees them.
   useLayoutEffect(() => {
     if (mounted) {
+      mountedAt.current = performance.now();
       clock.mount(effectivePaused);
       if (status === "held") clock.seek(Math.max(timeline.e0, timeline.total - (reduced ? 0 : PAUSE_EASE_SECONDS)));
     } else clock.unmount();
@@ -306,6 +330,7 @@ export function ReplayLine({
       if (st === "held" && clock.settled()) {
         // Axis has stopped: put the end of the data exactly on it.
         if (Math.abs(clock.e - total) > 1e-4) clock.seek(total);
+        setRestTick((n) => n + 1);
         return; // nothing moves any more
       }
       if (st === "paused" && clock.settled()) return;
@@ -317,6 +342,7 @@ export function ReplayLine({
 
   /* ---------------- controls */
   const replay = useCallback(() => {
+    setStill(false);
     clock.seek(timeline.e0);
     setCounts(timeline.prepared.map((p) => p.map((s) => upperBound(s.r, timeline.e0))));
     setInstance((n) => n + 1); // fresh Liveline: no pause debt, fresh reveal
@@ -328,8 +354,20 @@ export function ReplayLine({
     else setStatus(status === "playing" ? "paused" : "playing");
   }, [status, replay]);
 
+  // Held, settled and nobody touching it: copy each panel to its still canvas and unmount Liveline.
+  useEffect(() => {
+    if (!mounted || status !== "held" || hover !== null || engaged.pointer || engaged.focus || restTick === 0) return;
+    // Wait out Liveline's fade-in on a fresh mount, so the copied frame is the finished chart.
+    const wait = Math.max(300, LIVELINE_REVEAL_MS + 100 - (performance.now() - mountedAt.current));
+    const t = window.setTimeout(() => {
+      if (!clock.settled()) return;
+      const ok = handles.current.every((h) => h?.capture() ?? false);
+      if (ok) setStill(true);
+    }, wait);
+    return () => window.clearTimeout(t);
+  }, [mounted, status, hover, engaged, restTick, clock]);
+
   /* ---------------- read-out */
-  const [hover, setHover] = useState<{ t: number; source: "pointer" | "keyboard"; index?: number } | null>(null);
 
   const timeToDate = useCallback(
     (t: number) => timeline.t0 + (t - clock.anchor()) / timeline.secPerMs,
@@ -403,7 +441,6 @@ export function ReplayLine({
     right: BASE_PADDING.right + (maxReserve - r),
   }));
 
-  const handles = useRef<(LiveLineHandle | null)[]>([]);
   const scrubToIndex = useCallback(
     (idx: number) => {
       const main = timeline.prepared[0][0];
@@ -443,6 +480,7 @@ export function ReplayLine({
   };
 
   const onBlur = () => {
+    setEngaged((g) => ({ ...g, focus: false }));
     keyboardOwnsRef.current = false;
     handles.current.forEach((h) => h?.clearScrub());
     setHover((h) => (h?.source === "keyboard" ? null : h));
@@ -468,6 +506,8 @@ export function ReplayLine({
       <div
         className="relative flex flex-col"
         style={{ gap }}
+        onPointerEnter={() => setEngaged((g) => (g.pointer ? g : { ...g, pointer: true }))}
+        onPointerLeave={() => setEngaged((g) => (g.pointer ? { ...g, pointer: false } : g))}
         onPointerMove={(e) => {
           if (e.isTrusted && keyboardOwnsRef.current) {
             keyboardOwnsRef.current = false;
@@ -519,6 +559,7 @@ export function ReplayLine({
           aria-valuenow={hover?.index ?? Math.max(0, (counts[0]?.[0] ?? 1) - 1)}
           aria-valuetext={valueText}
           onKeyDown={onKeyDown}
+          onFocus={() => setEngaged((g) => ({ ...g, focus: true }))}
           onBlur={onBlur}
           className="pointer-events-none absolute inset-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring,currentColor)]"
         />
@@ -549,7 +590,7 @@ function DefaultReadout({ readout, format }: { readout: ReplayReadout; format: (
           <span className="inline-block h-0.5 w-4" style={{ background: e.color }} />
           <span>{e.label}</span>
           <span className={cn("font-medium", e.value !== null && e.value < 0 && "text-data-negative")}>
-            {e.value === null ? "—" : format(e.value, e.id)}
+            {e.value === null ? "–" : format(e.value, e.id)}
           </span>
         </span>
       ))}

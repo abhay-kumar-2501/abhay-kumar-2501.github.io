@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { List, X } from "@phosphor-icons/react";
 
 import { NavLinks } from "@/components/site/nav-links";
@@ -14,21 +15,51 @@ const menuButton =
   "-mr-2 inline-flex h-10 items-center gap-2 rounded-sm px-2 type-small text-foreground transition-colors duration-120 ease-out hover:bg-accent [&_svg]:size-5";
 
 /**
- * Below 768px: a "Menu" button that opens a sheet from the top. The sheet repeats the header row (wordmark left,
- * "Close" where "Menu" was), then the nav at h3 size, then résumé and theme on the last row. Radix traps focus,
- * closes on Esc, and returns focus to the Menu button.
+ * Below 768px: a "Menu" button that opens a sheet from the top (fade only). The sheet repeats the header row
+ * (wordmark left, "Close" where "Menu" was), then the nav, then résumé and theme on the last row. Radix traps
+ * focus, closes on Esc and returns focus to the Menu button. The sheet also closes on any route change
+ * (links, Back/Forward) and when the viewport grows past 768px; if the Menu button is hidden by then, focus
+ * goes to <main> instead of being lost.
  */
 export function MobileMenu({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
+
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    if (open) setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const mq = window.matchMedia("(min-width: 48rem)");
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [open]);
+
   const close = () => setOpen(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className={cn(menuButton, className)}>
+      <SheetTrigger ref={triggerRef} className={cn(menuButton, className)}>
         <List aria-hidden />
         Menu
       </SheetTrigger>
-      <SheetContent side="top" className="md:hidden">
+      <SheetContent
+        side="top"
+        className="md:hidden"
+        onCloseAutoFocus={(e) => {
+          const trigger = triggerRef.current;
+          if (trigger && trigger.isConnected && trigger.getClientRects().length > 0) return;
+          e.preventDefault();
+          document.getElementById("main")?.focus({ preventScroll: true });
+        }}
+      >
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">Site navigation</SheetDescription>
         <div className="site-container flex h-14 items-center justify-between">
@@ -44,7 +75,7 @@ export function MobileMenu({ className }: { className?: string }) {
           <NavLinks size="lg" onNavigate={close} />
         </nav>
         <div className="site-container flex items-center justify-between border-t border-border py-3">
-          <a href={RESUME_PATH} className="nav-link type-small">
+          <a href={RESUME_PATH} className="nav-link rounded-sm type-small">
             {RESUME_LABEL}
           </a>
           <ThemeButton className="-mr-2" />

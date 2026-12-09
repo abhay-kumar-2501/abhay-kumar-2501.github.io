@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EMAIL } from "@/lib/site";
 
 /**
- * The one copy-email control (plan §9.11): ghost button "Copy email" with the Copy icon; after copying it reads
+ * The one copy-email control: ghost button "Copy email" with the Copy icon; after copying it reads
  * "Copied" with a Check for 2s and a toast says "Copied email address". The label stays visible on every width.
  */
 export function CopyEmailButton({ className }: { className?: string }) {

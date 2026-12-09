@@ -3,7 +3,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Badge (plan §6). The site has exactly one: "Illustrative", in the header of figures whose data is not the
+ * Badge. The site has exactly one: "Illustrative", in the header of figures whose data is not the
  * study's. 4px radius, 1px border-strong, caption size, muted. Tag pills are not used anywhere.
  * Use <IllustrativeBadge /> rather than writing the label by hand.
  */

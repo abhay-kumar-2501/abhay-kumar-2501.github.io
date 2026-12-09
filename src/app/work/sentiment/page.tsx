@@ -23,11 +23,11 @@ import { note, SENTIMENT_NOTES } from "@/components/sentiment/notes";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { CasePager } from "@/components/site/page-end";
 import { Button } from "@/components/ui/button";
-import { pageMetadata } from "@/lib/metadata";
+import { pageMetadata, pageTitle } from "@/lib/metadata";
 import { EMAIL_HREF } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: "Reading the News — Abhay Kumar",
+  title: pageTitle("Reading the News"),
   description:
     "Case 02.1: a Data Science for Finance class project on whether daily news sentiment predicts the S&P 500. 6.5M stories, one Elastic Net, 522 unseen trading days: the strategy lost 12.95% while buy-and-hold gained 47.09%. IC −0.02.",
   path: "/work/sentiment",
@@ -40,12 +40,12 @@ const METHOD = [
   {
     title: "Roughly 6.5 million stories, and one return a day",
     tag: "Data",
-    text: "US-economy news from Alexandria Technology’s AE@USA feed, 2000–2023, lined up against daily S&P 500 close-to-close returns. Nothing clever yet — just two tables that have to agree on what “a day” means.",
+    text: "US-economy news from Alexandria Technology’s AE@USA feed, 2000–2023, lined up against daily S&P 500 close-to-close returns. Nothing clever yet: two tables that have to agree on what “a day” means.",
   },
   {
     title: "Every story gets a tone, and a trading day",
     tag: "Sentiment scoring and timing",
-    text: "Each story carries a sentiment score from the feed; the features in step 3 also use its positive and negative probabilities. The harder part is the clock: a story counts toward a day only if it landed before the 4 PM Eastern close. Stories after the close move to the next day; any that would land on a weekend or holiday — 502,298 of them — roll on to the next real trading day.",
+    text: "Each story carries a sentiment score from the feed; the features in step 3 also use its positive and negative probabilities. The harder part is the clock: a story counts toward a day only if it landed before the 4 PM Eastern close. Stories after the close move to the next day; any that would land on a weekend or holiday (502,298 of them) roll on to the next real trading day.",
   },
   {
     title: "Fifteen ways to describe a news day",
@@ -60,7 +60,7 @@ const METHOD = [
   {
     title: "Train, validate, then stop touching it",
     tag: "Validation, then the holdout",
-    text: "Trained on January 2000 to March 2019, validated on March 2019 to December 2023, then locked. We never shuffled the data. The holdout — 522 trading days from January 2024 — was scored once, with no refitting. This is a single split. We didn’t re-train the model as new data came in, which would be a rolling walk-forward test.",
+    text: "Trained on January 2000 to March 2019, validated on March 2019 to December 2023, then locked. We never shuffled the data. The holdout, 522 trading days from January 2024, was scored once, with no refitting. This is a single split. We didn’t re-train the model as new data came in, which would be a rolling walk-forward test.",
   },
   {
     title: "Long if it expects up, short if it expects down",
@@ -72,8 +72,8 @@ const METHOD = [
 const QUESTIONS = [
   {
     title: "Intraday timing",
-    text: "A daily close-to-close return blurs when news actually lands. Matching stories to intraday prices would test whether any edge lives in the first minutes — before the story is priced.",
-    link: <TextLink href="/#asking">It’s still on my list of open questions</TextLink>,
+    text: "A daily close-to-close return blurs when news actually lands. Matching stories to intraday prices would test whether any edge lives in the first minutes, before the story is priced.",
+    link: <TextLink href="/#asking">On my list of open questions</TextLink>,
   },
   {
     title: "Calm markets versus stressed ones",
@@ -87,10 +87,10 @@ const QUESTIONS = [
   },
   {
     title: "Sentiment plus price context",
-    text: "Pair the news with price-based context — realized volatility, the yield curve — so tone is read against the market it lands in, not on its own.",
+    text: "Pair the news with price-based context (realized volatility, the yield curve), so tone is read against the market it lands in, not on its own.",
     link: (
       <a className="link rounded-[2px]" href={mail("Sentiment plus price context")}>
-        Tried this? Tell me how
+        If you have tried this, tell me how
       </a>
     ),
   },
@@ -100,12 +100,12 @@ const DELIVERABLES = [
   {
     title: "Final report",
     text: "Our group report (with Mohammed Almasbah): data and the 4 PM cutoff, the model, validation and holdout results, and the limits.",
-    subject: "Request: final report — news sentiment & S&P 500 study",
+    subject: "Request: final report, news sentiment and S&P 500 study",
   },
   {
     title: "Presentation",
     text: "The same story, shorter: the question, the pipeline, what the model kept and why the holdout is the result.",
-    subject: "Request: presentation — news sentiment & S&P 500 study",
+    subject: "Request: presentation, news sentiment and S&P 500 study",
   },
 ];
 
@@ -134,8 +134,8 @@ export default function Page() {
               label: "Outcome",
               value: (
                 <>
-                  On unseen data, our strategy lost to buy-and-hold by about 60 percentage points.{" "}
-                  <TextLink href="#scene">See it happen</TextLink>. The rest of this page is what we learned.
+                  On unseen data, our strategy lost to buy-and-hold by about 60 percentage points (see{" "}
+                  <TextLink href="#scene">Fig. 1</TextLink>). The rest of this page explains why.
                 </>
               ),
             },
@@ -153,13 +153,13 @@ export default function Page() {
         ]}
       />
 
-      <ChapterLayout id="ch1" title="The question" sub="What we built, and the rules we held it to.">
+      <ChapterLayout id="ch1" title="The question">
         <Prose>
           <p>
-            Markets react to headlines. Nobody argues with that. The question we wanted answered is narrower:{" "}
+            Markets react to headlines. The question we wanted answered is narrower:{" "}
             <strong>
-              if you score the tone of the news each day, can you trade on it the next — and beat simply holding the
-              index?
+              if you score the tone of the news each day, can you trade on it the next day and beat simply holding
+              the index?
             </strong>
           </p>
           <p>
@@ -208,14 +208,14 @@ export default function Page() {
         </ChapterWide>
       </ChapterLayout>
 
-      <ChapterLayout id="scene" title="The test, step by step" sub="The chart replays the result in four steps.">
+      <ChapterLayout id="scene" title="The test, step by step">
         <span id="ch2" />
         <ChapterWide className="mt-0">
           <GrowthFigure />
         </ChapterWide>
       </ChapterLayout>
 
-      <ChapterLayout id="explore" title="Check it yourself" sub="The same curves, on one timeline, for reading closely.">
+      <ChapterLayout id="explore" title="Check it yourself">
         <Prose>
           <p>
             Fig. 1 tells the result in order. This version lets you read any point, zoom into a stretch, and move the
@@ -229,10 +229,10 @@ export default function Page() {
         </ChapterWide>
       </ChapterLayout>
 
-      <ChapterLayout id="ch3" title="What the model kept" sub="Fifteen features in. Six survived the penalty.">
+      <ChapterLayout id="ch3" title="What the model kept">
         <Prose>
           <p>
-            Tuning landed on <strong>alpha = 6×10⁻⁵</strong> and an <strong>l1_ratio of 0.95</strong> — an Elastic Net
+            Tuning landed on <strong>alpha = 6×10⁻⁵</strong> and an <strong>l1_ratio of 0.95</strong>: an Elastic Net
             that is almost pure LASSO, the penalty that drops weak inputs altogether. It kept six of the fifteen
             features and set the other nine to exactly zero.
           </p>
@@ -254,8 +254,8 @@ export default function Page() {
           </p>
           <p>
             What I took from it is the line at the top of this page. The validation run looked like skill. The holdout
-            said otherwise, and the holdout is the result. The study also left me with questions it couldn’t answer —
-            they’re listed below. If you’ve worked on any of them, I’d like to hear how you approached it.
+            said otherwise, and the holdout is the result. The study also left me with questions it couldn’t answer.
+            They’re listed below. If you’ve worked on any of them, I’d like to hear how you approached it.
           </p>
         </Prose>
         <ChapterWide>
@@ -263,14 +263,15 @@ export default function Page() {
         </ChapterWide>
       </ChapterLayout>
 
-      <blockquote className="mt-section">
-        <p className="max-w-[30ch] type-h2 text-balance">
-          A hot streak in mid-2024 looked like a signal. The rest of the holdout called it noise.
-        </p>
-        <footer className="mt-3 type-small text-muted-foreground">The finding, in one line</footer>
-      </blockquote>
+      <ChapterLayout>
+        <blockquote>
+          <p className="type-h3 text-balance">
+            A hot streak in mid-2024 looked like a signal. The rest of the holdout called it noise.
+          </p>
+        </blockquote>
+      </ChapterLayout>
 
-      <Section title="What we still want to know" sub="From the report’s limitations." id="ch4">
+      <Section title="What we still want to know" id="ch4">
         <RowList>
           {QUESTIONS.map((q) => (
             <Row key={q.title} title={q.title}>
