@@ -6,30 +6,34 @@ import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/** True for the item's own page and anything below it (/work/sentiment counts as Work). */
-export function isCurrent(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+/** "page" on the item's own page, "section" below it (/work/sentiment is in Work), else null. */
+function currentness(pathname: string, href: string): "page" | "section" | null {
+  if (pathname === href) return "page";
+  return pathname.startsWith(`${href}/`) ? "section" : null;
 }
 
 /**
- * Primary nav links with the current-page state (ink + 2px green underline 6px below the baseline).
- * `size="lg"` is the mobile menu's h3-size column.
+ * Primary nav links. States come from the `nav-link` utility: muted, ink on hover, and the current page ink with
+ * a 2px green underline 6px below the baseline. Only the exact page gets `aria-current="page"`; on a page below an
+ * item (/work/sentiment) the item says `aria-current="true"` and gets the same look from classes here, since the
+ * utility keys on "page". `size="lg"` is the mobile menu's column.
  */
 export function NavLinks({ size = "sm", onNavigate }: { size?: "sm" | "lg"; onNavigate?: () => void }) {
   const pathname = usePathname() ?? "/";
   return (
     <ul className={cn(size === "sm" ? "flex items-center gap-6" : "flex flex-col")}>
       {NAV_ITEMS.map((item) => {
-        const current = isCurrent(pathname, item.href);
+        const current = currentness(pathname, item.href);
         return (
           <li key={item.href}>
             <Link
               href={item.href}
-              aria-current={current ? "page" : undefined}
+              aria-current={current === "page" ? "page" : current === "section" ? "true" : undefined}
               onClick={onNavigate}
               className={cn(
-                "nav-link rounded-sm decoration-primary decoration-2 underline-offset-[6px] aria-[current=page]:text-foreground aria-[current=page]:underline",
-                size === "sm" ? "type-small" : "flex py-2 type-h3"
+                "nav-link rounded-sm",
+                current === "section" && "text-foreground underline",
+                size === "sm" ? "type-small" : "flex py-3 type-small"
               )}
             >
               {item.label}

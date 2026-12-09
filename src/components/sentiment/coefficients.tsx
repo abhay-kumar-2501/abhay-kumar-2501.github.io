@@ -1,17 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { LineSubject } from "@visx/annotation";
+import { useParentSize } from "@visx/responsive";
+import { scaleLinear } from "@visx/scale";
+import { Bar, Circle } from "@visx/shape";
 
+import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
+import { useFigureNumbers } from "@/components/sentiment/figure-order";
 import raw from "@/data/sentiment.json";
+import { MINUS } from "@/lib/sentiment";
 import { cn } from "@/lib/utils";
 
 /**
- * Fig. 3, "What the model kept": the fitted Elastic Net's 15 coefficients, relative to the largest
- * (market_sentiment = −1). Signs exact; magnitudes read from the study's coefficient chart.
+ * Fig. 2 (Fig. 3 once the explorer is open), "What the model kept": the fitted Elastic Net's 15 coefficients, relative to the largest
+ * (market_sentiment = -1). Signs exact; magnitudes read from the study's coefficient chart.
  *
- * Ported from the old page's bar list. Pick a row (click, tap or focus) to read what its sign says. The old
- * LASSO ↔ Ridge mix slider was a conceptual illustration, not a fitted result, and is cut (plan: keep the bars).
- * Magnitudes come from src/data/sentiment.json; the plain names and readings are the old page's, word for word.
+ * Each bar is drawn with visx (one shared scaleLinear [-1, 1], Bar, Circle for a zeroed feature, a LineSubject
+ * for zero) inside a row that stays a real <button>. Pick a row (click, tap or focus) to read what its sign
+ * says: beside the list from `lg` up, under the chosen row below that. Plain names and readings are the old
+ * page's; magnitudes come from src/data/sentiment.json.
  */
 
 const PLAIN: Record<string, { name: string; text?: string }> = {
@@ -25,7 +33,7 @@ const PLAIN: Record<string, { name: string; text?: string }> = {
   },
   fed_sentiment: {
     name: "Tone of Fed coverage",
-    text: "Coverage of the Federal Reserve carries a little information: the one kept topic whose tone leans the same way as the next day’s return.",
+    text: "Coverage of the Federal Reserve carries a little information: the one kept topic whose tone leans the same way as the next day's return.",
   },
   std_sentiment: {
     name: "Disagreement across stories",
@@ -60,57 +68,92 @@ const FEATURES: readonly Feature[] = (raw.model.coefficients_relative as [string
 
 const KEPT = FEATURES.filter((f) => f.value !== 0).length;
 
-const fmt = (v: number) => (v === 0 ? "0" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`);
+const fmt = (v: number) => (v === 0 ? "0" : `${v > 0 ? "+" : MINUS}${Math.abs(v).toFixed(2)}`);
 const tagFor = (f: Feature) =>
   f.value === 0 ? "Zeroed, weight 0" : `Kept, ${f.value > 0 ? "positive" : "negative"}, ${fmt(f.value)}`;
+
+const H = 12;
+
+/** One row's bar, on the shared [-1, 1] scale, sized to its cell. */
+function CoefBar({ value }: { value: number }) {
+  const { parentRef, width } = useParentSize<HTMLSpanElement>({ debounceTime: 0 });
+  const x = useMemo(() => scaleLinear<number>({ domain: [-1, 1], range: [0, width] }), [width]);
+  return (
+    <span ref={parentRef} aria-hidden className="relative block h-5">
+      {width > 0 && (
+        <svg width={width} height={20} className="absolute inset-0 overflow-visible">
+          <LineSubject orientation="vertical" x={Math.round(x(0)) + 0.5} min={0} max={20} stroke="var(--border-strong)" strokeWidth={1} />
+          {value !== 0 ? (
+            <Bar
+              x={Math.min(x(0), x(value))}
+              y={(20 - H) / 2}
+              width={Math.abs(x(value) - x(0))}
+              height={H}
+              fill={value < 0 ? "var(--data-negative)" : "var(--data-positive)"}
+            />
+          ) : (
+            <Circle cx={x(0)} cy={10} r={3} fill="var(--text-subtle)" />
+          )}
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function Reading({ f, className }: { f: Feature; className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <p className="type-small text-muted-foreground tabular">{tagFor(f)}</p>
+      <h4 className="type-h4">{f.name}</h4>
+      <p className="text-pretty">{f.text}</p>
+    </div>
+  );
+}
+
+const LEGEND: LegendItem[] = [
+  { label: "Negative weight", color: "var(--data-negative)", kind: "square" },
+  { label: "Positive weight", color: "var(--data-positive)", kind: "square" },
+  { label: "Set to zero", color: "var(--text-subtle)", kind: "square" },
+];
+
+// Below `sm` the name column gives way so the bars keep at least 6rem.
+const ROW_GRID = "grid-cols-[minmax(0,1fr)_6rem_3rem] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_3.5rem]";
 
 export function Coefficients() {
   const [selected, setSelected] = useState(0);
   const sel = FEATURES[selected];
+  const { coefficients: figNumber } = useFigureNumbers();
 
   return (
-    <figure className="my-12" id="coefficients">
-      <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-8">
-        <h3 className="type-h3">What each feature’s sign says</h3>
-        <p className="type-small text-muted-foreground tabular">
-          {KEPT} of {FEATURES.length} kept, {FEATURES.length - KEPT} set to zero
-        </p>
-      </header>
-
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <FigureFrame
+      id="coefficients"
+      number={figNumber}
+      title="What the model kept, scaled to the largest coefficient"
+      legend={LEGEND}
+      caption={`Coefficients relative to the largest: ${KEPT} of ${FEATURES.length} kept, ${FEATURES.length - KEPT} set to zero. Signs exact; magnitudes read from our coefficient chart.`}
+      source="From the final report."
+    >
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <ul aria-label="Elastic Net coefficients, relative to the largest" className="flex flex-col">
           {FEATURES.map((f, i) => {
             const kept = f.value !== 0;
-            const width = `${Math.abs(f.value) * 50}%`;
             return (
               <li key={f.id}>
                 <button
                   type="button"
                   aria-pressed={i === selected}
+                  aria-controls={`coef-read-${f.id}`}
                   aria-label={`${f.name} (${f.id}): ${kept ? `${f.value > 0 ? "positive" : "negative"}, relative weight ${Math.abs(f.value).toFixed(2)}` : "zeroed"}`}
+                  // Selection changes on click or Enter/Space only, so tabbing past the rows announces nothing.
                   onClick={() => setSelected(i)}
-                  onFocus={() => setSelected(i)}
                   className={cn(
-                    "grid w-full grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-3 rounded-sm px-2 py-1.5 text-left transition-colors duration-120 hover:bg-accent sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_3.5rem]",
-                    i === selected && "bg-accent"
+                    "grid w-full items-center gap-3 rounded-sm px-2 py-1.5 text-left transition-colors duration-120 hover:bg-accent",
+                    ROW_GRID,
+                    i === selected && "bg-sunken"
                   )}
                 >
                   <span className={cn("type-small", !kept && "text-muted-foreground")}>{f.name}</span>
-                  <span aria-hidden className="relative h-3">
-                    <span className="absolute inset-y-[-4px] left-1/2 w-px bg-strong" />
-                    {kept ? (
-                      <span
-                        className="absolute inset-y-0"
-                        style={{
-                          width,
-                          background: f.value < 0 ? "var(--data-negative)" : "var(--primary)",
-                          ...(f.value < 0 ? { right: "50%" } : { left: "50%" }),
-                        }}
-                      />
-                    ) : (
-                      <span className="absolute top-1/2 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-subtle" />
-                    )}
-                  </span>
+                  <CoefBar value={f.value} />
                   <span
                     className={cn(
                       "text-right type-small tabular",
@@ -120,32 +163,30 @@ export function Coefficients() {
                     {fmt(f.value)}
                   </span>
                 </button>
+                {/* Below lg the reading sits right under the chosen row. */}
+                <div id={`coef-read-${f.id}`} aria-live="polite" className="lg:hidden">
+                  {i === selected && <Reading f={f} className="px-2 pt-2 pb-4" />}
+                </div>
               </li>
             );
           })}
-          <li aria-hidden className="mt-2 grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] gap-3 px-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_3.5rem]">
+          <li aria-hidden className="mt-2 px-2 type-caption text-subtle sm:hidden">
+            Bars left of the line mean a lower next-day return. Bars right of it mean a higher one.
+          </li>
+          <li aria-hidden className={cn("mt-2 hidden gap-3 px-2 sm:grid", ROW_GRID)}>
             <span />
-            <span className="flex justify-between gap-2 type-caption whitespace-nowrap text-subtle">
-              <span>− lower next day</span>
-              <span>higher +</span>
+            <span className="flex justify-between gap-2 type-caption text-subtle">
+              <span>Lower next day</span>
+              <span className="text-right">Higher next day</span>
             </span>
             <span />
           </li>
         </ul>
 
-        <div aria-live="polite" className="flex flex-col gap-2 lg:sticky lg:top-24 lg:self-start">
-          <p className="type-small text-muted-foreground tabular">{tagFor(sel)}</p>
-          <h4 className="type-h4">{sel.name}</h4>
-          <p className="text-pretty">{sel.text}</p>
-          <p className="type-caption text-subtle">{sel.id}</p>
+        <div aria-live="polite" className="hidden lg:block lg:self-start">
+          <Reading f={sel} />
         </div>
       </div>
-
-      <figcaption className="mt-4 max-w-caption type-caption">
-        <span className="font-semibold">Fig. 3. </span>
-        Coefficients relative to the largest. Signs exact; magnitudes read from our coefficient chart.
-        <span className="mt-1 block text-muted-foreground">From the final report.</span>
-      </figcaption>
-    </figure>
+    </FigureFrame>
   );
 }

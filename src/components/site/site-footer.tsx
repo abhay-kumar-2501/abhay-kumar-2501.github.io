@@ -1,49 +1,46 @@
 import Link from "next/link";
-import { EnvelopeSimple, GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 
-import { EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, RESUME_LABEL, RESUME_PATH, SITE_NAME } from "@/lib/site";
+import { ResumeLink } from "@/components/site/resume";
+import { EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, SITE_NAME, SITE_UPDATED_LABEL } from "@/lib/site";
 
-const year = new Date().getFullYear();
+const linkClass = "nav-link inline-flex rounded-sm py-1";
 
-const linkClass = "nav-link inline-flex items-center gap-1.5 rounded-sm py-1 [&_svg]:size-4 [&_svg]:shrink-0";
+const LINKS = [
+  { href: EMAIL_HREF, label: "Email", external: false },
+  { href: LINKEDIN_URL, label: "LinkedIn", external: true },
+  { href: GITHUB_URL, label: "GitHub", external: true },
+] as const;
 
 /**
- * Site footer (plan §5): one muted block under a 1px rule, 48px top padding. Name and place left, links right;
- * on mobile the links wrap into two columns under the name. Footer links open in the same tab, so no
- * new-tab marks; brand marks always sit next to their word.
+ * Site footer: one muted block under a 1px rule. Name and place, then "Updated Month YYYY" (the last commit,
+ * SITE_UPDATED_LABEL) on the left; text-only links on the right (no icons). On mobile the links wrap into two
+ * columns under the name. LinkedIn, GitHub and the résumé open in a new tab (said in hidden text).
  */
 export function SiteFooter() {
   return (
     <footer data-print="hide" className="site-container mt-section">
-      <div className="flex flex-col gap-6 border-t border-border pt-12 pb-12 type-small text-muted-foreground md:flex-row md:items-start md:justify-between">
-        <p>
-          {SITE_NAME}, {LOCATION}
-          <br />© {year}
-        </p>
+      <div className="flex rule-t flex-col gap-6 py-12 type-small text-muted-foreground md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="font-serif type-h3 text-foreground">{SITE_NAME}</p>
+          <p className="mt-1">{LOCATION}</p>
+          <p className="type-caption">{SITE_UPDATED_LABEL}</p>
+        </div>
         <nav aria-label="Footer">
           <ul className="grid grid-cols-2 gap-x-6 gap-y-1 md:flex md:flex-wrap md:gap-x-6">
+            {LINKS.map((l) => (
+              <li key={l.label}>
+                <a
+                  href={l.href}
+                  className={linkClass}
+                  {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
+                  {l.label}
+                  {l.external && <span className="sr-only"> (opens in a new tab)</span>}
+                </a>
+              </li>
+            ))}
             <li>
-              <a href={EMAIL_HREF} className={linkClass}>
-                <EnvelopeSimple aria-hidden />
-                Email
-              </a>
-            </li>
-            <li>
-              <a href={LINKEDIN_URL} className={linkClass}>
-                <LinkedinLogo aria-hidden />
-                LinkedIn
-              </a>
-            </li>
-            <li>
-              <a href={GITHUB_URL} className={linkClass}>
-                <GithubLogo aria-hidden />
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href={RESUME_PATH} className={linkClass}>
-                {RESUME_LABEL}
-              </a>
+              <ResumeLink tone="quiet" className="inline-flex py-1" />
             </li>
             <li>
               <Link href="/colophon" className={linkClass}>

@@ -2,13 +2,13 @@
 
 import * as React from "react"
 import { Check } from "@phosphor-icons/react"
-import { cva, type VariantProps } from "class-variance-authority"
+import { cva } from "class-variance-authority"
 import { Toggle as TogglePrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
 /**
- * Toggle (plan §6). `outline` is the toggle chip: 32px, 4px radius, 1px border-strong, pressed = pale-green
+ * Toggle. `outline` is the toggle chip: 32px, 4px radius, 1px border-strong, pressed = pale-green
  * wash. `segment` is used by <SegmentedControl> (toggle-group.tsx). aria-pressed drives the state.
  */
 const toggleVariants = cva(
@@ -27,16 +27,6 @@ const toggleVariants = cva(
     },
   }
 )
-
-function Toggle({
-  className,
-  variant = "outline",
-  ...props
-}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
-  return (
-    <TogglePrimitive.Root data-slot="toggle" className={cn(toggleVariants({ variant, className }))} {...props} />
-  )
-}
 
 /**
  * Series toggle chip (Fig. 2 series on/off): an 8px series swatch before the label; when pressed the swatch
@@ -64,4 +54,4 @@ function ToggleChip({
   )
 }
 
-export { Toggle, ToggleChip, toggleVariants }
+export { ToggleChip, toggleVariants }

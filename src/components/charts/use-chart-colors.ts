@@ -10,7 +10,7 @@ import { useTheme, type Theme } from "@/components/site/theme";
  * Liveline only understands "#rgb", "#rrggbb" or "rgb()/rgba()" strings (anything else, including var(), oklch()
  * or named colours, silently becomes grey [128,128,128] inside its palette maths). So every token is read from
  * <html>, painted into a 1×1 canvas and read back as sRGB bytes: that handles hex, rgb(), hsl(), oklch(),
- * color-mix() and anything else the browser can paint. Undefined tokens fall back to the plan's values.
+ * color-mix() and anything else the browser can paint. Undefined tokens fall back to the spec values below.
  */
 
 export const CHART_TOKENS = [
@@ -34,47 +34,43 @@ export const CHART_TOKENS = [
 export type ChartToken = (typeof CHART_TOKENS)[number];
 export type ChartColors = Record<ChartToken, string>;
 
-/** design-plan.md §3. Light is the documented fallback; dark is used when the dark theme is on. */
+/** The token values from the design spec, used for server render and when a token cannot be read. */
 const FALLBACK: Record<Theme, ChartColors> = {
   light: {
-    "--series-1": "#1b241f",
+    "--series-1": "#1e1d1a",
     "--series-2": "#2f62ac",
-    "--series-3": "#945f0e",
-    "--series-4": "#1b674c",
+    "--series-3": "#8a580b",
+    "--series-4": "#1a674c",
     "--data-negative": "#ae2e2a",
-    "--data-neutral": "#676e68",
-    "--grid": "#d9dace",
-    "--annotation": "#49534c",
-    "--foreground": "#1b241f",
-    "--muted-foreground": "#49534c",
-    "--text-subtle": "#5d665f",
-    "--background": "#efefdf",
-    "--border": "#d1d2c4",
-    "--border-strong": "#78847a",
-    "--surface-raised": "#f8f8f1",
+    "--data-neutral": "#6a6762",
+    "--grid": "#e4e3df",
+    "--annotation": "#54524e",
+    "--foreground": "#1e1d1a",
+    "--muted-foreground": "#54524e",
+    "--text-subtle": "#676460",
+    "--background": "#f8f7f3",
+    "--border": "#dcdbd7",
+    "--border-strong": "#878682",
+    "--surface-raised": "#fdfcf9",
   },
   dark: {
-    "--series-1": "#eaeae1",
+    "--series-1": "#eae8e3",
     "--series-2": "#87b3f4",
     "--series-3": "#e8b966",
     "--series-4": "#74d0aa",
     "--data-negative": "#f27d72",
-    "--data-neutral": "#818882",
-    "--grid": "#28302c",
-    "--annotation": "#b9bcb3",
-    "--foreground": "#eaeae1",
-    "--muted-foreground": "#b9bcb3",
-    "--text-subtle": "#9ba099",
-    "--background": "#131915",
-    "--border": "#2f3833",
-    "--border-strong": "#656f68",
-    "--surface-raised": "#1b221e",
+    "--data-neutral": "#9c9994",
+    "--grid": "#262523",
+    "--annotation": "#bab7b2",
+    "--foreground": "#eae8e3",
+    "--muted-foreground": "#bab7b2",
+    "--text-subtle": "#9e9b96",
+    "--background": "#151412",
+    "--border": "#31302d",
+    "--border-strong": "#6e6d6a",
+    "--surface-raised": "#1f1e1b",
   },
 };
-
-export function fallbackColors(theme: Theme): ChartColors {
-  return FALLBACK[theme];
-}
 
 let probe: CanvasRenderingContext2D | null = null;
 
@@ -142,7 +138,7 @@ const serverSnapshots: Record<Theme, { colors: ChartColors; theme: Theme }> = {
 /**
  * The resolved chart colours for the current site theme. Re-reads the tokens whenever `data-theme` flips
  * (useTheme re-renders on the flip; the snapshot cache is keyed on the theme). Server render and hydration use
- * the plan's fallback for the theme.
+ * the spec fallback for the theme.
  */
 export function useChartColors(): { colors: ChartColors; theme: Theme } {
   const { theme } = useTheme();

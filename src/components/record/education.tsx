@@ -1,7 +1,7 @@
 import { DefinitionList } from "@/components/content/definition-list";
 import { TextLink } from "@/components/content/links";
 
-/** Education (plan §5 Record wireframe). Every fact from record.html's statement block, as text. */
+/** Education: the degrees, dates and coursework, as a label and value list. */
 
 function Lines({ items }: { items: readonly React.ReactNode[] }) {
   return (
@@ -33,9 +33,9 @@ export function Education() {
             ),
           },
           { label: "Graduation", value: <span className="tabular">May 2028 (expected)</span> },
-          { label: "Cumulative GPA", value: <span className="tabular">3.99 of 4.00</span> },
+          { label: "Cumulative GPA", value: <span>3.99 of 4.00</span> },
           {
-            label: "Dean’s List",
+            label: "Dean's List",
             value: (
               <span className="tabular">4 of 4 semesters: Fall 2024, Spring 2025, Fall 2025, Spring 2026</span>
             ),
@@ -58,7 +58,7 @@ export function Education() {
             label: "Coursework in progress",
             value: <Lines items={["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"]} />,
           },
-          { label: "Invitation", value: "Spring 2027: Invited to the Corporate Finance Bootcamp" },
+          { label: "Invitation", value: "Invited to the Corporate Finance Bootcamp, Spring 2027" },
         ]}
       />
     </div>

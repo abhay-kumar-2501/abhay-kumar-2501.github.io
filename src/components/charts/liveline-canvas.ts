@@ -16,6 +16,15 @@
  *   - `setLineDash`: the grid's dotted [1, 3] dash becomes a solid 1px rule (plan: solid --grid gridlines).
  *   - `fillRect`: optionally drops the left-edge "destination-out" fade (the one destination-out rect drawn
  *     from the canvas origin), which would hide the start of a finished historical series.
+ *   - `moveTo` / `lineTo`: horizontal gridlines and reference lines end at the plot's right edge, so they never
+ *     run through the series' end labels in the gutter beside the plot.
+ *   - `fillText`: series end labels that would overlap in one frame are pushed apart vertically, the y-axis
+ *     labels sit a little further right of the end labels (faint or crowded ones are skipped while the range
+ *     changes), and the empty-panel note stays inside the canvas.
+ *   - `clearRect`: marks a new frame (Liveline clears the whole canvas first), for the end-label layout.
+ *   - `fillText` / `stroke`: for a short settle window after mount, the y-axis labels and gridlines are drawn
+ *     at their resting opacity instead of fading in (Liveline fades them in even under reduced motion).
+ * Font weights are kept to the site's two: Liveline's 500 becomes 400.
  * Removing the adapter deletes the own properties and restores stock behaviour. The mapping keys are exact
  * strings from liveline 0.0.7 (the version is pinned in package.json); if a future version changes them, the
  * worst case is that the stock greys/fonts show again, never a broken chart.
@@ -28,9 +37,29 @@ export type CanvasAdapterOptions = {
   colorMap: Map<string, string>;
   /** Keep Liveline's left-edge fade (live data) or drop it (finished historical series). */
   edgeFade: boolean;
-  /** Smallest canvas font size in px (plan §4: nothing below 13px). */
+  /** Smallest canvas font size in px (nothing below 13px). */
   minFontPx: number;
+  /** Padding Liveline uses (all four sides), for the plot edges. */
+  padding?: { top: number; right: number; bottom: number; left: number };
+  /** Width Liveline reserves right of the plot for series end labels. */
+  labelReserve?: number;
+  /** performance.now() until which axis labels and gridlines are drawn settled (no fade-in). */
+  settleUntil?: number;
+  /** Series end-label texts. Labels that would overlap in a frame are pushed apart vertically. */
+  endLabels?: ReadonlySet<string>;
 };
+
+/* Liveline palette strings (both modes) the adapter needs to recognise. */
+const GRID_LINE = new Set(["rgba(0, 0, 0, 0.06)", "rgba(255, 255, 255, 0.06)"]);
+const GRID_LABEL = new Set(["rgba(0, 0, 0, 0.35)", "rgba(255, 255, 255, 0.4)"]);
+const REF_LINE = new Set(["rgba(0, 0, 0, 0.12)", "rgba(255, 255, 255, 0.15)"]);
+const REF_LABEL = new Set(["rgba(0, 0, 0, 0.4)", "rgba(255, 255, 255, 0.45)"]);
+/** Extra space between the series end labels and the y-axis labels (px). */
+const AXIS_LABEL_GAP = 12;
+/** drawReferenceLine's gap between its line and its centred label (px). */
+const REF_GAP = 8;
+/** drawGrid's edge fade zone (px): labels this close to the top or bottom of the plot are drawn fainter. */
+const GRID_FADE_ZONE = 32;
 
 type Tokens = {
   grid: string;
@@ -72,14 +101,14 @@ export function livelineColorMap(t: Tokens): Map<string, string> {
   ]);
 }
 
-// "[style] [weight] <size>px <family…>" — Liveline only ever uses px sizes.
+// "[style] [weight] <size>px <family...>": Liveline only ever uses px sizes.
 const FONT_RE = /^\s*((?:(?:normal|italic|oblique|bold|bolder|lighter|[1-9]00)\s+)*)(\d+(?:\.\d+)?)px\s+(.+)$/;
 
 export function rewriteFont(font: string, opts: Pick<CanvasAdapterOptions, "fontFamily" | "minFontPx">): string {
   const m = FONT_RE.exec(font);
   if (!m) return font;
   const size = Math.max(Number(m[2]), opts.minFontPx);
-  return `${m[1]}${size}px ${opts.fontFamily}`;
+  return `${m[1].replace(/\b500\b/, "400")}${size}px ${opts.fontFamily}`;
 }
 
 const proto = typeof CanvasRenderingContext2D !== "undefined" ? CanvasRenderingContext2D.prototype : null;
@@ -102,6 +131,30 @@ export function adaptLivelineCanvas(canvas: HTMLCanvasElement, getOptions: () =>
   const fill = protoAccessor("fillStyle");
   const stroke = protoAccessor("strokeStyle");
   const mapColor = (v: unknown) => (typeof v === "string" ? (getOptions().colorMap.get(v) ?? v) : v);
+  // The Liveline strings last assigned (before mapping), and the start of the current path.
+  let fillSrc: unknown = null;
+  let strokeSrc: unknown = null;
+  let pathStart: { x: number; y: number } | null = null;
+  let horizontal = false;
+  // A labelled reference line is centred over the full chart width, label reserve included, so on a narrow
+  // plot its label can start left of the plot. The shift that keeps it inside, for its line and its label.
+  let refShift = 0;
+  const cssSize = (c: CanvasRenderingContext2D) => ({ w: c.canvas.clientWidth, h: c.canvas.clientHeight });
+  const plotRight = (c: CanvasRenderingContext2D, o: CanvasAdapterOptions) =>
+    o.padding ? cssSize(c).w - o.padding.right - (o.labelReserve ?? 0) : Infinity;
+  const settling = (o: CanvasAdapterOptions) => !!o.settleUntil && performance.now() < o.settleUntil && !!o.padding;
+  // Resting opacity of a y-axis label or gridline at height y (Liveline's own edge fade).
+  const restingAlpha = (c: CanvasRenderingContext2D, o: CanvasAdapterOptions, y: number) => {
+    const p = o.padding!;
+    const fromEdge = Math.min(y - p.top, cssSize(c).h - p.bottom - y);
+    return fromEdge >= GRID_FADE_ZONE ? 1 : fromEdge <= 0 ? 0 : fromEdge / GRID_FADE_ZONE;
+  };
+  const withAlpha = (c: CanvasRenderingContext2D, alpha: number, draw: () => void) => {
+    const prev = c.globalAlpha;
+    if (alpha > prev) c.globalAlpha = alpha;
+    draw();
+    c.globalAlpha = prev;
+  };
 
   Object.defineProperty(ctx, "font", {
     configurable: true,
@@ -118,6 +171,7 @@ export function adaptLivelineCanvas(canvas: HTMLCanvasElement, getOptions: () =>
       return fill.get.call(this);
     },
     set(v: unknown) {
+      fillSrc = v;
       fill.set.call(this, mapColor(v));
     },
   });
@@ -127,11 +181,133 @@ export function adaptLivelineCanvas(canvas: HTMLCanvasElement, getOptions: () =>
       return stroke.get.call(this);
     },
     set(v: unknown) {
+      strokeSrc = v;
       stroke.set.call(this, mapColor(v));
     },
   });
   const setLineDash = proto.setLineDash;
   const fillRect = proto.fillRect;
+  const moveTo = proto.moveTo;
+  const lineTo = proto.lineTo;
+  const strokeFn = proto.stroke;
+  const fillText = proto.fillText;
+  const clearRect = proto.clearRect;
+  // End labels already placed in the current frame (their baseline y), for collision avoidance.
+  let placed: number[] = [];
+  // y-axis labels drawn in the current frame, so a fading label never prints over a settled one.
+  let axisPlaced: number[] = [];
+  Object.defineProperty(ctx, "clearRect", {
+    configurable: true,
+    writable: true,
+    value(this: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+      if (x === 0 && y === 0) {
+        placed = [];
+        axisPlaced = [];
+      }
+      return clearRect.call(this, x, y, w, h);
+    },
+  });
+  Object.defineProperty(ctx, "moveTo", {
+    configurable: true,
+    writable: true,
+    value(this: CanvasRenderingContext2D, x: number, y: number) {
+      pathStart = { x, y };
+      horizontal = false;
+      return moveTo.call(this, x, y);
+    },
+  });
+  Object.defineProperty(ctx, "lineTo", {
+    configurable: true,
+    writable: true,
+    value(this: CanvasRenderingContext2D, x: number, y: number) {
+      horizontal = !!pathStart && Math.abs(pathStart.y - y) < 0.5;
+      // Gridlines, reference lines and the dashed current-value line stop at the plot edge, clear of end labels.
+      const isRef = typeof strokeSrc === "string" && REF_LINE.has(strokeSrc);
+      const ruled = isRef || (typeof strokeSrc === "string" && GRID_LINE.has(strokeSrc));
+      if (horizontal && (ruled || this.getLineDash().length > 0)) {
+        const o = getOptions();
+        const right = plotRight(this, o);
+        let start = pathStart!.x;
+        if (isRef && o.padding && this.getLineDash().length === 0) {
+          // Solid reference lines are the labelled ones: a segment up to the label, then one after it.
+          if (start === o.padding.left) {
+            refShift = Math.max(0, o.padding.left - (x + REF_GAP));
+            if (x <= start) return;
+          } else if (refShift) {
+            start += refShift;
+            moveTo.call(this, start, y);
+          }
+        }
+        if (start >= right) return; // a segment wholly in the label gutter
+        x = Math.min(x, right);
+      }
+      return lineTo.call(this, x, y);
+    },
+  });
+  Object.defineProperty(ctx, "stroke", {
+    configurable: true,
+    writable: true,
+    value(this: CanvasRenderingContext2D, ...args: [Path2D?]) {
+      const o = getOptions();
+      if (settling(o) && horizontal && pathStart && typeof strokeSrc === "string" && GRID_LINE.has(strokeSrc)) {
+        const y = pathStart.y;
+        return withAlpha(this, restingAlpha(this, o, y), () => strokeFn.apply(this, args as [Path2D]));
+      }
+      return strokeFn.apply(this, args as [Path2D]);
+    },
+  });
+  Object.defineProperty(ctx, "fillText", {
+    configurable: true,
+    writable: true,
+    value(this: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number) {
+      const o = getOptions();
+      if (typeof fillSrc === "string" && REF_LABEL.has(fillSrc) && this.textAlign === "center") {
+        x += refShift;
+        refShift = 0;
+      }
+      if (o.endLabels?.has(text) && this.textAlign === "left") {
+        // Liveline draws each end label at its line's tip, with no layout: move it off any label already drawn.
+        const size = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 13);
+        const gap = size + 3;
+        for (let pass = 0; pass < placed.length; pass++) {
+          const hit = placed.find((p) => Math.abs(p - y) < gap);
+          if (hit === undefined) break;
+          y = y >= hit ? hit + gap : hit - gap;
+        }
+        placed.push(y);
+      }
+      const gridLabel = typeof fillSrc === "string" && GRID_LABEL.has(fillSrc);
+      const cssW = cssSize(this).w;
+      // y-axis labels: drawn at (w - pad.right + 8, gridY + 4). Liveline's series end labels can end right at
+      // that x, so the axis labels move a little further right, clear of them (the right padding has room).
+      const axisLabel = gridLabel && !!o.padding && this.textAlign === "left" && x >= cssW - o.padding.right;
+      // Liveline fades y-axis labels within 32px of the plot's top and bottom, so the end ticks look disabled.
+      // Undo that edge fade for labels (gridlines keep it): divide it back out of the label's alpha.
+      let edgeAlpha = 1;
+      if (axisLabel) {
+        x += AXIS_LABEL_GAP;
+        edgeAlpha = restingAlpha(this, o, y - 4);
+        // While the range changes, Liveline cross-fades old and new tick labels, which stacks them into an
+        // unreadable column. Draw only the clearly visible ones, and never two closer than a line apart.
+        const size = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 13);
+        if (edgeAlpha <= 0) return;
+        if (!settling(o) && this.globalAlpha / edgeAlpha < 0.5) return;
+        if (axisPlaced.some((p) => Math.abs(p - y) < size + 2)) return;
+        axisPlaced.push(y);
+      }
+      // The empty-panel note is centred on the plot; keep it inside the canvas on a narrow plot.
+      if (gridLabel && this.textAlign === "center") {
+        const half = this.measureText(text).width / 2;
+        x = Math.max(half + 2, Math.min(x, cssW - half - 2));
+      }
+      const draw = () => (maxWidth === undefined ? fillText.call(this, text, x, y) : fillText.call(this, text, x, y, maxWidth));
+      if (axisLabel) {
+        // Settling: drawn at rest (no fade-in). Otherwise Liveline's own alpha without its edge fade.
+        return withAlpha(this, settling(o) ? 1 : Math.min(1, this.globalAlpha / edgeAlpha), draw);
+      }
+      return draw();
+    },
+  });
   Object.defineProperty(ctx, "setLineDash", {
     configurable: true,
     writable: true,
@@ -151,10 +327,26 @@ export function adaptLivelineCanvas(canvas: HTMLCanvasElement, getOptions: () =>
   });
 
   return () => {
-    for (const k of ["font", "fillStyle", "strokeStyle", "setLineDash", "fillRect"]) {
+    for (const k of ["font", "fillStyle", "strokeStyle", "setLineDash", "fillRect", "moveTo", "lineTo", "stroke", "fillText", "clearRect"]) {
       delete (ctx as unknown as Record<string, unknown>)[k];
     }
   };
+}
+
+/**
+ * The site's sans stack (charts, labels), resolved from `--font-sans` on <html>. Canvas text is always drawn in
+ * it, whatever family the surrounding element inherits (figures can hold serif prose).
+ */
+export function chartFontFamily(): string {
+  if (typeof document === "undefined") return "sans-serif";
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--font-sans").trim();
+  return v || "sans-serif";
+}
+
+/** Canvas text size floor: the caption size, 14px from 640px up and 13px below. */
+export function chartMinFontPx(): number {
+  if (typeof window === "undefined") return 13;
+  return window.matchMedia("(min-width: 640px)").matches ? 14 : 13;
 }
 
 let measureCtx: CanvasRenderingContext2D | null = null;

@@ -1,20 +1,28 @@
 #!/usr/bin/env node
-// Post-build step for the static export in out/ (run by `npm run build` after `next build`).
-//  a. Directory URLs: for every X.html that has a sibling directory X/ (Next 16 emits one per route for its
+// Post-build step for the static export in out/ (run by `npm run build` after `next build`). In run order:
+//  1. Old share and icon URLs (/resume.pdf, /assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf)
+//     are kept alive by copying the current files there (LEGACY_COPIES); the copies must be byte-identical.
+//  2. Next's internal /_not-found route is deleted (404.html is the one 404 page; the copy would answer 200).
+//  3. Directory URLs: for every X.html that has a sibling directory X/ (Next 16 emits one per route for its
 //     segment RSC payloads), copy it to X/index.html, so /work/ (and any host that redirects /X to /X/) serves
 //     the page instead of a 404.
-//  b. Strict CSP: hash every inline <script> of each HTML file and insert a <meta http-equiv=CSP> at the top of
+//  4. Strict CSP: hash every inline <script> of each HTML file and insert a <meta http-equiv=CSP> at the top of
 //     <head> (right after <meta charset>, which must stay within the first 1024 bytes; everything that can
 //     load or run code comes after the CSP meta).
-//  c. Self-check: exit non-zero if any inline script is not covered by its page's CSP, the CSP meta is not at the
-//     top of <head>, an expected file is missing, or a file from the old static site leaked into out/.
+//  5. Self-check: exit non-zero if any inline script is not covered by its page's CSP, the CSP meta is not at the
+//     top of <head>, a script src is not root-relative, an expected file is missing, a legacy copy differs from
+//     its source, the CSP's frame-src is not 'none' (the site frames nothing), or a page shows a banned
+//     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
+//     site's copy rule; scripts and data blocks are not checked).
+//  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the header status
+//     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
 // Node built-ins only.
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildCsp } from "./csp.mjs";
+import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "out");
@@ -33,16 +41,25 @@ const EXPECTED_FILES = [
   ".nojekyll",
   "robots.txt",
   "sitemap.xml",
+  "Abhay_Kumar_Resume.pdf",
   "resume.pdf",
   "theme.js",
   "favicon.svg",
+  "apple-touch-icon.png",
   "og.png",
-  // Old résumé URL kept alive on purpose (links already out in the world).
+  // Old URLs kept alive on purpose (links and link previews already out in the world).
   "assets/docs/Abhay_Kumar_Resume.pdf",
+  "assets/og.png",
+  "assets/favicon.svg",
 ];
 
-// The only files allowed under out/assets/ (everything else there would be the old site leaking in).
-const ALLOWED_UNDER_ASSETS = new Set(["assets/docs/Abhay_Kumar_Resume.pdf"]);
+// Old URL -> current file in out/.
+const LEGACY_COPIES = [
+  ["Abhay_Kumar_Resume.pdf", "resume.pdf"],
+  ["Abhay_Kumar_Resume.pdf", "assets/docs/Abhay_Kumar_Resume.pdf"],
+  ["og.png", "assets/og.png"],
+  ["favicon.svg", "assets/favicon.svg"],
+];
 
 const errors = [];
 const fail = (msg) => errors.push(msg);
@@ -158,16 +175,47 @@ function checkHtml(html, file) {
     const src = attr(m[1], "src");
     if (src !== null && !src.startsWith("/")) fail(`${file}: non-root-relative script src ${src}`);
   }
-  // Old-site markers.
-  if (/assets\/(?:js|css)\//.test(html)) fail(`${file}: references old-site assets/js or assets/css`);
+  // Copy rule: none of BANNED in anything a visitor sees or hears (text, <title>, meta descriptions, aria-label,
+  // alt, title and placeholder attributes). U+2212 (the minus sign of a number) is allowed.
+  for (const { where, text } of visibleStrings(html)) {
+    const m = BANNED.exec(text);
+    if (m) fail(`${file}: banned character U+${m[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} in ${where} near ${JSON.stringify(text.slice(Math.max(0, m.index - 40), m.index + 10))}`);
+  }
 }
 
-function oldSiteHtml() {
-  const list = [];
-  for (const name of readdirSync(ROOT)) if (name.endsWith(".html")) list.push(join(ROOT, name));
-  const work = join(ROOT, "work");
-  if (existsSync(work)) for (const name of readdirSync(work)) if (name.endsWith(".html")) list.push(join(work, name));
-  return list.map((p) => readFileSync(p));
+// ---------- visible-text check ----------
+
+// em dash, en dash, ellipsis, curly single and double quotes (also the low and reversed forms), dagger, section
+// sign, arrows, multiplication sign, almost-equal, plus-minus, tilde, middle dot.
+const BANNED = /[\u2014\u2013\u2026\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u2020\u00A7\u2192\u2190\u00D7\u2248\u00B1~\u00B7]/;
+const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00A0" };
+const decode = (t) =>
+  t
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n) => NAMED_ENTITIES[n.toLowerCase()] ?? m);
+
+/** The strings a visitor sees or hears: body text, <title>, meta description and social titles, and a few attributes. */
+function visibleStrings(html) {
+  const out = [];
+  const noCode = html.replace(SCRIPT_RE, "").replace(/<style\b[\s\S]*?<\/style\s*>/gi, "").replace(/<!--[\s\S]*?-->/g, "");
+  const title = /<title>([\s\S]*?)<\/title>/i.exec(noCode);
+  if (title) out.push({ where: "<title>", text: decode(title[1]) });
+  for (const m of noCode.matchAll(/<meta\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
+    const key = attr(m[1], "name") ?? attr(m[1], "property");
+    if (key && /^(description|og:title|og:description|og:image:alt|twitter:title|twitter:description|twitter:image:alt)$/i.test(key)) {
+      out.push({ where: `meta ${key}`, text: decode(attr(m[1], "content") ?? "") });
+    }
+  }
+  for (const m of noCode.matchAll(/<[a-z][\w:-]*((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
+    for (const name of ["aria-label", "aria-description", "alt", "title", "placeholder"]) {
+      const v = attr(m[1], name);
+      if (v) out.push({ where: `${name} attribute`, text: decode(v) });
+    }
+  }
+  const body = noCode.replace(/<head\b[\s\S]*?<\/head\s*>/i, "").replace(/<[^>]*>/g, " ");
+  out.push({ where: "page text", text: decode(body) });
+  return out;
 }
 
 // ---------- run ----------
@@ -177,12 +225,17 @@ if (!existsSync(OUT)) {
   process.exit(1);
 }
 
-// The old résumé URL serves the same file as /resume.pdf: copied here, so public/resume.pdf is the only copy to
-// update and the two can never drift apart.
-mkdirSync(join(OUT, "assets/docs"), { recursive: true });
-copyFileSync(join(OUT, "resume.pdf"), join(OUT, "assets/docs/Abhay_Kumar_Resume.pdf"));
+// 1. Old URLs serve the same files as their current ones: copied here, so public/ holds the only copy to update and
+// the two can never drift apart.
+for (const [from, to] of LEGACY_COPIES) {
+  mkdirSync(dirname(join(OUT, to)), { recursive: true });
+  copyFileSync(join(OUT, from), join(OUT, to));
+}
 
-// a. X.html + X/ -> X/index.html
+// 2. Next's internal /_not-found route: 404.html is the only 404 page (this copy would be served with 200).
+for (const name of readdirSync(OUT)) if (name.startsWith("_not-found")) rmSync(join(OUT, name), { recursive: true, force: true });
+
+// 3. X.html + X/ -> X/index.html
 let copied = 0;
 for (const file of walk(OUT)) {
   if (!file.endsWith(".html")) continue;
@@ -195,25 +248,38 @@ for (const file of walk(OUT)) {
   }
 }
 
-// b. CSP injection
+// 4. CSP injection
 const htmlFiles = walk(OUT).filter((f) => f.endsWith(".html"));
 for (const file of htmlFiles) {
   const html = readFileSync(file, "utf8");
   writeFileSync(file, injectCsp(html, rel(file)));
 }
 
-// c. Self-check (re-reads what was written)
+// 5. Self-check (re-reads what was written)
 for (const file of htmlFiles) checkHtml(readFileSync(file, "utf8"), rel(file));
 
-for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing expected file out/${f}`);
+// The site frames nothing: frame-src stays 'none'.
+const frameSrc = (/frame-src\s+([^;]*)/.exec(CSP_POLICY_TEMPLATE)?.[1] ?? "").trim();
+if (frameSrc !== "'none'") fail(`frame-src in scripts/csp.mjs is ${frameSrc}; it should be 'none'`);
 
-const oldHtml = oldSiteHtml();
-for (const file of walk(OUT)) {
-  const r = rel(file);
-  if (r.startsWith("assets/") && !ALLOWED_UNDER_ASSETS.has(r)) fail(`old-site file leaked into out/: ${r}`);
-  if (r.endsWith(".html")) {
-    const buf = readFileSync(file);
-    if (oldHtml.some((o) => o.equals(buf))) fail(`out/${r} is byte-identical to an old-site HTML file`);
+for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing expected file out/${f}`);
+for (const [from, to] of LEGACY_COPIES) {
+  if (existsSync(join(OUT, to)) && !readFileSync(join(OUT, from)).equals(readFileSync(join(OUT, to)))) {
+    fail(`out/${to} differs from out/${from}`);
+  }
+}
+
+// 6. NOW staleness: a warning only. The status line is honest only while NOW is kept up to date.
+const NOW_MAX_AGE_DAYS = 120;
+const asOf = /data-now-as-of="(\d{4}-\d{2}-\d{2})"/.exec(readFileSync(join(OUT, "index.html"), "utf8"))?.[1];
+if (!asOf) {
+  console.warn("postbuild: warning: no data-now-as-of in out/index.html; the NOW staleness check was skipped.");
+} else {
+  const ageDays = Math.floor((Date.now() - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000);
+  if (ageDays > NOW_MAX_AGE_DAYS) {
+    console.warn(
+      `postbuild: warning: NOW.asOf is ${asOf}, ${ageDays} days ago (over ${NOW_MAX_AGE_DAYS}). Check NOW in src/lib/site.ts and move asOf forward.`
+    );
   }
 }
 

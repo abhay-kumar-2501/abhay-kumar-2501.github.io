@@ -1,38 +1,47 @@
 /**
- * The record, ported word for word from record.html (entries, dates, bullets) and assets/js/record.js
- * (organisation websites). Dates: `from`/`to` are the old entries' data-from/data-to ("YYYY-MM"); `dates` is the
- * old visible date, re-set in the site's format (AGENTS.md "Labels").
+ * The entries on the Experience page: dates, a short first-person summary and organisation websites. `from`/`to` are "YYYY-MM" and place
+ * the bars on the timeline; `dates` is the visible date (see `dates()`), written as "Jan to May 2026" (design-v2 section 7a).
  */
+import { formatSigned } from "@/components/content/figures";
+import { formatRange } from "@/lib/format";
 import type { ToolId } from "@/lib/tools";
 
-export type Site =
-  | { kind: "live"; id: "thon" | "smeal"; name: string }
-  | { kind: "external"; url: string; name: string };
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2025-09" -> "Sep 2025"; "present" stays. */
+const ym = (v: string) => {
+  if (v === "present") return v;
+  const [y, m] = v.split("-");
+  return `${MONTH_NAMES[Number(m) - 1]} ${y}`;
+};
+/** The visible dates of an entry, from its own from/to so the two cannot drift. */
+const dates = (from: string, to: string) => formatRange(ym(from), ym(to));
+
+/** The organisation's own website (opens in a new tab). */
+export type Site = { url: string; name: string };
 
 export type ToolLine = { tool: ToolId; name: string; text: string };
 
 export type Entry = {
-  /** Old element id: other pages link to /record#<id>. Keep. */
+  /** Element id: other pages link to /record#<id>. Keep. */
   id: string;
-  /** Lane label on the timeline (old data-short). */
+  /** Lane label on the timeline. */
   short: string;
   from: string;
   /** "present" for open-ended. */
   to: string;
-  /** A single event (old data-point): drawn as a mark, not a bar. */
+  /** A single event: drawn as a mark, not a bar. */
   point?: boolean;
-  /** Dated by year only (old data-approx): the months on the timeline are not on the record. */
+  /** Dated by year only: the months on the timeline are not on the record. */
   approx?: boolean;
   dates: string;
   category: string;
   org: string;
   role: string;
-  bullets: readonly string[];
-  /** Muted context line after the bullets (old li.note). */
+  /** One or two plain first-person sentences ("At X, I ..."), every fact from the résumé kept. */
+  summary?: string;
+  /** Muted context line after the summary. */
   note?: string;
   tools?: readonly ToolLine[];
-  /** A figure from the old entry's big number that the bullets do not already state. */
-  meta?: string;
   link?: { href: string; label: string };
   site?: Site;
 };
@@ -40,20 +49,16 @@ export type Entry = {
 export const ENTRIES: readonly Entry[] = [
   {
     id: "r-dining",
-    short: "Dining manager",
+    short: "Student manager, dining",
     from: "2024-10",
     to: "present",
-    dates: "Oct 2024 – present",
+    dates: dates("2024-10", "present"),
     category: "Work, leadership",
     org: "Penn State Auxiliary & Business Services",
     role: "Senior Student Manager",
-    bullets: [
-      "Control labor spend across 200+ weekly shifts using demand forecasts and labor cost analysis.",
-      "Direct 40+ employees per shift in a ~250-staff campus dining facility.",
-      "Trained 25+ new hires by standardizing onboarding: service, food safety and POS.",
-    ],
+    summary:
+      "In a campus dining facility with about 250 staff, I direct 40+ employees per shift and control labor spend across 200+ weekly shifts using demand forecasts and labor cost analysis. I trained 25+ new hires by standardizing onboarding: service, food safety and POS.",
     site: {
-      kind: "external",
       url: "https://liveon.psu.edu/university-park/dining",
       name: "Penn State Auxiliary & Business Services",
     },
@@ -64,54 +69,47 @@ export const ENTRIES: readonly Entry[] = [
     from: "2025-02",
     to: "2025-02",
     point: true,
-    dates: "Feb 2025",
+    dates: dates("2025-02", "2025-02"),
     category: "Leadership, service",
     org: "Penn State THON",
     role: "Dancer Relations Committee Member, Administrative Lead",
-    bullets: [
-      "Member of a 28-person Dancer Relations committee, one of THON’s many committees.",
-      "Administrative lead for that committee.",
-      "Supported engagement for 700+ dancers.",
-    ],
-    note: "Context: the $17.7M is THON 2025’s total, raised by the whole organization. My part was one Dancer Relations committee, and its administrative side.",
-    site: { kind: "live", id: "thon", name: "Penn State THON" },
+    summary:
+      "I was a member of the 28-person Dancer Relations committee, one of THON's many committees, and its administrative lead. I supported engagement for 700+ dancers.",
+    note: "THON 2025 raised $17.7M across the whole organization. My part was one Dancer Relations committee and its administrative side.",
+    site: { url: "https://thon.org/", name: "Penn State THON" },
   },
   {
     id: "r-nmaa",
     short: "Nittany Markets",
     from: "2025-09",
     to: "2026-05",
-    dates: "Sep 2025 – May 2026",
+    dates: dates("2025-09", "2026-05"),
     category: "Research",
     org: "Nittany Markets Analysis Association",
     role: "Active Member",
-    bullets: ["Presented market outlooks to 100+ members at general body meetings.", "Macro and equity trend analysis."],
+    summary: "I presented market outlooks to 100+ members at general body meetings, covering macro and equity trends.",
   },
   {
     id: "r-vita",
     short: "VITA tax prep",
     from: "2025-09",
     to: "2026-05",
-    dates: "Sep 2025 – May 2026",
+    dates: dates("2025-09", "2026-05"),
     category: "Service",
     org: "Penn State VITA",
     role: "Volunteer",
-    bullets: ["Prepared federal and state returns for students and low-income residents.", "Assisted international filers."],
+    summary: "I prepared federal and state returns for students and low-income residents, and assisted international filers.",
   },
   {
     id: "r-sentiment",
     short: "Sentiment study",
     from: "2026-01",
     to: "2026-05",
-    dates: "Jan–May 2026",
+    dates: dates("2026-01", "2026-05"),
     category: "Research",
     org: "Class project, Data Science for Finance",
     role: "News Sentiment Analysis of S&P 500 Returns",
-    bullets: [
-      "With a teammate, tested whether daily sentiment from ~6.5M news stories predicts next-day S&P 500 returns, in Python.",
-      "Built a 15-feature Elastic Net (LASSO and Ridge penalties combined), tuned with time-series cross-validation.",
-      "On 522 unseen trading days the strategy returned −12.95% against +47.09% for buy-and-hold. What looked like skill early on was noise. I trust the holdout now.",
-    ],
+    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts next-day S&P 500 returns, using a 15-feature Elastic Net (LASSO and Ridge penalties combined) tuned with time-series cross-validation. On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold. What looked like skill early on was noise; the holdout is the result.`,
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
   {
@@ -119,18 +117,14 @@ export const ENTRIES: readonly Entry[] = [
     short: "Research assistant",
     from: "2026-05",
     to: "2026-08",
-    dates: "May–Aug 2026",
+    dates: dates("2026-05", "2026-08"),
     category: "Research",
     org: "Smeal College of Business",
     role: "Undergraduate Research Assistant",
-    bullets: [
-      "Built a Python pricing simulation in which AI agents replicate a human-participant economics experiment.",
-      "Implemented pricing and market rules to evaluate agent decisions under information asymmetry.",
-      "Took results to faculty and revised the design across 20+ trials.",
-    ],
-    meta: "4 AI agents",
+    summary:
+      "At Smeal, I built a Python pricing simulation in which AI agents replicate a human-participant economics experiment. I implemented pricing and market rules to evaluate agent decisions under information asymmetry, took results to faculty and revised the design across 20+ trials.",
     link: { href: "/work/agents", label: "Read the case study" },
-    site: { kind: "live", id: "smeal", name: "Smeal College of Business" },
+    site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
   },
   {
     id: "r-shipped",
@@ -141,15 +135,14 @@ export const ENTRIES: readonly Entry[] = [
     dates: "2026",
     category: "Research",
     org: "Independent projects",
-    role: "Six tools, built to find things out",
-    bullets: [],
+    role: "Six tools I built",
     tools: [
-      { tool: "meridian", name: "MERIDIAN", text: "any of 970 US industries, county by county; builds a 12-slide deck and an Excel databook." },
-      { tool: "veritas", name: "VERITAS", text: "checks what a company’s managers said in its SEC filings against its own numbers; a 0–100 consistency score and a PDF summary." },
-      { tool: "tie-out", name: "Tie-Out", text: "checks how much of a merger’s purchasing savings holds up; on the demo merger, a $32M quick estimate becomes $6–13M." },
-      { tool: "lookthrough", name: "Lookthrough", text: "shows how much of a retirement fund rides on AI data centers; $1.7T promised by six builders." },
-      { tool: "riverbank", name: "Riverbank", text: "a Texas Hold’em helper that says fold, call or raise; win odds at ±0.6 pts (30,000 deals), a learned layer trained on 543,000 simulated decisions." },
-      { tool: "flight-deck", name: "Flight Deck", text: "a browser simulator of aircraft electrical, hydraulic, fuel and engine systems; six aircraft, checkrides." },
+      { tool: "meridian", name: "MERIDIAN", text: "covers any of 970 US industries, county by county. It builds a 12-slide deck and an Excel databook." },
+      { tool: "veritas", name: "VERITAS", text: "checks what a company's managers said in its SEC filings against its own numbers. It gives a consistency score from 0 to 100 and a PDF summary." },
+      { tool: "tie-out", name: "Tie-Out", text: "checks how much of a merger's purchasing savings holds up. On the demo merger, a $32M quick estimate becomes $6M to $13M." },
+      { tool: "lookthrough", name: "Lookthrough", text: "shows how much of a retirement fund rides on AI data centers. Six builders have promised $1.7 trillion." },
+      { tool: "riverbank", name: "Riverbank", text: "is a Texas Hold'em helper that says fold, call or raise. Its win odds are within 0.6 points (30,000 deals), and a learned layer is trained on 543,000 simulated decisions." },
+      { tool: "flight-deck", name: "Flight Deck", text: "is a browser simulator of aircraft electrical, hydraulic, fuel and engine systems. It simulates six aircraft, with checkrides." },
     ],
     link: { href: "/work#tools", label: "See the six tools" },
   },
@@ -158,31 +151,23 @@ export const ENTRIES: readonly Entry[] = [
     short: "LEAP mentor",
     from: "2026-06",
     to: "2026-08",
-    dates: "Jun–Aug 2026",
+    dates: dates("2026-06", "2026-08"),
     category: "Leadership, service",
     org: "Learning Edge Academic Program",
     role: "LEAP Mentor",
-    bullets: ["Mentored ~70 of 2,500 first-year students.", "Ran weekly study groups alongside instructors and staff."],
-    site: { kind: "external", url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program" },
+    summary: "I mentored about 70 of 2,500 first-year students and ran weekly study groups alongside instructors and staff.",
+    site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program" },
   },
 ];
 
 export const HONORS = [
-  "Dean’s List, 4 of 4 semesters",
+  "Dean's List, 4 of 4 semesters",
   "The President Walker Award",
   "Campus Dining Leadership Award",
 ] as const;
 
-/** Old Note 2 table. PowerPoint: the résumé lists it with no scope (public/resume.pdf), so the cell stays empty ("—"). */
-export const SKILLS: readonly { tool: string; scope: string | null }[] = [
-  { tool: "Excel", scope: "modeling, pivots" },
-  { tool: "Python", scope: "pandas, scikit-learn" },
-  { tool: "SQL", scope: "basic" },
-  { tool: "PowerPoint", scope: null },
-  { tool: "Bloomberg", scope: "familiar" },
-];
-
-export const ALSO = [
-  { title: "Consultant Training Program, Smeal", text: "Case structuring: framing a problem and testing a hypothesis." },
-  { title: "Happy Valley Communications", text: "Marketing research for a client, on a team of five." },
-] as const;
+/**
+ * Skills as one line, in the résumé's order and wording (the PDF). PowerPoint has no stated scope there,
+ * so it has no parentheses here.
+ */
+export const SKILLS = "Excel (modeling, pivots), Python (pandas, scikit-learn), SQL (basic), PowerPoint, Bloomberg (familiar).";

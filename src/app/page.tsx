@@ -2,25 +2,24 @@ import { pageMetadata } from "@/lib/metadata";
 import { SITE_NAME } from "@/lib/site";
 import { NextPage } from "@/components/site/page-end";
 import { Hero } from "@/components/home/hero";
-import { BuiltToFindOut, InFigures, OffTheClock, OpenQuestions, SelectedWork } from "@/components/home/sections";
+import { MakeTheCall } from "@/components/home/make-the-call";
+import { CaseStudies, Tools } from "@/components/home/sections";
 
 export const metadata = pageMetadata({
   title: SITE_NAME,
   description:
-    "Abhay Kumar — I study finance and economics at Penn State. When I can’t answer a question, I build something to test it and write up what I find, including when I was wrong.",
+    "Abhay Kumar is a Penn State finance and economics student, class of 2028. He tested news sentiment, built an AI-agent pricing simulation and made six tools.",
   path: "/",
 });
 
-/** Home (plan §5 wireframe): the hero with "Make the call", then the work, the tools, the open questions, the figures. */
+/** Home: who he is and the first-glance facts (hero and ledger), then one result to try, the case studies, the tools. */
 export default function Page() {
   return (
     <>
       <Hero />
-      <SelectedWork />
-      <BuiltToFindOut />
-      <OpenQuestions />
-      <InFigures />
-      <OffTheClock />
+      <MakeTheCall />
+      <CaseStudies />
+      <Tools />
       <NextPage href="/work" title="Work" />
     </>
   );

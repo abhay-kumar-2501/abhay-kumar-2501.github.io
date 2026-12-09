@@ -1,21 +1,23 @@
 import type { ReactNode } from "react";
-import { ArrowUp } from "@phosphor-icons/react/dist/ssr";
 
 import { fnId, fnRefId } from "@/components/content/footnote-ids";
 import { cn } from "@/lib/utils";
 
 /**
- * Notes list (plan §5–6): caption size, hanging numerals in subtle, each with a "Back to text" link (ArrowUp
- * 14px) to its marker. Numbers come from the list order (1-based) unless `n` is given.
+ * Notes list: caption size, max-w-caption, hanging numerals. Each numeral is the link back to its marker in the text
+ * (named "Back to text, note N"), so there is no repeated visible "Back to text". Numbers come from the list
+ * order (1-based) unless `n` is given. Pass `noBackLinks` for notes that have no marker in the text.
  * `<FootnoteList notes={[{ n: 1, note: "Total return, dividends reinvested." }]} />`
  */
 export function FootnoteList({
   notes,
   prefix,
+  noBackLinks = false,
   className,
 }: {
   notes: readonly { n?: number; note: ReactNode }[];
   prefix?: string;
+  noBackLinks?: boolean;
   className?: string;
 }) {
   return (
@@ -23,18 +25,19 @@ export function FootnoteList({
       {notes.map((item, i) => {
         const n = item.n ?? i + 1;
         return (
-          <li key={n} id={fnId(n, prefix)} tabIndex={-1} className="grid outline-none grid-cols-[2ch_minmax(0,1fr)] gap-x-2">
-            <span className="text-right text-subtle tabular">{n}</span>
-            <div>
-              {item.note}{" "}
+          <li key={n} id={fnId(n, prefix)} tabIndex={-1} className="grid grid-cols-[3ch_minmax(0,1fr)] gap-x-2">
+            {noBackLinks ? (
+              <span className="text-right text-subtle tabular">{n}</span>
+            ) : (
               <a
                 href={`#${fnRefId(n, prefix)}`}
-                className="nav-link inline-flex items-center gap-1 rounded-sm whitespace-nowrap"
+                aria-label={`Back to text, note ${n}`}
+                className="nav-link justify-self-end rounded-sm px-0.5 text-right tabular underline decoration-1 decoration-border hover:decoration-primary"
               >
-                <ArrowUp aria-hidden className="size-3.5" />
-                Back to text
+                {n}
               </a>
-            </div>
+            )}
+            <div>{item.note}</div>
           </li>
         );
       })}

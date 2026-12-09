@@ -1,68 +1,95 @@
-import Link from "next/link";
+import { ExternalLink, Ledger, Portrait, TextLink } from "@/components/content";
+import { CopyEmailButton, ResumeButton } from "@/components/site";
+import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, NOW } from "@/lib/site";
+import { LedgerPaper } from "./ledger-paper";
 
-import { ExternalLink, TextLink } from "@/components/content/links";
-import { CopyEmailButton } from "@/components/site/copy-email";
-import { holdoutRows } from "@/lib/sentiment";
-import { EMAIL_HREF, LINKEDIN_URL, RESUME_LABEL, RESUME_PATH } from "@/lib/site";
-import { CallAnswers } from "./call-answers";
-import type { HoldoutRow } from "./call-chart";
-import { MakeTheCall } from "./make-the-call";
+const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
- * Home hero (plan §5 wireframe): the name, the lede, the actions, the open-to line and the facts line on the left
- * (columns 1–5); "Make the call" on the right (columns 6–12). Below 1024px they stack, the person first.
+ * Home hero: everything a first-time reader needs without scrolling, then the paper.
+ * - Columns 1 to 7: the name, two sentences (school, majors, class year; then the work), the résumé button and three text links
+ *   (kept on one row from 1024px).
+ * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
+ * - Without a photo (the default; PORTRAIT.src is null) it holds only the ledger: its strong top rule sits on the
+ *   name's cap height and its double rule on the bottom edge of the résumé button, so both columns start and end
+ *   together. With a photo, the portrait (240x300, 4:5) takes the cap-height line and the ledger follows under it.
+ * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
+ *   phone) so the ledger stays on the first screen. Without one the name row reserves nothing.
+ * - Under it all, from 640px, `LedgerPaper` fills the rest of the first screen (from 768px) with a sheet of
+ *   accountant's columnar paper and a pencilled market line. Below 640px there is no paper: the ledger's double
+ *   rule ends the hero (see ledger-paper.tsx).
  */
 export function Hero() {
-  // [decimal year, growth of $1 buy and hold, growth of $1 strategy]: the 523 holdout rows, unaltered.
-  const rows: HoldoutRow[] = holdoutRows.map((r) => [r.year, r.buyHold, r.strategy] as const);
-
   return (
-    <div className="site-grid gap-y-16 pt-page-top">
-      <header className="col-span-full lg:col-span-5">
-        <h1 className="type-display">Abhay Kumar</h1>
-        <p className="mt-6 max-w-lede type-lede">
-          I study finance and economics. When I can’t answer a question, I build something to test it — and ask people
-          who know more.
-        </p>
+    <div className="flex flex-col md:min-h-[calc(100dvh-4rem)]">
 
-        <div className="mt-8 flex flex-col items-start gap-y-2 type-small">
-          <p className="flex flex-col items-start gap-x-6 gap-y-2 sm:flex-row sm:items-center">
-            <TextLink href="/work">See the work</TextLink>
-            <a href={RESUME_PATH} className="link rounded-[2px]">
-              {RESUME_LABEL}
-            </a>
+      <header className="site-grid pt-page-top">
+        <div className="col-span-full lg:col-span-7">
+          <div className="flex items-end gap-4">
+            <Portrait width={96} className="shrink-0 md:hidden" />
+            <Portrait
+              width={112}
+              className="hidden shrink-0 md:block lg:hidden"
+            />
+            <h1 className="w-fit type-display">
+              Abhay Kumar
+            </h1>
+          </div>
+          <p className="mt-6 max-w-lede type-lede">
+            I&apos;m a finance and economics student at Penn State, class of
+            2028. I&apos;ve tested news sentiment against the S&amp;P 500, built an
+            AI-agent pricing simulation at Smeal and made six tools of my own.
           </p>
-          <p className="flex flex-col items-start gap-x-6 gap-y-1 sm:flex-row sm:items-center">
-            <span className="flex items-center gap-x-3">
-              <a href={EMAIL_HREF} className="link rounded-[2px]">
-                Email
-              </a>
-              <CopyEmailButton />
-            </span>
-            <ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>
-          </p>
+
+          <div
+            className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center lg:w-max lg:flex-nowrap"
+          >
+            <ResumeButton className="w-full sm:w-auto" />
+            <p className="flex flex-wrap gap-x-6 type-small lg:gap-x-4 xl:gap-x-6 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
+              <TextLink href="/work">See my work</TextLink>
+              <ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>
+              <ExternalLink href={GITHUB_URL}>GitHub</ExternalLink>
+            </p>
+          </div>
         </div>
 
-        <p className="mt-8">
-          <Link href="/about#now" className="link inline-flex items-start gap-2 rounded-[2px]">
-            <span aria-hidden="true" className="mt-[calc(0.5lh-4px)] size-2 shrink-0 rounded-full bg-primary" />
-            Open to internships in finance, consulting and research
-          </Link>
-        </p>
-        <p className="mt-2 max-w-lede type-small text-muted-foreground">
-          <TextLink href="/record#edu-h">GPA 3.99 of 4.00</TextLink>, double major in finance and economics, Penn State,
-          class of 2028
-        </p>
+        <div className="col-span-full mt-6 max-w-measure lg:col-span-5 lg:col-start-8 lg:mt-0 lg:max-w-none lg:pt-3 xl:col-span-4 xl:col-start-9">
+          <Portrait
+            width={240}
+            preload
+            className="mb-8 hidden lg:block"
+          />
+          <Ledger
+            rows={[
+              {
+                label: "Degrees",
+                // No-break spaces: on a narrow phone it wraps as "B.S. Finance and / B.S. Economics".
+                value: "B.S.\u00a0Finance\u00a0and B.S.\u00a0Economics",
+              },
+              { label: "Graduating", value: "May 2028 (expected)" },
+              { label: "GPA", value: "3.99 of 4.00", figure: true },
+              {
+                label: "Looking for",
+                value: NOW.openTo,
+              },
+              {
+                label: "Email",
+                value: (
+                  <a href={EMAIL_HREF} className="link rounded-[2px]">
+                    {/* The address may break only after the "@". */}
+                    {EMAIL_LOCAL}@
+                    <wbr />
+                    {EMAIL_DOMAIN}
+                  </a>
+                ),
+                action: <CopyEmailButton className="-ml-1" />,
+              },
+            ]}
+          />
+        </div>
       </header>
 
-      <div className="col-span-full min-w-0 lg:col-span-7 lg:col-start-6">
-        <MakeTheCall rows={rows} />
-        <noscript>
-          <div className="mt-8">
-            <CallAnswers />
-          </div>
-        </noscript>
-      </div>
+      <LedgerPaper className="hidden min-h-72 flex-1 sm:block" />
     </div>
   );
 }

@@ -6,8 +6,8 @@ import { Tooltip as TooltipPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 /**
- * Tooltip (plan §6): only for icon-only buttons and chart read-outs, never to hide copy.
- * Raised surface, 1px border-strong, 4px radius, caption text, 300ms in / instant out, no arrow.
+ * Tooltip: only for icon-only buttons and chart read-outs, never to hide copy.
+ * Raised surface, 1px border-strong, 8px radius, caption text, fades 150ms in / 100ms out after a 300ms delay, no arrow.
  * The provider lives in the root layout.
  */
 function TooltipProvider({
@@ -45,7 +45,7 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-fit max-w-xs rounded-sm border border-strong bg-raised px-2 py-1.5 type-caption text-foreground shadow-float data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:duration-120 data-[state=instant-open]:animate-in data-[state=instant-open]:fade-in-0 data-[state=instant-open]:duration-120",
+          "z-50 w-fit max-w-xs rounded-lg border border-strong bg-raised px-2 py-1.5 type-caption text-foreground shadow-float data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:duration-150 data-[state=instant-open]:animate-in data-[state=instant-open]:fade-in-0 data-[state=instant-open]:duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-100",
           className
         )}
         {...props}
@@ -56,7 +56,7 @@ function TooltipContent({
   )
 }
 
-/** Icon button + tooltip in one: `<IconTooltip label="Reload"><Button size="icon" variant="ghost" aria-label="Reload">…` */
+/** Icon button + tooltip in one: `<IconTooltip label="Close"><Button size="icon" variant="ghost" aria-label="Close">...` */
 function IconTooltip({
   label,
   children,
