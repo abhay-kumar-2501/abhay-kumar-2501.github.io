@@ -1,46 +1,20 @@
 "use client"
 
 import * as React from "react"
-import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
+import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
 
 import { toggleVariants } from "@/components/ui/toggle"
 import { cn } from "@/lib/utils"
 
 /**
- * Segmented control. A sunken 4px-radius track with 2px
- * padding; items are 32px, small 500, muted; the selected item is raised, ink, with a 1px border-strong outline.
- * No sliding pill. Arrow keys move between items (Radix roving focus).
+ * Segmented control. A sunken 4px-radius track with 2px padding; items are 32px, small, muted; the selected
+ * item is raised, ink, with a 1px border-strong outline. No sliding pill.
  *
- * Prefer <SegmentedControl>: it never lets the selection become empty.
+ * Built on Radix RadioGroup, so it follows the radio pattern: one tab stop (the selected item), arrow keys move
+ * the selection with focus, and the selection can never become empty.
  * `<SegmentedControl aria-label="Step" value={step} onValueChange={setStep}
  *    options={[{ value: "validate", label: "Validate" }, { value: "holdout", label: "Holdout" }]} />`
  */
-function ToggleGroup({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof ToggleGroupPrimitive.Root>) {
-  return (
-    <ToggleGroupPrimitive.Root
-      data-slot="toggle-group"
-      className={cn("inline-flex w-fit items-center gap-0.5 rounded-sm bg-sunken p-0.5", className)}
-      {...props}
-    >
-      {children}
-    </ToggleGroupPrimitive.Root>
-  )
-}
-
-function ToggleGroupItem({ className, ...props }: React.ComponentProps<typeof ToggleGroupPrimitive.Item>) {
-  return (
-    <ToggleGroupPrimitive.Item
-      data-slot="toggle-group-item"
-      className={cn(toggleVariants({ variant: "segment" }), className)}
-      {...props}
-    />
-  )
-}
-
 type SegmentedOption<T extends string> = { value: T; label: React.ReactNode; disabled?: boolean }
 
 function SegmentedControl<T extends string>({
@@ -58,21 +32,36 @@ function SegmentedControl<T extends string>({
   "aria-labelledby"?: string
 }) {
   return (
-    <ToggleGroup
-      type="single"
+    <RadioGroupPrimitive.Root
+      data-slot="segmented-control"
+      orientation="horizontal"
       value={value}
       onValueChange={(v) => {
         if (v) onValueChange(v as T)
       }}
-      className={className}
+      className={cn("inline-flex w-fit items-center gap-0.5 rounded-sm bg-sunken p-0.5", className)}
       {...props}
     >
       {options.map((o) => (
-        <ToggleGroupItem key={o.value} value={o.value} disabled={o.disabled}>
+        <RadioGroupPrimitive.Item
+          key={o.value}
+          value={o.value}
+          disabled={o.disabled}
+          data-slot="segmented-control-item"
+          // Selection follows focus. Radix selects on arrow focus only while the key is still down, so a quick
+          // tap could move focus without selecting; Tab always lands on the selected item, so this is a no-op then.
+          onFocus={() => {
+            if (o.value !== value) onValueChange(o.value)
+          }}
+          className={cn(
+            toggleVariants({ variant: "segment" }),
+            "data-[state=checked]:border-strong data-[state=checked]:bg-raised data-[state=checked]:text-foreground"
+          )}
+        >
           {o.label}
-        </ToggleGroupItem>
+        </RadioGroupPrimitive.Item>
       ))}
-    </ToggleGroup>
+    </RadioGroupPrimitive.Root>
   )
 }
 

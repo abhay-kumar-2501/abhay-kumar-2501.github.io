@@ -46,7 +46,7 @@ export type Tool = {
   sameOrigin: boolean;
 };
 
-/** Every tool, in the old order. Copied from AK.TOOLS (work/index.html's data-live* attributes). */
+/** Every tool, in display order. */
 export const TOOLS: readonly Tool[] = [
   {
     id: "meridian",

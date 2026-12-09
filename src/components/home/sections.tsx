@@ -46,31 +46,32 @@ export function Tools() {
 
 /**
  * "Questions I can't answer yet": plain rows, no numerals (they are not a sequence). The text sits at the measure
- * in columns 1 to 8; "Where it came from" in columns 9 to 12 from 1024px (the same column as the ledger and the
- * Make the call controls), under the text below that. Then the ask, with the copy-email button.
+ * in columns 1 to 8; from 1024px "Where it came from" is right-aligned in columns 9 to 12, the same column and
+ * right edge as the case rows' role and dates (Row `end`), under the text below that. Then the ask; from 1024px its
+ * copy-email button ends on that same right edge (`-mr-1` takes back the ghost button's padding).
  */
 export function OpenQuestions() {
   return (
     <Section title="Questions I can't answer yet" id="asking" className="scroll-mt-6">
       <RowList>
         {HOME_QUESTIONS.map((q) => (
-          <li key={q.text} className="grid grid-cols-1 gap-x-6 gap-y-2 py-6 lg:grid-cols-12">
+          <li key={q.text} className="grid rule-b grid-cols-1 gap-x-6 gap-y-2 py-6 lg:grid-cols-12">
             <p className="max-w-measure lg:col-span-8">{q.text}</p>
-            <p className="type-small lg:col-span-4 lg:col-start-9 lg:pt-[0.2em]">
+            <p className="type-small lg:col-span-4 lg:col-start-9 lg:pt-[0.2em] lg:text-right">
               <TextLink href={q.href}>Where it came from</TextLink>
             </p>
           </li>
         ))}
       </RowList>
-      <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="max-w-measure">
+      <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 lg:grid lg:grid-cols-12 lg:gap-x-6">
+        <p className="max-w-measure lg:col-span-8">
           If you work on any of these, or think I&apos;m asking the wrong question,{" "}
           <a href={EMAIL_HREF} className="link rounded-[2px]">
             email me
           </a>
           .
         </p>
-        <CopyEmailButton />
+        <CopyEmailButton className="lg:col-span-4 lg:col-start-9 lg:-mr-1 lg:justify-self-end" />
       </div>
     </Section>
   );

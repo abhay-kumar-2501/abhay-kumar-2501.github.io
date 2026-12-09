@@ -16,7 +16,7 @@ import { CALL, callPrompt, offBy, pct, pctWords, type CallEnd } from "./call-con
 /**
  * "Make the call", the home page's one interaction, in its own section under the hero. One question on the actual
  * holdout: the visitor draws where the strategy went, then sees what actually happened.
- * - Layout from 1024px: chart and caption in columns 1 to 8; instruction, buttons, slider and result in 9 to 12,
+ * - Layout from 1024px: chart and caption in columns 1 to 8; instruction or result, slider and buttons in 9 to 12,
  *   top-aligned to the plot. Below that, one column: chart, controls, caption.
  * - Drawing by mouse, pen or touch (CallChart). Keyboard: the end-point slider sets a straight line from the cut
  *   (arrows 1 point, PageUp/PageDown 10, Home/End, Enter = "Check my line").
@@ -231,7 +231,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
           />
         </div>
 
-        {/* Instruction or result, then the buttons, then the keyboard alternative to drawing. */}
+        {/* Instruction or result, then the keyboard alternative to drawing, then the buttons (set a line, then check it). */}
         <div className="mt-6 min-w-0 max-w-measure lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:mt-0">
           <noscript>
             <CallAnswer end={end} />
@@ -256,25 +256,9 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
               )}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2">
-              <Button
-                ref={goRef}
-                variant="outline"
-                aria-disabled={st.revealed || canCheck ? undefined : true}
-                onClick={st.revealed ? restart : check}
-              >
-                {st.revealed ? "Start over" : "Check my line"}
-              </Button>
-              {!st.revealed && (
-                <Button variant="ghost" onClick={skip}>
-                  Skip to the answer
-                </Button>
-              )}
-            </div>
-
             {!skipped && (
               <div
-                className="mt-6 max-w-72"
+                className="mt-4 max-w-72"
                 onFocus={(e) => {
                   if ((e.target as HTMLElement).matches(":focus-visible")) {
                     setKbFocus(true);
@@ -306,6 +290,22 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
                 />
               </div>
             )}
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2">
+              <Button
+                ref={goRef}
+                variant="outline"
+                aria-disabled={st.revealed || canCheck ? undefined : true}
+                onClick={st.revealed ? restart : check}
+              >
+                {st.revealed ? "Start over" : "Check my line"}
+              </Button>
+              {!st.revealed && (
+                <Button variant="ghost" onClick={skip}>
+                  Skip to the answer
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 

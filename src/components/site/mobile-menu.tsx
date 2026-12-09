@@ -7,6 +7,7 @@ import { List, X } from "@phosphor-icons/react";
 
 import { NavLinks } from "@/components/site/nav-links";
 import { ResumeLink } from "@/components/site/resume";
+import { StatusNote } from "@/components/site/status-line";
 import { ThemeButton } from "@/components/site/theme";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SITE_NAME } from "@/lib/site";
@@ -17,8 +18,9 @@ const menuButton =
 
 /**
  * Below 768px: a "Menu" button that opens a sheet from the top (fade only). The sheet repeats the header row
- * (wordmark left, "Close" where "Menu" was), then Work, Experience, About and Résumé (PDF), then the theme
- * button with its text label ("Dark theme" / "Light theme"). Radix traps
+ * (wordmark left, "Close" where "Menu" was), then Work, Experience, About and Résumé (PDF), then the status
+ * line's text with its "As of" date and Go to About (StatusNote), then the theme button with its text label
+ * ("Dark theme" / "Light theme"). Radix traps
  * focus, closes on Esc and returns focus to the Menu button. The sheet also closes on any route change
  * (links, Back/Forward) and when the viewport grows past 768px; if the Menu button is hidden by then, focus
  * goes to <main> instead of being lost.
@@ -77,6 +79,7 @@ export function MobileMenu({ className }: { className?: string }) {
           <NavLinks size="lg" onNavigate={close} />
           <ResumeLink tone="quiet" onClick={close} className="flex py-3 type-small" />
         </nav>
+        <StatusNote onNavigate={close} className="site-container pb-4" />
         <div className="site-container border-t border-border py-3">
           <ThemeButton labelled className="-ml-1" />
         </div>

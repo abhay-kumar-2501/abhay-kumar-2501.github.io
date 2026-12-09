@@ -8,7 +8,7 @@ import { CaseStudies, OpenQuestions, Tools } from "@/components/home/sections";
 export const metadata = pageMetadata({
   title: SITE_NAME,
   description:
-    "Abhay Kumar is a finance and economics student at Penn State, class of 2028. He builds small tools and tests ideas, and writes up what he finds, including when he was wrong.",
+    "Abhay Kumar is a Penn State finance and economics student, class of 2028. He builds small tools, tests ideas and writes up what he finds, even when wrong.",
   path: "/",
 });
 

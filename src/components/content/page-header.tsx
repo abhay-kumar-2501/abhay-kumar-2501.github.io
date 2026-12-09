@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 
 import { keepRangesTogether } from "@/components/content/prose";
 import { cn } from "@/lib/utils";
@@ -37,9 +36,8 @@ export function PageHeader({
         <p className="mb-6">
           <Link
             href={back.href}
-            className="nav-link -mx-1 inline-flex items-center gap-1.5 rounded-sm px-1 type-small [&_svg]:size-4"
+            className="nav-link -mx-1 inline-block rounded-sm px-1 type-small"
           >
-            <ArrowLeft aria-hidden />
             {back.label}
           </Link>
         </p>

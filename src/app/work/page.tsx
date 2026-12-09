@@ -10,7 +10,7 @@ import { ToolList } from "@/components/work/tool-list";
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
   description:
-    "Questions Abhay Kumar has tested: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools he built (MERIDIAN, VERITAS, Tie-Out, Lookthrough, Riverbank, Flight Deck).",
+    "Questions Abhay Kumar has tested: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools he built.",
   path: "/work",
 });
 

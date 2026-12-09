@@ -4,7 +4,6 @@ import {
   ChapterLayout,
   ChapterWide,
   DefinitionList,
-  FootnoteList,
   FootnoteRef,
   PageHeader,
   Prose,
@@ -18,8 +17,8 @@ import { Coefficients } from "@/components/sentiment/coefficients";
 import { CoinTest } from "@/components/sentiment/coin-test";
 import { Explorer } from "@/components/sentiment/explorer";
 import { GrowthFigure } from "@/components/sentiment/growth-figure";
-import { FigureOrder } from "@/components/sentiment/figure-order";
-import { note, SENTIMENT_NOTES } from "@/components/sentiment/notes";
+import { FigureOrder, SentimentNoteList, SentimentNoteRef } from "@/components/sentiment/figure-order";
+import { note } from "@/components/sentiment/notes";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { CasePager } from "@/components/site/page-end";
 import { Button } from "@/components/ui/button";
@@ -227,7 +226,7 @@ export default function Page() {
           <p>
             The signs on the six tell one story: good news about the market is already in the price. Pick a feature to
             see what its sign says.
-            <FootnoteRef n={5} note={note(5)} />
+            <SentimentNoteRef n={5} />
           </p>
         </Prose>
         <ChapterWide>
@@ -238,7 +237,7 @@ export default function Page() {
             The penalty did its job: it kept the model small and honest inside the sample. It couldn&apos;t make the inputs
             predictive. On the holdout the results are what the efficient-markets view would predict: by the time a
             story is published, its sentiment is in the price.
-            <FootnoteRef n={6} note={note(6)} /> <strong>Daily news sentiment alone is not a basis for trading.</strong>
+            <SentimentNoteRef n={6} /> <strong>Daily news sentiment alone is not a basis for trading.</strong>
           </p>
           <p>
             What I took from it is the line at the top of this page. The validation run looked like skill. The holdout
@@ -251,13 +250,12 @@ export default function Page() {
         </ChapterWide>
       </ChapterLayout>
 
-      <ChapterLayout>
-        <blockquote>
-          <p className="type-h3 text-balance">
-            A hot streak in mid-2024 looked like a signal. The rest of the holdout called it noise.
-          </p>
-        </blockquote>
-      </ChapterLayout>
+      {/* In the chapter body's column, but past the end of the holdout line: a plain muted paragraph. */}
+      <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 lg:gap-x-6">
+        <PullLine className="lg:col-span-8 lg:col-start-5">
+          A hot streak in mid-2024 looked like a signal. The rest of the holdout called it noise.
+        </PullLine>
+      </div>
 
       <Section title="What we still want to know" id="ch4">
         <RowList>
@@ -270,7 +268,7 @@ export default function Page() {
         </RowList>
       </Section>
 
-      <Section title="Deliverables" sub="The group report and the deck are available on request." id="deliverables">
+      <Section title="Deliverables" id="deliverables">
         <RowList>
           {DELIVERABLES.map((d) => (
             <Row
@@ -291,7 +289,7 @@ export default function Page() {
         </RowList>
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
           <p className="max-w-measure">
-            Not posted publicly. I&apos;m happy to send either and walk through it. If you see a flaw in the method,{" "}
+            The group report and the deck aren&apos;t posted publicly, but I&apos;m happy to send either and walk through it. If you see a flaw in the method,{" "}
             <a className="link rounded-[2px]" href={mail("A flaw in the news sentiment study")}>
               tell me
             </a>
@@ -305,7 +303,7 @@ export default function Page() {
         <h2 id="notes-h" className="type-h3">
           Notes
         </h2>
-        <FootnoteList className="mt-6" notes={SENTIMENT_NOTES.map((n) => ({ note: n }))} />
+        <SentimentNoteList className="mt-6" />
       </section>
 
       <CasePager next={{ href: "/work/agents", title: "Agents at Market" }} />

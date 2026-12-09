@@ -30,33 +30,21 @@
   /* shadcn contract. Note the renames: brand green = --primary; shadcn --accent = neutral ink hover wash. */
   --background: oklch(0.975 0.005 85);            /* page ground: warm paper white (#f8f7f3) */
   --foreground: oklch(0.23 0.006 85);             /* body and headings: warm near-black ink (#1e1d1a) */
-  --card: oklch(0.99 0.003 85);                   /* = surface-raised (floating layers and fields only) */
-  --card-foreground: oklch(0.23 0.006 85);
-  --popover: oklch(0.99 0.003 85);
-  --popover-foreground: oklch(0.23 0.006 85);
   --primary: oklch(0.461 0.086 165);              /* green: links, primary button, focus ring, slider fill */
   --primary-foreground: oklch(0.985 0.003 85);
-  --secondary: oklch(0.948 0.006 85);             /* = surface-sunken */
-  --secondary-foreground: oklch(0.23 0.006 85);
   --muted: oklch(0.948 0.006 85);                 /* = surface-sunken */
   --muted-foreground: oklch(0.44 0.008 85);       /* secondary text, metadata, ledger labels */
   --accent: oklch(0.23 0.006 85 / 0.06);          /* hover wash on ghost icon buttons and menu items: ink, not green */
   --accent-foreground: oklch(0.23 0.006 85);
-  --destructive: oklch(0.501 0.165 27);           /* = data-negative */
   --border: oklch(0.23 0.006 85 / 0.13);          /* decorative only: row rules, ledger row rules */
   --input: oklch(0.23 0.006 85 / 0.52);           /* = border-strong: every control boundary */
   --ring: oklch(0.461 0.086 165);
-  --chart-1: oklch(0.23 0.006 85);
-  --chart-2: oklch(0.5 0.13 258);
-  --chart-3: oklch(0.504 0.105 70);
-  --chart-4: oklch(0.461 0.086 165);
-  --chart-5: oklch(0.515 0.008 85);
   --radius: 0.5rem;
 
   /* site tokens */
   --text-subtle: oklch(0.505 0.008 85);           /* tertiary text: footnote numbers, axis ticks, source lines */
   --border-strong: oklch(0.23 0.006 85 / 0.52);   /* = --input; controls, axes, the ledger's top and double rule */
-  --surface-raised: oklch(0.99 0.003 85);         /* = --card */
+  --surface-raised: oklch(0.99 0.003 85);       
   --surface-sunken: oklch(0.948 0.006 85);        /* = --muted */
   --selection: oklch(0.461 0.086 165 / 0.2);
 
@@ -88,27 +76,15 @@
 
   --background: oklch(0.19 0.004 85);             /* neutral near-black (#151412) */
   --foreground: oklch(0.93 0.006 85);             /* #eae8e3 */
-  --card: oklch(0.235 0.005 85);                  /* raised: one step lighter than the ground */
-  --card-foreground: oklch(0.93 0.006 85);
-  --popover: oklch(0.235 0.005 85);
-  --popover-foreground: oklch(0.93 0.006 85);
   --primary: oklch(0.79 0.105 165);
   --primary-foreground: oklch(0.19 0.004 85);
-  --secondary: oklch(0.16 0.004 85);
-  --secondary-foreground: oklch(0.93 0.006 85);
   --muted: oklch(0.16 0.004 85);
   --muted-foreground: oklch(0.78 0.008 85);
   --accent: oklch(0.93 0.006 85 / 0.08);
   --accent-foreground: oklch(0.93 0.006 85);
-  --destructive: oklch(0.72 0.146 27);
   --border: oklch(0.93 0.006 85 / 0.13);
   --input: oklch(0.93 0.006 85 / 0.42);
   --ring: oklch(0.79 0.105 165);
-  --chart-1: oklch(0.93 0.006 85);
-  --chart-2: oklch(0.76 0.105 258);
-  --chart-3: oklch(0.811 0.115 80);
-  --chart-4: oklch(0.79 0.105 165);
-  --chart-5: oklch(0.685 0.008 85);
 
   --text-subtle: oklch(0.69 0.008 85);
   --border-strong: oklch(0.93 0.006 85 / 0.42);
@@ -163,36 +139,56 @@
   --container-h1: 20ch;
   --container-h2: 28ch;
   --container-page: 75rem;     /* 1200px content */
+
+  /* The status panel's one exception to fade-only floating layers: it unfolds from its own line. The clip starts
+     at the trigger's box (the panel has 8px padding, so the trigger sits 8px in from its top-left corner) and
+     opens to the full panel on a strong ease-out; opacity runs over the first 120ms. Closing is the usual fade.
+     The caret on its top row turns up on the same curve. Reduced motion zeroes both (see the media block below). */
+  --animate-unfold: unfold-clip 220ms cubic-bezier(0.22, 1, 0.36, 1) both, unfold-fade 120ms linear both;
+  --animate-caret-up: caret-up 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes unfold-clip {
+    from {
+      clip-path: inset(
+        8px calc(100% - var(--radix-popover-trigger-width) - 8px) calc(100% - var(--radix-popover-trigger-height) - 8px)
+          8px round 4px
+      );
+    }
+    to {
+      clip-path: inset(0 round 8px);
+    }
+  }
+  @keyframes unfold-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes caret-up {
+    from {
+      rotate: 0deg;
+    }
+    to {
+      rotate: 180deg;
+    }
+  }
 }
 
 @theme inline {
   --font-serif: var(--font-serif-family), Georgia, serif;
+  --font-serif-italic: var(--font-serif-italic-family), var(--font-serif-family), Georgia, serif;
   --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
 
   /* shadcn colours */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
 
   /* site colours: text-subtle, border-strong, bg-raised, bg-sunken, bg-selection */
   --color-subtle: var(--text-subtle);
@@ -498,6 +494,9 @@
   blockquote {
     text-wrap: pretty;
   }
+  em {
+    font-family: var(--font-serif-italic);
+  }
   strong,
   b {
     font-weight: 600;
@@ -597,10 +596,7 @@ html.theme-fade::view-transition-new(root) {
     color-scheme: light;
     --background: #fff;
     --foreground: #000;
-    --card: #fff;
-    --popover: #fff;
     --muted: #fff;
-    --secondary: #fff;
     --surface-raised: #fff;
     --surface-sunken: #fff;
     --muted-foreground: #333;

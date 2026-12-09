@@ -129,11 +129,11 @@ export default function Page() {
 
       <ChapterLayout id="ag-method" title="Method">
         <ChapterWide className="mt-0">
-          <ol className="max-w-measure divide-y divide-border border-y border-border">
+          <ol className="flex list-decimal flex-col gap-8 pl-6 marker:text-subtle">
             {METHOD.map((m) => (
-              <li key={m.title} className="py-6">
+              <li key={m.title} className="pl-2">
                 <h3 className="type-h4">{m.title}</h3>
-                <p className="mt-2">{m.text}</p>
+                <p className="mt-2 max-w-measure">{m.text}</p>
               </li>
             ))}
           </ol>

@@ -210,7 +210,7 @@ export function GrowthFigure({ className }: { className?: string }) {
           className="max-w-full"
         />
       }
-      caption="Growth of $1: validation, then the 2024 to 2026 holdout, with rolling 60-day accuracy beneath. Values show the change from $1; the dashed lines mark $1 and 50% accuracy, a coin flip."
+      caption="Growth of $1: validation, then the 2024 to 2026 holdout, with rolling 60-day accuracy beneath. Accuracy is an average over the last 60 trading days, so it starts in late March 2024. Values show the change from $1; the dashed lines mark $1 and 50% accuracy, a coin flip."
       source="Holdout from the instructor's daily results; validation traced from our charts."
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">

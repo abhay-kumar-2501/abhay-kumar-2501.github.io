@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 
 /**
  * The case study's eight notes, in the order they are first referenced with the explorer closed (the
- * explorer's what-if note comes last). Shared by the page, the coin test and the explorer.
+ * explorer's what-if note comes last). Shared by the page, the coin test and the explorer. Once the explorer is
+ * open the what-if note is numbered 5 and the later ones shift (noteNumber in ./figure-order.tsx).
  * The figures after Fig. 1 renumber when the explorer opens, so the notes name them instead of numbering them.
  */
 export const SENTIMENT_NOTES: readonly ReactNode[] = [

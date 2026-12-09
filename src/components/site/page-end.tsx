@@ -17,19 +17,19 @@ function EndRow({ label, page, rel }: { label: string; page: PageRef; rel?: "pre
 
 /**
  * End-of-page row, the last thing in <main> on every page except case studies (they use <CasePager>):
- * "Next:" in small muted, the page title as an h4-size link. 64px above it.
+ * "Next page" in small muted, the page title as an h4-size link. 64px above it.
  * `<NextPage href={PAGES.record.href} title={PAGES.record.title} />`
  */
 export function NextPage({ href, title, className }: PageRef & { className?: string }) {
   return (
     <nav aria-label="Next page" className={cn("mt-16", className)}>
-      <EndRow label="Next:" page={{ href, title }} />
+      <EndRow label="Next page" page={{ href, title }} />
     </nav>
   );
 }
 
 /**
- * Case-study pager: left-aligned rows like <NextPage>, "Next case:" first, then "Previous case:". Either may be
+ * Case-study pager: left-aligned rows like <NextPage>, "Next case study" first, then "Previous case study". Either may be
  * empty. The way back to all work is the "Work" link at the top of the case.
  * `<CasePager prev={CASES[0]} />`
  */
@@ -37,8 +37,8 @@ export function CasePager({ prev, next, className }: { prev?: PageRef; next?: Pa
   if (!prev && !next) return null;
   return (
     <nav aria-label="Case studies" className={cn("mt-16 flex flex-col gap-3", className)}>
-      {next && <EndRow label="Next case:" page={next} rel="next" />}
-      {prev && <EndRow label="Previous case:" page={prev} rel="prev" />}
+      {next && <EndRow label="Next case study" page={next} rel="next" />}
+      {prev && <EndRow label="Previous case study" page={prev} rel="prev" />}
     </nav>
   );
 }

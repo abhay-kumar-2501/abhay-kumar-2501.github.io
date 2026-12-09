@@ -19,7 +19,7 @@ function EntryRow({ e }: { e: Entry }) {
   return (
     <li id={e.id} className="grid scroll-mt-6 grid-cols-1 gap-x-6 gap-y-2 py-6 lg:grid-cols-12">
       <div className="min-w-0 lg:col-span-3">
-        <p className="tabular type-small font-semibold text-foreground">{e.dates}</p>
+        <p className="tabular type-small text-foreground">{e.dates}</p>
         <p className="type-small text-muted-foreground">{e.category}</p>
       </div>
       <div className="relative min-w-0 lg:col-span-7 lg:col-start-5 lg:before:absolute lg:before:-inset-y-6 lg:before:-left-3 lg:before:w-px lg:before:bg-strong">
@@ -47,7 +47,7 @@ function EntryRow({ e }: { e: Entry }) {
           <ul className="mt-3 max-w-measure divide-y divide-border border-y border-border">
             {e.tools.map((t) => (
               <li key={t.tool} className="py-3">
-                <span className="font-semibold">{t.name}</span>: {t.text}
+                <span className="font-semibold">{t.name}</span> {t.text}
               </li>
             ))}
           </ul>

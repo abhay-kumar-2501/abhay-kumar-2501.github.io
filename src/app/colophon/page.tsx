@@ -20,7 +20,7 @@ export default function Page() {
         lede="How this site is built and what it loads."
       />
 
-      <Section title="Latest update">
+      <Section title="When it last changed">
         <LastCommit />
       </Section>
 
@@ -37,7 +37,7 @@ export default function Page() {
                 </>
               ),
             },
-            { label: "Made with", value: "AI coding agents, working from my briefs." },
+            { label: "Made with", value: "I wrote the briefs, and AI coding agents did the building." },
             {
               label: "Served by",
               value:
@@ -66,7 +66,7 @@ export default function Page() {
           <p>
             The name, headings and reading text are set in Source Serif 4. Navigation, buttons, labels, captions and
             charts are set in Schibsted Grotesk. Both are self-hosted through next/font. Headings balance their lines
-            and paragraphs avoid leaving one word alone on the last.
+            and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
             The Home page sits on faint accountant&apos;s columnar paper. The line pencilled on it is the S&amp;P 500

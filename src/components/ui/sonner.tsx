@@ -27,7 +27,7 @@ function Toaster(props: ToasterProps) {
         unstyled: true,
         classNames: {
           toast:
-            "flex w-[min(356px,calc(100vw-2rem))] items-center gap-2 rounded-lg bg-raised px-4 py-3 type-small text-foreground shadow-float",
+            "flex w-[min(356px,calc(100dvw-2rem))] items-center gap-2 rounded-lg bg-raised px-4 py-3 type-small text-foreground shadow-float",
           icon: "flex size-4 shrink-0 items-center",
           description: "type-caption text-muted-foreground",
         },

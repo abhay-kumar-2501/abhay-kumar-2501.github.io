@@ -106,7 +106,6 @@ function Reading({ f, className }: { f: Feature; className?: string }) {
       <p className="type-small text-muted-foreground tabular">{tagFor(f)}</p>
       <h4 className="type-h4">{f.name}</h4>
       <p className="text-pretty">{f.text}</p>
-      <p className="type-caption text-subtle">{f.id}</p>
     </div>
   );
 }
@@ -129,7 +128,7 @@ export function Coefficients() {
     <FigureFrame
       id="coefficients"
       number={figNumber}
-      title="What the model kept: coefficients relative to the largest"
+      title="What the model kept, scaled to the largest coefficient"
       legend={LEGEND}
       caption={`Coefficients relative to the largest: ${KEPT} of ${FEATURES.length} kept, ${FEATURES.length - KEPT} set to zero. Signs exact; magnitudes read from our coefficient chart.`}
       source="From the final report."
@@ -172,7 +171,7 @@ export function Coefficients() {
             );
           })}
           <li aria-hidden className="mt-2 px-2 type-caption text-subtle sm:hidden">
-            Left of the line: lower next-day return. Right: higher.
+            Bars left of the line mean a lower next-day return. Bars right of it mean a higher one.
           </li>
           <li aria-hidden className={cn("mt-2 hidden gap-3 px-2 sm:grid", ROW_GRID)}>
             <span />

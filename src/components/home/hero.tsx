@@ -15,8 +15,9 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
  *   together. With a photo, the portrait (240x300, 4:5) takes the cap-height line and the ledger follows under it.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
  *   phone) so the ledger stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, `LedgerPaper` fills the rest of the first screen (from 768px) with accountant's columnar paper
- *   and a pencilled market line; on a phone it is a short band of a few ruled rows.
+ * - Under it all, from 640px, `LedgerPaper` fills the rest of the first screen (from 768px) with a sheet of
+ *   accountant's columnar paper and a pencilled market line. Below 640px there is no paper: the ledger's double
+ *   rule ends the hero (see ledger-paper.tsx).
  */
 export function Hero() {
   return (
@@ -60,7 +61,11 @@ export function Hero() {
           />
           <Ledger
             rows={[
-              { label: "Degrees", value: "B.S. Finance and B.S. Economics" },
+              {
+                label: "Degrees",
+                // No-break spaces: on a narrow phone it wraps as "B.S. Finance and / B.S. Economics".
+                value: "B.S.\u00a0Finance\u00a0and B.S.\u00a0Economics",
+              },
               { label: "Graduating", value: "May 2028 (expected)" },
               { label: "GPA", value: "3.99 of 4.00", figure: true },
               {
@@ -84,7 +89,7 @@ export function Hero() {
         </div>
       </header>
 
-      <LedgerPaper className="min-h-40 flex-1 sm:min-h-48" />
+      <LedgerPaper className="hidden min-h-72 flex-1 sm:block" />
     </div>
   );
 }

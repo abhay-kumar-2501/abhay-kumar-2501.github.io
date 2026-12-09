@@ -19,7 +19,7 @@ export const HOME_TOOLS: readonly { id: ToolId; sentence: string }[] = [
   {
     id: "tie-out",
     sentence:
-      "When two companies merge, how much do they really save by buying together? In the demo, a quick estimate says $32M; the part that holds up is $6M to $13M.",
+      "When two companies merge, how much do they save by buying together? In the demo, a quick estimate says $32M; the part that holds up is $6M to $13M.",
   },
   {
     id: "lookthrough",

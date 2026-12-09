@@ -20,9 +20,9 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/sentiment-format";
 import { cn } from "@/lib/utils";
 
-import { chartFontFamily, chartMinFontPx, LIVELINE_SERIES_LABEL_FONT, measureLivelineText } from "./liveline-canvas";
+import { chartFontFamily, LIVELINE_SERIES_LABEL_FONT, measureLivelineText } from "./liveline-canvas";
 import { clockPoint, LivelineClock, PAUSE_EASE_SECONDS } from "./liveline-clock";
-import { LiveLine, type LiveLineHandle } from "./live-line";
+import { LiveLine, useChartMinFontPx, type LiveLineHandle } from "./live-line";
 import { MotionGate } from "./motion-gate";
 import { useChartColors, type ChartToken } from "./use-chart-colors";
 import { useInView } from "./use-in-view";
@@ -58,7 +58,7 @@ import { useReducedMotion } from "./use-reduced-motion";
  * - `autoPlay={false}`: starts held on the complete series; Play replays it.
  * - Idle: once held, settled and untouched (no pointer over the plots, scrubber not focused), each panel's frame
  *   is copied to a still canvas (LiveLine `capture()`) and Liveline is unmounted, so nothing runs per frame.
- *   Pointer enter, focus, Play/Replay or a theme change mount it again.
+ *   Pointer enter, focus, Play/Replay, a theme change or a resize of the plot mount it again.
  */
 
 export type ReplayPoint = { date: Date; value: number };
@@ -402,6 +402,13 @@ export function ReplayLine({
     return () => window.clearTimeout(t);
   }, [mounted, status, hover, engaged, restTick, clock]);
 
+  // The plot box changed size: drop the still frame (it holds the old size's bitmap) and mount Liveline again,
+  // which draws at the new size. The tick restarts the idle timer above, so a fresh still is captured later.
+  const onPlotResize = useCallback(() => {
+    setStill(false);
+    setRestTick((n) => (n === 0 ? 0 : n + 1));
+  }, []);
+
   /* ---------------- read-out */
 
   const timeToDate = useCallback(
@@ -459,7 +466,7 @@ export function ReplayLine({
   /* ---------------- geometry: equal plot widths across panels, keyboard scrub positions */
   // The canvas draws in the sans (see chartFontFamily), so measure the end labels in it too.
   const [fontFamily] = useState(chartFontFamily);
-  const [minFontPx] = useState(chartMinFontPx);
+  const minFontPx = useChartMinFontPx();
   const { reserves, paddings } = useMemo(() => {
     const reserves = panels.map((p) =>
       Math.max(
@@ -573,6 +580,7 @@ export function ReplayLine({
             pulse={false}
             edgeFade={false}
             emptyText={p.emptyText}
+            onResize={onPlotResize}
           />
         ))}
         {/* Keyboard scrubber over the plots: focus it, then arrows step one point. Pointer events pass through. */}

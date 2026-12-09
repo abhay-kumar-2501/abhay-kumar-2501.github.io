@@ -11,7 +11,7 @@ export type LegendItem = {
 };
 
 /** One legend swatch + label, small size, ink. */
-export function LegendSwatch({ label, color, kind = "line" }: LegendItem) {
+function LegendSwatch({ label, color, kind = "line" }: LegendItem) {
   return (
     <span className="inline-flex items-center gap-2 type-small text-foreground">
       {kind === "square" ? (

@@ -123,6 +123,8 @@ export type LiveLineProps = {
   className?: string;
   /** Rendered over the plot box (absolutely positioned children). */
   children?: ReactNode;
+  /** The plot box changed size (the still frame, if shown, is hidden: it holds the old size's bitmap). */
+  onResize?: () => void;
   ref?: Ref<LiveLineHandle>;
 };
 
@@ -171,6 +173,7 @@ export function LiveLine({
   exaggerate,
   className,
   children,
+  onResize,
   ref,
 }: LiveLineProps) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -181,7 +184,7 @@ export function LiveLine({
   const { colors, theme } = useChartColors();
   // Canvas text is always the site's sans (charts and labels), whatever the figure around it inherits.
   const [fontFamily] = useState(chartFontFamily);
-  const [minFontPx] = useState(chartMinFontPx);
+  const minFontPx = useChartMinFontPx();
 
   // The adapter reads options through a ref, so theme/font changes apply on the next frame.
   const fullPadding = useMemo(
@@ -294,6 +297,28 @@ export function LiveLine({
     return () => cancelAnimationFrame(raf);
   }, [mounted, instanceKey]);
 
+  /* Resize: a still frame is a bitmap of the old size, stretched to the new box. Hide it and tell the caller,
+     which mounts Liveline again (it sizes its canvas to the box) and can capture a fresh still later. */
+  const onResizeRef = useRef(onResize);
+  useLayoutEffect(() => {
+    onResizeRef.current = onResize;
+  });
+  useEffect(() => {
+    const el = plotRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let size: { w: number; h: number } | null = null;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect;
+      const changed = size !== null && (Math.abs(w - size.w) >= 0.5 || Math.abs(h - size.h) >= 0.5);
+      size = { w, h };
+      if (!changed) return;
+      if (stillRef.current) stillRef.current.style.visibility = "hidden";
+      onResizeRef.current?.();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -385,6 +410,19 @@ export function LiveLine({
       {description ? <div className="sr-only">{description}</div> : null}
     </div>
   );
+}
+
+/** Canvas text size floor (chartMinFontPx), kept current when the viewport crosses the 640px breakpoint. */
+export function useChartMinFontPx(): number {
+  const [px, setPx] = useState(chartMinFontPx);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 640px)");
+    const update = () => setPx(chartMinFontPx());
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return px;
 }
 
 const mapCache = new WeakMap<ChartColors, Map<string, string>>();

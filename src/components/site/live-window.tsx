@@ -21,6 +21,7 @@ import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { AppWindow, ArrowUpRight, CircleNotch, X } from "@phosphor-icons/react";
 
+import { ExternalLink } from "@/components/content/links";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -165,15 +166,7 @@ export function LiveWindowProvider({ children }: { children: React.ReactNode }) 
                 {target.note ? (
                   <>
                     {target.note} If it stalls,{" "}
-                    <a
-                      href={target.openUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="link rounded-[2px]"
-                    >
-                      open it in a new tab
-                    </a>
-                    <span className="sr-only"> (opens in a new tab)</span>.
+                    <ExternalLink href={target.openUrl}>open it in a new tab</ExternalLink>.
                   </>
                 ) : (
                   `${target.title}, running live in a window on this page.`
@@ -257,61 +250,6 @@ export function TryToolButton({
       <AppWindow size={16} weight="bold" aria-hidden="true" />
       {children ?? "Try it here"}
       <span className="sr-only">: {tool.name}, in a live window</span>
-    </Button>
-  );
-}
-
-/**
- * Opens a live target from a URL in the window (only registry tools resolve). Label it "Try it here" (the AppWindow mark comes with
- * `icon`, which only a "Try it here" label should use). When resolveLiveTarget refuses the URL, it renders a plain
- * external link instead (only for https URLs; anything else renders the label as text).
- */
-export function LiveButton({
-  request,
-  children,
-  className,
-  icon = false,
-  "aria-label": ariaLabel,
-}: {
-  request: LiveRequest;
-  children: React.ReactNode;
-  className?: string;
-  /** Show the AppWindow mark (only with the label "Try it here"). */
-  icon?: boolean;
-  "aria-label"?: string;
-}) {
-  const { openLive } = useLiveWindow();
-  const ref = React.useRef<HTMLButtonElement>(null);
-  const allowed = resolveLiveTarget(request) !== null;
-  if (!allowed) {
-    const href = request.openUrl ?? request.url;
-    let safe: string | null = null;
-    try {
-      safe = new URL(href).protocol === "https:" ? href : null;
-    } catch {
-      safe = null;
-    }
-    if (!safe) return <span className={className}>{children}</span>;
-    return (
-      <a href={safe} target="_blank" rel="noopener noreferrer" className={cn("link rounded-[2px]", className)}>
-        {children}
-        <ArrowUpRight aria-hidden className="ml-0.5 inline-block size-3.5 align-[-0.1em]" />
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
-    );
-  }
-  return (
-    <Button
-      ref={ref}
-      type="button"
-      variant="ghost"
-      aria-haspopup="dialog"
-      aria-label={ariaLabel}
-      className={className}
-      onClick={() => openLive({ ...request, opener: ref.current })}
-    >
-      {icon && <AppWindow size={16} weight="bold" aria-hidden="true" />}
-      {children}
     </Button>
   );
 }

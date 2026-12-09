@@ -26,7 +26,7 @@ export const CASE_ITEMS: readonly CaseItem[] = [
     title: "Reading the News",
     question: "Does news sentiment predict the S&P 500?",
     summary:
-      "6.5M stories and one Elastic Net. On 522 unseen trading days it returned −12.95% against +47.09% for buy and hold. The case study explains why.",
+      "We scored about 6.5M news stories with one Elastic Net. On 522 unseen trading days it returned −12.95% against +47.09% for buy and hold. The case study explains why.",
     when: `Quantitative research, ${formatRange("Jan 2026", "May 2026")}`,
     meta: ["Python", "Elastic Net", "holdout testing"],
   },
@@ -61,7 +61,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "meridian",
     type: "Market lookup",
-    description: "Every US industry by county: how many businesses, how big, what one takes in.",
+    description: "It shows every US industry by county: how many businesses there are, how big they are, and what one takes in.",
     detail: "It uses six-digit NAICS data from Census County Business Patterns and exports a 12-slide deck and an Excel databook.",
     stack: ["TypeScript", "Census data", "static site"],
   },
@@ -88,7 +88,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     id: "lookthrough",
     type: "Research tool",
     description:
-      "How much of your retirement fund rides on AI's data centers, in dollars. The six builders have promised $1.7 trillion in borrowing and leases.",
+      "It shows how much of your retirement fund rides on AI's data centers, in dollars. The six builders have promised $1.7 trillion in borrowing and leases.",
     detail: "The total includes leases signed but not started.",
     stack: ["Python", "SEC filings", "lease analysis"],
     source: githubRepoUrl("lookthrough"),
@@ -105,7 +105,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     id: "flight-deck",
     type: "Simulator",
     description:
-      "Aircraft electrical, hydraulic, fuel and engine systems, simulated in your browser. Six aircraft, with checkrides.",
+      "Aircraft electrical, hydraulic, fuel and engine systems, simulated in your browser. It covers six aircraft, with checkrides.",
     detail: "Its large 3D models run entirely in the browser.",
     stack: ["3D", "simulation", "static site"],
     note: "Large 3D models can take a few seconds to load.",
@@ -123,10 +123,10 @@ export const ALSO_ITEMS: readonly AlsoItem[] = [
   },
   {
     title: "Consultant Training Program",
-    sentence: "Practice at structuring a case: frame the problem, test a hypothesis, say what the evidence supports.",
+    sentence: "It gave me practice structuring a case: framing the problem, testing a hypothesis and saying what the evidence supports.",
   },
   {
     title: "Happy Valley Communications",
-    sentence: "Marketing research for a client, on a team of five.",
+    sentence: "I did marketing research for a client, on a team of five.",
   },
 ];

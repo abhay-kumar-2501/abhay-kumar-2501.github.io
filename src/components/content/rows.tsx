@@ -17,7 +17,7 @@ export function RowList({ children, className }: { children: ReactNode; classNam
  * One row. Title is h4 size (never h2). Optional pieces:
  * - `aside`: left column (columns 1 to 3 on desktop): a date line or a category. With `line` the holdout rule
  *   separates aside and body (Experience page).
- * - `end`: right-aligned column (columns 10 to 12): type and dates (ranges never break). Under the title on mobile.
+ * - `end`: right-aligned column (columns 9 to 12, wide enough that a role and a date range sit on one line): type and dates (ranges never break). Under the title on mobile.
  * - `meta`: comma-joined metadata under the description (use <MetaLine> or a string).
  * - `actions`: a row of text links or ghost buttons under everything ("Open site", "Try it here").
  * - `href`: makes the title an internal link. `id`: anchor for the row (other pages link to it).
@@ -59,7 +59,7 @@ export function Row({
         className={cn(
           "relative min-w-0",
           aside ? "lg:col-start-5" : "lg:col-start-1",
-          aside ? (end ? "lg:col-span-5" : "lg:col-span-7") : end ? "lg:col-span-9" : "lg:col-span-8",
+          aside ? (end ? "lg:col-span-4" : "lg:col-span-7") : end ? "lg:col-span-8" : "lg:col-span-8",
           line && aside && "lg:before:absolute lg:before:-inset-y-6 lg:before:-left-3 lg:before:w-px lg:before:bg-strong"
         )}
       >
@@ -78,7 +78,7 @@ export function Row({
         {actions && <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 type-small">{actions}</div>}
       </div>
       {end && (
-        <div className="hidden text-right type-small text-muted-foreground lg:col-span-3 lg:col-start-10 lg:block">
+        <div className="hidden text-right type-small text-muted-foreground lg:col-span-4 lg:col-start-9 lg:block">
           {endNode}
         </div>
       )}

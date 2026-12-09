@@ -22,9 +22,7 @@ import { Text } from "@visx/text";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { fnRefId } from "@/components/content/footnote-ids";
-import { FootnoteRef } from "@/components/content/footnote-ref";
-import { useFigureNumbers, useFigureOrder } from "@/components/sentiment/figure-order";
-import { note } from "@/components/sentiment/notes";
+import { SentimentNoteRef, useFigureNumbers, useFigureOrder } from "@/components/sentiment/figure-order";
 import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
 import { SegmentedControl } from "@/components/ui/toggle-group";
@@ -109,6 +107,8 @@ function interp(xs: readonly number[], vs: readonly number[], at: number): numbe
 }
 
 const pct = (v: number, d = 1) => `${v < 0 ? MINUS : v > 0 ? "+" : ""}${Math.abs(v * 100).toFixed(d)}%`;
+/** A signed percent in running text: red when negative (a real minus comes from pct). */
+const Signed = ({ v }: { v: number }) => <span className={cn(v < 0 && "text-data-negative")}>{pct(v)}</span>;
 const pts = (v: number) => `${v < 0 ? MINUS : v > 0 ? "+" : ""}${Math.abs(v * 100).toFixed(1)} points`;
 const when = (yr: number) => formatDate(decimalYearToDate(yr), "month");
 
@@ -183,7 +183,7 @@ export function Explorer() {
   if (!open) {
     return (
       <div className="mt-6">
-        {/* Note 8's marker lives inside the explorer; while it is closed, "Back to text" returns here. */}
+        {/* The what-if note's marker lives inside the explorer; while it is closed (note 8), "Back to text" returns here. */}
         <span id={fnRefId(8)} />
         <Button
           variant="outline"
@@ -716,7 +716,7 @@ function ExplorerFigure() {
                   ))}
                   <div className="mt-1 flex gap-2 type-small text-muted-foreground">
                     <dt>Gap</dt>
-                    <dd className="ml-auto">{pts(s.st - s.bh)}</dd>
+                    <dd className={cn("ml-auto", s.st - s.bh < 0 && "text-data-negative")}>{pts(s.st - s.bh)}</dd>
                   </div>
                 </dl>
               ) : (
@@ -734,7 +734,7 @@ function ExplorerFigure() {
           Change one assumption
         </h4>
         <p className="mt-2 max-w-measure text-muted-foreground">
-          This is a what-if on the stored curves. Nothing is re-fitted: the forecasts stay exactly as they were.<FootnoteRef n={8} note={note(8)} />{" "}
+          This is a what-if on the stored curves. Nothing is re-fitted: the forecasts stay exactly as they were.<SentimentNoteRef n={8} />{" "}
           The stored curves don&apos;t include the daily positions, so long-only versus long/short can&apos;t be replayed here.
         </p>
         <div className="mt-6 grid gap-6 md:grid-cols-3">
@@ -789,13 +789,13 @@ function ExplorerFigure() {
             <dt className="type-small text-muted-foreground">What-if, holdout, Jan 2024 to Jan 2026</dt>
             <dd className={cn("mt-1 type-figure-sm tabular", hEnd < 0 && "text-data-negative")}>{pct(hEnd)}</dd>
             <dd className="mt-1 type-caption text-muted-foreground tabular">
-              Strategy {pct(hSt)}, buy and hold {pct(hBh)}
+              Strategy <Signed v={hSt} />, buy and hold <Signed v={hBh} />
             </dd>
           </div>
           <div>
             <dt className="type-small text-muted-foreground">What-if, validation, Mar 2019 to Dec 2023</dt>
             <dd className={cn("mt-1 type-figure-sm tabular", vEnd < 0 && "text-data-negative")}>{pct(vEnd)}</dd>
-            <dd className="mt-1 type-caption text-muted-foreground tabular">Strategy as traced {pct(vSt)}</dd>
+            <dd className="mt-1 type-caption text-muted-foreground tabular">Strategy as traced <Signed v={vSt} /></dd>
           </div>
         </dl>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

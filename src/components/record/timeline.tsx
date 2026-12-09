@@ -128,7 +128,7 @@ function LaneLabel({ e, className }: { e: Entry; className?: string }) {
     <span className={cn("flex flex-wrap items-baseline gap-x-2", className)}>
       <a
         href={`#${e.id}`}
-        className="rounded-sm type-small font-semibold text-foreground hover:text-primary hover:underline hover:decoration-1 hover:underline-offset-[0.2em]"
+        className="rounded-sm type-small text-foreground hover:text-primary hover:underline hover:decoration-1 hover:underline-offset-[0.2em]"
       >
         {e.short}
       </a>
@@ -183,6 +183,7 @@ export function RecordTimeline() {
                 top={AXIS_H}
                 tickValues={YEARS.map((t) => monthDate(t.m))}
                 tickLength={AXIS_H}
+                rangePadding={{ start: 0.5, end: -0.5 }}
                 stroke="var(--border-strong)"
                 tickStroke="var(--border-strong)"
                 tickComponent={() => null}

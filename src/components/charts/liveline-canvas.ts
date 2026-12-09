@@ -55,7 +55,7 @@ const GRID_LABEL = new Set(["rgba(0, 0, 0, 0.35)", "rgba(255, 255, 255, 0.4)"]);
 const REF_LINE = new Set(["rgba(0, 0, 0, 0.12)", "rgba(255, 255, 255, 0.15)"]);
 const REF_LABEL = new Set(["rgba(0, 0, 0, 0.4)", "rgba(255, 255, 255, 0.45)"]);
 /** Extra space between the series end labels and the y-axis labels (px). */
-const AXIS_LABEL_GAP = 8;
+const AXIS_LABEL_GAP = 12;
 /** drawReferenceLine's gap between its line and its centred label (px). */
 const REF_GAP = 8;
 /** drawGrid's edge fade zone (px): labels this close to the top or bottom of the plot are drawn fainter. */
@@ -281,12 +281,17 @@ export function adaptLivelineCanvas(canvas: HTMLCanvasElement, getOptions: () =>
       // y-axis labels: drawn at (w - pad.right + 8, gridY + 4). Liveline's series end labels can end right at
       // that x, so the axis labels move a little further right, clear of them (the right padding has room).
       const axisLabel = gridLabel && !!o.padding && this.textAlign === "left" && x >= cssW - o.padding.right;
+      // Liveline fades y-axis labels within 32px of the plot's top and bottom, so the end ticks look disabled.
+      // Undo that edge fade for labels (gridlines keep it): divide it back out of the label's alpha.
+      let edgeAlpha = 1;
       if (axisLabel) {
         x += AXIS_LABEL_GAP;
+        edgeAlpha = restingAlpha(this, o, y - 4);
         // While the range changes, Liveline cross-fades old and new tick labels, which stacks them into an
         // unreadable column. Draw only the clearly visible ones, and never two closer than a line apart.
         const size = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 13);
-        if (!settling(o) && this.globalAlpha < 0.5) return;
+        if (edgeAlpha <= 0) return;
+        if (!settling(o) && this.globalAlpha / edgeAlpha < 0.5) return;
         if (axisPlaced.some((p) => Math.abs(p - y) < size + 2)) return;
         axisPlaced.push(y);
       }
@@ -296,8 +301,9 @@ export function adaptLivelineCanvas(canvas: HTMLCanvasElement, getOptions: () =>
         x = Math.max(half + 2, Math.min(x, cssW - half - 2));
       }
       const draw = () => (maxWidth === undefined ? fillText.call(this, text, x, y) : fillText.call(this, text, x, y, maxWidth));
-      if (settling(o) && axisLabel) {
-        return withAlpha(this, restingAlpha(this, o, y - 4), draw);
+      if (axisLabel) {
+        // Settling: drawn at rest (no fade-in). Otherwise Liveline's own alpha without its edge fade.
+        return withAlpha(this, settling(o) ? 1 : Math.min(1, this.globalAlpha / edgeAlpha), draw);
       }
       return draw();
     },

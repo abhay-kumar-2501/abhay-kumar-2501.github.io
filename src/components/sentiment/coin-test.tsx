@@ -10,9 +10,7 @@ import { Bar, Circle, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
-import { FootnoteRef } from "@/components/content/footnote-ref";
-import { useFigureNumbers } from "@/components/sentiment/figure-order";
-import { note } from "@/components/sentiment/notes";
+import { SentimentNoteRef, useFigureNumbers } from "@/components/sentiment/figure-order";
 import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
 import { accuracyRows, formatDate, holdoutRows, type AccuracyRow } from "@/lib/sentiment";
@@ -245,7 +243,7 @@ export function CoinTest() {
       <p className="mt-12 max-w-measure">
         Could the 66% stretch have been luck? A fair coin, flipped 522 times and scored the way we scored the model,
         shows how often that happens.
-        <FootnoteRef n={7} note={note(7)} />
+        <SentimentNoteRef n={7} />
       </p>
       <p className="mt-4 max-w-measure" aria-hidden>
         <Readout p={p} />
@@ -275,7 +273,7 @@ export function CoinTest() {
             maxLabel="60%"
           />
         }
-        caption="The model's rolling 60-day accuracy (heavy line) against coins you flip."
+        caption="The model's rolling 60-day accuracy (heavy line) against coins you flip. Each point averages the last 60 trading days, so the lines start in late March 2024."
         source="Coins are simulated in your browser."
       >
         {/* Read-out row: announced only while the keyboard drives it */}

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { MusicPlayer } from "@/components/about/music-player";
 import { ToolLink } from "@/components/about/tool-link";
@@ -8,21 +8,14 @@ import { TryToolButton } from "@/components/site/live-window";
 import { NextPage } from "@/components/site/page-end";
 import { ResumeLink } from "@/components/site/resume";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, PAGES } from "@/lib/site";
+import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, NOW, PAGES, QUESTIONS } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: pageTitle("About"),
   description:
-    "About Abhay Kumar, a Penn State finance and economics student who likes questions he can test: where he studies, what he does outside class, and how to reach him.",
+    "About Abhay Kumar, a Penn State finance and economics student who likes testable questions: where he studies, what he does outside class and how to reach him.",
   path: "/about",
 });
-
-/** The three open questions, as worded on Home (/#asking). */
-const QUESTIONS = [
-  "Is there a news-sentiment edge at intraday speed?",
-  "Where do AI agents stop behaving like people?",
-  "What if the AI build-out doesn't pay off for index funds?",
-];
 
 function Line({ children }: { children: ReactNode }) {
   return <p className="max-w-measure">{children}</p>;
@@ -84,7 +77,7 @@ export default function Page() {
               label: "The Weeknd",
               value: (
                 <>
-                  <Line>A few songs I keep going back to.</Line>
+                  <Line>These are a few songs I keep going back to.</Line>
                   <MusicPlayer className="mt-4" />
                 </>
               ),
@@ -92,30 +85,43 @@ export default function Page() {
             {
               label: "Volunteering",
               value: (
-                <Line>Tax returns at VITA, weekly study groups at LEAP.</Line>
+                <Line>I prepare tax returns at VITA and run weekly study groups at LEAP.</Line>
               ),
             },
           ]}
         />
       </Section>
 
+      {/* "Currently" reads NOW and QUESTIONS from @/lib/site, the same source as the header status line. */}
       <Section title="Currently" id="now">
         <DefinitionList
           items={[
             {
               label: "Studying",
-              value: <Line>Security Analysis &amp; Portfolio Management, Game Theory, Lean Six Sigma</Line>,
+              value: (
+                <Line>
+                  {NOW.studying.map((course, i) => (
+                    <Fragment key={course}>
+                      {i > 0 && ", "}
+                      <span className="whitespace-nowrap">{course}</span>
+                    </Fragment>
+                  ))}
+                </Line>
+              ),
             },
+            ...(NOW.workingOn ? [{ label: "Working on", value: <Line>{NOW.workingOn}</Line> }] : []),
             {
               label: "Asking",
               value: (
-                <ul className="max-w-measure space-y-1">
+                <ul className="max-w-measure space-y-4">
                   {QUESTIONS.map((q) => (
-                    <li key={q}>
-                      {q}{" "}
-                      <TextLink href="/#asking" className="whitespace-nowrap" aria-label={`Where it came from, for the question ${q}`}>
-                        Where it came from
-                      </TextLink>
+                    <li key={q.text}>
+                      <p>{q.text}</p>
+                      <p className="mt-1 type-small">
+                        <TextLink href={q.href} aria-label={`Where it came from, for the question ${q.text}`}>
+                          Where it came from
+                        </TextLink>
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -130,7 +136,7 @@ export default function Page() {
               value: (
                 <>
                   <Line>Opportunities in finance, consulting and research, including internships</Line>
-                  <p className="mt-1 max-w-measure text-muted-foreground">Also conversations and advice</p>
+                  <p className="mt-1 max-w-measure text-muted-foreground">I&apos;m also open to conversations and advice.</p>
                 </>
               ),
             },

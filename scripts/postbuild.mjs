@@ -1,18 +1,21 @@
 #!/usr/bin/env node
-// Post-build step for the static export in out/ (run by `npm run build` after `next build`).
-//  a. Directory URLs: for every X.html that has a sibling directory X/ (Next 16 emits one per route for its
+// Post-build step for the static export in out/ (run by `npm run build` after `next build`). In run order:
+//  1. Old share and icon URLs (/resume.pdf, /assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf)
+//     are kept alive by copying the current files there (LEGACY_COPIES); the copies must be byte-identical.
+//  2. Next's internal /_not-found route is deleted (404.html is the one 404 page; the copy would answer 200).
+//  3. Directory URLs: for every X.html that has a sibling directory X/ (Next 16 emits one per route for its
 //     segment RSC payloads), copy it to X/index.html, so /work/ (and any host that redirects /X to /X/) serves
 //     the page instead of a 404.
-//  b. Strict CSP: hash every inline <script> of each HTML file and insert a <meta http-equiv=CSP> at the top of
+//  4. Strict CSP: hash every inline <script> of each HTML file and insert a <meta http-equiv=CSP> at the top of
 //     <head> (right after <meta charset>, which must stay within the first 1024 bytes; everything that can
 //     load or run code comes after the CSP meta).
-//  c. Self-check: exit non-zero if any inline script is not covered by its page's CSP, the CSP meta is not at the
-//     top of <head>, an expected file is missing, a file from the old static site leaked into out/, or a page
-//     shows a banned punctuation character in its visible text, title, description or an aria-label/alt/title
-//     attribute (the site's copy rule; scripts and data blocks are not checked).
-//  d. Next's internal /_not-found route is deleted (404.html is the one 404 page; the copy would answer 200).
-//  Old share and icon URLs (/resume.pdf, /assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf)
-//  are kept alive by copying the current files there; the résumé copies must be byte-identical.
+//  5. Self-check: exit non-zero if any inline script is not covered by its page's CSP, the CSP meta is not at the
+//     top of <head>, a script src is not root-relative, an expected file is missing, a legacy copy differs from
+//     its source, the CSP's frame-src differs from FRAME_ORIGINS (src/lib/tools.ts), or a page shows a banned
+//     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
+//     site's copy rule; scripts and data blocks are not checked).
+//  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the header status
+//     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
 // Node built-ins only.
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -267,6 +270,20 @@ for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing exp
 for (const [from, to] of LEGACY_COPIES) {
   if (existsSync(join(OUT, to)) && !readFileSync(join(OUT, from)).equals(readFileSync(join(OUT, to)))) {
     fail(`out/${to} differs from out/${from}`);
+  }
+}
+
+// 6. NOW staleness: a warning only. The status line is honest only while NOW is kept up to date.
+const NOW_MAX_AGE_DAYS = 120;
+const asOf = /data-now-as-of="(\d{4}-\d{2}-\d{2})"/.exec(readFileSync(join(OUT, "index.html"), "utf8"))?.[1];
+if (!asOf) {
+  console.warn("postbuild: warning: no data-now-as-of in out/index.html; the NOW staleness check was skipped.");
+} else {
+  const ageDays = Math.floor((Date.now() - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000);
+  if (ageDays > NOW_MAX_AGE_DAYS) {
+    console.warn(
+      `postbuild: warning: NOW.asOf is ${asOf}, ${ageDays} days ago (over ${NOW_MAX_AGE_DAYS}). Check NOW in src/lib/site.ts and move asOf forward.`
+    );
   }
 }
 
