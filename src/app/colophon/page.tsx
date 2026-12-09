@@ -46,7 +46,7 @@ export default function Page() {
             {
               label: "Third parties",
               value:
-                "The typeface is served from this site, so nothing is requested from Google. This page asks GitHub for the latest commit. Other requests happen only when you ask: the song previews on About come from Apple's iTunes servers when you press play, and the live tool windows on Work and About load those tools from streamlit.app and vercel.app (the others are on this site). The site runs no analytics and no trackers.",
+                "The typefaces are served from this site, so nothing is requested from Google. This page asks GitHub for the latest commit. Other requests happen only when you ask: the song previews on About come from Apple's iTunes servers when you press play, and the live tool windows on Work and About load those tools from streamlit.app and vercel.app (the others are on this site). The site runs no analytics and no trackers.",
             },
             {
               label: "Kept in your browser",
@@ -60,13 +60,17 @@ export default function Page() {
       <Section title="Color and type">
         <div className="max-w-measure space-y-4">
           <p>
-            Green means you can act on it. Red is kept for negative numbers. The page is the pale buff-green of
-            ledger paper, and the ink is a near-black with the same tint.
+            Green means you can act on it. Red is kept for negative numbers. The page is a neutral warm paper white,
+            and the ink is a warm near-black. In dark mode the ground is a neutral near-black.
           </p>
           <p>
-            The typeface is Archivo, one variable family, set narrow for headings and regular for reading. Headings
-            balance their lines and paragraphs avoid leaving one word alone on the last. Digits share one width, so
-            columns line up.
+            The name, headings and reading text are set in Source Serif 4. Navigation, buttons, labels, captions and
+            charts are set in Schibsted Grotesk. Both are self-hosted through next/font. Headings balance their lines
+            and paragraphs avoid leaving one word alone on the last. Digits share one width, so columns line up.
+          </p>
+          <p>
+            The lines falling down the Home page are the daily moves from the sentiment study&apos;s holdout period.
+            They play once when you first open the page, then stop.
           </p>
         </div>
       </Section>

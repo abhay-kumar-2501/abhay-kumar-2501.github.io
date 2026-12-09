@@ -33,7 +33,7 @@ export function Education() {
             ),
           },
           { label: "Graduation", value: <span className="tabular">May 2028 (expected)</span> },
-          { label: "Cumulative GPA", value: <span className="tabular">3.99 of 4.00</span> },
+          { label: "Cumulative GPA", value: <span>3.99 of 4.00</span> },
           {
             label: "Dean's List",
             value: (

@@ -13,7 +13,7 @@ import { SITE_NAME } from "@/lib/site";
 export function SiteHeader() {
   return (
     <header data-print="hide" className="site-container flex h-14 items-center justify-between gap-6 sm:h-16">
-      <Link href="/" className="-mx-1 rounded-sm px-1 type-small font-semibold text-foreground">
+      <Link href="/" className="-mx-1 rounded-sm px-1 font-serif type-h3 text-foreground">
         {SITE_NAME}
       </Link>
       <div className="hidden items-center gap-6 md:flex">

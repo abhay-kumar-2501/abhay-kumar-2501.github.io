@@ -68,6 +68,8 @@
   --data-positive: oklch(0.23 0.006 85);          /* positive figures are ink (accounting convention) */
   --data-negative: oklch(0.501 0.165 27);         /* negative figures, always with a real minus sign */
   --data-neutral: oklch(0.515 0.008 85);          /* secondary series, reference lines */
+  --waterfall: oklch(0.23 0.006 85);              /* the waterfall backdrop lines (ink) */
+  --waterfall-alpha: 0.12;
   --grid: oklch(0.23 0.006 85 / 0.09);            /* gridlines (decorative) */
   --annotation: oklch(0.44 0.008 85);             /* annotation text, leader lines, the holdout split */
 
@@ -75,13 +77,6 @@
   --elevation: 0 0 0 1px oklch(0.23 0.006 85 / 0.08), 0 1px 2px oklch(0.23 0.006 85 / 0.06),
     0 12px 32px -12px oklch(0.23 0.006 85 / 0.2);
   --overlay: oklch(0.23 0.006 85 / 0.32);
-
-  /* typeface widths (font-stretch). Archivo has a wdth axis; a family without one ignores these (set them to
-     100% when swapping the face in src/lib/fonts.ts). Never hard-code font-stretch outside these tokens. */
-  --font-width-display: 72%;        /* the home name */
-  --font-width-heading: 82%;        /* h1, h2 */
-  --font-width-figure: 62%;         /* case-study fact figures */
-  --font-width-text: 100%;          /* everything else */
 
   /* layout rhythm; mobile first, widened below */
   --gutter: 20px;
@@ -130,6 +125,8 @@
   --data-positive: oklch(0.93 0.006 85);
   --data-negative: oklch(0.72 0.146 27);
   --data-neutral: oklch(0.685 0.008 85);
+  --waterfall: oklch(0.93 0.006 85);
+  --waterfall-alpha: 0.09;
   --grid: oklch(0.93 0.006 85 / 0.08);
   --annotation: oklch(0.78 0.008 85);
 
@@ -164,15 +161,16 @@
   --drop-shadow-*: initial;
 
   /* measures (max-w-*) */
-  --container-measure: 33rem;  /* prose: 528px, 64 to 74 characters of Archivo at 17px */
-  --container-lede: 30rem;     /* about 54 characters at 21px */
-  --container-caption: 27rem;  /* captions, footnotes: about 72 characters at 14px */
+  --container-measure: 34rem;  /* prose: 544px, about 65 characters of Source Serif 4 at 18px */
+  --container-lede: 31rem;     /* about 54 characters at 21px */
+  --container-caption: 30rem;  /* captions, footnotes: about 72 characters at 14px */
   --container-h1: 20ch;
   --container-h2: 28ch;
   --container-page: 75rem;     /* 1200px content */
 }
 
 @theme inline {
+  --font-serif: var(--font-serif-family), Georgia, serif;
   --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
 
   /* shadcn colours */
@@ -235,131 +233,114 @@
 }
 
 /* =====================================================================
-   TYPE SCALE. Seven sizes per breakpoint, two weights (400 and 600).
-   Desktop (from 640px): display 60, h1 40 (= figure), h2 28, h3/h4 21 (= lede), body 17, small 15, caption 14.
-   Mobile: 40, 32, 24, 19, 16, 14, 13. Nothing below 13px.
-   Each `type-*` utility sets size, line-height, width, weight and tracking.
-   Width uses `font-stretch` from the --font-width-* tokens; the family comes from --font-sans (src/lib/fonts.ts).
+   TYPE SCALE. Seven sizes per breakpoint (plus the figure). Weights 400 and 600; 500 only on display and h1.
+   Desktop (from 640px): display 64, h1 44, h2 28, h3/h4 21 (= lede), body 18, small 15, caption 14, figure 52.
+   Mobile: 42, 34, 24, 19, 17, 14, 13, 40. Nothing below 13px.
+   Serif (Source Serif 4): display, h1 to h4, lede, body, figure. Sans (Schibsted Grotesk): small and caption, so
+   nav, labels, meta lines, legends and captions are sans. No letter-spacing. Families are set in src/lib/fonts.ts.
    Never stack two type-* utilities on one element.
    ===================================================================== */
 @utility type-display {
-  font-size: 2.5rem;
-  line-height: 1.05;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-stretch: var(--font-width-display);
+  font-family: var(--font-serif);
+  font-size: 2.625rem;
+  line-height: 1.02;
+  font-weight: 500;
   text-wrap: balance;
   @media (width >= 40rem) {
-    font-size: 3.75rem;
-    line-height: 1;
+    font-size: 4rem;
   }
 }
 @utility type-h1 {
-  font-size: 2rem;
-  line-height: 1.125;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  font-stretch: var(--font-width-heading);
+  font-family: var(--font-serif);
+  font-size: 2.125rem;
+  line-height: 1.1;
+  font-weight: 500;
   text-wrap: balance;
   @media (width >= 40rem) {
-    font-size: 2.5rem;
-    line-height: 1.1;
+    font-size: 2.75rem;
   }
 }
 @utility type-h2 {
+  font-family: var(--font-serif);
   font-size: 1.5rem;
-  line-height: 1.2083;
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: -0.01em;
-  font-stretch: var(--font-width-heading);
   text-wrap: balance;
   @media (width >= 40rem) {
     font-size: 1.75rem;
-    line-height: 1.18;
   }
 }
 /* h3 and h4 share one size (21px desktop): case titles, chapter subheads, figure titles, row titles. */
 @utility type-h3 {
+  font-family: var(--font-serif);
   font-size: 1.1875rem;
-  line-height: 1.3684;
+  line-height: 1.3;
   font-weight: 600;
-  letter-spacing: 0;
-  font-stretch: var(--font-width-text);
   text-wrap: balance;
   @media (width >= 40rem) {
     font-size: 1.3125rem;
-    line-height: 1.3333;
   }
 }
 @utility type-h4 {
+  font-family: var(--font-serif);
   font-size: 1.1875rem;
-  line-height: 1.3684;
+  line-height: 1.3;
   font-weight: 600;
-  letter-spacing: 0;
-  font-stretch: var(--font-width-text);
   text-wrap: balance;
   @media (width >= 40rem) {
     font-size: 1.3125rem;
-    line-height: 1.3333;
   }
 }
 /* Lede: only directly under an h1. */
 @utility type-lede {
+  font-family: var(--font-serif);
   font-size: 1.1875rem;
-  line-height: 1.5;
+  line-height: 1.45;
   font-weight: 400;
-  letter-spacing: 0;
-  font-stretch: var(--font-width-text);
   text-wrap: pretty;
   @media (width >= 40rem) {
     font-size: 1.3125rem;
   }
 }
 @utility type-body {
-  font-size: 1rem;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
   line-height: 1.6;
   font-weight: 400;
-  letter-spacing: 0;
-  font-stretch: var(--font-width-text);
   @media (width >= 40rem) {
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
   }
 }
-/* Labels, nav, buttons (buttons set 600), ledger labels, meta lines, legends. */
+/* Labels, nav, buttons (buttons set 600), ledger labels, meta lines, legends. Sans. */
 @utility type-small {
+  font-family: var(--font-sans);
   font-size: 0.875rem;
-  line-height: 1.4286;
+  line-height: 1.45;
   font-weight: 400;
-  letter-spacing: 0;
-  font-stretch: var(--font-width-text);
   @media (width >= 40rem) {
     font-size: 0.9375rem;
-    line-height: 1.4;
   }
 }
-/* Captions, footnotes, axis labels, footnote refs (a fixed size, never em-relative). */
+/* Captions, footnotes, axis labels, footnote refs (a fixed size, never em-relative). Sans. */
 @utility type-caption {
+  font-family: var(--font-sans);
   font-size: 0.8125rem;
-  line-height: 1.4615;
+  line-height: 1.4;
   font-weight: 400;
-  letter-spacing: 0;
-  font-stretch: var(--font-width-text);
   text-wrap: pretty;
   @media (width >= 40rem) {
     font-size: 0.875rem;
-    line-height: 1.4286;
   }
 }
-/* Headline numbers in a case-study fact row (the only place for this; the h1 size, narrow). */
+/* Headline numbers in a case-study fact row (the only place for this). */
 @utility type-figure {
-  font-size: 2rem;
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
   line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  font-stretch: var(--font-width-figure);
+  font-weight: 400;
   font-variant-numeric: lining-nums tabular-nums;
   @media (width >= 40rem) {
-    font-size: 2.5rem;
+    font-size: 3.25rem;
   }
 }
 /* An emphasised figure inside running text (keeps the surrounding size). */
@@ -479,13 +460,23 @@
     border-color: var(--border);
   }
   html {
-    font-family: var(--font-sans);
+    font-family: var(--font-serif);
     background-color: var(--background);
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-variant-numeric: lining-nums;
     text-size-adjust: 100%;
+  }
+  svg,
+  figure,
+  button,
+  input,
+  select,
+  textarea,
+  table,
+  .ak-liveline {
+    font-family: var(--font-sans);
   }
   body {
     @apply type-body;

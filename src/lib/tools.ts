@@ -162,8 +162,6 @@ export type LiveTarget = {
   src: string;
   /** "Open in a new tab" (validated; falls back to src). */
   openUrl: string;
-  /** host + path of openUrl, for the read-only URL display. */
-  display: string;
   /** The note line's text, or null for none. */
   note: string | null;
   /** note === true: a Streamlit app that may still be waking after its shell loads. */
@@ -184,7 +182,6 @@ export function resolveLiveTarget(req: LiveRequest): LiveTarget | null {
   if (!src) return null;
   const openUrl = allowedUrl(req.openUrl) ?? src;
   const u = new URL(src);
-  const o = new URL(openUrl);
   const tool = toolFor(src);
   // Only the registry's tools are ever framed; any other allowlisted URL falls back to a plain link.
   if (!tool) return null;
@@ -195,7 +192,6 @@ export function resolveLiveTarget(req: LiveRequest): LiveTarget | null {
     title: req.title?.trim() || "App",
     src,
     openUrl,
-    display: o.host + o.pathname.replace(/\/$/, ""),
     note,
     sleepy: req.note === true,
     tool,

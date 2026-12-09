@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type LedgerRow = {
   label: ReactNode;
   value: ReactNode;
-  /** A figure (GPA): tabular lining numerals at weight 600. */
+  /** A figure (GPA): weight 600. Not tabular: the sans tnum period is full width ("3 . 99"). */
   figure?: boolean;
   /** Rendered under the value (e.g. <CopyEmailButton />). */
   action?: ReactNode;
@@ -32,8 +32,8 @@ export function Ledger({ rows, className }: { rows: readonly LedgerRow[]; classN
           )}
         >
           <dt className="type-small pt-[0.15em] text-muted-foreground">{row.label}</dt>
-          <dd className="min-w-0 [overflow-wrap:anywhere]">
-            <span className={cn(row.figure && "tabular font-semibold")}>{row.value}</span>
+          <dd className="type-small min-w-0 [overflow-wrap:anywhere]">
+            <span className={cn(row.figure && "font-semibold")}>{row.value}</span>
             {row.action && <div className="mt-1">{row.action}</div>}
           </dd>
         </div>

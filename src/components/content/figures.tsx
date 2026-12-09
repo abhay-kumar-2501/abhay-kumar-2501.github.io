@@ -13,7 +13,7 @@ function isNegative(value: ReactNode) {
 }
 
 /**
- * One headline figure: the number in type-figure (h1 size, narrow, 600, tabular); the label
+ * One headline figure: the number in type-figure (serif 52/40, 400, tabular); the label
  * under it in caption, muted, max 18ch. A string value starting with "-" or "−" is set in --data-negative with a
  * real minus sign; pass `negative` to force it for a ReactNode value.
  * Semantics: <dt> label + <dd> value, shown value-first; every number in a row sits on the same top line.

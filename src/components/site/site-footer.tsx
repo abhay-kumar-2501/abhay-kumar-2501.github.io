@@ -22,7 +22,7 @@ export function SiteFooter() {
       <div className="flex rule-t flex-col gap-6 py-12 type-small text-muted-foreground md:flex-row md:items-start md:justify-between">
         <div>
           <p>
-            {SITE_NAME}, {LOCATION}
+            <span className="font-serif type-h3 text-foreground">{SITE_NAME}</span>, {LOCATION}
           </p>
           <p className="mt-1 type-caption">{SITE_UPDATED_LABEL}</p>
         </div>
