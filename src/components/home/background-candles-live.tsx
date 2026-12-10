@@ -20,7 +20,7 @@ import { isFanOnScreen, onFanOnScreen } from "./ambient";
  * The candles under Home's Contact section: a decorative band (aria-hidden, never focusable) that draws any list of
  * candles like a heart monitor. `items` is the cycle, oldest first; a null is an empty slot (a slightly wider gap).
  *
- * - Layout: 208px tall. From 1024px it sits in the section's grid columns 8 to 12, level with the heading, beside the
+ * - Layout: 300px tall. From 1024px it sits in the section's grid columns 8 to 12, level with the heading, beside the
  *   text and links (which keep to columns 1 to 6); below that it spans the column under the links. Slots of 16px
  *   anchored to the band's right edge, as many as fit; bodies 10px, hairline wicks (1px at any scale). The right end
  *   fades out over the rules' 6rem (`--rule-fade`). Up (close above open) `--primary`, down `--data-negative`, flat a
@@ -46,7 +46,7 @@ import { isFanOnScreen, onFanOnScreen } from "./ambient";
 
 const SLOT = 16;
 const BODY = 10;
-const BAND_H = 208;
+const BAND_H = 300;
 const PAD_Y = 16;
 /** Base units per unit of price; the group's transform maps them to pixels. */
 const BASE = 10;
@@ -88,7 +88,7 @@ function windowOf(sweep: Sweep, items: readonly (CandleDatum | null)[]): [number
   if (!Number.isFinite(lo)) return [0, MIN_RANGE];
   const mid = (lo + hi) / 2;
   const half = Math.max(hi - lo, MIN_RANGE) / 2;
-  const pad = Math.max(1, half * 0.24);
+  const pad = Math.max(0.5, half * 0.1);
   return [mid - half - pad, mid + half + pad];
 }
 
@@ -267,7 +267,7 @@ export function BackgroundCandlesLayer({ items }: { items: readonly (CandleDatum
         aria-hidden
         data-print="hide"
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[208px] overflow-hidden",
+          "pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[300px] overflow-hidden",
           "[mask-image:linear-gradient(to_right,#000_calc(100%-var(--rule-fade,6rem)),transparent)]",
           // From 1024px: grid columns 8 to 12 (seven 1/12 columns less their share of the 11 gaps, plus 7 gaps).
           "lg:top-0 lg:bottom-auto lg:left-[calc((100%-264px)*7/12+168px)]",
