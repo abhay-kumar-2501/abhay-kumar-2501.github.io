@@ -32,7 +32,7 @@ export function Ledger({ rows, className }: { rows: readonly LedgerRow[]; classN
           )}
         >
           <dt className="type-small text-muted-foreground">{row.label}</dt>
-          <dd className="type-small min-w-0">
+          <dd className="type-small min-w-0 [text-wrap:balance]">
             <span className={cn(row.figure && "font-semibold")}>{row.value}</span>
             {row.action && <div className="mt-1">{row.action}</div>}
           </dd>

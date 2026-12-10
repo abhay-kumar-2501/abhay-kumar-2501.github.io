@@ -12,7 +12,7 @@ import { RecordTimeline } from "@/components/record/timeline";
 export const metadata = pageMetadata({
   title: pageTitle("Experience"),
   description:
-    "Education, research, jobs and campus involvement from Abhay Kumar, a Penn State finance and economics student.",
+    "Education, research, employment and campus involvement from Abhay Kumar, a Penn State finance and economics student.",
   path: "/experience",
 });
 
@@ -21,7 +21,7 @@ export default function Page() {
     <>
       <PageHeader
         title="Experience"
-        lede="Education, research, jobs and campus involvement since I started at Penn State in 2024."
+        lede="Education, research, employment and campus involvement since I started at Penn State in 2024."
       >
         <div data-print="hide">
           <ResumeButton />
@@ -40,11 +40,11 @@ export default function Page() {
         <ExperienceList group="research" />
       </Section>
 
-      <Section id="jobs" title="Jobs" className="scroll-mt-6">
+      <Section id="jobs" title="Employment" className="scroll-mt-6">
         <ExperienceList group="jobs" />
       </Section>
 
-      <Section id="involvement" title="Leadership and involvement" className="scroll-mt-6">
+      <Section id="involvement" title="Campus involvement" className="scroll-mt-6">
         <ExperienceList group="involvement" />
       </Section>
 

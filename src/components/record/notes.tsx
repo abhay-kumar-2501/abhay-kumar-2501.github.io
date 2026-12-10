@@ -1,6 +1,15 @@
+import { DefinitionList } from "@/components/content/definition-list";
+
 import { SKILLS } from "./data";
 
-/** Skills: one line, in the résumé's wording. The honors sit in Education. */
+/** Skills: the résumé's two lines, Technical and Analysis, in its wording. The honors sit in Education. */
 export function Notes() {
-  return <p className="max-w-measure">{SKILLS}</p>;
+  return (
+    <DefinitionList
+      items={[
+        { label: "Technical", value: SKILLS.technical },
+        { label: "Analysis", value: SKILLS.analysis },
+      ]}
+    />
+  );
 }

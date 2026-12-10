@@ -30,19 +30,17 @@ import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "out");
 
+// Every page route except Home (keep in step with PAGES and CASES in src/lib/site.ts; the sitemap check below
+// fails the build if a sitemap URL has no page here). Each must exist as X.html and as its directory copy
+// X/index.html (step 3).
+const PAGE_ROUTES = ["work", "work/sentiment", "work/agents", "experience", "about", "colophon"];
+
 const EXPECTED_FILES = [
   "index.html",
   "404.html",
-  "about.html",
-  "experience.html",
-  "experience/index.html",
+  ...PAGE_ROUTES.flatMap((route) => [`${route}.html`, `${route}/index.html`]),
   "record.html",
   "record/index.html",
-  "colophon.html",
-  "work.html",
-  "work/index.html",
-  "work/sentiment.html",
-  "work/agents.html",
   "CNAME",
   ".nojekyll",
   "robots.txt",
@@ -295,6 +293,14 @@ const frameSrc = (/frame-src\s+([^;]*)/.exec(CSP_POLICY_TEMPLATE)?.[1] ?? "").tr
 if (frameSrc !== "'none'") fail(`frame-src in scripts/csp.mjs is ${frameSrc}; it should be 'none'`);
 
 for (const f of EXPECTED_FILES) if (!existsSync(at(f))) fail(`missing expected file out/${f}`);
+// Every sitemap URL is a page listed in PAGE_ROUTES (or Home), so the list above cannot fall behind the routes.
+if (existsSync(at("sitemap.xml"))) {
+  const sitemap = await readFile(at("sitemap.xml"), "utf8");
+  for (const [, loc] of sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)) {
+    const route = new URL(loc).pathname.replace(/^\/+|\/+$/g, "");
+    if (route !== "" && !PAGE_ROUTES.includes(route)) fail(`sitemap.xml lists /${route}, which is not in PAGE_ROUTES`);
+  }
+}
 await Promise.all(
   LEGACY_COPIES.map(async ([from, to]) => {
     if (existsSync(at(to)) && !(await readFile(at(from))).equals(await readFile(at(to)))) fail(`out/${to} differs from out/${from}`);

@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 /** The old seven-step method stepper, read as a list (plan: no set pieces). */
 const METHOD = [
   {
-    title: "The original",
+    title: "Start from the original",
     text: "It starts with a published adverse-selection experiment that has already been run with people. Participants set prices and make offers, and they don't all know the same things. The job is to reproduce that setting, not to improve on it.",
   },
   {
@@ -34,7 +34,7 @@ const METHOD = [
   },
   {
     title: "Analyze the results",
-    text: "After each trial I analyze the results: what the agents did, and the prices that came out.",
+    text: "After each trial I look at what the agents did and the prices that came out.",
   },
   {
     title: "Review and revise",
@@ -69,7 +69,7 @@ const LESSONS = [
     title: "Faculty feedback",
     text: (
       <>
-        The design improved one revision at a time. It was slower, but each revision made clear what had changed.
+        The design improved one revision at a time. It was slow, but each revision made clear what had changed.
       </>
     ),
   },
@@ -82,9 +82,8 @@ export default function Page() {
     <>
       <PageHeader
         title="Agents at Market"
-        back={{ href: "/work", label: "Work" }}
+        back={{ href: "/work", label: "Back to Work" }}
         lede="What happens when the participants in an economics experiment are AI agents?"
-        meta="Research assistant, Smeal College of Business, May to Aug 2026"
       >
         <DefinitionList
           items={[

@@ -9,6 +9,7 @@ import { Bar, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
 import { bisectLeft, bisector, extent, least } from "@visx/vendor/d3-array";
 import { clamp } from "es-toolkit";
+import { useMediaQuery } from "usehooks-ts";
 
 import { formatRange } from "@/lib/format";
 import { formatPercent, monthLabel } from "@/lib/sentiment-format";
@@ -105,6 +106,8 @@ export function LedgerPencil({
   /** A measured stretch: the row it was started from and the row it reaches (either order). */
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const press = useRef<{ x: number; type: string; dragging: boolean } | null>(null);
+  /** Room for a drag-to-measure (never on a phone, where a finger is scrolling). */
+  const canMeasure = useMediaQuery("(min-width: 640px)", { initializeWithValue: false });
 
   // Everything that depends on the rows alone, once.
   const { first, last, lo, hi, marks, monthEnds } = useMemo(() => {
@@ -142,7 +145,7 @@ export function LedgerPencil({
     if (px == null || W <= 0) return;
     const p = press.current;
     // A range needs a sideways drag, and the room for one: never on a phone, where a finger is scrolling.
-    if (p && (p.dragging || Math.abs(px - p.x) > DRAG_START) && window.matchMedia("(min-width: 640px)").matches) {
+    if (p && (p.dragging || Math.abs(px - p.x) > DRAG_START) && canMeasure) {
       p.dragging = true;
       setActive(null);
       setRange({ from: nearest(p.x), to: nearest(px) });

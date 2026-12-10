@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type RefObject } from "react";
 import { Liveline, type HoverPoint, type LivelinePoint, type Padding, type ReferenceLine } from "liveline";
-import { useMediaQuery } from "usehooks-ts";
+import { useMediaQuery, useResizeObserver } from "usehooks-ts";
 
 import {
   adaptLivelineCanvas,
@@ -267,21 +267,19 @@ export function LiveLine({
   useLayoutEffect(() => {
     onResizeRef.current = onResize;
   });
-  useEffect(() => {
-    const el = plotRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    let size: { w: number; h: number } | null = null;
-    const ro = new ResizeObserver(([entry]) => {
-      const { width: w, height: h } = entry.contentRect;
+  // The first report is the initial size, not a resize.
+  const plotSize = useRef<{ w: number; h: number } | null>(null);
+  useResizeObserver({
+    ref: plotRef as RefObject<HTMLDivElement>, // usehooks-ts types predate React 19's nullable refs
+    onResize: ({ width: w = 0, height: h = 0 }) => {
+      const size = plotSize.current;
       const changed = size !== null && (Math.abs(w - size.w) >= 0.5 || Math.abs(h - size.h) >= 0.5);
-      size = { w, h };
+      plotSize.current = { w, h };
       if (!changed) return;
       if (stillRef.current) stillRef.current.style.visibility = "hidden";
       onResizeRef.current?.();
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    },
+  });
 
   useImperativeHandle(
     ref,

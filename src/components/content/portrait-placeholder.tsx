@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
  * Development only, while PORTRAIT.src is null: a `bg-sunken` 4:5 box reading "Photo", shown only with `?photo`
  * in the URL so the photo layout can be reviewed. Without `?photo` it renders nothing, exactly like production,
  * so what is reviewed by default is what ships. Read after mount so the server render and hydration agree.
+ * Never in a production build: Portrait only renders it when NODE_ENV is "development" (so the build drops it), and
+ * it checks again here.
  */
 export function PortraitPlaceholder({
   width,
@@ -18,6 +20,7 @@ export function PortraitPlaceholder({
 }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setShow(new URLSearchParams(location.search).has("photo"));
   }, []);

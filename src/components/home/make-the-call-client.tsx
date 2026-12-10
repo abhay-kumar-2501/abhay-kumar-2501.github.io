@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { clamp } from "es-toolkit";
-import { useMediaQuery } from "usehooks-ts";
+import { useEventListener, useMediaQuery } from "usehooks-ts";
 
 import { Legend } from "@/components/content/figure-frame";
 import { useReducedMotion } from "@/components/charts/use-reduced-motion";
@@ -24,8 +24,9 @@ import { CALL, CALL_EVENT, CALL_KEY, callPrompt, pct, pctWords, verdict, type Ca
  * - "Check my line" stays aria-disabled until a line exists. It is never truly disabled, so focus is not lost
  *   when "Start over" turns back into it; Start over then moves focus to the slider, the next thing to act on.
  * - After "Skip to the answer" the slider and the "Your line" legend item are hidden: there is no line to show.
- * - Progress lives in sessionStorage ("ak-call-q1"), so a reload or a trip to a case resumes. Each save fires
- *   CALL_EVENT, so the case-study row below (CallGate) prints its holdout figures only once the call is made or skipped.
+ * - Progress lives in sessionStorage ("ak-call-q1"), so a reload or a trip to a case resumes. It is saved at commit
+ *   points at once and while drawing once the input rests; CALL_EVENT fires when the call is made, skipped or
+ *   started over, so the case-study row below (CallGate) prints its holdout figures only once the call is made or skipped.
  * - The result: what the visitor drew against where our strategy and buy and hold finished, one plain sentence on
  *   their call (verdict), the month their line left ours, then the case study as the next step. On the chart the
  *   three lines end in labelled figures (Your line, Strategy, Buy and hold).
@@ -106,14 +107,47 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
     };
     restore();
   }, []);
-  useEffect(() => {
-    if (!restored) return;
+  // Saving: commit points (check, skip, start over: `revealed` or `prev` changes) save at once; drawing and the
+  // slider, which change the state on every pointer sample or key repeat, save once the input has rested for
+  // 250ms, and whatever is pending is saved when the section unmounts or the page is hidden. CALL_EVENT fires only
+  // when what CallGate reads (revealed, prev) changes: the case-study row under this section shows its figures once
+  // the call has been made or skipped (call-gate.tsx).
+  const savedJson = useRef<string | null>(null);
+  const savedGate = useRef<string | null>(null);
+  const latest = useRef(st);
+  const restoredRef = useRef(false);
+  const save = useCallback((s: State) => {
+    const json = JSON.stringify(s);
+    if (json === savedJson.current) return;
+    savedJson.current = json;
     try {
-      sessionStorage.setItem(CALL_KEY, JSON.stringify(st));
+      sessionStorage.setItem(CALL_KEY, json);
     } catch {}
-    // The case-study row under this section shows its figures once the call has been made or skipped (call-gate.tsx).
+    const gate = `${s.revealed}:${s.prev}`;
+    if (gate === savedGate.current) return;
+    savedGate.current = gate;
     window.dispatchEvent(new Event(CALL_EVENT));
-  }, [st, restored]);
+  }, []);
+  useEffect(() => {
+    latest.current = st;
+    restoredRef.current = restored;
+    if (!restored) return;
+    if (`${st.revealed}:${st.prev}` !== savedGate.current) {
+      save(st);
+      return;
+    }
+    const t = setTimeout(() => save(st), 250);
+    return () => clearTimeout(t);
+  }, [st, restored, save]);
+  useEffect(
+    () => () => {
+      if (restoredRef.current) save(latest.current);
+    },
+    [save]
+  );
+  useEventListener("pagehide", () => {
+    if (restoredRef.current) save(latest.current);
+  });
 
   /* ---- the reveal: four beats ---- */
   const clearTimers = () => {

@@ -21,7 +21,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary)_88%,var(--foreground))] disabled:hover:bg-primary",
+          "bg-primary-fill text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary-fill)_88%,var(--foreground))] disabled:hover:bg-primary-fill",
         outline:
           "border border-strong bg-transparent text-foreground hover:bg-accent disabled:hover:bg-transparent",
         ghost:

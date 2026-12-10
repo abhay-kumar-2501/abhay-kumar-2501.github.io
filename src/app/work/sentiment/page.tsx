@@ -23,7 +23,7 @@ import { EMAIL_HREF } from "@/lib/site";
 export const metadata = pageMetadata({
   title: pageTitle("Reading the News"),
   description:
-    "Abhay Kumar tested whether daily news sentiment predicts the S&P 500. On 522 unseen trading days the strategy lost 12.95% while buy and hold gained 47.09%.",
+    "Abhay Kumar and Mohammed Almasbah tested whether daily news sentiment predicts the S&P 500. On 522 unseen trading days the strategy lost 12.95% while buy and hold gained 47.09%.",
   path: "/work/sentiment",
   type: "article",
 });
@@ -81,7 +81,7 @@ const FOLLOW_UPS: readonly { title: string; text: string; link?: ReactNode; note
   },
   {
     title: "Sentiment plus price context",
-    text: "Pair the news with price-based context (realized volatility, the yield curve), so tone is read against the market it lands in, not on its own.",
+    text: "Pairing the news with price-based context (realized volatility, the yield curve) would read tone against the market it lands in, not on its own.",
   },
 ];
 
@@ -103,9 +103,8 @@ export default function Page() {
     <FigureOrder>
       <PageHeader
         title="Reading the News"
-        back={{ href: "/work", label: "Work" }}
+        back={{ href: "/work", label: "Back to Work" }}
         lede="Does the news move the market, predictably?"
-        meta="Class project, Data Science for Finance, Jan to May 2026"
       >
         <PullLine>
           The model looked skilled in validation, then lost to the index on days it had never seen. The main thing I
@@ -114,11 +113,6 @@ export default function Page() {
         <DefinitionList
           className="mt-8"
           items={[
-            { label: "Role", value: "Co-author, group of two" },
-            { label: "Team", value: "With Mohammed Almasbah" },
-            { label: "Course", value: "Class project, Data Science for Finance, Penn State" },
-            { label: "Timeline", value: "Jan to May 2026" },
-            { label: "Tools", value: "Python, pandas, scikit-learn" },
             {
               label: "Outcome",
               value: (
@@ -128,6 +122,10 @@ export default function Page() {
                 </>
               ),
             },
+            { label: "Role", value: "Co-author, with Mohammed Almasbah" },
+            { label: "Course", value: "Class project, Data Science for Finance, Penn State" },
+            { label: "Timeline", value: "Jan to May 2026" },
+            { label: "Tools", value: "Python, pandas, scikit-learn" },
           ]}
         />
       </PageHeader>
@@ -140,7 +138,7 @@ export default function Page() {
         a coin flip.
       </p>
 
-      <ChapterLayout id="ch1" title="The question">
+      <ChapterLayout id="ch1" title="What we tested">
         <Prose>
           <p>
             Markets react to headlines. The question we wanted answered is narrower:{" "}
@@ -184,7 +182,7 @@ export default function Page() {
       <ChapterLayout id="explore" title="Check it yourself">
         <Prose>
           <p>
-            Fig. 1 tells the result in order. This version lets you read any point and move the
+            Fig. 1 walks through the result in order. This version lets you read any point and move the
             line between &quot;what we judged the model on&quot; and &quot;what came next&quot;. The stored data covers the
             validation and holdout windows only; the 2000 to 2019 training years aren&apos;t in it, so they aren&apos;t
             drawn.
@@ -204,7 +202,7 @@ export default function Page() {
             features and set the other nine to exactly zero.
           </p>
           <p>
-            The signs on the six point the same way: good news about the market is already in the price. Pick a feature to
+            The signs on the six point the same way: they suggest good news about the market is already in the price. Pick a feature to
             see what its sign says.
             <SentimentNoteRef n={5} />
           </p>
@@ -214,9 +212,9 @@ export default function Page() {
         </ChapterWide>
         <Prose>
           <p>
-            The penalty kept the model small inside the sample. It couldn&apos;t make the inputs predictive. On the holdout the results are what the efficient-markets view would predict: by the time a
-            story is published, its sentiment is in the price.
-            <SentimentNoteRef n={6} /> <strong>Daily news sentiment alone is not a basis for trading.</strong>
+            The penalty kept the model small inside the sample. It couldn&apos;t make the inputs predictive. On the holdout the results fit the efficient-markets view: by the time a
+            story is published, its sentiment seems to be in the price.
+            <SentimentNoteRef n={6} /> <strong>In our test, daily news sentiment alone was not a basis for trading.</strong>
           </p>
           <p>The follow-up tests we would run next are listed below.</p>
         </Prose>

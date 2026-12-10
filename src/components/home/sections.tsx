@@ -15,11 +15,11 @@ export function CaseStudies() {
   return (
     <Section title="Research">
       <CaseList
-        summary={(item) =>
+        summary={(item, standard) =>
           item.href === CALL.link.href ? (
-            <CallGate before={<p>{CASE_SUMMARY_BEFORE_CALL}</p>} after={<p>{item.summary}</p>} />
+            <CallGate before={<p>{CASE_SUMMARY_BEFORE_CALL}</p>} after={standard} />
           ) : (
-            <p>{item.summary}</p>
+            standard
           )
         }
       />

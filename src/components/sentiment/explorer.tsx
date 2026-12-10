@@ -166,6 +166,23 @@ export function Explorer() {
     }
   }, [open]);
 
+  // A link to the explorer's section ("Try a cost in the explorer") opens it as it lands, as the button would.
+  // Capture phase, so the explorer is laid out before HashLinks scrolls to and focuses the section; a page opened
+  // at #explore opens it too.
+  useEffect(() => {
+    if (open) return;
+    if (window.location.hash === "#explore") setOpen(true);
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (!(a instanceof HTMLAnchorElement)) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.hash === "#explore" && url.pathname === window.location.pathname) flushSync(() => setOpen(true));
+    };
+    window.addEventListener("click", onClick, true);
+    return () => window.removeEventListener("click", onClick, true);
+  }, [open, setOpen]);
+
   if (!open) {
     return (
       <div className="mt-6">

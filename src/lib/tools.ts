@@ -13,7 +13,8 @@ export type Tool = {
   open: string;
   /**
    * One complete sentence saying what the tool does. It always sits under the tool's name, so it does not open with the
-   * name ("It maps ..."). At most one number, with its status.
+   * name: every one has the same shape, "It" and a present-tense verb ("It maps ..."), so the Home grid reads as one
+   * voice. At most one number, with its status. No superlatives.
    */
   sentence: string;
   /**
@@ -34,14 +35,14 @@ export const TOOLS: readonly Tool[] = [
     year: 2026,
     open: "https://tie-out.streamlit.app/",
     sentence:
-      "On a demo merger, Tie-Out traces the purchasing savings to source rows and finds that $6M to $13M of a $32M quick estimate holds up.",
+      "It traces a demo merger's purchasing savings to source rows and finds that $6M to $13M of a $32M naive estimate holds up.",
   },
   {
     id: "lookthrough",
     name: "Lookthrough",
     year: 2026,
     open: "https://abhay-kumar.com/lookthrough/",
-    sentence: "Pick a retirement fund and Lookthrough shows, in dollars, how much of it rides on AI data centers.",
+    sentence: "It shows, in dollars, how much of a retirement fund rides on AI data centers.",
   },
   {
     id: "veritas",
@@ -49,7 +50,7 @@ export const TOOLS: readonly Tool[] = [
     year: 2026,
     open: "https://veritas-sec.streamlit.app/",
     sentence:
-      "It reads a company's SEC filings and gives a score from 0 to 100 for how well what management says matches the company's own numbers.",
+      "It reads a company's SEC filings and scores, from 0 to 100, how closely what management says matches the company's own numbers.",
   },
   {
     id: "meridian",
@@ -57,7 +58,7 @@ export const TOOLS: readonly Tool[] = [
     year: 2026,
     open: "https://abhay-kumar.com/meridian-site/",
     sentence:
-      "It maps 970 types of business county by county, showing how many there are, what one takes in and the best towns to buy one.",
+      "It maps 970 types of business county by county: how many there are, what one takes in and the towns it rates highest for buying one.",
   },
   {
     id: "riverbank",
@@ -65,7 +66,7 @@ export const TOOLS: readonly Tool[] = [
     year: 2026,
     open: "https://riverbank-ashen.vercel.app/",
     sentence:
-      "Built for home games of Texas Hold'em, it shows your chance to win and whether to fold, call or raise.",
+      "It shows your chance to win in a home game of Texas Hold'em and whether to fold, call or raise.",
   },
   {
     id: "flight-deck",

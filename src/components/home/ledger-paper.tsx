@@ -27,8 +27,7 @@ import { LedgerPencil, type PencilRow } from "./ledger-pencil";
  *   is bounded by double `--border` hairlines and has a narrow cents column behind a single, fainter `--grid` rule.
  *   From 1024px the columns are half the ledger's width and lined up with it: the last two stand under the ledger,
  *   so its left and right edges run on down the sheet, and the first stands to its left. Below that the three
- *   columns take the right 48% of the sheet. The verticals rise into the header band and fade out before they
- *   reach the ledger.
+ *   columns take the right 48% of the sheet. The verticals start on the head rule.
  * - Every rule is drawn with visx in SVG (`GridRows` for the body rows, `Line` for the head rule and the
  *   verticals), like every other line on the site. The columns' positions come from the site grid, so each
  *   vertical is a thin SVG placed by CSS; the lines are long and clipped by their SVG's box, so nothing is
@@ -148,10 +147,10 @@ export function LedgerPaper({ className }: { className?: string }) {
           />
         </svg>
 
-        {/* The money columns (from 640px). They rise into the header band, fading in from nothing just under the ledger. */}
+        {/* The money columns (from 640px). They start on the head rule, where the sheet's columns begin. */}
         <div
-          className="site-grid absolute inset-0 hidden sm:grid"
-          style={{ maskImage: `linear-gradient(to bottom, transparent, #000 ${HEAD}px)` }}
+          className="site-grid absolute inset-x-0 bottom-0 hidden sm:grid"
+          style={{ top: HEAD }}
         >
           {/* Same spans as the ledger from 1024px; full width below that. */}
           <div className="relative col-span-full lg:col-span-5 lg:col-start-8 xl:col-span-4 xl:col-start-9">
@@ -190,7 +189,7 @@ export function LedgerPaper({ className }: { className?: string }) {
         aria-hidden
         className="absolute left-0 top-[27.5px] -translate-y-[calc(100%-3px)] type-caption leading-none text-subtle sm:top-[83.5px]"
       >
-        S&amp;P 500, 2019 to 2023
+        S&amp;P 500, growth of $1<span className="hidden sm:inline">, 2019 to 2023</span>
       </p>
 
       {/* The pencilled figures, the hint and the reading, on the line's own box (client; figures in the server HTML). */}

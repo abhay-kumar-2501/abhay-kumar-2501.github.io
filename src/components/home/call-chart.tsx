@@ -575,23 +575,26 @@ export function CallChart({
       {!locked && (
         <div aria-hidden="true" className="absolute inset-y-0 right-0 cursor-crosshair" style={{ left: px(cutX) }} />
       )}
-      <span
-        aria-hidden="true"
-        data-handle="true"
-        className={cn(
-          "absolute flex size-11 -translate-1/2 touch-none items-center justify-center rounded-full",
-          locked ? "pointer-events-none" : "cursor-crosshair",
-        )}
-        style={{ left: px(handle.x), top: py(handle.y) }}
-      >
+      {/* Locked with nothing drawn (a skip): no pen dot, since nothing can be drawn and no "Your line" is shown. */}
+      {(!locked || maxD >= 0) && (
         <span
+          aria-hidden="true"
           data-handle="true"
           className={cn(
-            "rounded-full bg-series-3 ring-2 ring-background",
-            locked ? "size-2" : dragging ? "size-4" : "size-3.5",
+            "absolute flex size-11 -translate-1/2 touch-none items-center justify-center rounded-full",
+            locked ? "pointer-events-none" : "cursor-crosshair",
           )}
-        />
-      </span>
+          style={{ left: px(handle.x), top: py(handle.y) }}
+        >
+          <span
+            data-handle="true"
+            className={cn(
+              "rounded-full bg-series-3 ring-2 ring-background",
+              locked ? "size-2" : dragging ? "size-4" : "size-3.5",
+            )}
+          />
+        </span>
+      )}
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * case-study back link above the title. `children` sit 32px under the block (actions, a definition list).
  * `<PageHeader title="Reading the News" lede="Does the news move the market, predictably?"
  *    meta="Quantitative research, class project for Data Science for Finance, Jan to May 2026"
- *    back={{ href: "/work", label: "Work" }} />`
+ *    back={{ href: "/work", label: "Back to Work" }} />`
  */
 export function PageHeader({
   title,
@@ -33,10 +33,10 @@ export function PageHeader({
   return (
     <header className={cn("pt-page-top", className)}>
       {back && (
-        <p className="mb-6">
+        <p className="-mt-3 mb-3">
           <Link
             href={back.href}
-            className="nav-link -mx-1 inline-block rounded-sm px-1 type-small"
+            className="nav-link -mx-1 inline-flex min-h-11 items-center rounded-sm px-1 type-small hover:underline"
           >
             {back.label}
           </Link>

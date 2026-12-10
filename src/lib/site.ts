@@ -73,9 +73,8 @@ export const NOW: Now = {
     "Corporate Economics",
     "Statistical Foundations of Econometrics",
   ],
-  // No-break spaces keep "startup and research jobs" together, so the Home ledger (about 240px wide from 1024px)
-  // breaks it as "Internships, full-time roles, / startup and research jobs".
-  openTo: "Internships, full-time roles, startup and research jobs",
+  //   keeps "full-time roles" and "research jobs" whole; the Home ledger value uses text-wrap: balance.
+  openTo: "Internships and full‑time roles, including startup and research jobs",
 };
 
 /** "2026-12-09" -> "Dec 9, 2026" (the meta date format; read as UTC so the build machine's zone never matters). */

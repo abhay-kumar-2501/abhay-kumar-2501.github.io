@@ -1,59 +1,72 @@
-import { ExternalLink, TextLink } from "@/components/content/links";
+import { ExternalLink } from "@/components/content/links";
+import { RowList, Row } from "@/components/content/rows";
+import { formatPercent } from "@/lib/sentiment-format";
 
-import { ENTRIES, type Entry, type Group, type Site } from "./data";
+import { ENTRIES, type Entry, type Group } from "./data";
 
 /**
- * Experience rows: the dates in columns 1 to 3, the entry in 5 to 11, a rule between them. Built here
- * rather than from Row because an entry has an aside, a holdout line and per-entry site links, and keeps its
- * anchor (other pages link to /experience#r-thon and the like).
+ * Experience rows, on the same RowList/Row as Work and Home: the role as the title, the organisation under it
+ * (small and muted, like the bylines), the summary, and the dates in the facts column from 1024px. Each row keeps
+ * its anchor (other pages link to /experience#r-thon and the like).
  */
 
-function SiteLink({ site }: { site: Site }) {
+/** The organisation line; the organisation's own name links to its official page when it has one, once per entry. */
+function OrgLine({ e }: { e: Entry }) {
+  const at = e.site ? e.org.indexOf(e.site.name) : -1;
   return (
-    <ExternalLink href={site.url} className="type-small">
-      Website<span className="sr-only">: {site.name}</span>
-    </ExternalLink>
+    <p className="-mt-1 type-small text-muted-foreground">
+      {e.site && at >= 0 ? (
+        <>
+          {e.org.slice(0, at)}
+          <ExternalLink href={e.site.url} tone="quiet">
+            {e.site.name}
+          </ExternalLink>
+          {e.org.slice(at + e.site.name.length)}
+        </>
+      ) : (
+        e.org
+      )}
+    </p>
   );
 }
 
-function EntryRow({ e }: { e: Entry }) {
+/** The summary; a signed percentage is red when negative ("Red = a negative number"). */
+function Summary({ summary }: { summary: NonNullable<Entry["summary"]> }) {
+  if (typeof summary === "string") return <p>{summary}</p>;
   return (
-    <li id={e.id} className="grid scroll-mt-6 grid-cols-1 gap-x-6 gap-y-2 py-6 lg:grid-cols-12">
-      <div className="min-w-0 lg:col-span-3">
-        <p className="tabular type-small text-foreground">{e.dates}</p>
-      </div>
-      <div className="relative min-w-0 lg:col-span-7 lg:col-start-5 lg:before:absolute lg:before:-inset-y-6 lg:before:-left-3 lg:before:w-px lg:before:bg-strong">
-        <h3 className="type-h4">{e.role}</h3>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 text-muted-foreground">
-          <span>{e.org}</span>
-          {e.site && (
-            <span data-print="hide" className="inline-flex">
-              <SiteLink site={e.site} />
-            </span>
-          )}
-        </p>
-
-        {e.summary && <p className="mt-3 max-w-measure">{e.summary}</p>}
-
-        {e.note && <p className="mt-3 max-w-measure type-small text-muted-foreground">{e.note}</p>}
-
-        {e.link && (
-          <p className="mt-3 type-small">
-            <TextLink href={e.link.href}>{e.link.label}</TextLink>
-          </p>
-        )}
-      </div>
-    </li>
+    <p>
+      {summary.map((part, i) =>
+        typeof part === "string" ? (
+          part
+        ) : (
+          <span key={i} className={part.percent < 0 ? "tabular text-data-negative" : "tabular"}>
+            {formatPercent(part.percent)}
+          </span>
+        )
+      )}
+    </p>
   );
 }
 
-/** One résumé section's entries, newest first (the order of ENTRIES). */
+/** One group's entries, newest first (the order of ENTRIES). */
 export function ExperienceList({ group }: { group: Group }) {
   return (
-    <ol className="divide-y divide-border border-y border-border">
+    <RowList>
       {ENTRIES.filter((e) => e.group === group).map((e) => (
-        <EntryRow key={e.id} e={e} />
+        <Row
+          key={e.id}
+          id={e.id}
+          className="scroll-mt-6"
+          title={e.role}
+          end={e.dates}
+          href={e.link?.href}
+          hrefLabel={e.link?.label}
+        >
+          <OrgLine e={e} />
+          {e.summary && <Summary summary={e.summary} />}
+          {e.note && <p className="type-small text-muted-foreground">{e.note}</p>}
+        </Row>
       ))}
-    </ol>
+    </RowList>
   );
 }

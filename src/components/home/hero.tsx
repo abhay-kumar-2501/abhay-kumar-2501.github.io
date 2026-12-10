@@ -53,7 +53,7 @@ export function Hero() {
           </p>
 
           <div
-            className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center xl:w-max xl:flex-nowrap"
+            className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:gap-y-3 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center xl:w-max xl:flex-nowrap"
           >
             <ResumeButton className="w-full sm:w-auto" />
             <p className="flex flex-wrap gap-x-6 type-small [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">

@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 const PLAIN: Record<string, { name: string; text?: string }> = {
   market_sentiment: {
     name: "Tone of market news",
-    text: "Positive market news is already priced in. The model bets against it: the brighter the coverage, the weaker the next day it expects.",
+    text: "The model reads positive market news as already priced in and bets against it: the brighter the coverage, the weaker the next day it expects.",
   },
   prob_pos_minus_neg: {
     name: "Positive vs negative probability",

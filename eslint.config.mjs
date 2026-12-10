@@ -5,18 +5,29 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // Plain browser scripts served as-is from public/ (theme.js, record-redirect.js: the frame guards and the theme
+  // before first paint). ES5 classic scripts, not modules, not bundled: lint them as such, with only the browser
+  // globals they use.
+  {
+    files: ["public/**/*.js"],
+    languageOptions: {
+      ecmaVersion: 5,
+      sourceType: "script",
+      globals: { window: "readonly", document: "readonly", localStorage: "readonly" },
+    },
+    rules: {
+      "no-undef": "error",
+      "no-var": "off",
+      "prefer-const": "off",
+      "@typescript-eslint/no-unused-vars": ["error", { caughtErrors: "none" }],
+    },
+  },
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // The old static site (still in the tree as the source of truth for page ports; removed later).
-    "assets/**",
-    "*.html",
-    "work/**/*.html",
-    // Plain browser script served as-is from public/ (ES5, runs before paint).
-    "public/**",
   ]),
 ]);
 
