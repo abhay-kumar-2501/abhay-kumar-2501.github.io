@@ -19,7 +19,7 @@ const toggleVariants = cva(
         outline:
           "h-8 border border-strong bg-transparent px-3 text-foreground hover:bg-accent data-[state=on]:bg-accent",
         segment:
-          "h-8 border border-transparent px-3 text-muted-foreground hover:text-foreground data-[state=on]:border-strong data-[state=on]:bg-raised data-[state=on]:text-foreground",
+          "h-8 border border-transparent px-2 sm:px-3 text-muted-foreground hover:text-foreground data-[state=on]:border-strong data-[state=on]:bg-raised data-[state=on]:text-foreground",
       },
     },
     defaultVariants: {
