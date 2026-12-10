@@ -5,12 +5,12 @@ import { PROFILES, ProfileLink } from "@/components/site/contact";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { ResumeButton } from "@/components/site/resume";
 import { CASES, EMAIL, EMAIL_HREF, NOW } from "@/lib/site";
-import { LedgerPaper } from "./ledger-paper";
+import { YieldPlate } from "./yield-plate";
 
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
- * Home hero: everything a first-time reader needs without scrolling, then the paper.
+ * Home hero: everything a first-time reader needs without scrolling, then the plate.
  * - Columns 1 to 7: the name, three short sentences (school, majors, class year; the kind of work he likes; then the
  *   two research projects, linked to their case studies), the résumé button and three text links
  *   (LinkedIn and GitHub with their monochrome marks before the word and no arrow, as in the footer), on one row from 1280px. At 1024 to 1279px
@@ -21,9 +21,10 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
  *   together (the ledger's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the ledger follows under it.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
  *   phone) so the ledger stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, `LedgerPaper`: from 640px a fixed band (280px, 336px from 1024px) of accountant's columnar
- *   paper with the S&P 500 pencilled on it, a pencil note naming it and three pencilled figures, which you can read
- *   month by month or measure; on a phone a compact strip of the same line (see ledger-paper.tsx).
+ * - Under it all, `YieldPlate` (./yield-plate.tsx): fifty years of the U.S. Treasury yield curve drawn like a line
+ *   engraving across the full width (300px tall, 330px from 1024px). At rest it shows no figures but
+ *   its scale; reading a month puts that month's curve beside a rule. With its one-line caption it closes the first
+ *   screen at 1440 by 900.
  */
 export function Hero() {
   return (
@@ -105,7 +106,7 @@ export function Hero() {
         </div>
       </header>
 
-      <LedgerPaper className="mt-8 sm:mt-0" />
+      <YieldPlate className="mt-10 sm:mt-8" />
     </div>
   );
 }
