@@ -1,30 +1,31 @@
-import { Ledger } from "@/components/content/ledger";
+import { FactTable } from "@/components/content/fact-table";
 import { TextLink } from "@/components/content/links";
 import { Portrait } from "@/components/content/portrait";
 import { PROFILES, ProfileLink } from "@/components/site/contact";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { ResumeButton } from "@/components/site/resume";
-import { CASES, EMAIL, EMAIL_HREF, NOW } from "@/lib/site";
-import { YieldPlate } from "./yield-plate";
+import { CASES, EMAIL, EMAIL_HREF, CURRENTLY } from "@/lib/site";
+import { MonteCarloFan } from "./monte-carlo-fan";
 
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
- * Home hero: everything a first-time reader needs without scrolling, then the plate.
+ * Home hero: everything a first-time reader needs without scrolling, then the fan.
  * - Columns 1 to 7: the name, three short sentences (school, majors, class year; the kind of work he likes; then the
  *   two research projects, linked to their case studies), the résumé button and three text links
  *   (LinkedIn and GitHub with their monochrome marks before the word and no arrow, as in the footer), on one row from 1280px. At 1024 to 1279px
  *   the marks make the row wider than columns 1 to 7, so the links wrap under the button there.
  * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
- * - Without a photo (the default; PORTRAIT.src is null) it holds only the ledger: its strong top rule sits on the
+ * - Without a photo (the default; PORTRAIT.src is null) it holds only the fact table: its strong top rule sits on the
  *   name's cap height and its double rule on the bottom edge of the résumé button, so both columns start and end
- *   together (the ledger's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the ledger follows under it.
+ *   together (the fact table's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the fact table follows under it.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
- *   phone) so the ledger stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, `YieldPlate` (./yield-plate.tsx): fifty years of the U.S. Treasury yield curve drawn like a line
- *   engraving across the full width (300px tall, 330px from 1024px). At rest it shows no figures but
- *   its scale; reading a month puts that month's curve beside a rule. With its one-line caption it closes the first
- *   screen at 1440 by 900.
+ *   phone) so the fact table stays on the first screen. Without one the name row reserves nothing.
+ * - Under it all, `MonteCarloFan` (./monte-carlo-fan.tsx): the latest 600 simulated runs of $1 in U.S. stocks over 20 years,
+ *   each made of 20 calendar years of history drawn at random, as a fan of hairlines across the full container
+ *   width ($1 on the left edge, under the name's left edge; the density bar ending under the fact table's right
+ *   edge), 32px under the button row, with history's median and percentile lines. The run in progress grows in ink.
+ *   Its caption links to the "How the fan works" section, where the full tool is.
  */
 export function Hero() {
   return (
@@ -45,7 +46,7 @@ export function Hero() {
             I&apos;m a finance and economics student at Penn State, class of 2028. I like work that ends in a number I
             can check. So far that&apos;s been a class project testing{" "}
             <TextLink href={CASES[0].href}>news sentiment against the S&amp;P 500</TextLink> and summer research at
-            Smeal on{" "}
+            the Smeal College of Business on{" "}
             <TextLink href={CASES[1].href}>
               {/* Kept whole: on a phone it would otherwise break as "AI- / agent". */}
               an <span className="whitespace-nowrap">AI-agent</span> pricing simulation
@@ -73,9 +74,9 @@ export function Hero() {
             preload
             className="mb-8 hidden lg:block"
           />
-          {/* From 1024px the ledger fills the column down to the résumé button's bottom edge: its rows are grid tracks
+          {/* From 1024px the fact table fills the column down to the résumé button's bottom edge: its rows are grid tracks
               that share the spare height equally, each row's text centred in its own track. */}
-          <Ledger
+          <FactTable
             className="lg:grid lg:flex-1 lg:[&>div]:content-center"
             rows={[
               {
@@ -87,7 +88,7 @@ export function Hero() {
               { label: "GPA", value: "3.99 of 4.00", figure: true },
               {
                 label: "Looking for",
-                value: NOW.openTo,
+                value: CURRENTLY.openTo,
               },
               {
                 label: "Email",
@@ -106,7 +107,7 @@ export function Hero() {
         </div>
       </header>
 
-      <YieldPlate className="mt-10 sm:mt-8" />
+      <MonteCarloFan className="mt-8" />
     </div>
   );
 }

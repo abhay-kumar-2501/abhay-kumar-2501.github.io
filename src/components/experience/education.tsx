@@ -1,5 +1,5 @@
 import { DefinitionList } from "@/components/content/definition-list";
-import { NOW } from "@/lib/site";
+import { CURRENTLY } from "@/lib/site";
 
 import { HONORS } from "./data";
 
@@ -56,8 +56,8 @@ export function Education() {
               />
             ),
           },
-          // The next term's courses are NOW.studying, the same list About shows.
-          { label: NOW.term, value: <Lines items={NOW.studying} /> },
+          // The next term's courses are CURRENTLY.studying, the same list About shows.
+          { label: CURRENTLY.term, value: <Lines items={CURRENTLY.studying} /> },
         ]}
       />
     </div>

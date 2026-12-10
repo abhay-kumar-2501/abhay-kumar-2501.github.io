@@ -41,7 +41,7 @@ function Byline({ children }: { children: ReactNode }) {
  * One row: a reading column (title, text, actions) and, from 1024px, a facts column on the right. Title is h4 size
  * (never h2). Optional pieces:
  * - `end`: the first line of the facts column (columns 8 to 12 at 1024px, 9 to 12 from 1280px, the same columns as
- *   the Home ledger, so on Home the rows' facts line up under it): role and dates, or the kind of tool, in ink (meta under it stays muted). Ranges never
+ *   the Home fact table, so on Home the rows' facts line up under it): role and dates, or the kind of tool, in ink (meta under it stays muted). Ranges never
  *   break. Under the title below 1024px. Left-aligned like everything else.
  * - `meta`: comma-joined metadata (use <MetaLine> or a string): under `end` in the facts column from 1024px, under
  *   the text below that (and always under the text when there is no `end`, or with `metaUnderText`: the case
@@ -54,7 +54,7 @@ function Byline({ children }: { children: ReactNode }) {
  * - `aside`: left column (columns 1 to 3 on desktop): a date line or a category. With `line` the holdout rule
  *   separates aside and body. `id`: anchor for the row (other pages link to it).
  * The reading column spans columns 1 to 7 (its text keeps the prose measure); with `aside`, columns 5 to 7.
- * `<Row title="Reading the News" href="/work/sentiment" end="Quantitative research, Jan to May 2026"
+ * `<Row title="News Sentiment and the S&P 500" href="/work/sentiment" end="Quantitative research, Jan to May 2026"
  *    meta="Python, Elastic Net, holdout test">We tested whether ...</Row>`
  */
 export function Row({

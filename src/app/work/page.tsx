@@ -30,7 +30,7 @@ export default function Page() {
         <ToolList />
       </Section>
 
-      <NextPage href={PAGES.record.href} title={PAGES.record.title} />
+      <NextPage href={PAGES.experience.href} title={PAGES.experience.title} />
     </>
   );
 }

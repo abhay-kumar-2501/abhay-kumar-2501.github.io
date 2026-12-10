@@ -8,7 +8,7 @@ const OG_IMAGE = {
   url: "/og.png",
   width: 1200,
   height: 630,
-  alt: "Abhay Kumar, finance and economics student at Penn State, class of 2028.",
+  alt: "Abhay Kumar, finance and economics student at Penn State, class of 2028, beside a chart of our news-sentiment strategy against buy and hold, 2024 to 2026.",
 } as const;
 
 type PageMeta = {

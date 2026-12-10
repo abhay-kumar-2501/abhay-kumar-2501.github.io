@@ -7,15 +7,15 @@ import { cn } from "@/lib/utils";
 
 /**
  * "Résumé (PDF)" text link: opens the PDF in a new tab. No arrow icon (it is our own file), a hidden
- * "(opens in a new tab)". `tone="prose"` (default) is the green underlined link; `tone="quiet"` is the nav/footer
+ * "(opens in a new tab)". `tone="prose"` (default) is the green underlined link; `tone="nav"` is the nav/footer
  * style. Pass `className` for the type size (the header and footer use `type-small`).
- * `<ResumeLink />`, `<ResumeLink tone="quiet" className="type-small" />`
+ * `<ResumeLink />`, `<ResumeLink tone="nav" className="type-small" />`
  */
 export function ResumeLink({
   tone = "prose",
   className,
   ...props
-}: Omit<ComponentProps<"a">, "href" | "target" | "rel" | "children"> & { tone?: "prose" | "quiet" }) {
+}: Omit<ComponentProps<"a">, "href" | "target" | "rel" | "children"> & { tone?: "prose" | "nav" }) {
   return (
     <a
       href={RESUME_PATH}

@@ -4,14 +4,14 @@ import { cn } from "@/lib/utils";
 
 /**
  * Case-study chapter: rail (columns 1 to 3: h2 + one-line sub) and body (columns 5 to 12), with the
- * holdout line (one 1px border-strong vertical rule in the gap before column 5) between them from 1024px up.
+ * chapter rule (one 1px border-strong vertical rule in the gap before column 5) between them from 1024px up.
  * Below 1024px the rail stacks above the body with 24px between.
  *
  * Body children are capped at the prose measure (33rem); wrap a figure in <ChapterWide> to let it
  * run to column 12. For a figure that must span all 12 columns, end the chapter, place the figure, then
  * continue with a title-less <ChapterLayout> (empty rail, the line resumes, 48px above instead of 96px).
  *
- * `<ChapterLayout title="The question" sub="Why sentiment might matter."><Prose>...</Prose></ChapterLayout>`
+ * `<ChapterLayout title="What we tested"><Prose>...</Prose></ChapterLayout>`
  */
 export function ChapterLayout({
   title,

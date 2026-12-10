@@ -6,7 +6,7 @@ import { Baskervville, Schibsted_Grotesk, Source_Serif_4 } from "next/font/googl
  * - Baskervville for the name, h1, h2 and the header wordmark (lining figures set in the type utilities).
  * - Source Serif 4 (opsz axis) for h3, h4, ledes and reading text. The browser maps CSS px to the
  *   optical-size axis (font-optical-sizing: auto), so the name gets the display cut and body the text cut.
- * - Schibsted Grotesk for interface text and data: nav, buttons, labels, the ledger, captions, tables, charts.
+ * - Schibsted Grotesk for interface text and data: nav, buttons, labels, the fact table, captions, tables, charts.
  * - Italic is loaded for the serif only (the one <em> in running text), as its own instance with preload off (next/font cannot preload per style); the sans is upright only. Latin subset only,
  *   which covers the site's text (accents included) and keeps the preloads small.
  * Both self-hosted at build time by next/font (font-src 'self'). Fallbacks are metric-matched (adjustFontFallback).

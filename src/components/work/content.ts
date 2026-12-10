@@ -7,7 +7,7 @@
  * - Tools: the one-sentence description and the "Open site" URL come from the registry in @/lib/tools (shared with
  *   Home); `detail` adds the strongest concrete fact (together at most three lines at the measure); `stack` and
  *   `note` share the meta line under it; `type` is the kind of tool, shown at the right.
- * - Tools are listed in the order of the ranking in .claude/redesign/answers/tool-ranking.md (the same order as @/lib/tools).
+ * - Tools are listed in the order of the ranking in .claude/redesign/answers/tool-ranking.md (a local note, not in the repo) (the same order as @/lib/tools).
  */
 import { formatRange } from "@/lib/format";
 import { githubRepoUrl, SITE_URL } from "@/lib/site";
@@ -29,7 +29,7 @@ export type CaseItem = {
 export const CASE_ITEMS: readonly CaseItem[] = [
   {
     href: "/work/sentiment",
-    title: "Reading the News",
+    title: "News Sentiment and the S&P 500",
     summary:
       "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500. On 522 unseen trading days our Elastic Net strategy returned −12.95% against +47.09% for buy and hold. The case study explains why.",
     byline: "Abhay Kumar and Mohammed Almasbah.",
@@ -39,7 +39,7 @@ export const CASE_ITEMS: readonly CaseItem[] = [
   },
   {
     href: "/work/agents",
-    title: "Agents at Market",
+    title: "AI Agents in a Pricing Experiment",
     summary:
       "I replicated a published adverse-selection experiment in a Python pricing simulation, with four AI agents as the sellers. I implemented the pricing and market rules, then revised the design over 20+ trials after faculty feedback.",
     byline: "Abhay Kumar, undergraduate research assistant.",
@@ -68,7 +68,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "tie-out",
     type: "M&A tool",
-    detail: "On held-out demo data, its vendor matches are 99.6% precise, against 3.3% for a simple fuzzy match.",
+    detail: "On demo data held back from building it, 99.6% of its vendor matches are correct, against 3.3% for a simple fuzzy match.",
     stack: ["Python", "entity matching", "Streamlit"],
     note: SLOW_START,
     source: githubRepoUrl("tieout"),
@@ -78,34 +78,34 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     id: "lookthrough",
     type: "Research tool",
     detail:
-      "The six data center builders it follows, Microsoft, Alphabet, Amazon, Meta, Oracle and CoreWeave, have promised $1.7 trillion in borrowing and leases. The total includes leases signed but not started.",
+      "The six data center builders it follows, Microsoft, Alphabet, Amazon, Meta, Oracle and CoreWeave, have committed to $1.7 trillion in borrowing and leases. The total includes leases signed but not started.",
     stack: ["Python", "SEC filings", "lease analysis"],
     source: githubRepoUrl("lookthrough"),
   },
   {
     id: "veritas",
     type: "Filing checker",
-    detail: 'It checks the MD&A against receivables, inventory, accruals and recurring "one-time" charges, marks footnote changes from the year before and sums it up in a PDF.',
+    detail: 'It checks management\'s discussion (the MD&A) against receivables, inventory, accruals and recurring "one-time" charges, marks footnote changes from the year before and writes up the findings in a PDF.',
     stack: ["Python", "SEC EDGAR", "XBRL", "Streamlit"],
     note: SLOW_START,
     source: githubRepoUrl("veritas"),
   },
   {
     id: "meridian",
-    type: "Market lookup",
-    detail: "The data comes from Census County Business Patterns at the six-digit NAICS level. It exports a 12-slide deck and an Excel databook.",
+    type: "Business data map",
+    detail: "The data comes from Census County Business Patterns at the six-digit NAICS industry-code level. It exports a 12-slide deck and an Excel databook.",
     stack: ["TypeScript", "Census data", "static site"],
   },
   {
     id: "riverbank",
-    type: "Decision tool",
-    detail: "Its odds come from 30,000 simulated deals, within 0.6 points at a 95% margin. A second layer, trained on simulated decisions, was checked against 10,000 decisions from recorded games.",
+    type: "Poker odds tool",
+    detail: "Its odds come from 30,000 simulated deals, within 0.6 points at a 95% margin. A learned layer, trained on simulated decisions, was checked against 10,000 decisions from recorded games.",
     stack: ["TypeScript", "Next.js", "Monte Carlo", "Bayesian ranges"],
     source: githubRepoUrl("riverbank"),
   },
   {
     id: "flight-deck",
-    type: "Simulator",
+    type: "Flight simulator",
     detail: "Everything runs in the browser, large 3D models included.",
     stack: ["3D", "simulation", "static site"],
     note: "Large 3D models can take a few seconds to load.",

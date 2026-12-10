@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/postbuild.mjs",
+    "build": "node scripts/fetch-madrid.mjs && next build && node scripts/postbuild.mjs",
     "serve:out": "node scripts/serve-out.mjs",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit"
@@ -17,6 +17,7 @@
     "@phosphor-icons/react": "^2.1.10",
     "@visx/annotation": "^4.0.0",
     "@visx/axis": "^4.0.0",
+    "@visx/gradient": "^4.0.0",
     "@visx/grid": "^4.0.0",
     "@visx/responsive": "^4.0.0",
     "@visx/scale": "^4.0.0",
@@ -28,6 +29,7 @@
     "es-toolkit": "^1.53.2",
     "liveline": "0.0.7",
     "next": "16.5.0",
+    "pure-rand": "^8.4.2",
     "radix-ui": "^1.8.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",

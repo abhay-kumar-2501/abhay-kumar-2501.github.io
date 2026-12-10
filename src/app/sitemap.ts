@@ -9,8 +9,8 @@ export const dynamic = "force-static";
  *  the page's canonical link (pageMetadata, resolved against metadataBase): no trailing slash, so Home is the bare
  *  origin. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const { home, work, record, about, colophon } = PAGES;
-  return [home, work, ...CASES, record, about, colophon].map(({ href }) => ({
+  const { home, work, experience, about, colophon } = PAGES;
+  return [home, work, ...CASES, experience, about, colophon].map(({ href }) => ({
     url: href === "/" ? SITE_URL : `${SITE_URL}${href}`,
   }));
 }

@@ -7,14 +7,14 @@ import { pageMetadata, pageTitle } from "@/lib/metadata";
 import { EMAIL_HREF } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: pageTitle("Agents at Market"),
+  title: pageTitle("AI Agents in a Pricing Experiment"),
   description:
     "As an undergraduate research assistant at Smeal, Abhay Kumar replicated a published adverse-selection experiment in Python, with four AI agents as the sellers.",
   path: "/work/agents",
   type: "article",
 });
 
-/** The old seven-step method stepper, read as a list (plan: no set pieces). */
+/** The method, in seven numbered steps. */
 const METHOD = [
   {
     title: "Start from the original",
@@ -22,11 +22,11 @@ const METHOD = [
   },
   {
     title: "Implement the rules",
-    text: "I implemented the pricing and market rules in Python: what each seat sees, what counts as a valid offer, and how offers become a price.",
+    text: "I implemented the pricing and market rules in Python: what each participant sees, what counts as a valid offer, and how offers become a price.",
   },
   {
-    title: "Seat four agents",
-    text: "Four AI agents take the sellers' seats. Each one is told only what its seat would know, which is where the information asymmetry comes in.",
+    title: "Assign four AI agents as sellers",
+    text: "Four AI agents play the sellers. Each one is told only what a seller in that role would know, which is where the information asymmetry comes in.",
   },
   {
     title: "Run the rounds",
@@ -38,11 +38,11 @@ const METHOD = [
   },
   {
     title: "Review and revise",
-    text: "The results go to faculty, the rules get revised, and the market runs again. That loop ran across 20+ trials.",
+    text: "The results go to faculty, the rules get revised, and the market runs again. That cycle repeated over 20+ trials.",
   },
   {
     title: "Compare with people",
-    text: "The point of all of it is to see where AI agents behave like the people they stand in for, and where they don't. That comparison is still open.",
+    text: "The point of all of it is to see where AI agents behave like the people they stand in for, and where they don't. That comparison isn't finished yet.",
   },
 ];
 
@@ -52,7 +52,7 @@ const LESSONS = [
     text: (
       <>
         This was the hardest part. Every pricing and market rule is a decision about what the market rewards, and a
-        loose rule usually showed up in the results before I found it in the code.
+        loosely defined rule usually showed up as odd results before I found it in the code.
       </>
     ),
   },
@@ -75,13 +75,13 @@ const LESSONS = [
   },
 ];
 
-const mail = `${EMAIL_HREF}?subject=${encodeURIComponent("Comparing notes: AI agents in a pricing experiment")}`;
+const mail = `${EMAIL_HREF}?subject=${encodeURIComponent("AI agents in a pricing experiment")}`;
 
 export default function Page() {
   return (
     <>
       <PageHeader
-        title="Agents at Market"
+        title="AI Agents in a Pricing Experiment"
         back={{ href: "/work", label: "Back to Work" }}
         lede="What happens when the participants in an economics experiment are AI agents?"
       >
@@ -89,7 +89,7 @@ export default function Page() {
           items={[
             { label: "Role", value: "Undergraduate research assistant, Smeal College of Business, Penn State" },
             { label: "Timeline", value: "May to Aug 2026" },
-            { label: "Tools", value: "Python, LLM agents" },
+            { label: "Tools", value: "Python, AI agents built on large language models" },
             { label: "Scope", value: "Four AI agents, 20+ trials" },
           ]}
         />
@@ -104,7 +104,7 @@ export default function Page() {
         <Prose>
           <p>
             Economics experiments usually run on people. Over the summer my job was to replicate a published
-            adverse-selection experiment with four AI agents as the sellers.
+            experiment on adverse selection, the problem that arises when one side of a trade knows more than the other, with four AI agents as the sellers.
           </p>
           <p>
             Not every participant knows the same things. Economists call that <em>information asymmetry</em>, and
@@ -139,11 +139,11 @@ export default function Page() {
 
       <p className="mt-12 max-w-measure">
         <a className="link rounded-[2px]" href={mail}>
-          If you&apos;ve run something similar, I&apos;d like to compare notes.
+          If you&apos;ve run a similar study, I&apos;d like to compare methods.
         </a>
       </p>
 
-      <CasePager prev={{ href: "/work/sentiment", title: "Reading the News" }} />
+      <CasePager prev={{ href: "/work/sentiment", title: "News Sentiment and the S&P 500" }} />
     </>
   );
 }

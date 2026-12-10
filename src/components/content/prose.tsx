@@ -77,10 +77,9 @@ export function MetaLine({
 }
 
 /**
- * A quiet paragraph under a case header ("What I took from it: ..." as running text): body size, muted, no
- * border and no bold label.
- * `<PullLine>What I took from it: the result I most want to be true is the one to check hardest.</PullLine>`
+ * A muted paragraph at body size, for a short reflection under a case header. No border and no bold label.
+ * `<MutedParagraph>The main thing I learned ...</MutedParagraph>`
  */
-export function PullLine({ className, children }: { className?: string; children: ReactNode }) {
+export function MutedParagraph({ className, children }: { className?: string; children: ReactNode }) {
   return <p className={cn("max-w-measure text-muted-foreground", className)}>{children}</p>;
 }

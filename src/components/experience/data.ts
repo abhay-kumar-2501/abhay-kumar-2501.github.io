@@ -136,7 +136,7 @@ export const ENTRIES: readonly Entry[] = [
   {
     id: "r-hvc",
     group: "involvement",
-    short: "Happy Valley Comm",
+    short: "Happy Valley Communications",
     from: "2025-01",
     to: "2025-04",
     dates: dates("2025-01", "2025-04"),

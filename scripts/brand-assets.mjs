@@ -86,6 +86,7 @@ const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"
 <rect width="1200" height="630" fill="${GROUND}"/>
 <text x="80" y="250" ${serif(112, 500)} fill="${INK}">Abhay Kumar</text>
 <text x="80" y="318" ${sans(36, 400)} fill="${MUTED}">Finance and economics, Penn State, class of 2028</text>
+<text x="${box.x}" y="${box.y - 48}" ${sans(18, 400)} fill="${MUTED}">Our news-sentiment strategy vs buy and hold, 2024 to 2026</text>
 <line x1="${box.x}" x2="${box.x + box.w}" y1="${sy(1).toFixed(1)}" y2="${sy(1).toFixed(1)}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="6 6"/>
 <path d="${line(1)}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
 <path d="${line(2)}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/>

@@ -22,10 +22,10 @@ import { cn } from "@/lib/utils";
  * page's; magnitudes come from src/data/sentiment.json.
  */
 
-const PLAIN: Record<string, { name: string; text?: string }> = {
+const FEATURE_COPY: Record<string, { name: string; text?: string }> = {
   market_sentiment: {
     name: "Tone of market news",
-    text: "The model reads positive market news as already priced in and bets against it: the brighter the coverage, the weaker the next day it expects.",
+    text: "The model reads positive market news as already priced in and bets against it: the more positive the coverage, the lower the next-day return it expects.",
   },
   prob_pos_minus_neg: {
     name: "Positive vs negative probability",
@@ -33,13 +33,13 @@ const PLAIN: Record<string, { name: string; text?: string }> = {
   },
   fed_sentiment: {
     name: "Tone of Fed coverage",
-    text: "Coverage of the Federal Reserve carries a little information: the one kept topic whose tone leans the same way as the next day's return.",
+    text: "Coverage of the Federal Reserve carries a little information: it is the only kept topic with a positive weight, so more positive Fed coverage means a slightly higher expected return.",
   },
   std_sentiment: {
     name: "Disagreement across stories",
-    text: "Days when stories disagree carry an uncertainty discount: the more split the coverage, the less the model expects.",
+    text: "When stories disagree, the model expects less: the more split the coverage, the lower the next-day return it expects.",
   },
-  log_story_count: { name: "Number of stories (log)", text: "Busy news days show a slight momentum effect." },
+  log_story_count: { name: "Number of stories (log)", text: "Busy news days show a slight momentum effect (recent moves tend to continue)." },
   sentiment_change_1d: {
     name: "One-day change in tone",
     text: "Sharp improvements in tone tend to fade back (mean-revert). The smallest weight the model kept.",
@@ -62,8 +62,8 @@ type Feature = { id: string; value: number; name: string; text: string };
 const FEATURES: readonly Feature[] = (raw.model.coefficients_relative as [string, number][]).map(([id, value]) => ({
   id,
   value,
-  name: PLAIN[id]?.name ?? id,
-  text: PLAIN[id]?.text ?? ZERO_TEXT,
+  name: FEATURE_COPY[id]?.name ?? id,
+  text: FEATURE_COPY[id]?.text ?? ZERO_TEXT,
 }));
 
 const KEPT = FEATURES.filter((f) => f.value !== 0).length;

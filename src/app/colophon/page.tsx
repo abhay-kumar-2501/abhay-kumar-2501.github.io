@@ -1,3 +1,4 @@
+import { ExternalLink, TextLink } from "@/components/content/links";
 import { DefinitionList } from "@/components/content/definition-list";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
@@ -23,18 +24,18 @@ export default function Page() {
         <DefinitionList
           items={[
             {
-              label: "Stack",
+              label: "Code",
               value: (
                 <>
                   Next.js 16 and React 19, written in TypeScript and styled with Tailwind CSS 4. Every page is built
                   to plain HTML ahead of time, and moving between pages does not reload the site. The interface pieces are
-                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig.&nbsp;1 of Reading the News uses Liveline.
+                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig.&nbsp;1 of News Sentiment and the S&P 500 uses Liveline.
                 </>
               ),
             },
-            { label: "Made with", value: "I designed and wrote the site with AI coding tools." },
+            { label: "How it was made", value: "I designed and wrote the site with AI coding tools." },
             {
-              label: "Served by",
+              label: "Hosting",
               value:
                 "GitHub Pages, on abhay-kumar.com, built by a GitHub Actions workflow from the main branch. A strict Content-Security-Policy applies, with a hash for each page's own scripts generated after the build.",
             },
@@ -46,7 +47,7 @@ export default function Page() {
             {
               label: "Kept in your browser",
               value:
-                "Your theme choice, if you make one (light is the default and dark is your choice; a small script from this site applies it before the page first paints). For this visit only: your Make the call answer.",
+                "Your theme choice, if you make one (light is the default and dark is your choice; a small script from this site applies it before the page appears). For this visit only: the line you drew in Guess our strategy's result on Home.",
             },
           ]}
         />
@@ -60,19 +61,25 @@ export default function Page() {
           <p>
             The name, page titles and section headings are set in Baskervville. Smaller headings and reading text are
             set in Source Serif 4. Navigation, buttons, labels, captions and
-            charts are set in Schibsted Grotesk. All three are self-hosted through next/font. Headings balance their lines
+            charts are set in Schibsted Grotesk. All three are self-hosted through next/font. Headings split their lines to even lengths,
             and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
-            Under the Home page&apos;s opening is fifty years of the U.S. Treasury yield curve, drawn like a line engraving:
-            six maturities from 1 to 10 years, month by month since June 1976, from the Federal Reserve&apos;s H.15 release.
-            The hatching turns red in the months when the 10-year yield was below the 1-year. Move across it, or focus it
-            and use the arrow keys, to read the curve in any month.
+            Under the Home page&apos;s opening is a simulation: each line follows $1 in U.S. stocks for 20 years, made by
+            drawing historical calendar years since 1871 at random, after inflation and with dividends reinvested, from Robert
+            Shiller&apos;s data. The lines are drawn on a canvas with d3 and visx, and the draws come from pure-rand.{" "}
+            <TextLink href="/#fan">How the fan works</TextLink> explains it and checks it against history.
+          </p>
+          <p>
+            The candles in the Contact section are Real Madrid&apos;s league matches since 2012, one per match, priced in
+            their goal difference over the last 10 matches. The scores come from{" "}
+            <ExternalLink href="https://github.com/openfootball/football.json">openfootball</ExternalLink>, which is
+            in the public domain. The site rebuilds every hour, but a match appears only once openfootball has published it.
           </p>
         </div>
       </Section>
 
-      <Section title="Printing and access">
+      <Section title="Printing and accessibility">
         <div className="max-w-measure space-y-4">
           <p>Each page prints as a plain document.</p>
           <p>

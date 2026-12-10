@@ -27,7 +27,7 @@ export function SiteHeader() {
       <NavPill className="hidden md:block" />
       <div className="flex items-center justify-end">
         <div className="hidden items-center gap-6 md:flex">
-          <ResumeLink tone="quiet" className="whitespace-nowrap type-small" />
+          <ResumeLink tone="nav" className="whitespace-nowrap type-small" />
           <ThemeButton className="-mr-2.5 -ml-2" />
         </div>
         <NavMenu className="md:hidden" />

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Post-build step for the static export in out/ (run by `npm run build` after `next build`). In run order:
+//  0. scripts/check-montecarlo.mjs checks the Home fan's model against pinned seeded values and history.
 //  1. Old share and icon URLs (/resume.pdf, /assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf)
 //     are kept alive by copying the current files there (LEGACY_COPIES); the copies must be byte-identical.
 //  2. Next's internal /_not-found route is deleted (404.html is the one 404 page; the copy would answer 200).
@@ -15,7 +16,7 @@
 //     its source, the CSP's frame-src is not 'none' (the site frames nothing), or a page shows a banned
 //     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
 //     site's copy rule; scripts and data blocks are not checked).
-//  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the footer's status
+//  6. Staleness warning (never fails the build): when CURRENTLY.asOf (src/lib/site.ts, read from the footer's status
 //     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
 // Every HTML file is read once, gets its CSP, is checked in memory and is written once (files run in parallel).
 // Node built-ins only.
@@ -26,6 +27,8 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
+// 0. The Home fan's model check runs first (imported for its side effect; it exits non-zero on a miss).
+import "./check-montecarlo.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "out");
@@ -307,16 +310,16 @@ await Promise.all(
   }),
 );
 
-// 6. NOW staleness: a warning only. The footer's status line is honest only while NOW is kept up to date.
+// 6. CURRENTLY staleness: a warning only. The footer's status line is honest only while CURRENTLY is kept up to date.
 const NOW_MAX_AGE_DAYS = 120;
 const asOf = /data-now-as-of="(\d{4}-\d{2}-\d{2})"/.exec(indexHtml)?.[1];
 if (!asOf) {
-  console.warn("postbuild: warning: no data-now-as-of in out/index.html; the NOW staleness check was skipped.");
+  console.warn("postbuild: warning: no data-now-as-of in out/index.html; the CURRENTLY staleness check was skipped.");
 } else {
   const ageDays = Math.floor((Date.now() - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000);
   if (ageDays > NOW_MAX_AGE_DAYS) {
     console.warn(
-      `postbuild: warning: NOW.asOf is ${asOf}, ${ageDays} days ago (over ${NOW_MAX_AGE_DAYS}). Check NOW in src/lib/site.ts and move asOf forward.`
+      `postbuild: warning: CURRENTLY.asOf is ${asOf}, ${ageDays} days ago (over ${NOW_MAX_AGE_DAYS}). Check CURRENTLY in src/lib/site.ts and move asOf forward.`
     );
   }
 }

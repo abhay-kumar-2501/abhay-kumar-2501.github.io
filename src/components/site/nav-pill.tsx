@@ -23,7 +23,7 @@ import { NAV_ITEMS, PAGES } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /** "page" on the item's own page, "section" below it (/work/sentiment is in Work), else null. */
-function currentness(pathname: string, href: string): "page" | "section" | null {
+function currentLevel(pathname: string, href: string): "page" | "section" | null {
   const path = trimSlash(pathname);
   if (path === href) return "page";
   if (href !== "/" && path.startsWith(`${href}/`)) return "section";
@@ -51,7 +51,7 @@ const chip = "border border-border bg-background";
  */
 export function NavPill({ className }: { className?: string }) {
   const pathname = usePathname() ?? "/";
-  const index = NAV_ITEMS.findIndex((item) => currentness(pathname, item.href) !== null);
+  const index = NAV_ITEMS.findIndex((item) => currentLevel(pathname, item.href) !== null);
   const sections = hasSections(pathname);
   const listRef = useRef<HTMLUListElement>(null);
   const previous = useRef(index);
@@ -70,7 +70,7 @@ export function NavPill({ className }: { className?: string }) {
     <nav aria-label="Primary" className={cn("relative", className)}>
       <ul ref={listRef} className="flex items-center rounded-full border border-strong bg-raised p-1">
         {NAV_ITEMS.map((item, i) => {
-          const current = i === index ? currentness(pathname, item.href) : null;
+          const current = i === index ? currentLevel(pathname, item.href) : null;
           return (
             <li key={item.href}>
               <Link
@@ -107,7 +107,7 @@ function pageName(pathname: string): string {
   const path = trimSlash(pathname);
   if (path === PAGES.home.href) return PAGES.home.title;
   if (path === PAGES.colophon.href) return PAGES.colophon.title;
-  for (const item of NAV_ITEMS) if (currentness(path, item.href)) return item.label;
+  for (const item of NAV_ITEMS) if (currentLevel(path, item.href)) return item.label;
   return "Menu";
 }
 
@@ -290,7 +290,7 @@ export function NavMenu({ className }: { className?: string }) {
           <nav aria-label="Primary">
             <ul>
               {[PAGES.home, ...NAV_ITEMS.map((i) => ({ href: i.href, title: i.label }))].map((item) => {
-                const current = currentness(pathname, item.href);
+                const current = currentLevel(pathname, item.href);
                 return (
                   <li key={item.href}>
                     <Link
@@ -311,7 +311,7 @@ export function NavMenu({ className }: { className?: string }) {
               })}
               <li>
                 <ResumeLink
-                  tone="quiet"
+                  tone="nav"
                   onClick={close}
                   className={cn(row, "border-transparent rounded-sm hover:bg-accent")}
                 />

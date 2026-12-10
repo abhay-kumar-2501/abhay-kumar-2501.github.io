@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Top of every page: h1 (20ch, balanced), optional lede (30rem, the only place a lede appears), optional
  * metadata line (small, muted; date ranges never break). No eyebrow: context goes in `meta`. `back` renders the
  * case-study back link above the title. `children` sit 32px under the block (actions, a definition list).
- * `<PageHeader title="Reading the News" lede="Does the news move the market, predictably?"
+ * `<PageHeader title="News Sentiment and the S&P 500" lede="Can the tone of daily news predict the next day's S&P 500 return?"
  *    meta="Quantitative research, class project for Data Science for Finance, Jan to May 2026"
  *    back={{ href: "/work", label: "Back to Work" }} />`
  */
