@@ -34,7 +34,7 @@ export default function Page() {
             work I enjoy most is a backtest, a company filing or a staff schedule: something with a number at the end.
           </p>
           <p>
-            In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P 500. Our strategy lost
+            In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P&nbsp;500. Our strategy lost
             to buy and hold on days the model had never seen, and working out why is most of{" "}
             <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at
             Smeal, replicating a published adverse-selection experiment with AI agents as the sellers. On my own I

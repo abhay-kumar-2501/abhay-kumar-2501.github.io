@@ -28,7 +28,7 @@ export default function Page() {
                 <>
                   Next.js 16 and React 19, written in TypeScript and styled with Tailwind CSS 4. Every page is built
                   to plain HTML ahead of time, and moving between pages does not reload the site. The interface pieces are
-                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig. 1 of Reading the News uses Liveline.
+                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig.&nbsp;1 of Reading the News uses Liveline.
                 </>
               ),
             },
