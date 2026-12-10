@@ -27,7 +27,7 @@ export const CALL = {
   start: 0,
   help: "Draw on the chart where you think our strategy went next.",
   helpTouch: "Drag the dot to draw where you think our strategy went next.",
-  src: "Holdout, Jan 2024 to Jan 2026. The instructor's daily results for our model, figures from the final report.",
+  src: "Holdout (days the model never saw), Jan 2024 to Jan 2026. Daily results for our model as computed by our instructor; end figures from our final report.",
   link: { href: "/work/sentiment", label: "Read the case study" },
 } as const;
 
@@ -54,7 +54,7 @@ export const CASE_SUMMARY_BEFORE_CALL =
 
 /**
  * One plain sentence on the visitor's call, with its full stop: whether they expected a loss, and how far off they
- * were. "You saw the loss coming and were off by 7.95 points." / "You expected a gain, but it lost money. You were
+ * were. "You expected a loss and were off by 7.95 points." / "You expected a gain, but it lost money. You were
  * off by 32.95 points." / "You got it exactly right."
  */
 export function verdict(g: number, end: CallEnd): string {
@@ -63,7 +63,7 @@ export function verdict(g: number, end: CallEnd): string {
   if (d < 0.005) return "You got it exactly right.";
   const off = "off by " + String(+d.toFixed(2)) + " points";
   const lost = actual < 0;
-  if (g < 0 === lost) return `You saw the ${lost ? "loss" : "gain"} coming and were ${off}.`;
+  if (g < 0 === lost) return `You expected a ${lost ? "loss" : "gain"} and were ${off}.`;
   if (g === 0) return `You expected it to break even and were ${off}.`;
   return `You expected a ${g > 0 ? "gain" : "loss"}, but it ${lost ? "lost" : "made"} money. You were ${off}.`;
 }

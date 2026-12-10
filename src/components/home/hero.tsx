@@ -45,7 +45,7 @@ export function Hero() {
             I&apos;m a finance and economics student at Penn State, class of 2028. I like work that ends in a number I
             can check. So far that&apos;s been a class project testing{" "}
             <TextLink href={CASES[0].href}>news sentiment against the S&amp;P 500</TextLink> and summer research at
-            Smeal on{" "}
+            the Smeal College of Business on{" "}
             <TextLink href={CASES[1].href}>
               {/* Kept whole: on a phone it would otherwise break as "AI- / agent". */}
               an <span className="whitespace-nowrap">AI-agent</span> pricing simulation

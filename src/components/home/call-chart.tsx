@@ -530,7 +530,7 @@ export function CallChart({
         at={endSt}
         px={px}
         py={py}
-        name="Strategy"
+        name="Our strategy"
         figure={stFigure}
         color="var(--series-2)"
         negative={val(rows[n - 1][2]) < 0}
@@ -566,7 +566,7 @@ export function CallChart({
               ghostPlace === "above" && "right-0 bottom-[calc(100%+6px)]",
             )}
           >
-            Last time
+            Your last guess
           </span>
         </span>
       )}

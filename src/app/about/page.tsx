@@ -25,20 +25,20 @@ export default function Page() {
   return (
     <>
       {/* Portrait slot: when a photo is supplied, place it beside the header (columns 9-12, 4:5). Nothing is rendered until then. */}
-      <PageHeader title="About" lede="I study finance and economics at Penn State, manage shifts in campus dining and build small tools on the side." />
+      <PageHeader title="About" lede="I study finance and economics at Penn State, manage shifts in campus dining and build small tools in my spare time." />
 
       <Section title="Background" id="background">
         <Prose>
           <p>
-            My two majors sit in two colleges: finance at Smeal, economics in the College of the Liberal Arts. The
-            work I enjoy most is a backtest, a company filing or a staff schedule: something with a number at the end.
+            My two majors are in two different colleges: finance at Smeal, economics in the College of the Liberal Arts. The
+            work I enjoy most ends in a number I can check: testing a trading strategy on past data, reading a company filing or building a staff schedule.
           </p>
           <p>
             In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P&nbsp;500. Our strategy lost
             to buy and hold on days the model had never seen, and working out why is most of{" "}
             <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at
             Smeal, replicating a published adverse-selection experiment with AI agents as the sellers. On my own I
-            build small tools and put them online. There are six so far, from a market lookup to a poker helper, and
+            build small tools and put them online. There are six so far, from a county-by-county business map to a poker odds tool, and
             they&apos;re all on the <TextLink href={`${PAGES.work.href}#tools`}>Work page</TextLink>.
           </p>
           <p>

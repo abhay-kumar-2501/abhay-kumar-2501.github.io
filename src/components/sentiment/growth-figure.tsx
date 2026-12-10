@@ -106,9 +106,9 @@ type Step = {
 const STEPS: Step[] = [
   {
     id: "validate",
-    short: "Validate",
-    title: "Validation, 2019 to 2023: it caught the COVID rebound and looked like skill",
-    body: `The strategy fell with the market in the 2020 crash, bounced back much faster, then gave the lead back from late 2021. It averaged ${formatPercent(RV.strategy_ann, 2, { plus: false })} a year (Sharpe ${RV.strategy_sharpe.toFixed(2)}, return per unit of risk) against ${formatPercent(RV.bh_ann, 2, { plus: false })} (${RV.bh_sharpe.toFixed(2)}) for buy and hold.`,
+    short: "Validation",
+    title: "Validation, 2019 to 2023: it gained in the COVID rebound and looked like skill",
+    body: `The strategy fell with the market in the 2020 crash, bounced back much faster, then lost that lead from late 2021. It averaged ${formatPercent(RV.strategy_ann, 2, { plus: false })} a year (Sharpe ${RV.strategy_sharpe.toFixed(2)}, return per unit of risk) against ${formatPercent(RV.bh_ann, 2, { plus: false })} (${RV.bh_sharpe.toFixed(2)}) for buy and hold.`,
     panels: [
       {
         id: "growth",
@@ -134,9 +134,9 @@ const STEPS: Step[] = [
   },
   {
     id: "break",
-    short: "Break",
-    title: "Late 2024 to 2025: the hit rate falls",
-    body: `By late 2024 the hit rate falls to about ${formatPercent(RA.trough, 0, { plus: false })}. The April 2025 sell-off takes the strategy to a ${formatPercent(R.strategy_mdd)} maximum drawdown, its worst fall from a peak; the worst for buy and hold was ${formatPercent(R.bh_mdd)}.`,
+    short: "Decline",
+    title: "Late 2024 to 2025: accuracy falls",
+    body: `By late 2024 accuracy falls to about ${formatPercent(RA.trough, 0, { plus: false })}. The April 2025 sell-off takes the strategy to a ${formatPercent(R.strategy_mdd)} maximum drawdown, its worst fall from a peak; the worst for buy and hold was ${formatPercent(R.bh_mdd)}.`,
     panels: [
       holdoutGrowth({
         referenceLine: {
@@ -153,9 +153,9 @@ const STEPS: Step[] = [
   },
   {
     id: "verdict",
-    short: "Verdict",
+    short: "Result",
     title: "The full holdout: about as good as a coin flip",
-    body: `Over the holdout the strategy made ${formatPercent(R.strategy_total)} against ${formatPercent(R.bh_total)}. It called the direction right on ${formatPercent(R.dir_acc, 2, { plus: false })} of days. The information coefficient (forecast vs next-day return) was ${formatSigned(R.ic)}, t = ${formatSigned(R.ic_t)}, and the Sharpe ratio ${formatSigned(R.strategy_sharpe)} against ${formatSigned(R.bh_sharpe)}.`,
+    body: `Over the holdout the strategy made ${formatPercent(R.strategy_total)} against ${formatPercent(R.bh_total)}. It predicted the direction correctly on ${formatPercent(R.dir_acc, 2, { plus: false })} of days. The information coefficient (forecast vs next-day return) was ${formatSigned(R.ic)}, t = ${formatSigned(R.ic_t)}, and the Sharpe ratio ${formatSigned(R.strategy_sharpe)} against ${formatSigned(R.bh_sharpe)}.`,
     panels: [holdoutGrowth(), accuracyPanel],
     preloadUntil: holdoutRows.at(-1)!.date,
     duration: 7,

@@ -103,8 +103,8 @@ export const PAGES = {
 
 /** Case studies, in pager order. */
 export const CASES = [
-  { href: "/work/sentiment", title: "Reading the News" },
-  { href: "/work/agents", title: "Agents at Market" },
+  { href: "/work/sentiment", title: "News Sentiment and the S&P 500" },
+  { href: "/work/agents", title: "AI Agents in a Pricing Experiment" },
 ] as const;
 
 /** theme-color meta per theme (= --background in globals.css; public/theme.js repeats the dark value). */

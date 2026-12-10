@@ -81,7 +81,7 @@ const SPLIT = HO.x[0];
 const SPLIT_KEYS = new Set(["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Home", "End"]);
 const AX = accuracyRows.map((r) => r.year);
 const AV = accuracyRows.map((r) => r.accuracy);
-// Index runs to draw: "Each window from $1" breaks the line between the two windows.
+// Index runs to draw: "Each period starts at $1" breaks the line between the two windows.
 const RUNS = { rep: [range(NV), range(NV, X.length)], edge: [range(X.length)] } as const;
 const ACC_IDX = range(AX.length);
 /** Index of the stored point nearest a year (X is ascending). */
@@ -146,7 +146,7 @@ const LEGEND: LegendItem[] = [
   { label: "Strategy", color: "var(--series-2)" },
   { label: "What-if", color: "var(--series-3)", kind: "dashed" },
   { label: "60-day accuracy", color: "var(--data-neutral)" },
-  { label: "The study's split, and $1 or 50%", color: "var(--annotation)", kind: "dashed" },
+  { label: "The study's split, and the $1 and 50% reference lines", color: "var(--annotation)", kind: "dashed" },
 ];
 
 export function Explorer() {
@@ -292,8 +292,8 @@ function ExplorerFigure() {
   const splitMsg = atStudy
     ? "This is where the study drew the line: validation on the left, the unseen holdout on the right."
     : div < SPLIT
-      ? `You moved the line into the validation years. ${when(div) === "Dec 2023" ? "Dec 2023 now counts" : `Everything from ${when(div)} to Dec 2023 now counts`} as "came next". We did see those years while tuning, so in the study they were never unseen.`
-      : `You moved the line into the holdout. ${when(div) === "Jan 2024" ? "Jan 2024 now counts" : `Jan 2024 to ${when(div)} now counts`} as "judged on", although in the study the model never saw those days.`;
+      ? `You moved the line into the validation years. ${when(div) === "Dec 2023" ? "Dec 2023 is" : `Everything from ${when(div)} to Dec 2023 is`} now right of the line, with the holdout. We tuned the model on those years, so in the study they were not unseen.`
+      : `You moved the line into the holdout. ${when(div) === "Jan 2024" ? "Jan 2024 is" : `Jan 2024 to ${when(div)} is`} now left of the line, with validation, although in the study the model never saw those days.`;
 
   const setDivSnap = (v: number) => {
     let d = clamp(v, LO, HI);
@@ -404,7 +404,7 @@ function ExplorerFigure() {
                 label: (
                   <>
                     <span className="sm:hidden">Each from $1</span>
-                    <span className="hidden sm:inline">Each window from $1</span>
+                    <span className="hidden sm:inline">Each period starts at $1</span>
                   </>
                 ),
               },
@@ -412,8 +412,8 @@ function ExplorerFigure() {
                 value: "edge",
                 label: (
                   <>
-                    <span className="sm:hidden">From left edge</span>
-                    <span className="hidden sm:inline">From the left edge</span>
+                    <span className="sm:hidden">All from left</span>
+                    <span className="hidden sm:inline">All start at the left edge</span>
                   </>
                 ),
               },
@@ -588,7 +588,7 @@ function ExplorerFigure() {
             ref={splitHandleRef}
             role="slider"
             tabIndex={0}
-            aria-label="Dividing line between judged on and came next"
+            aria-label="Dividing line between validation and holdout"
             aria-orientation="horizontal"
             aria-valuemin={LO}
             aria-valuemax={HI}
@@ -631,8 +631,8 @@ function ExplorerFigure() {
         <div className="mt-4 grid gap-6 sm:grid-cols-2">
           {(
             [
-              ["Judged on", left, left ? when(left.from) : "", left ? when(lastBefore(left.to)) : ""],
-              ["Came next", right, right ? when(right.from) : "", right ? when(right.to) : ""],
+              ["Left of the line", left, left ? when(left.from) : "", left ? when(lastBefore(left.to)) : ""],
+              ["Right of the line", right, right ? when(right.from) : "", right ? when(right.to) : ""],
             ] as const
           ).map(([title, s, from, to]) => (
             <div key={title}>
@@ -650,7 +650,7 @@ function ExplorerFigure() {
                     </div>
                   ))}
                   <div className="mt-1 flex gap-2 type-small text-muted-foreground">
-                    <dt>Gap</dt>
+                    <dt>Strategy minus buy and hold</dt>
                     <dd className={cn("ml-auto", s.st - s.bh < 0 && "text-data-negative")}>{formatPoints(s.st - s.bh)}</dd>
                   </div>
                 </dl>
@@ -666,10 +666,10 @@ function ExplorerFigure() {
       {/* What-if */}
       <section ref={whatIfRef} aria-labelledby="sx-whatif-h" className="mt-10">
         <h4 id="sx-whatif-h" className="type-h4">
-          Change one assumption
+          Change the assumptions
         </h4>
         <p className="mt-2 max-w-measure text-muted-foreground">
-          This is a what-if on the stored curves. Nothing is re-fitted: the forecasts stay exactly as they were.<SentimentNoteRef n={8} />{" "}
+          This is a what-if on the stored curves. The model is not re-trained: its forecasts stay exactly as they were.<SentimentNoteRef n={8} />{" "}
           The stored curves don&apos;t include the daily positions, so long-only versus long/short can&apos;t be replayed here.
         </p>
         <div className="mt-6 grid gap-6 md:grid-cols-3">
@@ -689,7 +689,7 @@ function ExplorerFigure() {
             maxLabel="100, all strategy"
           />
           <SliderField
-            label="Cost per position change"
+            label="Cost per position change, in basis points (bps)"
             valueText={`${bps} bps`}
             min={0}
             max={25}
@@ -701,7 +701,7 @@ function ExplorerFigure() {
             }}
             onValueCommit={([v]) => announceWhatIf({ bps: v })}
             minLabel="0, as reported"
-            maxLabel="25 bps, 0.25%"
+            maxLabel="25 basis points, 0.25%"
           />
           <SliderField
             label="Days the position changes (assumed)"

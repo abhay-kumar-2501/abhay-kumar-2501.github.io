@@ -35,14 +35,14 @@ export const TOOLS: readonly Tool[] = [
     year: 2026,
     open: "https://tie-out.streamlit.app/",
     sentence:
-      "It traces a demo merger's purchasing savings to source rows and finds that $6M to $13M of a $32M naive estimate holds up.",
+      "It traces a demo merger's purchasing savings back to the source data and finds that $6M to $13M of the $32M a simple estimate shows is supported.",
   },
   {
     id: "lookthrough",
     name: "Lookthrough",
     year: 2026,
     open: "https://abhay-kumar.com/lookthrough/",
-    sentence: "It shows, in dollars, how much of a retirement fund rides on AI data centers.",
+    sentence: "It shows, in dollars, how much of a retirement fund depends on AI data centers.",
   },
   {
     id: "veritas",
@@ -58,7 +58,7 @@ export const TOOLS: readonly Tool[] = [
     year: 2026,
     open: "https://abhay-kumar.com/meridian-site/",
     sentence:
-      "It maps 970 types of business county by county: how many there are, what one takes in and the towns it rates highest for buying one.",
+      "It maps 970 types of business county by county: how many there are, how much revenue one brings in and the towns it rates highest for buying one.",
   },
   {
     id: "riverbank",
@@ -74,7 +74,7 @@ export const TOOLS: readonly Tool[] = [
     year: 2026,
     open: "https://abhay-kumar.com/flight-deck/",
     sentence:
-      "It simulates the electrical, hydraulic, fuel and engine systems of six aircraft, with checkrides.",
+      "It simulates the electrical, hydraulic, fuel and engine systems of six aircraft, with checkrides (the practical tests pilots take).",
   },
 ];
 

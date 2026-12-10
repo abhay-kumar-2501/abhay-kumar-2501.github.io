@@ -23,18 +23,18 @@ export default function Page() {
         <DefinitionList
           items={[
             {
-              label: "Stack",
+              label: "Code",
               value: (
                 <>
                   Next.js 16 and React 19, written in TypeScript and styled with Tailwind CSS 4. Every page is built
                   to plain HTML ahead of time, and moving between pages does not reload the site. The interface pieces are
-                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig.&nbsp;1 of Reading the News uses Liveline.
+                  shadcn/ui components on Radix, restyled, with Phosphor icons; the charts are drawn with visx, and the replaying line chart in Fig.&nbsp;1 of News Sentiment and the S&P 500 uses Liveline.
                 </>
               ),
             },
-            { label: "Made with", value: "I designed and wrote the site with AI coding tools." },
+            { label: "How it was made", value: "I designed and wrote the site with AI coding tools." },
             {
-              label: "Served by",
+              label: "Hosting",
               value:
                 "GitHub Pages, on abhay-kumar.com, built by a GitHub Actions workflow from the main branch. A strict Content-Security-Policy applies, with a hash for each page's own scripts generated after the build.",
             },
@@ -46,7 +46,7 @@ export default function Page() {
             {
               label: "Kept in your browser",
               value:
-                "Your theme choice, if you make one (light is the default and dark is your choice; a small script from this site applies it before the page first paints). For this visit only: your Make the call answer.",
+                "Your theme choice, if you make one (light is the default and dark is your choice; a small script from this site applies it before the page appears). For this visit only: the line you drew in Guess our strategy's result on Home.",
             },
           ]}
         />
@@ -60,7 +60,7 @@ export default function Page() {
           <p>
             The name, page titles and section headings are set in Baskervville. Smaller headings and reading text are
             set in Source Serif 4. Navigation, buttons, labels, captions and
-            charts are set in Schibsted Grotesk. All three are self-hosted through next/font. Headings balance their lines
+            charts are set in Schibsted Grotesk. All three are self-hosted through next/font. Headings split their lines to even lengths,
             and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
@@ -72,7 +72,7 @@ export default function Page() {
         </div>
       </Section>
 
-      <Section title="Printing and access">
+      <Section title="Printing and accessibility">
         <div className="max-w-measure space-y-4">
           <p>Each page prints as a plain document.</p>
           <p>

@@ -120,20 +120,20 @@ function Readout({ p }: { p: number }) {
     const l = share(st.lo);
     return (
       <>
-        {lead(h)} {has(h)} a 60-day stretch at 66% or better somewhere in 522 days. {l.few ? "" : "About "}
+        {lead(h)} {has(h)} a 60-day period at 66% or better somewhere in 522 days. {l.few ? "" : "About "}
         {aboutText(l)} {has(l)} one at 34% or worse. Over all 522 days a fair coin lands between {f1(b0)} and {f1(b1)}.
         The model: 49.81%.
       </>
     );
   }
   const h = share(st.hi);
-  const who = p > 50 ? `A coin with a true ${p}% edge` : `A coin that is right ${p}% of the time`;
+  const who = `A coin that is right ${p}% of the time`;
   const out = MODEL < b0 || MODEL > b1;
   return (
     <>
-      {lead(h)} of these coins {has(h)} a 60-day stretch at 66% or better. {who} finishes between {f1(b0)} and {f1(b1)}.{" "}
+      {lead(h)} of these coins {has(h)} a 60-day period at 66% or better. {who} finishes between {f1(b0)} and {f1(b1)}.{" "}
       {out
-        ? `The model's 49.81% is outside that. ${p > 50 ? "An edge that size would have shown." : "A flaw that size would have shown too."}`
+        ? `The model's 49.81% is outside that. ${p > 50 ? "Skill that large would have shown up in the results." : "A flaw that large would have shown up too."}`
         : "The model's 49.81% sits inside that, so 522 days can't tell the two apart."}
     </>
   );
@@ -244,7 +244,7 @@ export function CoinTest() {
         controls={
           <SliderField
             className="max-w-sm"
-            label="The coin's hit rate"
+            label="How often the coin is right"
             valueText={p === 50 ? "50%, a fair coin" : `${p}%`}
             min={40}
             max={60}
@@ -400,7 +400,7 @@ export function CoinTest() {
           <p className="type-small text-muted-foreground tabular" aria-live="polite">
             {flips === 0
               ? "No coins flipped yet."
-              : `${flips.toLocaleString("en-US")} ${flips === 1 ? "coin" : "coins"} flipped, ${tally.k.toLocaleString("en-US")} touched 66%, best stretch ${Math.round(tally.best * 100)}%.${tally.last !== null ? ` The last one finished at ${f1(tally.last)}.` : ""}${flips > MAX_DRAWN ? ` The chart shows the last ${MAX_DRAWN}.` : ""}`}
+              : `${flips.toLocaleString("en-US")} ${flips === 1 ? "coin" : "coins"} flipped, ${tally.k.toLocaleString("en-US")} reached 66%, best 60-day accuracy ${Math.round(tally.best * 100)}%.${tally.last !== null ? ` The last one finished at ${f1(tally.last)}.` : ""}${flips > MAX_DRAWN ? ` The chart shows the last ${MAX_DRAWN}.` : ""}`}
           </p>
         </div>
 

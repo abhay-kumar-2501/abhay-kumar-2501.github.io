@@ -223,7 +223,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
   const part = st.revealed && st.g != null ? math.parts(buckets) : null;
   const help = touch ? CALL.helpTouch : CALL.help;
   const chartLabel = useMemo(() => {
-    let s = `Holdout chart, January 2024 to January 2026. Buy and hold finishes at ${formatPercent(end.buyHold)}. The strategy is shown up to ${math.cutMonth}`;
+    let s = `Chart of the holdout (days the model never saw), January 2024 to January 2026. Buy and hold finishes at ${formatPercent(end.buyHold)}. The strategy is shown up to ${math.cutMonth}`;
     if (st.revealed) s += `, then finishes at ${formatPercent(end.strategy)}.` + (st.g != null ? ` Your line ends at ${pct(st.g)}.` : "");
     else s += hasLine ? `. Your line ends at ${pct(value)}.` : ".";
     return s;
@@ -231,14 +231,14 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
 
   const legend = [
     { label: "Buy and hold", color: "var(--series-1)" },
-    { label: "Strategy", color: "var(--series-2)" },
+    { label: "Our strategy", color: "var(--series-2)" },
     ...(skipped ? [] : [{ label: "Your line", color: "var(--series-3)" }]),
   ];
 
   return (
     <section ref={rootRef} aria-labelledby={titleId} className="mt-section">
       <h2 id={titleId} className="max-w-h2 type-h2">
-        Make the call
+        Guess our strategy&apos;s result
       </h2>
       <p id={promptId} className="mt-2 max-w-measure">
         {callPrompt(end)}
@@ -278,10 +278,10 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
                   {st.g != null && (
                     <p className="mt-2 text-muted-foreground">
                       {verdict(st.g, end)}
-                      {part ? ` Your line left ours in ${part}.` : part === "" ? " Your line stayed within 10 points of ours the whole way." : ""}
+                      {part ? ` Your line moved more than 10 points away from our strategy's line in ${part}.` : part === "" ? " Your line stayed within 10 points of our strategy's line the whole way." : ""}
                     </p>
                   )}
-                  <p className="mt-2">It had looked good in validation, but not on days it hadn&apos;t seen.</p>
+                  <p className="mt-2">It had done well on the 2019 to 2023 data we tuned it on, but not on days it had never seen.</p>
                   <p className="mt-3 type-small">
                     <Link href={CALL.link.href} className="link rounded-[2px]">
                       {CALL.link.label}
@@ -296,7 +296,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
             {!skipped && (
               <div className="mt-4 max-w-72">
                 <SliderField
-                  label="Or set the end point"
+                  label="Or set where your line ends"
                   valueText={(st.revealed ? st.g != null : hasLine) ? pct(value) : ""}
                   aria-valuetext={hasLine ? pctWords(value) : `${pctWords(value)}, no line drawn yet`}
                   aria-describedby={promptId}

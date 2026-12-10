@@ -37,7 +37,7 @@ function ToolRow({ item }: { item: ToolItem }) {
           </ExternalLink>
           {item.landing && (
             <ExternalLink href={item.landing} className={actionLink}>
-              Landing page<span className="sr-only">: {tool.name}</span>
+              Project overview<span className="sr-only">: {tool.name}</span>
             </ExternalLink>
           )}
           {item.source && (

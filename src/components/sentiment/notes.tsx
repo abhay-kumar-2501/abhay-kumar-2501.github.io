@@ -14,7 +14,7 @@ export const SENTIMENT_NOTES: readonly ReactNode[] = [
   <>
     The 4 PM cutoff is adjusted for time zones and daylight saving. It is the main guard against lookahead, which is
     using information that wasn&apos;t available yet. The others: rolling features shifted by a day, rows never
-    shuffled and the scaler fit on training data only. These guard the obvious leaks; they don&apos;t prove there are none.
+    shuffled and the scaler fit on training data only. These guard against the obvious kinds of lookahead; they don&apos;t prove there is none.
   </>,
   <>
     We never saw the holdout data: our instructor ran our prediction file on it one trading day at a time and sent
@@ -37,13 +37,13 @@ export const SENTIMENT_NOTES: readonly ReactNode[] = [
     one isn&apos;t distinguishable from zero.
   </>,
   <>
-    The coins in the coin test are simulated in your browser. The read-out uses 2,000 seeded coins of 522 flips each, so its
+    The coins in the coin test are simulated in your browser. The read-out uses 2,000 simulated coins of 522 flips each, drawn from a fixed random seed, so its
     numbers are the same for everyone; the coins you flip are new on every visit. The 522-day range is p plus or minus
     1.96 times the square root of (p times (1 minus p) divided by 522). It treats days as independent, which daily returns only roughly are.
   </>,
   <>
-    The study&apos;s results are before trading costs. The what-if in the explorer works only on the stored curves: the blend
-    rebalances at each stored point (roughly every four trading days in the traced validation, every trading day in
+    The study&apos;s results are before trading costs. The what-if in the explorer works only on the stored curves: the mix of strategy and buy and hold
+    is reset to your chosen share at each stored point (roughly every four trading days in the traced validation, every trading day in
     the holdout), and the cost is charged on the strategy&apos;s share as the cost times the assumed share of days the
     position changes, per trading day. Both are your assumptions, not measurements from the study. For scale: in the
     holdout the actual position flipped on about 41% of days.

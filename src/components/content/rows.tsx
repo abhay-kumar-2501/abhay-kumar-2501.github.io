@@ -54,7 +54,7 @@ function Byline({ children }: { children: ReactNode }) {
  * - `aside`: left column (columns 1 to 3 on desktop): a date line or a category. With `line` the holdout rule
  *   separates aside and body. `id`: anchor for the row (other pages link to it).
  * The reading column spans columns 1 to 7 (its text keeps the prose measure); with `aside`, columns 5 to 7.
- * `<Row title="Reading the News" href="/work/sentiment" end="Quantitative research, Jan to May 2026"
+ * `<Row title="News Sentiment and the S&P 500" href="/work/sentiment" end="Quantitative research, Jan to May 2026"
  *    meta="Python, Elastic Net, holdout test">We tested whether ...</Row>`
  */
 export function Row({
