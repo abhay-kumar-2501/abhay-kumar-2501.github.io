@@ -37,7 +37,7 @@ export function useFigureNumbers() {
 const EXPLORER_NOTE = 8;
 const EXPLORER_NOTE_OPEN = 5;
 
-export function noteNumber(n: number, explorerOpen: boolean): number {
+function noteNumber(n: number, explorerOpen: boolean): number {
   if (!explorerOpen) return n;
   if (n === EXPLORER_NOTE) return EXPLORER_NOTE_OPEN;
   return n >= EXPLORER_NOTE_OPEN ? n + 1 : n;

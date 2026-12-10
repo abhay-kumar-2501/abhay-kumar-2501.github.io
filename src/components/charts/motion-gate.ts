@@ -15,7 +15,7 @@
  * The chart's clock (./liveline-clock.ts) reads `gate.matches` too, so it mirrors Liveline exactly.
  */
 
-export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 type Listener = (e: { matches: boolean; media: string }) => void;
 

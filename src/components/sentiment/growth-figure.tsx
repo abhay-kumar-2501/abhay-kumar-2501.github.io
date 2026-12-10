@@ -7,6 +7,7 @@ import { FigureFrame, type LegendItem } from "@/components/content/figure-frame"
 import { SegmentedControl } from "@/components/ui/toggle-group";
 import {
   accuracyRows,
+  decimalsFor,
   extremeRow,
   formatDate,
   formatPercent,
@@ -42,9 +43,7 @@ const HEIGHT_MAIN = 300;
 const HEIGHT_ACC = 96;
 const GAP = 12;
 
-/** Decimals a tick value needs (0 to 2), so close ticks never round to the same label ("+1%, +1%"). */
-const tickDigits = (v: number) => [0, 1].find((d) => Math.abs(Math.round(v * 10 ** d) - v * 10 ** d) < 1e-6) ?? 2;
-const pctAxis = (v: number) => formatPercent(v / 100, tickDigits(v));
+const pctAxis = (v: number) => formatPercent(v / 100, decimalsFor(v));
 const pctReadout = (v: number, id: string) =>
   id === "acc" ? formatPercent(v / 100, 2, { plus: false }) : formatPercent(v / 100, 2);
 
@@ -72,7 +71,7 @@ const accuracyPanel: ReplayPanel = {
   id: "acc",
   height: HEIGHT_ACC,
   ariaLabel: "Rolling 60-day directional accuracy of the strategy, with a 50% coin-flip line",
-  formatValue: (v) => `${v.toFixed(tickDigits(v))}%`,
+  formatValue: (v) => `${v.toFixed(decimalsFor(v))}%`,
   // Unlabelled, so Liveline draws it dashed (a label would sit on the line itself); the caption names it.
   referenceLine: { value: 50 },
   // Short enough for a phone-width plot; the legend and step copy say it is a 60-day window.
@@ -121,7 +120,7 @@ const STEPS: Step[] = [
       },
     ],
     duration: 6,
-    summary: `Validation, ${formatDate(validationRows[0].date, "month")} to ${formatDate(validationRows.at(-1)!.date, "month")}, traced from the study's charts: buy and hold ends at ${formatPercent(validationRows.at(-1)!.buyHold - 1)}, the strategy at ${formatPercent(validationRows.at(-1)!.strategy - 1)}, both from $1 in mid-March 2019.`,
+    summary: `Validation, ${formatDate(validationFrom1[0].date, "month")} to ${formatDate(validationRows.at(-1)!.date, "month")}, traced from the study's charts: buy and hold ends at ${formatPercent(validationRows.at(-1)!.buyHold - 1)}, the strategy at ${formatPercent(validationRows.at(-1)!.strategy - 1)}, both from $1 in mid-March 2019.`,
   },
   {
     id: "holdout",
@@ -211,7 +210,7 @@ export function GrowthFigure({ className }: { className?: string }) {
         />
       }
       caption="Growth of $1: validation, then the 2024 to 2026 holdout, with rolling 60-day accuracy beneath. Accuracy is an average over the last 60 trading days, so it starts in late March 2024. Values show the change from $1; the dashed lines mark $1 and 50% accuracy, a coin flip."
-      source="Holdout from the instructor's daily results; validation traced from our charts. The flat stretches in the validation strategy line come from that tracing."
+      source="Holdout from the instructor's daily results; validation traced from the chart in our deck."
     >
       {/* Step text first, then the plot at the full figure width: a side column left the plot about 200px wide
           and taller than wide at desktop sizes. */}

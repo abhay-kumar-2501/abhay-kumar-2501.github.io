@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useResizeObserver } from "usehooks-ts";
 
 import { cn } from "@/lib/utils";
 
@@ -31,38 +32,37 @@ export function AxisLabels({ labels, children }: { labels: readonly AxisLabel[];
   const root = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
 
-  useLayoutEffect(() => {
+  const measure = useCallback(() => {
     const el = root.current;
     if (!el) return;
-    const measure = () => {
-      const boxes = Array.from(el.querySelectorAll<HTMLElement>("[data-axis-label]"))
-        .map((node) => ({
-          id: node.dataset.axisLabel ?? "",
-          rank: RANK[(node.dataset.kind as keyof typeof RANK) ?? "quarter"],
-          rect: node.getBoundingClientRect(),
-        }))
-        .filter((b) => b.rect.width > 0)
-        .sort((a, b) => a.rank - b.rank);
-      const kept: { left: number; right: number }[] = [];
-      const next = new Set<string>();
-      for (const b of boxes) {
-        const clash = kept.some((k) => b.rect.left < k.right + GAP && b.rect.right + GAP > k.left);
-        if (clash) next.add(b.id);
-        else kept.push({ left: b.rect.left, right: b.rect.right });
-      }
-      setHidden((prev) => (prev.size === next.size && [...next].every((id) => prev.has(id)) ? prev : next));
-    };
+    const boxes = Array.from(el.querySelectorAll<HTMLElement>("[data-axis-label]"))
+      .map((node) => ({
+        id: node.dataset.axisLabel ?? "",
+        rank: RANK[(node.dataset.kind as keyof typeof RANK) ?? "quarter"],
+        rect: node.getBoundingClientRect(),
+      }))
+      .filter((b) => b.rect.width > 0)
+      .sort((a, b) => a.rank - b.rank);
+    const kept: { left: number; right: number }[] = [];
+    const next = new Set<string>();
+    for (const b of boxes) {
+      const clash = kept.some((k) => b.rect.left < k.right + GAP && b.rect.right + GAP > k.left);
+      if (clash) next.add(b.id);
+      else kept.push({ left: b.rect.left, right: b.rect.right });
+    }
+    setHidden((prev) => (prev.size === next.size && [...next].every((id) => prev.has(id)) ? prev : next));
+  }, []);
+
+  // Measure after layout and once the fonts are in; again whenever the row's width changes (the labels' own
+  // widths only change with it, at the breakpoints).
+  useLayoutEffect(() => {
     measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    el.querySelectorAll("[data-axis-label]").forEach((n) => ro.observe(n));
-    window.addEventListener("resize", measure);
     void document.fonts?.ready.then(measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [labels]);
+  }, [labels, measure]);
+  useResizeObserver({
+    ref: root as RefObject<HTMLDivElement>, // usehooks-ts types predate React 19's nullable refs
+    onResize: measure,
+  });
 
   return (
     <div ref={root} className="relative h-7">

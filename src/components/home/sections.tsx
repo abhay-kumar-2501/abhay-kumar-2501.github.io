@@ -1,29 +1,46 @@
-import { ExternalLink } from "@/components/content/links";
+import { ExternalLink, TextLink } from "@/components/content/links";
+import { ContactLinks } from "@/components/site/contact";
+import { TitleWithYear } from "@/components/content/rows";
 import { Section } from "@/components/content/section";
 import { CaseList } from "@/components/work/case-list";
 import { TOOLS } from "@/lib/tools";
+import { CASE_SUMMARY_BEFORE_CALL, CALL } from "./call-content";
+import { CallGate } from "./call-gate";
 
-/** The two case studies, the same list as on Work. */
+/**
+ * The research (the two case studies), the same citation-style list as on Work. The sentiment row sits just under "Make the call", so on Home its
+ * summary leaves out the holdout figures until the visitor has made or skipped the call (CallGate).
+ */
 export function CaseStudies() {
   return (
-    <Section title="Case studies">
-      <CaseList />
+    <Section title="Research">
+      <CaseList
+        summary={(item, standard) =>
+          item.href === CALL.link.href ? (
+            <CallGate before={<p>{CASE_SUMMARY_BEFORE_CALL}</p>} after={standard} />
+          ) : (
+            standard
+          )
+        }
+      />
     </Section>
   );
 }
 
 /**
- * The six tools as a two-column text list from 768px: name, the one sentence from @/lib/tools, "Open site". The detail lines, load
- * notes and source links stay on Work.
+ * The top four tools (rank order from @/lib/tools) as a 2x2 text grid from 768px: name and year, the one sentence, "Open site". Under it a
+ * link to all six on Work. The detail lines, load notes and source links stay on Work.
  */
 export function Tools() {
   return (
     <Section title="Tools">
       <ul className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2">
-        {TOOLS.map((tool) => {
+        {TOOLS.slice(0, 4).map((tool) => {
           return (
             <li key={tool.id} className="min-w-0 max-w-measure">
-              <h3>{tool.name}</h3>
+              <h3>
+                <TitleWithYear title={tool.name} year={tool.year} />
+              </h3>
               <p className="mt-1">{tool.sentence}</p>
               <p className="mt-2 type-small">
                 <ExternalLink href={tool.open}>
@@ -34,6 +51,24 @@ export function Tools() {
           );
         })}
       </ul>
+      <p className="mt-8 type-small">
+        <TextLink href="/work#tools">See all six tools</TextLink>
+      </p>
+    </Section>
+  );
+}
+
+/**
+ * Home's close: one plain invitation, then the address with Copy email, LinkedIn, GitHub and Résumé (PDF). The
+ * page's only invitation (the hero states facts, the ledger lists the address without asking).
+ */
+export function Contact() {
+  return (
+    <Section title="Contact" id="contact">
+      <p className="max-w-measure">
+        If any of this interests you, or you&apos;d just like to talk, email me.
+      </p>
+      <ContactLinks />
     </Section>
   );
 }

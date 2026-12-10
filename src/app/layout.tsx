@@ -8,8 +8,8 @@ import { SiteHeader } from "@/components/site/site-header";
 import { ThemeProvider } from "@/components/site/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { fontVariables } from "@/lib/fonts";
-import { PERSON_JSON_LD, SITE_NAME, SITE_URL, shareDefaults } from "@/lib/metadata";
-import { THEME_COLOR } from "@/lib/site";
+import { PERSON_JSON_LD, shareDefaults } from "@/lib/metadata";
+import { SITE_NAME, SITE_URL, THEME_COLOR } from "@/lib/site";
 
 import "./globals.css";
 
@@ -50,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a
           href="#main"
           data-print="hide"
-          className="sr-only rounded-sm bg-primary px-4 py-2 type-small text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+          className="sr-only rounded-sm bg-primary-fill px-4 py-2 type-small text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
         >
           Skip to content
         </a>

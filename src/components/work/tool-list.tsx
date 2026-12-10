@@ -1,10 +1,10 @@
 import { ExternalLink } from "@/components/content/links";
-import { Row, RowList } from "@/components/content/rows";
+import { Row, RowList, TitleWithYear } from "@/components/content/rows";
 import { toolById } from "@/lib/tools";
 import { TOOL_ITEMS, type ToolItem } from "./content";
 
 /**
- * The six tools, each listed once, as rows: the name, the registry sentence with its detail, then the actions (external
+ * The six tools, each listed once, as rows: the name and year, the registry sentence with its detail, then the actions (external
  * links: Open site, then Landing page and Source code where they exist). From 1024px the kind of tool sits in the
  * facts column at the right, with the meta line (stack and load note) under it; below that the meta line follows the text.
  */
@@ -27,7 +27,7 @@ function ToolRow({ item }: { item: ToolItem }) {
   const meta = item.stack.join(", ") + (item.note ? `. ${item.note}` : "");
   return (
     <Row
-      title={tool.name}
+      title={<TitleWithYear title={tool.name} year={tool.year} />}
       end={item.type}
       meta={meta}
       actions={

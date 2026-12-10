@@ -9,7 +9,7 @@ import { formatPercent } from "@/lib/sentiment-format";
 export type CallEnd = { readonly buyHold: number; readonly strategy: number };
 
 /** The strategy's finish in percent, rounded to the reported two decimals (−12.95). */
-export const actualOf = (end: CallEnd) => Math.round(end.strategy * 10000) / 100;
+const actualOf = (end: CallEnd) => Math.round(end.strategy * 10000) / 100;
 
 export const callPrompt = (end: CallEnd) =>
   `We trained a model on about 6.5M news stories, then tested it on 522 trading days it had never seen. Buy and hold made ${formatPercent(end.buyHold)}. Where do you think our strategy finished?`;
@@ -31,9 +31,39 @@ export const CALL = {
   link: { href: "/work/sentiment", label: "Read the case study" },
 } as const;
 
-/** A full sentence, without its full stop: "You were off by 8.05 points" / "You got it exactly right". */
-export function offBy(g: number, end: CallEnd): string {
-  const d = Math.abs(g - actualOf(end));
-  if (d < 0.005) return "You got it exactly right";
-  return "You were off by " + String(+d.toFixed(2)) + " points";
+/** sessionStorage key of the visitor's progress, and the window event fired whenever it is saved. */
+export const CALL_KEY = "ak-call-q1";
+export const CALL_EVENT = "ak:call";
+
+/** True once the visitor has checked a line or skipped to the answer in this tab (now or on an earlier run). */
+export function callSeen(): boolean {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(CALL_KEY) || "null");
+    return Boolean(s && (s.revealed === true || typeof s.prev === "number"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Home's summary of the sentiment case until the call has been made or skipped: the case-study row sits just under
+ * "Make the call" and its usual summary prints the answer. Same facts, without the two holdout figures.
+ */
+export const CASE_SUMMARY_BEFORE_CALL =
+  "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500, then ran our Elastic Net strategy on 522 unseen trading days. The result is in the chart above, and the case study explains it.";
+
+/**
+ * One plain sentence on the visitor's call, with its full stop: whether they expected a loss, and how far off they
+ * were. "You saw the loss coming and were off by 7.95 points." / "You expected a gain, but it lost money. You were
+ * off by 32.95 points." / "You got it exactly right."
+ */
+export function verdict(g: number, end: CallEnd): string {
+  const actual = actualOf(end);
+  const d = Math.abs(g - actual);
+  if (d < 0.005) return "You got it exactly right.";
+  const off = "off by " + String(+d.toFixed(2)) + " points";
+  const lost = actual < 0;
+  if (g < 0 === lost) return `You saw the ${lost ? "loss" : "gain"} coming and were ${off}.`;
+  if (g === 0) return `You expected it to break even and were ${off}.`;
+  return `You expected a ${g > 0 ? "gain" : "loss"}, but it ${lost ? "lost" : "made"} money. You were ${off}.`;
 }

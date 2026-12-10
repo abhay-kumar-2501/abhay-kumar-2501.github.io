@@ -17,6 +17,8 @@ import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
 import { Circle, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
+import { bisectLeft, bisector, extent, range } from "@visx/vendor/d3-array";
+import { clamp } from "es-toolkit";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { SentimentNoteRef, useFigureNumbers, useFigureOrder } from "@/components/sentiment/figure-order";
@@ -24,7 +26,16 @@ import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
 import { SegmentedControl } from "@/components/ui/toggle-group";
 import { ToggleChip } from "@/components/ui/toggle";
-import { accuracyRows, decimalYearToDate, formatDate, holdoutRows, MINUS, validationRows } from "@/lib/sentiment";
+import {
+  accuracyRows,
+  decimalsFor,
+  decimalYearToDate,
+  formatDate,
+  formatPercent,
+  formatPoints,
+  holdoutRows,
+  validationRows,
+} from "@/lib/sentiment";
 import { cn } from "@/lib/utils";
 
 /**
@@ -63,7 +74,6 @@ const V = win(validationRows, 2019.2);
 const HO = win(holdoutRows, 2024 + 1 / 366);
 const X = [...V.x, ...HO.x];
 const NV = V.x.length;
-const kLast = X.length - 1;
 const LO = X[0];
 const HI = X[X.length - 1];
 const SPLIT = HO.x[0];
@@ -71,6 +81,11 @@ const SPLIT = HO.x[0];
 const SPLIT_KEYS = new Set(["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Home", "End"]);
 const AX = accuracyRows.map((r) => r.year);
 const AV = accuracyRows.map((r) => r.accuracy);
+// Index runs to draw: "Each window from $1" breaks the line between the two windows.
+const RUNS = { rep: [range(NV), range(NV, X.length)], edge: [range(X.length)] } as const;
+const ACC_IDX = range(AX.length);
+/** Index of the stored point nearest a year (X is ascending). */
+const nearest = bisector<number, number>((x) => x).center;
 
 /** What-if on one window's stored curve (old page, note 8). */
 function whatIf(w: Win, share: number, bps: number, flip: number): number[] {
@@ -94,27 +109,19 @@ function whatIfText(share: number, bps: number, flip: number): string {
   return `Costs at these settings take about ${(dragYear * 100).toFixed(1)}% a year off the whole portfolio.${rest}`;
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-
+/** Linear interpolation of vs over the ascending xs (binary search); null outside the range. */
 function interp(xs: readonly number[], vs: readonly number[], at: number): number | null {
   if (at < xs[0] - 1e-6 || at > xs[xs.length - 1] + 1e-6) return null;
-  for (let k = 1; k < xs.length; k++) if (xs[k] >= at) return lerp(vs[k - 1], vs[k], (at - xs[k - 1]) / (xs[k] - xs[k - 1] || 1));
-  return vs[vs.length - 1];
+  const k = Math.max(1, bisectLeft(xs, at));
+  if (k === xs.length) return vs[vs.length - 1];
+  const t = (at - xs[k - 1]) / (xs[k] - xs[k - 1] || 1);
+  return vs[k - 1] + (vs[k] - vs[k - 1]) * t;
 }
 
-const pct = (v: number, d = 1) => `${v < 0 ? MINUS : v > 0 ? "+" : ""}${Math.abs(v * 100).toFixed(d)}%`;
+const pct = (v: number) => formatPercent(v, 1);
 /** A signed percent in running text: red when negative (a real minus comes from pct). */
 const Signed = ({ v }: { v: number }) => <span className={cn(v < 0 && "text-data-negative")}>{pct(v)}</span>;
-const pts = (v: number) => `${v < 0 ? MINUS : v > 0 ? "+" : ""}${Math.abs(v * 100).toFixed(1)} points`;
 const when = (yr: number) => formatDate(decimalYearToDate(yr), "month");
-
-/** Decimals a percentage tick step needs (2.5% -> 1). */
-function digitsFor(step: number) {
-  const p = Math.abs(step * 100);
-  for (let d = 0; d < 3; d++) if (Math.abs(Math.round(p * 10 ** d) - p * 10 ** d) < 1e-6) return d;
-  return 2;
-}
 
 /** x ticks: whole years, thinned to fit the plot width. */
 function yearTicks(plotW: number): number[] {
@@ -133,14 +140,6 @@ const ACC_H = 84;
 const GAP = 16;
 const M = { l: 52, r: 12, t: 12, b: 28 };
 const TICK_TEXT = { className: "fill-subtle type-caption tabular", fontFamily: "inherit" } as const;
-
-function nearest(xs: readonly number[], v: number) {
-  let best = 0;
-  for (let k = 1; k < xs.length; k++) if (Math.abs(xs[k] - v) < Math.abs(xs[best] - v)) best = k;
-  return best;
-}
-
-const range = (a: number, b: number) => (b < a ? [] : Array.from({ length: b - a + 1 }, (_, i) => a + i));
 
 const LEGEND: LegendItem[] = [
   { label: "Buy and hold", color: "var(--series-1)" },
@@ -166,6 +165,23 @@ export function Explorer() {
       }
     }
   }, [open]);
+
+  // A link to the explorer's section ("Try a cost in the explorer") opens it as it lands, as the button would.
+  // Capture phase, so the explorer is laid out before HashLinks scrolls to and focuses the section; a page opened
+  // at #explore opens it too.
+  useEffect(() => {
+    if (open) return;
+    if (window.location.hash === "#explore") setOpen(true);
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (!(a instanceof HTMLAnchorElement)) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.hash === "#explore" && url.pathname === window.location.pathname) flushSync(() => setOpen(true));
+    };
+    window.addEventListener("click", onClick, true);
+    return () => window.removeEventListener("click", onClick, true);
+  }, [open, setOpen]);
 
   if (!open) {
     return (
@@ -241,28 +257,20 @@ function ExplorerFigure() {
   );
 
   const yScale = useMemo(() => {
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (const s of shown.length ? shown : (["bh"] as SeriesId[]))
-      for (let k = 0; k <= kLast; k++) {
-        const v = valAt(s, k) - 1;
-        lo = Math.min(lo, v);
-        hi = Math.max(hi, v);
-      }
-    lo = Math.min(lo, 0);
-    hi = Math.max(hi, 0);
+    const series: readonly SeriesId[] = shown.length ? shown : ["bh"];
+    const [min = 0, max = 0] = extent(series.flatMap((s) => X.map((_, k) => valAt(s, k) - 1)));
+    const lo = Math.min(min, 0);
+    const hi = Math.max(max, 0);
     const pad = (hi - lo) * 0.08 || 0.05;
     return scaleLinear<number>({ domain: [lo - pad, hi + pad], range: [M.t + MAIN_H, M.t] });
   }, [shown, valAt]);
   const accScale = useMemo(() => scaleLinear<number>({ domain: [0.25, 0.75], range: [accTop + ACC_H, accTop] }), [accTop]);
 
   const yTicks = yScale.ticks(4);
-  const yDigits = digitsFor(yTicks.length > 1 ? yTicks[1] - yTicks[0] : 1);
+  // Decimals the tick step needs (2.5% -> 1).
+  const yDigits = decimalsFor((yTicks.length > 1 ? yTicks[1] - yTicks[0] : 1) * 100);
   const xTicks = yearTicks(plotW);
-
-  // Index runs to draw; "Each window from $1" breaks the line between the two windows.
-  const runs = scale === "rep" ? [range(0, NV - 1), range(NV, kLast)] : [range(0, kLast)];
-  const accIdx = AX.map((_, k) => k);
+  const runs = RUNS[scale];
 
   /* split read-out */
   const chainAt = (s: SeriesId, at: number) => interp(X, data.chain[s], at)!;
@@ -279,7 +287,7 @@ function ExplorerFigure() {
   const left = side(LO, div);
   const right = side(div, HI);
   // The left side ends at the last stored point before the line (validation ends in Dec 2023, not Jan 2024).
-  const lastBefore = (at: number) => X.filter((x) => x < at - 1e-9).at(-1) ?? LO;
+  const lastBefore = (at: number) => X[bisectLeft(X, at - 1e-9) - 1] ?? LO;
   const atStudy = Math.abs(div - SPLIT) < 1e-6;
   const splitMsg = atStudy
     ? "This is where the study drew the line: validation on the left, the unseen holdout on the right."
@@ -365,7 +373,7 @@ function ExplorerFigure() {
       title="Growth of $1, explorer"
       legend={LEGEND}
       caption="Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout. The dashed vertical line is the study's split."
-      source="Holdout from the instructor's daily results; validation traced from our charts."
+      source="Holdout from the instructor's daily results; validation traced from the chart in our deck."
       controls={
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label="Series shown" className="flex flex-wrap gap-2">
@@ -483,7 +491,7 @@ function ExplorerFigure() {
               scale={yScale}
               left={M.l}
               tickValues={yTicks}
-              tickFormat={(v) => pct(Number(v), yDigits)}
+              tickFormat={(v) => formatPercent(Number(v), yDigits)}
               hideTicks
               stroke="var(--border-strong)"
               tickLabelProps={{ ...TICK_TEXT, dx: -8, dy: "0.32em", textAnchor: "end" }}
@@ -517,9 +525,9 @@ function ExplorerFigure() {
               {showAcc && (
                 <>
                   <LineSubject orientation="horizontal" y={accScale(0.5)} min={M.l} max={M.l + plotW} stroke="var(--annotation)" strokeDasharray="4 4" strokeWidth={1} />
-                  {accIdx.length > 1 && (
+                  {ACC_IDX.length > 1 && (
                     <LinePath<number>
-                      data={accIdx}
+                      data={ACC_IDX}
                       x={(k) => xScale(AX[k])}
                       y={(k) => accScale(AV[k])}
                       stroke="var(--data-neutral)"
@@ -643,7 +651,7 @@ function ExplorerFigure() {
                   ))}
                   <div className="mt-1 flex gap-2 type-small text-muted-foreground">
                     <dt>Gap</dt>
-                    <dd className={cn("ml-auto", s.st - s.bh < 0 && "text-data-negative")}>{pts(s.st - s.bh)}</dd>
+                    <dd className={cn("ml-auto", s.st - s.bh < 0 && "text-data-negative")}>{formatPoints(s.st - s.bh)}</dd>
                   </div>
                 </dl>
               ) : (

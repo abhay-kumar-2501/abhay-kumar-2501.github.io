@@ -13,7 +13,7 @@ import { useTheme, type Theme } from "@/components/site/theme";
  * color-mix() and anything else the browser can paint. Undefined tokens fall back to the spec values below.
  */
 
-export const CHART_TOKENS = [
+const CHART_TOKENS = [
   "--series-1",
   "--series-2",
   "--series-3",
@@ -37,38 +37,38 @@ export type ChartColors = Record<ChartToken, string>;
 /** The token values from the design spec, used for server render and when a token cannot be read. */
 const FALLBACK: Record<Theme, ChartColors> = {
   light: {
-    "--series-1": "#1e1d1a",
-    "--series-2": "#2f62ac",
-    "--series-3": "#8a580b",
-    "--series-4": "#1a674c",
-    "--data-negative": "#ae2e2a",
-    "--data-neutral": "#6a6762",
-    "--grid": "#e4e3df",
-    "--annotation": "#54524e",
-    "--foreground": "#1e1d1a",
-    "--muted-foreground": "#54524e",
-    "--text-subtle": "#676460",
-    "--background": "#f8f7f3",
-    "--border": "#dcdbd7",
-    "--border-strong": "#878682",
-    "--surface-raised": "#fdfcf9",
+    "--series-1": "#191e28",
+    "--series-2": "#2f5da0",
+    "--series-3": "#855412",
+    "--series-4": "#26593e",
+    "--data-negative": "#a3322c",
+    "--data-neutral": "#62666d",
+    "--grid": "#e4e1db",
+    "--annotation": "#4f545d",
+    "--foreground": "#191e28",
+    "--muted-foreground": "#4f545d",
+    "--text-subtle": "#636870",
+    "--background": "#f8f4ec",
+    "--border": "#d9d6d1",
+    "--border-strong": "#7d7e80",
+    "--surface-raised": "#fcfaf5",
   },
   dark: {
-    "--series-1": "#eae8e3",
+    "--series-1": "#ede9e1",
     "--series-2": "#87b3f4",
     "--series-3": "#e8b966",
-    "--series-4": "#74d0aa",
+    "--series-4": "#88cca5",
     "--data-negative": "#f27d72",
-    "--data-neutral": "#9c9994",
-    "--grid": "#262523",
-    "--annotation": "#bab7b2",
-    "--foreground": "#eae8e3",
-    "--muted-foreground": "#bab7b2",
-    "--text-subtle": "#9e9b96",
-    "--background": "#151412",
-    "--border": "#31302d",
-    "--border-strong": "#6e6d6a",
-    "--surface-raised": "#1f1e1b",
+    "--data-neutral": "#9d9993",
+    "--grid": "#20242a",
+    "--annotation": "#bebab2",
+    "--foreground": "#ede9e1",
+    "--muted-foreground": "#bebab2",
+    "--text-subtle": "#a29e96",
+    "--background": "#0e131a",
+    "--border": "#2b2f34",
+    "--border-strong": "#707171",
+    "--surface-raised": "#191e27",
   },
 };
 
@@ -82,7 +82,7 @@ function hex2(n: number) {
  * Resolve any CSS colour string to "#rrggbb" (opaque) or "rgba(r, g, b, a)". Returns null when the browser
  * cannot parse it. Client only.
  */
-export function resolveCssColor(value: string): string | null {
+function resolveCssColor(value: string): string | null {
   const v = value.trim();
   if (!v || typeof document === "undefined") return null;
   if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
@@ -110,7 +110,7 @@ export function resolveCssColor(value: string): string | null {
 }
 
 /** Read every chart token from <html> now (client only). */
-export function readChartColors(theme: Theme): ChartColors {
+function readChartColors(theme: Theme): ChartColors {
   const fb = FALLBACK[theme];
   const cs = getComputedStyle(document.documentElement);
   const out = { ...fb };

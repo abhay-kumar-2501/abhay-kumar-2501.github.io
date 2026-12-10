@@ -38,8 +38,9 @@ export function TextLink({
 
 /**
  * External link: opens a new tab, gets the 14px ArrowUpRight mark and a visually hidden "(opens in a new tab)",
- * and rel="noopener noreferrer". No brand marks: the word alone carries the link.
- * `<ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>`
+ * and rel="noopener noreferrer". Every off-site link except LinkedIn and GitHub, which lead with their logo and
+ * carry no arrow (`ProfileLink` in site/contact.tsx).
+ * `<ExternalLink href={tool.open}>Open site</ExternalLink>`
  */
 export function ExternalLink({
   href,

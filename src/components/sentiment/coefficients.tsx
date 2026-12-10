@@ -9,7 +9,7 @@ import { Bar, Circle } from "@visx/shape";
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { useFigureNumbers } from "@/components/sentiment/figure-order";
 import raw from "@/data/sentiment.json";
-import { MINUS } from "@/lib/sentiment";
+import { formatSigned } from "@/lib/sentiment-format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 const PLAIN: Record<string, { name: string; text?: string }> = {
   market_sentiment: {
     name: "Tone of market news",
-    text: "Positive market news is already priced in. The model bets against it: the brighter the coverage, the weaker the next day it expects.",
+    text: "The model reads positive market news as already priced in and bets against it: the brighter the coverage, the weaker the next day it expects.",
   },
   prob_pos_minus_neg: {
     name: "Positive vs negative probability",
@@ -68,7 +68,7 @@ const FEATURES: readonly Feature[] = (raw.model.coefficients_relative as [string
 
 const KEPT = FEATURES.filter((f) => f.value !== 0).length;
 
-const fmt = (v: number) => (v === 0 ? "0" : `${v > 0 ? "+" : MINUS}${Math.abs(v).toFixed(2)}`);
+const fmt = (v: number) => (v === 0 ? "0" : formatSigned(v, 2, { plus: true }));
 const tagFor = (f: Feature) =>
   f.value === 0 ? "Zeroed, weight 0" : `Kept, ${f.value > 0 ? "positive" : "negative"}, ${fmt(f.value)}`;
 

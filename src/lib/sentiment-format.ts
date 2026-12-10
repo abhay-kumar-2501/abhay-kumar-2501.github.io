@@ -3,9 +3,12 @@
  * props (Home's Make the call) import this, so the study's JSON stays out of their bundle. `@/lib/sentiment`
  * re-exports all of it. Date convention: see `@/lib/sentiment`.
  */
+import { clamp } from "es-toolkit";
+
+import { MONTHS, MONTHS_LONG } from "./format";
 
 /** U+2212 MINUS SIGN. Negative figures always carry it, never a hyphen. The one source for the site. */
-export const MINUS = "−";
+const MINUS = "−";
 
 /* ------------------------------------------------------------------ dates */
 
@@ -17,9 +20,9 @@ function daysInMonth(year: number, month0: number): number {
 export function decimalYearToDate(y: number): Date {
   const year = Math.floor(y);
   const f = (y - year) * 12;
-  const month0 = Math.min(11, Math.max(0, Math.floor(f + 1e-9)));
+  const month0 = clamp(Math.floor(f + 1e-9), 0, 11);
   const dim = daysInMonth(year, month0);
-  const day = Math.min(dim, Math.max(1, Math.round((f - month0) * dim + 0.5)));
+  const day = clamp(Math.round((f - month0) * dim + 0.5), 1, dim);
   return new Date(Date.UTC(year, month0, day));
 }
 
@@ -42,6 +45,12 @@ export function formatDate(d: Date, style: "long" | "month" | "tick" = "long"): 
   if (style === "month") return fmt({ month: "short", year: "numeric" }).format(d);
   if (style === "tick") return d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : fmt({ month: "short" }).format(d);
   return fmt({ month: "short", day: "numeric", year: "numeric" }).format(d);
+}
+
+/** Month of a decimal, month-uniform year, without Intl: 2020.21 -> "Mar 2020", or "March 2020" with `long`. */
+export function monthLabel(year: number, long = false): string {
+  const Y = Math.floor(year);
+  return `${(long ? MONTHS_LONG : MONTHS)[Math.min(11, Math.floor((year - Y) * 12))]} ${Y}`;
 }
 
 /* ---------------------------------------------------------------- numbers */
@@ -69,4 +78,10 @@ export function formatSigned(v: number, digits = 2, { plus = false }: { plus?: b
   if (v < 0) return `${MINUS}${s}`;
   return plus ? `+${s}` : s;
 }
+
+/** A difference of two fractions in percentage points, signed: 0.0512 -> "+5.1 points". */
+export const formatPoints = (fraction: number, digits = 1) => `${formatSigned(fraction * 100, digits, { plus: true })} points`;
+
+/** Decimals (0 to 2) a value needs to print exactly (2.5 -> 1), so close axis ticks never print alike ("+1%, +1%"). */
+export const decimalsFor = (v: number) => [0, 1].find((d) => Math.abs(Math.round(v * 10 ** d) - v * 10 ** d) < 1e-6) ?? 2;
 

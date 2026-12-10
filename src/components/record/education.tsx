@@ -1,7 +1,13 @@
 import { DefinitionList } from "@/components/content/definition-list";
-import { TextLink } from "@/components/content/links";
+import { NOW } from "@/lib/site";
 
-/** Education: the degrees, dates and coursework, as a label and value list. */
+import { HONORS } from "./data";
+
+/** Education: the degrees, dates, honors and coursework, as a label and value list. */
+
+/** The honors in one comma-joined line, from HONORS, with the Dean's List semesters as a range. */
+const [DEANS_LIST, ...AWARDS] = HONORS;
+const HONORS_LINE = [`${DEANS_LIST} (Fall 2024 to Spring 2026)`, ...AWARDS].join(", ");
 
 function Lines({ items }: { items: readonly React.ReactNode[] }) {
   return (
@@ -34,31 +40,24 @@ export function Education() {
           },
           { label: "Graduation", value: <span className="tabular">May 2028 (expected)</span> },
           { label: "Cumulative GPA", value: <span>3.99 of 4.00</span> },
+          { label: "Honors", value: <span className="tabular">{HONORS_LINE}</span> },
           {
-            label: "Dean's List",
-            value: (
-              <span className="tabular">4 of 4 semesters: Fall 2024, Spring 2025, Fall 2025, Spring 2026</span>
-            ),
-          },
-          {
-            label: "Coursework completed",
+            label: "Coursework",
             value: (
               <Lines
                 items={[
                   "Corporation Finance",
                   "Financial Management of the Business Enterprise",
-                  <TextLink key="dsf" href="/work/sentiment">
-                    Data Science for Finance
-                  </TextLink>,
+                  "Security Analysis and Portfolio Management",
+                  "Data Science for Finance",
+                  "Strategy",
+                  "Lean Six Sigma",
                 ]}
               />
             ),
           },
-          {
-            label: "Coursework in progress",
-            value: <Lines items={["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"]} />,
-          },
-          { label: "Invitation", value: "Invited to the Corporate Finance Bootcamp, Spring 2027" },
+          // The next term's courses are NOW.studying, the same list About shows.
+          { label: NOW.term, value: <Lines items={NOW.studying} /> },
         ]}
       />
     </div>

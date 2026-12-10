@@ -35,15 +35,46 @@ function PopoverContent({
   sideOffset = 6,
   collisionPadding = 16,
   fade = true,
+  ref,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
   /** The default 150ms in / 100ms out fade. The menu card turns it off and brings its own (`cn` does not merge
    *  classes, so two `animate-*` on one state would fight). */
   fade?: boolean
 }) {
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const setRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      contentRef.current = node
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        ref={setRef}
+        onPointerDownOutside={(e) => {
+          // While a View Transition runs, the browser hit-tests a press to <html> (the theme fade captures the
+          // root), so Radix sees a press inside this layer as outside and would close it. A press on <html> that
+          // lies inside this layer's box is not outside (PageTransition re-sends its click to the control).
+          const o = e.detail.originalEvent
+          const box = contentRef.current?.getBoundingClientRect()
+          if (
+            o.target === document.documentElement &&
+            box &&
+            o.clientX >= box.left &&
+            o.clientX <= box.right &&
+            o.clientY >= box.top &&
+            o.clientY <= box.bottom
+          ) {
+            e.preventDefault()
+            return
+          }
+          onPointerDownOutside?.(e)
+        }}
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}

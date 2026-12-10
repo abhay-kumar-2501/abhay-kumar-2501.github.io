@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { AxisBottom } from "@visx/axis";
 import { GridRows } from "@visx/grid";
 import { scaleLinear } from "@visx/scale";
 import { Area, Line, LinePath } from "@visx/shape";
+import { bisector } from "@visx/vendor/d3-array";
+import { clamp } from "es-toolkit";
+import { useResizeObserver } from "usehooks-ts";
 
+import { monthLabel } from "@/lib/sentiment-format";
 import { cn } from "@/lib/utils";
 import { pct, pct2 } from "./call-content";
 
@@ -27,7 +31,6 @@ export const NB = 48;
 export type Buckets = (number | null)[];
 export type HoldoutRow = readonly [year: number, buyHold: number, strategy: number];
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TICKS = [75, 50, 25, 0, -25];
 const MIN = -50;
 const MAX = 75;
@@ -36,8 +39,7 @@ const PAD_R = 8;
 const TOP = 28;
 const PAD_B = 28;
 const EASE = "cubic-bezier(0.25, 0.1, 0.25, 1)";
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const byYear = bisector((r: HoldoutRow) => r[0]);
 
 /** Last bucket of the drawn run from the cut (−1: nothing drawn). */
 export function lastDrawn(B: Buckets): number {
@@ -65,21 +67,17 @@ export function useHoldoutMath(rows: readonly HoldoutRow[]) {
       const c = val(rows[Math.min(k + 1, n - 1)][2]);
       return a + (c - a) * t;
     };
-    const monthOf = (year: number) => {
-      const Y = Math.floor(year);
-      return MONTHS[Math.min(11, Math.floor((year - Y) * 12))] + " " + Y;
-    };
     /** The month the visitor's line first strays more than 10 points from ours; "" if it never does. */
     const parts = (B: Buckets): string | null => {
       const maxD = lastDrawn(B);
       if (maxD < 0) return null;
       const v = B[maxD] as number;
       for (let b = 0; b < NB; b++) {
-        if (Math.abs((b <= maxD ? (B[b] as number) : v) - realAt(b)) > 10) return monthOf(rows[Math.round(rowAt(b))][0]);
+        if (Math.abs((b <= maxD ? (B[b] as number) : v) - realAt(b)) > 10) return monthLabel(rows[Math.round(rowAt(b))][0]);
       }
       return "";
     };
-    return { n, cut, cutVal, parts, cutMonth: monthOf(rows[cut][0]) };
+    return { n, cut, cutVal, parts, cutMonth: monthLabel(rows[cut][0]) };
   }, [rows]);
 }
 
@@ -108,6 +106,7 @@ export function CallChart({
   phase,
   instant,
   ghost,
+  call = null,
   label,
 }: {
   rows: readonly HoldoutRow[];
@@ -123,6 +122,8 @@ export function CallChart({
   instant: boolean;
   /** The previous run's call ("Last time"), if any. */
   ghost: number | null;
+  /** The visitor's checked call (end of their line), labelled at the right edge once revealed. */
+  call?: number | null;
   label: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -131,18 +132,14 @@ export function CallChart({
   const { n, cut, cutVal } = math;
   const gridFadeId = useId();
 
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) setSize({ W: Math.round(r.width), H: Math.round(r.height) });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  // Geometry follows the box (a hidden, zero-size box keeps the last size).
+  useResizeObserver({
+    ref: ref as RefObject<HTMLDivElement>, // usehooks-ts types predate React 19's nullable refs
+    box: "border-box",
+    onResize: ({ width = 0, height = 0 }) => {
+      if (width > 0 && height > 0) setSize({ W: Math.round(width), H: Math.round(height) });
+    },
+  });
 
   const x0 = PAD_L;
   const x1 = W - PAD_R;
@@ -314,6 +311,15 @@ export function CallChart({
   const stFigure = pct2(val(rows[n - 1][2]));
   const bhOff = placeLabel(endBh, `Buy and hold ${bhFigure}`.length, []);
   const stOff = placeLabel(endSt, `Strategy ${stFigure}`.length, [[endBh.y + bhOff, endBh.y + bhOff + LABEL_H]]);
+  // The visitor's end label (after the reveal): placed last, clear of the other two.
+  const endYou = call != null ? { x: x1, y: y(call) } : null;
+  const youFigure = call != null ? pct(call) : "";
+  const youOff = endYou
+    ? placeLabel(endYou, `Your line ${youFigure}`.length, [
+        [endBh.y + bhOff, endBh.y + bhOff + LABEL_H],
+        [endSt.y + stOff, endSt.y + stOff + LABEL_H],
+      ])
+    : 0;
 
   // "Last time": beside its dot (to the left), under it or above it, whichever crosses no end label and the fewest
   // lines. Boxes are [top, bottom, right edge] in px of the plot.
@@ -324,6 +330,7 @@ export function CallChart({
     const taken: [number, number][] = [
       [endBh.y + bhOff - 2, endBh.y + bhOff + LABEL_H + 2],
       [endSt.y + stOff - 2, endSt.y + stOff + LABEL_H + 2],
+      ...(endYou ? [[endYou.y + youOff - 2, endYou.y + youOff + LABEL_H + 2] as [number, number]] : []),
     ];
     const options: ["beside" | "below" | "above", number, number, number][] = [
       ["beside", gy - 9, gy + 9, x1 - 16],
@@ -348,8 +355,8 @@ export function CallChart({
     const out: { k: number; label: string; minor: boolean }[] = [];
     const first = Math.ceil(rows[0][0] * 2) / 2;
     for (let t = first; t <= rows[n - 1][0]; t += 0.5) {
-      let k = 0;
-      while (k < n - 1 && rows[k][0] < t) k++;
+      // The first row on or after t.
+      const k = Math.min(n - 1, byYear.left(rows, t));
       const minor = t % 1 !== 0;
       out.push({ k, label: minor ? "Jul" : String(t), minor });
     }
@@ -530,6 +537,20 @@ export function CallChart({
         style={{ opacity: phase >= 4 ? 1 : 0, transition: anim ? "opacity 200ms ease-out" : "none" }}
       />
 
+      {endYou && (
+        <EndLabel
+          at={endYou}
+          px={px}
+          py={py}
+          offset={youOff}
+          name="Your line"
+          figure={youFigure}
+          color="var(--series-3)"
+          negative={call != null && call < 0}
+          style={{ opacity: phase >= 4 ? 1 : 0, transition: anim ? "opacity 200ms ease-out" : "none" }}
+        />
+      )}
+
       {ghost != null && (
         <span
           aria-hidden="true"
@@ -554,23 +575,26 @@ export function CallChart({
       {!locked && (
         <div aria-hidden="true" className="absolute inset-y-0 right-0 cursor-crosshair" style={{ left: px(cutX) }} />
       )}
-      <span
-        aria-hidden="true"
-        data-handle="true"
-        className={cn(
-          "absolute flex size-11 -translate-1/2 touch-none items-center justify-center rounded-full",
-          locked ? "pointer-events-none" : "cursor-crosshair",
-        )}
-        style={{ left: px(handle.x), top: py(handle.y) }}
-      >
+      {/* Locked with nothing drawn (a skip): no pen dot, since nothing can be drawn and no "Your line" is shown. */}
+      {(!locked || maxD >= 0) && (
         <span
+          aria-hidden="true"
           data-handle="true"
           className={cn(
-            "rounded-full bg-series-3 ring-2 ring-background",
-            locked ? "size-2" : dragging ? "size-4" : "size-3.5",
+            "absolute flex size-11 -translate-1/2 touch-none items-center justify-center rounded-full",
+            locked ? "pointer-events-none" : "cursor-crosshair",
           )}
-        />
-      </span>
+          style={{ left: px(handle.x), top: py(handle.y) }}
+        >
+          <span
+            data-handle="true"
+            className={cn(
+              "rounded-full bg-series-3 ring-2 ring-background",
+              locked ? "size-2" : dragging ? "size-4" : "size-3.5",
+            )}
+          />
+        </span>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { scaleUtc } from "@visx/scale";
 import { Bar, Line } from "@visx/shape";
 
 import { FigureFrame } from "@/components/content/figure-frame";
+import { MONTHS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { AxisLabels, type AxisLabel } from "./axis-labels";
@@ -21,8 +22,6 @@ import { ENTRIES, type Entry } from "./data";
  *   the full width goes to the axis and nothing scrolls.
  */
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 /** Months since year 0, so ranges are simple subtraction. */
 const idx = (ym: string) => {
   const [y, m] = ym.split("-").map(Number);
@@ -37,8 +36,11 @@ const NOW =
   NOW_DATE.getMonth() +
   (NOW_DATE.getDate() - 1) / new Date(NOW_DATE.getFullYear(), NOW_DATE.getMonth() + 1, 0).getDate();
 
-const START = Math.min(...ENTRIES.map((e) => idx(e.from)));
-const END = Math.max(Math.ceil(NOW), ...ENTRIES.filter((e) => e.to !== "present" && !e.approx).map((e) => idx(e.to) + 1));
+/** Lanes run oldest first: a copy sorted by start month, so the chart does not depend on the list's order. */
+const LANES = [...ENTRIES].sort((a, b) => idx(a.from) - idx(b.from));
+
+const START = idx(LANES[0].from);
+const END = Math.max(Math.ceil(NOW), ...LANES.filter((e) => e.to !== "present").map((e) => idx(e.to) + 1));
 
 /** Month index (fractional allowed) -> Date, for the time scale. */
 const toDate = (m: number) => {
@@ -54,7 +56,7 @@ const pct = (m: number) => `${xm(m).toFixed(3)}%`;
 function span(e: Entry): [number, number] {
   const s = idx(e.from);
   if (e.to === "present") return [s, NOW];
-  return [s, Math.min(idx(e.to) + 1, e.approx ? NOW : Infinity)];
+  return [s, idx(e.to) + 1];
 }
 
 type Tick = { m: number; label: string; year: boolean };
@@ -113,10 +115,6 @@ function Mark({ e }: { e: Entry }) {
           width={xm(t) - xm(s)}
           height={BAR_H}
           fill="var(--data-neutral)"
-          fillOpacity={e.approx ? 0.15 : 1}
-          stroke={e.approx ? "var(--data-neutral)" : "none"}
-          strokeWidth={1}
-          strokeDasharray={e.approx ? "3 2" : undefined}
         />
       )}
     </svg>
@@ -137,6 +135,9 @@ function LaneLabel({ e, className }: { e: Entry; className?: string }) {
   );
 }
 
+/** The legend lists only the kinds of mark the entries use. */
+const HAS_POINT = LANES.some((e) => e.point);
+
 function Legend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 type-caption text-foreground">
@@ -144,14 +145,12 @@ function Legend() {
         <span aria-hidden className="h-2 w-4 bg-data-neutral" />
         Dated span
       </li>
-      <li className="inline-flex items-center gap-2">
-        <span aria-hidden className="h-3.5 w-[3px] bg-data-neutral" />
-        Single event
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <span aria-hidden className="h-2 w-4 border border-dashed border-data-neutral bg-data-neutral/15" />
-        Dated by year only
-      </li>
+      {HAS_POINT && (
+        <li className="inline-flex items-center gap-2">
+          <span aria-hidden className="h-3.5 w-[3px] bg-data-neutral" />
+          Single event
+        </li>
+      )}
       <li className="inline-flex items-center gap-2">
         <span aria-hidden className="h-3 w-0 border-l border-dashed border-annotation" />
         Now
@@ -169,7 +168,7 @@ export function RecordTimeline() {
       title="Timeline"
       titleAs="h2"
       legend={<Legend />}
-      caption="Oldest first. Each role is described in full under Roles."
+      caption="Oldest first. Each role is described in full below."
       className="[print-color-adjust:exact]"
     >
       <div className="relative">
@@ -203,7 +202,7 @@ export function RecordTimeline() {
         </div>
 
         <ol>
-          {ENTRIES.map((e) => (
+          {LANES.map((e) => (
             <li key={e.id} className={GRID}>
               <LaneLabel e={e} className="hidden py-2 md:flex md:flex-col md:gap-0" />
               <div className="relative min-h-10">

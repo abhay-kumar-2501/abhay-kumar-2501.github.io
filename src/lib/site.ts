@@ -2,6 +2,7 @@
  * Site-wide constants: one source for names, URLs and contact details.
  * Import from here; never retype a URL or the email address in a page.
  */
+import { MONTHS, MONTHS_LONG } from "./format";
 
 export const SITE_NAME = "Abhay Kumar";
 export const SITE_URL = "https://abhay-kumar.com";
@@ -10,38 +11,23 @@ export const LOCATION = "University Park, PA";
 /**
  * Résumé, served from public/ (postbuild also keeps /resume.pdf as an alias). Text links say RESUME_LABEL and open
  * the PDF in a new tab; the one button per page says RESUME_BUTTON_LABEL and downloads it as RESUME_FILENAME.
- * Use <ResumeLink> / <ResumeButton> from @/components/site rather than these directly.
+ * Use <ResumeLink> / <ResumeButton> from @/components/site/resume rather than these directly.
  */
 export const RESUME_FILENAME = "Abhay_Kumar_Resume.pdf";
 export const RESUME_PATH = `/${RESUME_FILENAME}`;
 export const RESUME_LABEL = "Résumé (PDF)";
 export const RESUME_BUTTON_LABEL = "Download résumé (PDF)";
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
-
 /**
  * When the site's content last changed: the HEAD commit date, set at build time by next.config.ts as
  * process.env.SITE_UPDATED (ISO 8601; build time when git is unavailable). Formatted in UTC so the label does not
  * depend on the build machine's zone. Footer: "Updated December 2026".
  */
-export const SITE_UPDATED = new Date(process.env.SITE_UPDATED ?? Date.now());
-export const SITE_UPDATED_LABEL = `Updated ${MONTHS[SITE_UPDATED.getUTCMonth()]} ${SITE_UPDATED.getUTCFullYear()}`;
+const SITE_UPDATED = new Date(process.env.SITE_UPDATED ?? Date.now());
+export const SITE_UPDATED_LABEL = `Updated ${MONTHS_LONG[SITE_UPDATED.getUTCMonth()]} ${SITE_UPDATED.getUTCFullYear()}`;
 
 /**
- * The owner's photo for <Portrait> (@/components/content): a path under public/ (4:5, at least 320x400) and its
+ * The owner's photo for <Portrait> (@/components/content/portrait): a path under public/ (4:5, at least 320x400) and its
  * alt text. src stays null until the photo exists; Portrait then renders nothing.
  */
 export const PORTRAIT: { src: string | null; alt: string } = {
@@ -62,7 +48,9 @@ export type Now = {
   asOf: string;
   /** One short sentence-case line: the footer's status line and the first line of About's "Currently". */
   line: string;
-  /** This term's courses, in order. */
+  /** The term `studying` belongs to ("Spring 2027"); About labels the courses with it. */
+  term: string;
+  /** That term's finance and economics courses, in order, named as on the résumé. */
   studying: readonly string[];
   /** Something ongoing. Optional: About shows a "Working on" row only when it is set. */
   workingOn?: string;
@@ -77,16 +65,22 @@ export type Now = {
 export const NOW: Now = {
   asOf: "2026-12-09",
   line: "Open to opportunities",
-  studying: ["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"],
-  openTo: "Internships in finance, consulting and research",
+  term: "Spring 2027",
+  studying: [
+    "Advanced Financial Management",
+    "Multinational Financial Management",
+    "Corporate Finance Bootcamp (invited)",
+    "Corporate Economics",
+    "Statistical Foundations of Econometrics",
+  ],
+  //   keeps "full-time roles" and "research jobs" whole; the Home ledger value uses text-wrap: balance.
+  openTo: "Internships and full‑time roles, including startup and research jobs",
 };
-
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
 /** "2026-12-09" -> "Dec 9, 2026" (the meta date format; read as UTC so the build machine's zone never matters). */
 export function formatMetaDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
-  return `${MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
 export type NavItem = { href: string; label: string };
@@ -114,4 +108,4 @@ export const CASES = [
 ] as const;
 
 /** theme-color meta per theme (= --background in globals.css; public/theme.js repeats the dark value). */
-export const THEME_COLOR = { light: "#f8f7f3", dark: "#151412" } as const;
+export const THEME_COLOR = { light: "#f8f4ec", dark: "#0e131a" } as const;

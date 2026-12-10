@@ -6,7 +6,7 @@
 //  3. Directory URLs: for every X.html that has a sibling directory X/ (Next 16 emits one per route for its
 //     segment RSC payloads), copy it to X/index.html, so /work/ (and any host that redirects /X to /X/) serves
 //     the page instead of a 404.
-//     Also written here: /record (moved to /experience) as a meta-refresh redirect page, record.html and record/index.html.
+//     Also written here: the REDIRECTS table (old path -> current page) as meta-refresh redirect pages, X.html and X/index.html.
 //  4. Strict CSP: hash every inline <script> of each HTML file and insert a <meta http-equiv=CSP> at the top of
 //     <head> (right after <meta charset>, which must stay within the first 1024 bytes; everything that can
 //     load or run code comes after the CSP meta).
@@ -17,9 +17,11 @@
 //     site's copy rule; scripts and data blocks are not checked).
 //  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the footer's status
 //     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
+// Every HTML file is read once, gets its CSP, is checked in memory and is written once (files run in parallel).
 // Node built-ins only.
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,19 +30,17 @@ import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "out");
 
+// Every page route except Home (keep in step with PAGES and CASES in src/lib/site.ts; the sitemap check below
+// fails the build if a sitemap URL has no page here). Each must exist as X.html and as its directory copy
+// X/index.html (step 3).
+const PAGE_ROUTES = ["work", "work/sentiment", "work/agents", "experience", "about", "colophon"];
+
 const EXPECTED_FILES = [
   "index.html",
   "404.html",
-  "about.html",
-  "experience.html",
-  "experience/index.html",
+  ...PAGE_ROUTES.flatMap((route) => [`${route}.html`, `${route}/index.html`]),
   "record.html",
   "record/index.html",
-  "colophon.html",
-  "work.html",
-  "work/index.html",
-  "work/sentiment.html",
-  "work/agents.html",
   "CNAME",
   ".nojekyll",
   "robots.txt",
@@ -66,18 +66,19 @@ const LEGACY_COPIES = [
   ["favicon.svg", "assets/favicon.svg"],
 ];
 
+// Old page paths (no extension) that now redirect to a current page: one line each. `label` names the target in the
+// page's title and link. Written as X.html and X/index.html so they answer with or without a trailing slash; not in
+// the sitemap.
+const REDIRECTS = [
+  { from: "record", to: "/experience", label: "Experience" },
+];
+
+const redirectHtml = ({ to, label }) => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><title>Moved to ${label} | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="https://abhay-kumar.com${to}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>This page moved. Go to <a href="${to}">${label}</a>.</p></body></html>
+`;
+
 const errors = [];
 const fail = (msg) => errors.push(msg);
-
-function walk(dir) {
-  const files = [];
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) files.push(...walk(p));
-    else files.push(p);
-  }
-  return files;
-}
 
 const rel = (p) => relative(OUT, p).split(sep).join("/");
 
@@ -230,62 +231,85 @@ if (!existsSync(OUT)) {
   process.exit(1);
 }
 
+const at = (p) => join(OUT, p);
+
 // 1. Old URLs serve the same files as their current ones: copied here, so public/ holds the only copy to update and
-// the two can never drift apart.
-for (const [from, to] of LEGACY_COPIES) {
-  mkdirSync(dirname(join(OUT, to)), { recursive: true });
-  copyFileSync(join(OUT, from), join(OUT, to));
-}
+// the two can never drift apart. (Sources are never destinations, so the copies are independent.)
+await Promise.all(
+  LEGACY_COPIES.map(async ([from, to]) => {
+    await mkdir(dirname(at(to)), { recursive: true });
+    await copyFile(at(from), at(to));
+  }),
+);
 
 // 2. Next's internal /_not-found route: 404.html is the only 404 page (this copy would be served with 200).
-for (const name of readdirSync(OUT)) if (name.startsWith("_not-found")) rmSync(join(OUT, name), { recursive: true, force: true });
+await Promise.all(
+  readdirSync(OUT)
+    .filter((name) => name.startsWith("_not-found"))
+    .map((name) => rm(at(name), { recursive: true, force: true })),
+);
 
-// 3. X.html + X/ -> X/index.html
-let copied = 0;
-for (const file of walk(OUT)) {
-  if (!file.endsWith(".html")) continue;
+// 3. X.html + X/ -> X/index.html. One scan of out/; the directory set decides which pages have a sibling directory.
+const entries = readdirSync(OUT, { recursive: true, withFileTypes: true });
+const dirs = new Set(entries.filter((e) => e.isDirectory()).map((e) => join(e.parentPath, e.name)));
+const htmlFiles = new Set(entries.filter((e) => e.isFile() && e.name.endsWith(".html")).map((e) => join(e.parentPath, e.name)));
+const indexCopies = [...htmlFiles].filter((file) => {
   const base = file.slice(0, -".html".length);
-  const name = base.split(sep).pop();
-  if (name.startsWith("_")) continue; // _not-found.html is Next's internal copy of 404.html
-  if (existsSync(base) && statSync(base).isDirectory()) {
-    copyFileSync(file, join(base, "index.html"));
-    copied++;
-  }
-}
+  return !base.split(sep).pop().startsWith("_") && dirs.has(base); // _not-found.html is Next's internal copy of 404.html
+});
+await Promise.all(
+  indexCopies.map((file) => {
+    const target = join(file.slice(0, -".html".length), "index.html");
+    htmlFiles.add(target);
+    return copyFile(file, target);
+  }),
+);
 
-// 3b. /record moved to /experience: a static redirect page (public/record-redirect.js keeps the #hash and query; the meta refresh is the no-script fallback).
-// Written as record.html and record/index.html so it answers with or without a trailing slash. Not in the sitemap.
-const REDIRECT_HTML = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><title>Moved to Experience | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="https://abhay-kumar.com/experience"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=/experience"/></noscript></head><body><p>This page moved. Go to <a href="/experience">Experience</a>.</p></body></html>
-`;
-mkdirSync(join(OUT, "record"), { recursive: true });
-writeFileSync(join(OUT, "record.html"), REDIRECT_HTML);
-writeFileSync(join(OUT, "record", "index.html"), REDIRECT_HTML);
+// 3b. Redirect pages (public/record-redirect.js keeps the #hash and query; the meta refresh is the no-script fallback).
+await Promise.all(
+  REDIRECTS.map(async (r) => {
+    const html = redirectHtml(r);
+    await mkdir(at(r.from), { recursive: true });
+    await Promise.all([writeFile(at(`${r.from}.html`), html), writeFile(at(`${r.from}/index.html`), html)]);
+    htmlFiles.add(at(`${r.from}.html`));
+    htmlFiles.add(at(`${r.from}/index.html`));
+  }),
+);
 
-// 4. CSP injection
-const htmlFiles = walk(OUT).filter((f) => f.endsWith(".html"));
-for (const file of htmlFiles) {
-  const html = readFileSync(file, "utf8");
-  writeFileSync(file, injectCsp(html, rel(file)));
-}
-
-// 5. Self-check (re-reads what was written)
-for (const file of htmlFiles) checkHtml(readFileSync(file, "utf8"), rel(file));
+// 4 + 5. CSP injection and self-check, one read and one write per file; the checks run on the exact text written.
+const indexPath = at("index.html");
+let indexHtml = "";
+await Promise.all(
+  [...htmlFiles].map(async (file) => {
+    const html = injectCsp(await readFile(file, "utf8"), rel(file));
+    checkHtml(html, rel(file));
+    if (file === indexPath) indexHtml = html;
+    await writeFile(file, html);
+  }),
+);
 
 // The site frames nothing: frame-src stays 'none'.
 const frameSrc = (/frame-src\s+([^;]*)/.exec(CSP_POLICY_TEMPLATE)?.[1] ?? "").trim();
 if (frameSrc !== "'none'") fail(`frame-src in scripts/csp.mjs is ${frameSrc}; it should be 'none'`);
 
-for (const f of EXPECTED_FILES) if (!existsSync(join(OUT, f))) fail(`missing expected file out/${f}`);
-for (const [from, to] of LEGACY_COPIES) {
-  if (existsSync(join(OUT, to)) && !readFileSync(join(OUT, from)).equals(readFileSync(join(OUT, to)))) {
-    fail(`out/${to} differs from out/${from}`);
+for (const f of EXPECTED_FILES) if (!existsSync(at(f))) fail(`missing expected file out/${f}`);
+// Every sitemap URL is a page listed in PAGE_ROUTES (or Home), so the list above cannot fall behind the routes.
+if (existsSync(at("sitemap.xml"))) {
+  const sitemap = await readFile(at("sitemap.xml"), "utf8");
+  for (const [, loc] of sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)) {
+    const route = new URL(loc).pathname.replace(/^\/+|\/+$/g, "");
+    if (route !== "" && !PAGE_ROUTES.includes(route)) fail(`sitemap.xml lists /${route}, which is not in PAGE_ROUTES`);
   }
 }
+await Promise.all(
+  LEGACY_COPIES.map(async ([from, to]) => {
+    if (existsSync(at(to)) && !(await readFile(at(from))).equals(await readFile(at(to)))) fail(`out/${to} differs from out/${from}`);
+  }),
+);
 
 // 6. NOW staleness: a warning only. The footer's status line is honest only while NOW is kept up to date.
 const NOW_MAX_AGE_DAYS = 120;
-const asOf = /data-now-as-of="(\d{4}-\d{2}-\d{2})"/.exec(readFileSync(join(OUT, "index.html"), "utf8"))?.[1];
+const asOf = /data-now-as-of="(\d{4}-\d{2}-\d{2})"/.exec(indexHtml)?.[1];
 if (!asOf) {
   console.warn("postbuild: warning: no data-now-as-of in out/index.html; the NOW staleness check was skipped.");
 } else {
@@ -299,7 +323,7 @@ if (!asOf) {
 
 if (errors.length) {
   console.error(`postbuild: ${errors.length} problem(s):`);
-  for (const e of errors) console.error(`  - ${e}`);
+  for (const e of errors.sort()) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log(`postbuild: ${copied} directory index copies, CSP injected and verified in ${htmlFiles.length} HTML files.`);
+console.log(`postbuild: ${indexCopies.length} directory index copies, CSP injected and verified in ${htmlFiles.size} HTML files.`);
