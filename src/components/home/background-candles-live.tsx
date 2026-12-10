@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "@phosphor-icons/react";
-import { scaleLinear } from "@visx/scale";
 import { Bar, Line } from "@visx/shape";
-import { extent } from "@visx/vendor/d3-array";
 import { interpolateNumber } from "@visx/vendor/d3-interpolate";
 import { clamp } from "es-toolkit";
 import { useResizeObserver } from "usehooks-ts";
@@ -22,12 +20,15 @@ import { isFanOnScreen, onFanOnScreen } from "./ambient";
  * The candles under Home's Contact section: a decorative band (aria-hidden, never focusable) that draws any list of
  * candles like a heart monitor. `items` is the cycle, oldest first; a null is an empty slot (a slightly wider gap).
  *
- * - Layout: the band spans the section's column (the container's width, like every rule on Home) and is 160px tall,
- *   48px under the line above it. Slots of 14px anchored to the band's right edge, as many as fit; bodies 8px, wicks
- *   1px (the fan's weight); a fixed y scale over the whole list's range. The right end fades out over the rules'
- *   6rem (`--rule-fade`); the left edge sits on the text's left edge. Up (close above open) `--primary`, down
- *   `--data-negative`, flat a 1px body in `--data-neutral`; finished candles at `--candle-alpha`, the one forming at
- *   `--candle-alpha-live`, settling over the fan's 600ms quintic ease-out.
+ * - Layout: 208px tall. From 1024px it sits in the section's grid columns 8 to 12, level with the heading, beside the
+ *   text and links (which keep to columns 1 to 6); below that it spans the column under the links. Slots of 16px
+ *   anchored to the band's right edge, as many as fit; bodies 10px, hairline wicks (1px at any scale). The right end
+ *   fades out over the rules' 6rem (`--rule-fade`). Up (close above open) `--primary`, down `--data-negative`, flat a
+ *   hairline body in `--data-neutral`; finished candles at `--candle-alpha`, the one forming at `--candle-alpha-live`,
+ *   settling over the fan's 600ms ease-out.
+ * - Scale: the y domain fits the visible candles (plus the one forming) with padding, and eases to each new window as
+ *   the sweep moves. The candles are drawn once in fixed base units (BASE per unit of price); the domain is a
+ *   transform on their group, written straight to the DOM each frame, so no candle re-renders while it eases.
  * - Still (server HTML, reduced motion): the latest items, newest at the right.
  * - Sweep: a cursor moves left to right one slot every 1.6s and draws the next item there, stepping through its
  *   `path`, so it overwrites what was in the slot; at the right edge it wraps to the left. Two slots ahead of it stay
@@ -43,10 +44,17 @@ import { isFanOnScreen, onFanOnScreen } from "./ambient";
  *   paused and motion is allowed; otherwise no frame callback is pending.
  */
 
-const SLOT = 14;
-const BODY = 8;
-const BAND_H = 160;
+const SLOT = 16;
+const BODY = 10;
+const BAND_H = 208;
 const PAD_Y = 16;
+/** Base units per unit of price; the group's transform maps them to pixels. */
+const BASE = 10;
+/** The smallest price range a window shows, so a calm stretch does not blow up into tall candles. */
+const MIN_RANGE = 8;
+/** Time constant of the domain's ease, ms. */
+const EASE_MS = 260;
+const by = (v: number) => -v * BASE;
 const STEP_MS = 1600;
 const GAP = 2;
 const ease = (t: number) => 1 - (1 - t) ** 3;
@@ -66,6 +74,30 @@ const still = (n: number, len: number): Sweep => ({
   next: 0,
 });
 
+/** The visible window's price range, padded: the items in the slots and the one forming. */
+function windowOf(sweep: Sweep, items: readonly (CandleDatum | null)[]): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  const take = (d: CandleDatum | null | undefined) => {
+    if (!d) return;
+    lo = Math.min(lo, d.low);
+    hi = Math.max(hi, d.high);
+  };
+  for (const i of sweep.slots) if (i >= 0) take(items[i]);
+  if (sweep.cursor >= 0) take(items[sweep.next]);
+  if (!Number.isFinite(lo)) return [0, MIN_RANGE];
+  const mid = (lo + hi) / 2;
+  const half = Math.max(hi - lo, MIN_RANGE) / 2;
+  const pad = Math.max(1, half * 0.24);
+  return [mid - half - pad, mid + half + pad];
+}
+
+/** The group transform that maps base units onto the band for the domain [lo, hi]. */
+function transformOf([lo, hi]: readonly [number, number]) {
+  const k = (BAND_H - 2 * PAD_Y) / ((hi - lo) * BASE);
+  return `matrix(1 0 0 ${k} 0 ${PAD_Y + k * hi * BASE})`;
+}
+
 function colourOf(open: number, close: number) {
   if (close > open) return "var(--primary)";
   if (close < open) return "var(--data-negative)";
@@ -77,22 +109,22 @@ const GROW = cn(
   "hover:scale-[1.16] hover:duration-160 motion-reduce:hover:scale-100",
 );
 
-function CandleMarks({ d, x, y }: { d: CandleDatum; x: number; y: (v: number) => number }) {
-  const top = y(Math.max(d.open, d.close));
-  const height = Math.max(1, Math.abs(y(d.open) - y(d.close)));
+function CandleMarks({ d, x }: { d: CandleDatum; x: number }) {
+  const top = by(Math.max(d.open, d.close));
+  const height = Math.max(1, Math.abs(by(d.open) - by(d.close)));
   const fill = colourOf(d.open, d.close);
   return (
     <g className={GROW}>
-      {/* The hit box: the candle's own extent plus 3px, so only a visible candle reacts. */}
+      {/* The hit box: the candle's own extent plus a little, so only a visible candle reacts. */}
       <Bar
         x={x - BODY / 2 - 3}
-        y={y(d.high) - 3}
+        y={by(d.high) - 4}
         width={BODY + 6}
-        height={y(d.low) - y(d.high) + 6}
+        height={by(d.low) - by(d.high) + 8}
         fill="transparent"
         className="pointer-events-auto"
       />
-      <Line from={{ x, y: y(d.low) }} to={{ x, y: y(d.high) }} stroke={fill} strokeWidth={1} />
+      <Line from={{ x, y: by(d.low) }} to={{ x, y: by(d.high) }} stroke={fill} strokeWidth={1} vectorEffect="non-scaling-stroke" />
       <Bar x={x - BODY / 2} y={top} width={BODY} height={height} fill={fill} />
     </g>
   );
@@ -101,16 +133,18 @@ function CandleMarks({ d, x, y }: { d: CandleDatum; x: number; y: (v: number) =>
 export function BackgroundCandlesLayer({ items }: { items: readonly (CandleDatum | null)[] }) {
   const layer = useRef<HTMLDivElement>(null);
   const forming = useRef<SVGGElement>(null);
+  const plot = useRef<SVGGElement>(null);
   const len = items.length;
-  const [lo, hi] = extent(items.flatMap((d) => (d ? [d.low, d.high] : []))) as [number, number];
-  const y = scaleLinear<number>({ domain: [lo, hi], range: [BAND_H - PAD_Y, PAD_Y] });
 
   // Slots: the server renders the latest items for the widest container (right-anchored, overflow hidden); the
   // client keeps as many as fit, the same items in the same places.
   const { width = 0 } = useResizeObserver({ ref: layer as React.RefObject<HTMLElement>, box: "border-box" });
   const MAX = Math.min(len - 1, Math.ceil(1200 / SLOT));
-  const fit = width ? clamp(Math.floor(width / SLOT), 1, MAX) : MAX;
-  const [sweep, setSweep] = useState<Sweep>(() => still(MAX, len));
+  // The server and first render: the band's widest case from 1024px (columns 8 to 12 of the 1200px container).
+  const FIRST = Math.min(MAX, 28);
+  const fit = width ? clamp(Math.floor(width / SLOT), 1, MAX) : FIRST;
+  const [sweep, setSweep] = useState<Sweep>(() => still(FIRST, len));
+  const [firstTransform] = useState(() => transformOf(windowOf(still(FIRST, len), items)));
   const n = sweep.slots.length;
   const svgW = MAX * SLOT;
   const xOf = (k: number) => svgW - (n - k - 0.5) * SLOT;
@@ -146,6 +180,18 @@ export function BackgroundCandlesLayer({ items }: { items: readonly (CandleDatum
 
   const running = inView && !hidden && !paused && !reduced && !fanOn && width > 0;
 
+  // The domain: `target` follows the window; `shown` eases to it in the frame loop while the sweep runs, and jumps to
+  // it otherwise (a new width, reduced motion, paused).
+  const domain = useRef({ shown: windowOf(still(FIRST, len), items), target: windowOf(still(FIRST, len), items) });
+  useEffect(() => {
+    const dm = domain.current;
+    dm.target = windowOf(sweep, items);
+    if (!running) {
+      dm.shown = dm.target;
+      plot.current?.setAttribute("transform", transformOf(dm.shown));
+    }
+  }, [sweep, items, running]);
+
   const clock = useRef({ t: 0, last: null as number | null });
   useEffect(() => {
     if (!running) return;
@@ -156,6 +202,13 @@ export function BackgroundCandlesLayer({ items }: { items: readonly (CandleDatum
       const dt = c.last === null ? 0 : Math.min(100, now - c.last);
       c.last = now;
       c.t += dt;
+      const dm = domain.current;
+      if (dm.shown[0] !== dm.target[0] || dm.shown[1] !== dm.target[1]) {
+        const a = 1 - Math.exp(-dt / EASE_MS);
+        const step = (s: number, t: number) => (Math.abs(t - s) < 0.01 ? t : s + (t - s) * a);
+        dm.shown = [step(dm.shown[0], dm.target[0]), step(dm.shown[1], dm.target[1])];
+        plot.current?.setAttribute("transform", transformOf(dm.shown));
+      }
       if (c.t >= STEP_MS) {
         c.t -= STEP_MS;
         setSweep((s) => {
@@ -183,11 +236,11 @@ export function BackgroundCandlesLayer({ items }: { items: readonly (CandleDatum
         }
         const fill = colourOf(d.open, v);
         const [wick, body] = g.children as unknown as [SVGLineElement, SVGRectElement];
-        wick.setAttribute("y1", String(y(bottom)));
-        wick.setAttribute("y2", String(y(top)));
+        wick.setAttribute("y1", String(by(bottom)));
+        wick.setAttribute("y2", String(by(top)));
         wick.setAttribute("stroke", fill);
-        body.setAttribute("y", String(Math.min(y(d.open), y(v))));
-        body.setAttribute("height", String(Math.max(1, Math.abs(y(d.open) - y(v)))));
+        body.setAttribute("y", String(Math.min(by(d.open), by(v))));
+        body.setAttribute("height", String(Math.max(1, Math.abs(by(d.open) - by(v)))));
         body.setAttribute("fill", fill);
       }
       raf = requestAnimationFrame(frame);
@@ -197,7 +250,7 @@ export function BackgroundCandlesLayer({ items }: { items: readonly (CandleDatum
       cancelAnimationFrame(raf);
       c.last = null;
     };
-    // `y` and `items` are stable for the page's life.
+    // `items` is stable for the page's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, len]);
 
@@ -213,35 +266,48 @@ export function BackgroundCandlesLayer({ items }: { items: readonly (CandleDatum
         ref={layer}
         aria-hidden
         data-print="hide"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[160px] overflow-hidden [mask-image:linear-gradient(to_right,#000_calc(100%-var(--rule-fade,6rem)),transparent)]"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[208px] overflow-hidden",
+          "[mask-image:linear-gradient(to_right,#000_calc(100%-var(--rule-fade,6rem)),transparent)]",
+          // From 1024px: grid columns 8 to 12 (seven 1/12 columns less their share of the 11 gaps, plus 7 gaps).
+          "lg:top-0 lg:bottom-auto lg:left-[calc((100%-264px)*7/12+168px)]",
+        )}
       >
         <svg width={svgW} height={BAND_H} className="absolute top-0 right-0 overflow-visible">
-          {sweep.slots.map((i, k) => {
-            const x = xOf(k);
-            if (k === sweep.cursor) {
-              const d = items[sweep.next];
+          <g ref={plot} transform={firstTransform}>
+            {sweep.slots.map((i, k) => {
+              const x = xOf(k);
+              if (k === sweep.cursor) {
+                const d = items[sweep.next];
+                if (!d) return null;
+                return (
+                  <g key={`f-${k}-${sweep.next}`} ref={forming} data-i={sweep.next} style={{ opacity: "var(--candle-alpha-live)" }}>
+                    <Line
+                      from={{ x, y: by(d.open) }}
+                      to={{ x, y: by(d.open) }}
+                      stroke={colourOf(d.open, d.open)}
+                      strokeWidth={1}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <Bar x={x - BODY / 2} y={by(d.open)} width={BODY} height={1} fill={colourOf(d.open, d.open)} />
+                  </g>
+                );
+              }
+              const d = i >= 0 ? items[i] : null;
               if (!d) return null;
               return (
-                <g key={`f-${k}-${sweep.next}`} ref={forming} data-i={sweep.next} style={{ opacity: "var(--candle-alpha-live)" }}>
-                  <Line from={{ x, y: y(d.open) }} to={{ x, y: y(d.open) }} stroke={colourOf(d.open, d.open)} strokeWidth={1} />
-                  <Bar x={x - BODY / 2} y={y(d.open)} width={BODY} height={1} fill={colourOf(d.open, d.open)} />
+                <g
+                  key={`${k}-${i}`}
+                  style={{
+                    opacity: inGap(k) ? 0 : "var(--candle-alpha)",
+                    transition: inGap(k) ? `opacity ${STEP_MS}ms ease-in` : "opacity 600ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  }}
+                >
+                  <CandleMarks d={d} x={x} />
                 </g>
               );
-            }
-            const d = i >= 0 ? items[i] : null;
-            if (!d) return null;
-            return (
-              <g
-                key={`${k}-${i}`}
-                style={{
-                  opacity: inGap(k) ? 0 : "var(--candle-alpha)",
-                  transition: inGap(k) ? `opacity ${STEP_MS}ms ease-in` : "opacity 600ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-              >
-                <CandleMarks d={d} x={x} y={y} />
-              </g>
-            );
-          })}
+            })}
+          </g>
         </svg>
       </div>
       {!reduced && (

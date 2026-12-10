@@ -5,11 +5,12 @@
 //
 // - Seasons: every es.1 file from 2012-13 (the first the repository has) to the current one. Matches without a
 //   full-time score (not played yet) are left out.
-// - The candle's price is Real Madrid's goal difference for the season so far: open = before kickoff, close = after
-//   full time. The wicks know only three score lines, kickoff (0-0), half time and full time: high and low are the
-//   best and worst of those, added to the open. Where the file has no half-time score, the wicks use kickoff and full
-//   time only. `path` is the price at those moments, in order. Nothing is invented between them.
-// - `mark` names the season on its first match ("2014-15"; goal difference starts again at 0 there).
+// - The candle's price is Real Madrid's form: their goal difference over their last 10 league matches, rolling across
+//   seasons (no reset). open = the form before kickoff; close = after full time, this match's goal difference added
+//   and the one from 10 matches back dropped. The wicks know only the score line at kickoff (0-0), half time and full
+//   time, applied to the open: `path` is [open, open + half time, close], high and low its best and worst. Where the
+//   file has no half-time score, the path is [open, close]. Nothing is invented between them. The series starts at
+//   the 11th match, the first with a full window.
 // - Never breaks the build: on any failure it keeps the committed snapshot and exits 0 with a warning.
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -17,6 +18,7 @@ const OUT = new URL("../src/data/madrid-candles.json", import.meta.url);
 const BASE = "https://raw.githubusercontent.com/openfootball/football.json/master";
 const FIRST = 2012;
 const RM = /^Real Madrid( CF)?$/;
+const WINDOW = 10;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Short names, the same in every season (the files changed their naming in 2020-21). */
@@ -54,10 +56,8 @@ async function season(y) {
 
 async function build() {
   const now = new Date().getUTCFullYear();
-  const candles = [];
+  const matches = [];
   let seasons = 0;
-  let noHalfTime = 0;
-  let latest = "";
   for (let y = FIRST; y <= now; y++) {
     const s = await season(y);
     if (!s) {
@@ -67,32 +67,36 @@ async function build() {
     const played = s.matches
       .filter((m) => (RM.test(m.team1) || RM.test(m.team2)) && Array.isArray(m.score?.ft))
       .sort((a, b) => `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`));
-    if (!played.length) continue;
-    seasons += 1;
-    let gd = 0;
-    played.forEach((m, i) => {
-      const home = RM.test(m.team1);
-      const diff = ([a, b]) => (home ? a - b : b - a);
-      const ht = Array.isArray(m.score.ht) ? diff(m.score.ht) : null;
-      const ft = diff(m.score.ft);
-      if (ht === null) noHalfTime += 1;
-      const lines = ht === null ? [0, ft] : [0, ht, ft];
-      const open = gd;
-      gd += ft;
-      const [g1, g2] = m.score.ft;
-      candles.push({
-        open,
-        close: gd,
-        high: open + Math.max(...lines),
-        low: open + Math.min(...lines),
-        path: lines.map((v) => open + v),
-        label: `${day(m.date)}: ${club(m.team1)} ${g1}, ${club(m.team2)} ${g2}. Goal difference ${open} to ${gd}.`,
-        ...(i === 0 ? { mark: s.name } : {}),
-      });
-      latest = m.date;
-    });
+    if (played.length) seasons += 1;
+    matches.push(...played);
   }
-  return { candles, seasons, noHalfTime, latest };
+  const gds = [];
+  const candles = [];
+  let noHalfTime = 0;
+  let form = 0;
+  matches.forEach((m, i) => {
+    const home = RM.test(m.team1);
+    const diff = ([a, b]) => (home ? a - b : b - a);
+    const ht = Array.isArray(m.score.ht) ? diff(m.score.ht) : null;
+    const ft = diff(m.score.ft);
+    gds.push(ft);
+    const open = form;
+    form += ft - (i >= WINDOW ? gds[i - WINDOW] : 0);
+    if (i < WINDOW) return;
+    if (ht === null) noHalfTime += 1;
+    const path = ht === null ? [open, form] : [open, open + ht, form];
+    const [g1, g2] = m.score.ft;
+    candles.push({
+      open,
+      close: form,
+      high: Math.max(...path),
+      low: Math.min(...path),
+      path,
+      dropped: gds[i - WINDOW],
+      label: `${day(m.date)}: ${club(m.team1)} ${g1}, ${club(m.team2)} ${g2}. Form ${open} to ${form}.`,
+    });
+  });
+  return { candles, seasons, noHalfTime, latest: matches.at(-1)?.date ?? "" };
 }
 
 try {

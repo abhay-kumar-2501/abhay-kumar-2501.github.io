@@ -71,8 +71,8 @@ export default function Page() {
             <TextLink href="/#fan">How the fan works</TextLink> explains it and checks it against history.
           </p>
           <p>
-            The candles under the Contact section are Real Madrid&apos;s league matches since 2012, one per match, in the
-            season&apos;s goal difference. The scores come from{" "}
+            The candles in the Contact section are Real Madrid&apos;s league matches since 2012, one per match, priced in
+            their goal difference over the last 10 matches. The scores come from{" "}
             <ExternalLink href="https://github.com/openfootball/football.json">openfootball</ExternalLink>, which is
             in the public domain; the site rebuilds every hour to pick up new results.
           </p>

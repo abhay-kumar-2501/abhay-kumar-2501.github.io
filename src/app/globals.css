@@ -68,8 +68,8 @@
   --fan-alpha-3: 0.085;
   --fan-alpha-4: 0.13;
   /* The background candles behind Home's Contact section: opacity of finished candles and of the one forming. */
-  --candle-alpha: 0.24;
-  --candle-alpha-live: 0.45;
+  --candle-alpha: 0.42;
+  --candle-alpha-live: 0.62;
 
   /* head rule of a ruled table (fact table, definition list): 2px ink, over hairline rows */
   --rule-head-width: 2px;
@@ -122,8 +122,8 @@
   --fan-alpha-2: 0.072;
   --fan-alpha-3: 0.1;
   --fan-alpha-4: 0.155;
-  --candle-alpha: 0.3;
-  --candle-alpha-live: 0.5;
+  --candle-alpha: 0.46;
+  --candle-alpha-live: 0.66;
 
   --rule-head-color: oklch(0.935 0.012 85);       /* = --foreground */
 

@@ -11,10 +11,7 @@ export type CandleDatum = {
 
 /**
  * The background candles' cycle: Real Madrid's La Liga matches since 2012-13, oldest first, one candle per match
- * priced in the season's running goal difference (scripts/fetch-madrid.mjs, run before every build; the hourly
- * scheduled deploy keeps it fresh). A null between seasons leaves one slot empty, since goal difference starts again
- * at 0 there.
+ * priced in their form, the goal difference over their last 10 league matches, rolling across seasons
+ * (scripts/fetch-madrid.mjs, run before every build; the hourly scheduled deploy keeps it fresh).
  */
-export const MATCH_CANDLES: readonly (CandleDatum | null)[] = data.candles.flatMap((c, i) =>
-  "mark" in c && i > 0 ? [null, c] : [c],
-);
+export const MATCH_CANDLES: readonly CandleDatum[] = data.candles;

@@ -11,8 +11,9 @@
 //  5. 20,000 runs: the bootstrap's own 5th, 25th, 50th, 75th and 95th percentiles at 10 and 20 years and the share
 //     ending under $1 within 0.5% of the pinned values, and its median within MEDIAN_TOLERANCE of history's.
 //  6. The figures the copy states: 155 years, 1,629 stretches, history's median $3.77, lowest $0.96, highest $12.84.
-//  7. The background candles' data (src/data/madrid-candles.json): each season opens at 0, each candle opens where
-//     the last closed, its high, low, open and close come from its own score lines and its body matches its score.
+//  7. The background candles' data (src/data/madrid-candles.json): each candle opens where the last closed, its
+//     high, low, open and close come from its own path, and its body is its score's goal difference less the one
+//     dropped from 10 matches back.
 import { readFile } from "node:fs/promises";
 
 import {
@@ -150,16 +151,19 @@ if (history.at(-1).toFixed(2) !== "12.84") fail(`history's highest is $${history
 {
   const { candles } = JSON.parse(await readFile(new URL("../src/data/madrid-candles.json", import.meta.url), "utf8"));
   if (!Array.isArray(candles) || candles.length < 300) fail(`madrid-candles.json has ${candles?.length ?? 0} matches`);
-  let prevClose = 0;
+  const gds = [];
   candles.forEach((c, i) => {
     const where = `match ${i} (${c.label})`;
-    if (c.mark ? c.open !== 0 : c.open !== prevClose) fail(`${where}: opens at ${c.open}, not where the season stood`);
+    if (i > 0 && c.open !== candles[i - 1].close) fail(`${where}: opens at ${c.open}, not where the last closed`);
     if (c.high < Math.max(c.open, c.close) || c.low > Math.min(c.open, c.close)) fail(`${where}: the wicks miss the body`);
     if (c.path[0] !== c.open || c.path.at(-1) !== c.close || c.high !== Math.max(...c.path) || c.low !== Math.min(...c.path))
       fail(`${where}: high, low, open and close do not come from its score lines`);
     const [, a, b] = /: \D+ (\d+), \D+ (\d+)\./.exec(c.label) ?? [];
-    if (a === undefined || Math.abs(c.close - c.open) !== Math.abs(a - b)) fail(`${where}: the goal difference does not match the score`);
-    prevClose = c.close;
+    const gd = c.close - c.open + c.dropped;
+    if (a === undefined || Math.abs(gd) !== Math.abs(a - b)) fail(`${where}: the goal difference does not match the score`);
+    gds.push(gd);
+    if (i >= 10 && c.dropped !== gds[i - 10]) fail(`${where}: drops ${c.dropped}, not the match 10 back`);
+    if (i >= 10 && c.open !== gds.slice(i - 10, i).reduce((x, v) => x + v, 0)) fail(`${where}: the form is not the last 10 matches`);
   });
 }
 

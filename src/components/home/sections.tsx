@@ -124,7 +124,7 @@ export function FanSection() {
  */
 export function Contact() {
   return (
-    <Section title="Contact" id="contact" className="relative isolate pb-[208px]">
+    <Section title="Contact" id="contact" className="relative isolate pb-[240px] lg:pb-0">
       <p className="max-w-measure">
         If any of this interests you, or you&apos;d just like to talk, email me.
       </p>
