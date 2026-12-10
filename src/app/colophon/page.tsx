@@ -64,8 +64,8 @@ export default function Page() {
             and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
-            The bottom of the Home page is faint accountant&apos;s columnar paper. The line penciled on it is the S&amp;P 500
-            from March 2019 to December 2023, the sentiment study&apos;s validation period, which ends where the holdout
+            Under the Home page&apos;s opening is faint accountant&apos;s columnar paper. The line penciled on it is the growth
+            of $1 in the S&amp;P 500 from March 2019 to December 2023, the sentiment study&apos;s validation period, which ends where the holdout
             begins. On a computer you can read it month by month or drag across it to measure a stretch; on a phone you can tap it to read a month.
           </p>
         </div>

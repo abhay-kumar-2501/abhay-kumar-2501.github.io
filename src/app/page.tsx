@@ -8,7 +8,7 @@ import { CaseStudies, Contact, Tools } from "@/components/home/sections";
 export const metadata = pageMetadata({
   title: SITE_NAME,
   description:
-    "Abhay Kumar is a finance and economics student at Penn State, class of 2028. So far, a news sentiment study and AI-agent pricing research at Smeal.",
+    "Abhay Kumar is a finance and economics student at Penn State, class of 2028. His work so far includes a news sentiment study and AI-agent pricing research at Smeal.",
   path: "/",
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Same-page `#` links (the skip link, footnote markers and "Back to text", timeline labels, in-page TextLinks)
@@ -10,14 +11,45 @@ import { useEffect } from "react";
  * the current entry's router state, then the target is scrolled to (its scroll-margin applies) and focused, so the
  * next Tab continues from it. Back/Forward between these entries are same-document traversals; the browser
  * restores the scroll. Links Next already handled (next/link calls preventDefault) are left alone.
+ *
+ * A fragment change made another way (typed into the address bar) still creates a null-state entry. On
+ * `hashchange` such an entry is given the router state of the page it belongs to (the last non-null state seen on
+ * this route), so Back to it from another route is handled by the router too.
  */
 export function HashLinks() {
+  const pathname = usePathname();
+
   useEffect(() => {
     // Bubble phase on window: React (and next/link) have already run their handlers on the root by then.
     window.addEventListener("click", onClick);
-    return () => window.removeEventListener("click", onClick);
+    window.addEventListener("popstate", remember);
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.removeEventListener("click", onClick);
+      window.removeEventListener("popstate", remember);
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, []);
+
+  // After each route commit Next has written this entry's router state (in an insertion effect, before this runs).
+  useEffect(remember, [pathname]);
+
   return null;
+}
+
+/** The router state of the current route's entry, kept for entries the browser creates with a null state. */
+let routerState: { state: unknown; path: string } | null = null;
+
+function remember() {
+  const { state } = window.history;
+  if (state !== null) routerState = { state, path: window.location.pathname + window.location.search };
+}
+
+function onHashChange() {
+  if (window.history.state !== null) return remember();
+  const here = window.location.pathname + window.location.search;
+  // Non-null state also keeps Next's patched replaceState from re-rendering the route.
+  if (routerState && routerState.path === here) window.history.replaceState(routerState.state, "", window.location.href);
 }
 
 /** Focus an in-page target without scrolling; elements that are not focusable get tabindex="-1" first (the global

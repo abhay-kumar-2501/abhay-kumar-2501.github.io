@@ -1,5 +1,4 @@
 import { DefinitionList } from "@/components/content/definition-list";
-import { TextLink } from "@/components/content/links";
 import { NOW } from "@/lib/site";
 
 import { HONORS } from "./data";
@@ -50,9 +49,7 @@ export function Education() {
                   "Corporation Finance",
                   "Financial Management of the Business Enterprise",
                   "Security Analysis and Portfolio Management",
-                  <TextLink key="dsf" href="/work/sentiment">
-                    Data Science for Finance
-                  </TextLink>,
+                  "Data Science for Finance",
                   "Strategy",
                   "Lean Six Sigma",
                 ]}

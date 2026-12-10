@@ -15,7 +15,7 @@ const dates = (from: string, to: string) => formatRange(ym(from), ym(to));
 
 /**
  * The organisation's official page (opens in a new tab). `name` is the part of `org` that is linked; it must be a
- * substring of `org` ("Consultant Training Program" in "Consultant Training Program, Smeal College of Business").
+ * substring of `org` ("Consultant Training Program" in "Smeal College of Business, Consultant Training Program").
  * Only official pages (psu.edu, thon.org, the club's own site); no page, no link.
  */
 type Site = { url: string; name: string };
@@ -78,7 +78,7 @@ export const ENTRIES: readonly Entry[] = [
     org: "Class project, Data Science for Finance",
     role: "News Sentiment Analysis of S&P 500 Returns",
     summary: [
-      "With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts the next day's S&P 500 return. The model was an Elastic Net on 15 features, tuned with cross-validation that kept the days in order. On 522 unseen trading days the strategy returned ",
+      "With a teammate, I used Python to test whether daily sentiment from about 6.5M news stories predicts the next day's S&P 500 return. The model was an Elastic Net on 15 features, tuned with cross-validation that kept the days in order. On 522 unseen trading days the strategy returned ",
       { percent: -0.1295 },
       " against ",
       { percent: 0.4709 },
@@ -140,10 +140,10 @@ export const ENTRIES: readonly Entry[] = [
     from: "2025-01",
     to: "2025-04",
     dates: dates("2025-01", "2025-04"),
-    org: "Happy Valley Communications, Bellisario College of Communications",
+    org: "Bellisario College of Communications, Happy Valley Communications",
     role: "Account Associate",
     summary:
-      "In this student-run PR agency, a campus club, I researched a client's market and recommended campaigns on a team of five.",
+      "This student-run PR agency is a campus club. On a team of five, I researched a client's market and recommended campaigns.",
     site: { url: "https://happyvalleycomm.org/", name: "Happy Valley Communications" },
   },
   {
@@ -153,7 +153,7 @@ export const ENTRIES: readonly Entry[] = [
     from: "2025-01",
     to: "2025-04",
     dates: dates("2025-01", "2025-04"),
-    org: "Consultant Training Program, Smeal College of Business",
+    org: "Smeal College of Business, Consultant Training Program",
     role: "Student",
     summary:
       "I completed a semester-long program on structuring cases, testing hypotheses and presenting to clients. In team cases, I worked from company financials and operating data to find what was driving a problem, and presented our recommendations.",
@@ -170,7 +170,7 @@ export const ENTRIES: readonly Entry[] = [
     org: "Penn State THON",
     role: "Administrative Lead, Dancer Relations Committee",
     summary:
-      "I tracked action items and deliverables for our 28-member committee, one of THON's many, which supported 700+ dancers.",
+      "I tracked action items and deliverables for the 28-member committee supporting 700+ dancers.",
     note: "THON 2025 raised $17.7M across the whole organization.",
     site: { url: "https://thon.org/", name: "Penn State THON" },
   },

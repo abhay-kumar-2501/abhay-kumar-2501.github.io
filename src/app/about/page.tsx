@@ -30,8 +30,8 @@ export default function Page() {
       <Section title="Background" id="background">
         <Prose>
           <p>
-            My two majors sit in two colleges: finance at Smeal, economics in the College of the Liberal Arts. I like
-            work that ends in a number I can check, like a backtest, a company filing or a staff schedule.
+            My two majors sit in two colleges: finance at Smeal, economics in the College of the Liberal Arts. The
+            work I enjoy most is a backtest, a company filing or a staff schedule: something with a number at the end.
           </p>
           <p>
             In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P 500. Our strategy lost

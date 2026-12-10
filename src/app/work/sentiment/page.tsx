@@ -70,7 +70,7 @@ const FOLLOW_UPS: readonly { title: string; text: string; link?: ReactNode; note
   {
     title: "Calm markets versus stressed ones",
     text: "Sentiment may matter only in some kinds of market, calm or stressed. Letting each feature act differently by market regime would let the model say so, instead of averaging it away.",
-    link: <TextLink href="#scene">See the two stress periods in Fig. 1</TextLink>,
+    link: <TextLink href="#scene">See the two stress periods in Fig.&nbsp;1</TextLink>,
   },
   {
     title: "Transaction costs",
@@ -118,7 +118,7 @@ export default function Page() {
               value: (
                 <>
                   On unseen data, our strategy lost to buy and hold by about 60 percentage points (see{" "}
-                  <TextLink href="#scene">Fig. 1</TextLink>). The rest of this page explains why.
+                  <TextLink href="#scene">Fig.&nbsp;1</TextLink>). The rest of this page explains why.
                 </>
               ),
             },
@@ -182,7 +182,7 @@ export default function Page() {
       <ChapterLayout id="explore" title="Check it yourself">
         <Prose>
           <p>
-            Fig. 1 walks through the result in order. This version lets you read any point and move the
+            Fig.&nbsp;1 walks through the result in order. This version lets you read any point and move the
             line between &quot;what we judged the model on&quot; and &quot;what came next&quot;. The stored data covers the
             validation and holdout windows only; the 2000 to 2019 training years aren&apos;t in it, so they aren&apos;t
             drawn.
@@ -216,7 +216,6 @@ export default function Page() {
             story is published, its sentiment seems to be in the price.
             <SentimentNoteRef n={6} /> <strong>In our test, daily news sentiment alone was not a basis for trading.</strong>
           </p>
-          <p>The follow-up tests we would run next are listed below.</p>
         </Prose>
         <ChapterWide>
           <CoinTest />
