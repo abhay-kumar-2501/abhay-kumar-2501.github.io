@@ -5,12 +5,12 @@ import { PROFILES, ProfileLink } from "@/components/site/contact";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { ResumeButton } from "@/components/site/resume";
 import { CASES, EMAIL, EMAIL_HREF, CURRENTLY } from "@/lib/site";
-import { YieldPlate } from "./yield-plate";
+import { MonteCarloFan } from "./monte-carlo-fan";
 
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
- * Home hero: everything a first-time reader needs without scrolling, then the plate.
+ * Home hero: everything a first-time reader needs without scrolling, then the fan.
  * - Columns 1 to 7: the name, three short sentences (school, majors, class year; the kind of work he likes; then the
  *   two research projects, linked to their case studies), the résumé button and three text links
  *   (LinkedIn and GitHub with their monochrome marks before the word and no arrow, as in the footer), on one row from 1280px. At 1024 to 1279px
@@ -21,10 +21,11 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
  *   together (the fact table's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the fact table follows under it.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
  *   phone) so the fact table stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, `YieldPlate` (./yield-plate.tsx): fifty years of the U.S. Treasury yield curve drawn like a line
- *   engraving across the full width (300px tall, 330px from 1024px). At rest it shows no figures but
- *   its scale; reading a month puts that month's curve beside a rule. With its one-line caption it closes the first
- *   screen at 1440 by 900.
+ * - Under it all, `MonteCarloFan` (./monte-carlo-fan.tsx): 400 simulated runs of $1 in U.S. stocks over 20 years,
+ *   each made of 20 calendar years of history drawn at random, as a fan of hairlines across the full container
+ *   width ($1 on the left edge, under the name's left edge; the landing strip ending under the fact table's right
+ *   edge), 32px under the button row, with history's median and percentile lines. The run in progress grows in ink.
+ *   Its caption links to the "How the fan works" section, where the full tool is.
  */
 export function Hero() {
   return (
@@ -106,7 +107,7 @@ export function Hero() {
         </div>
       </header>
 
-      <YieldPlate className="mt-10 sm:mt-8" />
+      <MonteCarloFan className="mt-8" />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { TextLink } from "@/components/content/links";
 import { DefinitionList } from "@/components/content/definition-list";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
@@ -64,10 +65,11 @@ export default function Page() {
             and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
-            Under the Home page&apos;s opening is fifty years of the U.S. Treasury yield curve, drawn like a line engraving:
-            six maturities from 1 to 10 years, month by month since June 1976, from the Federal Reserve&apos;s H.15 release.
-            The hatching turns red in the months when the 10-year yield was below the 1-year. Move across it, or focus it
-            and use the arrow keys, to read the curve in any month.
+            Under the Home page&apos;s opening is a simulation: each line follows $1 in U.S. stocks for 20 years, made by
+            drawing real calendar years since 1871 at random, after inflation and with dividends reinvested, from Robert
+            Shiller&apos;s data. The lines are drawn on a canvas with d3 and visx, the draws come from pure-rand, and the
+            candles behind the Contact section are picked by a SHA-256 hash of a fixed key.{" "}
+            <TextLink href="/#fan">How the fan works</TextLink> explains it and checks it against history.
           </p>
         </div>
       </Section>

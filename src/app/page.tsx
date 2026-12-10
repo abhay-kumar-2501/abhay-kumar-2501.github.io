@@ -3,7 +3,7 @@ import { SITE_NAME } from "@/lib/site";
 import { NextPage } from "@/components/site/page-end";
 import { Hero } from "@/components/home/hero";
 import { StrategyGuess } from "@/components/home/strategy-guess";
-import { CaseStudies, Contact, Tools } from "@/components/home/sections";
+import { CaseStudies, Contact, FanSection, Tools } from "@/components/home/sections";
 
 export const metadata = pageMetadata({
   title: SITE_NAME,
@@ -12,7 +12,7 @@ export const metadata = pageMetadata({
   path: "/",
 });
 
-/** Home: who he is and the first-glance facts (hero and fact table), then one result to try, the research (case studies), the tools and a contact close. */
+/** Home: who he is and the first-glance facts (hero and fact table), then one result to try, the research (case studies), the tools, how the hero's fan works and a contact close. */
 export default function Page() {
   return (
     <>
@@ -20,6 +20,7 @@ export default function Page() {
       <StrategyGuess />
       <CaseStudies />
       <Tools />
+      <FanSection />
       <Contact />
       <NextPage href="/work" title="Work" />
     </>

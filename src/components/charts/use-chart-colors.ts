@@ -82,7 +82,7 @@ function hex2(n: number) {
  * Resolve any CSS colour string to "#rrggbb" (opaque) or "rgba(r, g, b, a)". Returns null when the browser
  * cannot parse it. Client only.
  */
-function resolveCssColor(value: string): string | null {
+export function resolveCssColor(value: string): string | null {
   const v = value.trim();
   if (!v || typeof document === "undefined") return null;
   if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
