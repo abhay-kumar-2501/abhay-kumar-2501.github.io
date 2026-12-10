@@ -55,6 +55,7 @@ function SegmentedControl<T extends string>({
           }}
           className={cn(
             toggleVariants({ variant: "segment" }),
+            "rounded-none",
             "data-[state=checked]:border-strong data-[state=checked]:bg-raised data-[state=checked]:text-foreground"
           )}
         >

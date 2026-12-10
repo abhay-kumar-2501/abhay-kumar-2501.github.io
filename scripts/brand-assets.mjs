@@ -20,11 +20,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = join(ROOT, "public");
 
 // Palette (src/app/globals.css, light theme).
-const INK = "#1e1d1a";
-const GROUND = "#f8f7f3";
-const MUTED = "#54524e";
-const BLUE = "#2f62ac";
-const RED = "#ae2e2a";
+const INK = "#191e28";
+const GROUND = "#f8f4ec";
+const MUTED = "#4f545d";
+const BLUE = "#2f5da0";
+const RED = "#a3322c";
 
 // ---------- favicon ----------
 // 64-unit square; "AK" in Source Serif 4 at weight 600 (the site's wordmark face), cap height 25, centred. The outlines

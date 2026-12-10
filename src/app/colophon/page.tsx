@@ -55,11 +55,12 @@ export default function Page() {
       <Section title="Color and type">
         <div className="max-w-measure space-y-4">
           <p>
-            Green means you can act on it. Red is kept for negative numbers. The page is a neutral warm paper white,
-            and the ink is a warm near-black. In dark mode the ground is a neutral near-black.
+            Green means you can act on it. Red is kept for negative numbers. The page is ivory paper and the ink is a
+            navy-black. In dark mode the ground is a navy-black and the ink is ivory.
           </p>
           <p>
-            The name, headings and reading text are set in Source Serif 4. Navigation, buttons, labels, captions and
+            The name, page titles and section headings are set in Baskervville. Smaller headings and reading text are
+            set in Source Serif 4. Navigation, buttons, labels, captions and
             charts are set in Schibsted Grotesk. Both are self-hosted through next/font. Headings balance their lines
             and paragraphs avoid leaving one word alone on the last line.
           </p>

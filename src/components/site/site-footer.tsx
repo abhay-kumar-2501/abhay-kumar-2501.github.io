@@ -13,7 +13,7 @@ const PROFILES = [
 ] as const;
 
 /**
- * Site footer: one muted block under a 1px rule. Name, place and NOW.line ("Open to opportunities", plain text),
+ * Site footer: one muted block under an accountant's double rule. Name, place and NOW.line ("Open to opportunities", plain text),
  * then "Updated Month YYYY" (the last commit, SITE_UPDATED_LABEL) on the left; the NOW line carries
  * `data-now-as-of` so postbuild can warn when NOW is old. Links on the right: Email, Résumé (PDF) and Colophon as
  * text, then LinkedIn and GitHub with their logo (16px, regular, currentColor, aria-hidden, 6px before the word).
@@ -23,7 +23,7 @@ const PROFILES = [
 export function SiteFooter() {
   return (
     <footer data-print="hide" className="site-container mt-section">
-      <div className="flex rule-t flex-col gap-6 py-12 type-small text-muted-foreground md:flex-row md:items-start md:justify-between">
+      <div className="flex rule-t [--rule-color:var(--border-strong)] [--rule-style:double] [--rule-width:3px] flex-col gap-6 py-12 type-small text-muted-foreground md:flex-row md:items-start md:justify-between">
         <div>
           <p className="font-serif type-h3 text-foreground">{SITE_NAME}</p>
           <p className="mt-1">{LOCATION}</p>

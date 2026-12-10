@@ -125,4 +125,4 @@ export const CASES = [
 ] as const;
 
 /** theme-color meta per theme (= --background in globals.css; public/theme.js repeats the dark value). */
-export const THEME_COLOR = { light: "#f8f7f3", dark: "#151412" } as const;
+export const THEME_COLOR = { light: "#f8f4ec", dark: "#0e131a" } as const;

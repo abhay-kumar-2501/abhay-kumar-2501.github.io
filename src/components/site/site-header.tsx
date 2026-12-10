@@ -20,7 +20,7 @@ export function SiteHeader() {
     >
       <Link
         href="/"
-        className="-mx-1 justify-self-start rounded-sm px-1 font-serif whitespace-nowrap type-h3 text-foreground"
+        className="-mx-1 justify-self-start rounded-sm px-1 whitespace-nowrap type-wordmark text-foreground"
       >
         {SITE_NAME}
       </Link>
