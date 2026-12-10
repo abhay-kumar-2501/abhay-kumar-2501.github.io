@@ -1,9 +1,9 @@
 import { ExternalLink, TextLink } from "@/components/content/links";
 
-import { ENTRIES, type Entry, type Site } from "./data";
+import { ENTRIES, type Entry, type Group, type Site } from "./data";
 
 /**
- * Experience rows: date and category in columns 1 to 3, the entry in 5 to 11, a rule between them. Built here
+ * Experience rows: the dates in columns 1 to 3, the entry in 5 to 11, a rule between them. Built here
  * rather than from Row because an entry has an aside, a holdout line and per-entry site links, and keeps its
  * anchor (other pages link to /experience#r-thon and the like).
  */
@@ -21,7 +21,6 @@ function EntryRow({ e }: { e: Entry }) {
     <li id={e.id} className="grid scroll-mt-6 grid-cols-1 gap-x-6 gap-y-2 py-6 lg:grid-cols-12">
       <div className="min-w-0 lg:col-span-3">
         <p className="tabular type-small text-foreground">{e.dates}</p>
-        <p className="type-small text-muted-foreground">{e.category}</p>
       </div>
       <div className="relative min-w-0 lg:col-span-7 lg:col-start-5 lg:before:absolute lg:before:-inset-y-6 lg:before:-left-3 lg:before:w-px lg:before:bg-strong">
         <h3 className="type-h4">{e.role}</h3>
@@ -48,10 +47,11 @@ function EntryRow({ e }: { e: Entry }) {
   );
 }
 
-export function ExperienceList() {
+/** One résumé section's entries, newest first (the order of ENTRIES). */
+export function ExperienceList({ group }: { group: Group }) {
   return (
     <ol className="divide-y divide-border border-y border-border">
-      {ENTRIES.map((e) => (
+      {ENTRIES.filter((e) => e.group === group).map((e) => (
         <EntryRow key={e.id} e={e} />
       ))}
     </ol>

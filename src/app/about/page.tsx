@@ -48,32 +48,20 @@ export default function Page() {
             work that ends in a number I can check, like a backtest, a company filing or a staff schedule.
           </p>
           <p>
-            In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P 500. On 522 trading
-            days the model had never seen, our strategy lost 12.95% while buy and hold made 47.09%. Working out why is
-            most of <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at
+            In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P 500. Our strategy lost
+            to buy and hold on days the model had never seen, and working out why is most of{" "}
+            <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at
             Smeal, where I replicated a published adverse-selection experiment with four AI agents as the sellers and
             revised the design over 20+ trials after faculty feedback. On my own I build small tools and put them online. There are six so far, from a market lookup to a poker helper,
             and they&apos;re all on the <TextLink href={`${PAGES.work.href}#tools`}>Work page</TextLink>.
           </p>
           <p>
             I also work as a senior student manager at a campus dining facility with about 250 staff. I direct 40+
-            employees per shift and build the schedules for 200+ weekly shifts from demand forecasts and cost analysis.
-            It&apos;s the most hands-on finance I&apos;ve done so far. I&apos;ve also mentored about 70 first-year students
+            employees per shift. I control labor spend across 200+ weekly shifts by building schedules from demand forecasts
+            and cost analysis. It&apos;s the most hands-on finance I&apos;ve done so far. I&apos;ve also mentored about 70 first-year students
             through LEAP and prepared tax returns as a Volunteer Income Tax Assistance (VITA) volunteer.
           </p>
         </Prose>
-      </Section>
-
-      {/* Interests: a short static list, the name in serif and a few words after it. The id is the section's old name. */}
-      <Section title="Interests" id="outside-class">
-        <ul className="rule-t">
-          {INTERESTS.map((item) => (
-            <li key={item.name} className="flex rule-b flex-col gap-x-4 gap-y-1 py-4 sm:flex-row sm:flex-wrap sm:items-baseline">
-              <span className="type-h3">{item.name}</span>
-              {item.detail && <span className="type-small text-muted-foreground">{item.detail}</span>}
-            </li>
-          ))}
-        </ul>
       </Section>
 
       {/* "Currently" reads NOW from @/lib/site, the same source as the footer's status line. */}
@@ -98,9 +86,20 @@ export default function Page() {
               value: <Line>{LOCATION}</Line>,
             },
             { label: "Open to", value: <Line>{NOW.openTo}</Line> },
-            { label: "Graduating", value: <Line>May 2028 (expected)</Line> },
           ]}
         />
+      </Section>
+
+      {/* Interests: a short static list, the name in serif and a few words after it. The id is the section's old name. */}
+      <Section title="Interests" id="outside-class">
+        <ul className="rule-t">
+          {INTERESTS.map((item) => (
+            <li key={item.name} className="flex rule-b flex-col gap-x-4 gap-y-1 py-4 sm:flex-row sm:flex-wrap sm:items-baseline">
+              <span className="type-h3">{item.name}</span>
+              {item.detail && <span className="type-small text-muted-foreground">{item.detail}</span>}
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section title="Contact" id="contact">

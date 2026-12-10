@@ -2,17 +2,19 @@ import { GridRows } from "@visx/grid";
 import { Line, LinePath } from "@visx/shape";
 import { scaleLinear } from "@visx/scale";
 
-import { validationRows } from "@/lib/sentiment";
+import raw from "@/data/sentiment.json";
+import { formatDate, validationRows } from "@/lib/sentiment";
 import { cn } from "@/lib/utils";
 
 import { LedgerPencil, type PencilRow } from "./ledger-pencil";
 
 /**
  * The Home hero's paper: the band under the name and the ledger is a sheet from an accountant's columnar pad with
- * a market line pencilled on it and a pencil note naming it. A server component: the sheet, the line and the note
- * are in the first paint, nothing measured, nothing moves. The one client piece is `LedgerPencil`
- * (./ledger-pencil.tsx), laid on the line's box: on hover, a touch drag or keyboard focus it pencils in the month
- * and what $1 had grown to; at rest it draws nothing.
+ * a market line pencilled on it, a pencil note naming it and three pencilled figures. A server component: the
+ * sheet, the line and the note are in the first paint, nothing measured, nothing moves. The one client piece is
+ * `LedgerPencil` (./ledger-pencil.tsx), laid on the line's box: it adds the pencilled figures (the 2020 low, the
+ * 2022 low and the end, computed from the rows; in the server HTML too), one hint line, and the reading: hover or
+ * tap a month, drag to measure a stretch, or use the keyboard.
  *
  * - A fixed band, not the rest of the first screen: 280px from 640px, 336px from 1024px (the pencilled line plus
  *   two body rows, which fade out). The hero reads as one composed block and "Make the call" starts near the fold.
@@ -32,14 +34,17 @@ import { LedgerPencil, type PencilRow } from "./ledger-pencil";
  *   measured. CSS only masks (the fades).
  * - The pencilled line is the S&P 500 (buy and hold, growth of $1) over the study's validation span, March 2019
  *   to December 2023, up to where the holdout in "Make the call" begins. Its low and high sit exactly on body
- *   rules. Graphite: `--muted-foreground` at low opacity, a thin round-ended stroke, no axes. Only the market; the
- *   strategy is never drawn here. A pencil note in the description column names it ("S&P 500, 2019 to 2023",
- *   `type-caption text-subtle`), written on the body rule nearest to where the line starts, the way an
- *   accountant pencils a description beside an entry. It sits outside the sheet's mask, so it keeps its contrast.
- * - Below 640px the hero does not render the paper (`hidden sm:block` in hero.tsx). Three money columns about 55px
- *   wide in a short strip read as a fragment of a grid, not a sheet, and a market line there would sit just above
- *   the Make the call chart (also the S&P 500) and read as a chart that failed to load. The ledger's double rule
- *   ends the hero instead, and the ledger alone carries the accounting cue on a phone.
+ *   rules. Graphite: `--muted-foreground` at 0.6 opacity, a 1.5px round-ended stroke, no axes, still well under
+ *   the hero's text in weight. Only the market; the strategy is never drawn here.
+ * - The first body row is the entry's description line: the pencil note on the left ("S&P 500, 2019 to 2023",
+ *   `type-caption text-subtle`) and, on the right, the end figure, as an accountant writes a description and its
+ *   amount on one line. The hint sits on the next rule, the line box's top, where the line never reaches on the
+ *   left. Notes sit outside the sheet's mask, so they keep their contrast.
+ * - Phones (below 640px) get a compact strip, not the sheet: the note row, a 3-row line box (84px), no header
+ *   band, no money columns (three columns about 55px wide read as a fragment of a grid), the end figure only and
+ *   "Tap to read it"; measuring is left to wider screens so it never fights the page's scroll. With the end
+ *   labelled, the strip reads as the run-up to Make the call's holdout chart rather than as a chart that failed
+ *   to load.
  * - In dark the same ink reads stronger on near-black, so the sheet is masked to about 60% (`light-dark()` in the
  *   mask stops; `color-scheme` flips with `<html data-theme>`).
  *
@@ -50,12 +55,14 @@ import { LedgerPencil, type PencilRow } from "./ledger-pencil";
 const PITCH = 28;
 /** Header band: two body lines. The head rule's centre sits on this y. */
 const HEAD = PITCH * 2;
-/** The pencilled line's box starts on the second body rule. */
+/** From 640px the pencilled line's box starts on the second body rule (111.5px); on a phone, on the second rule of the strip (55.5px). */
 const LINE_TOP = HEAD + PITCH * 2 - 0.5;
-/** The line's height: 4 rows from 640px, 6 from 1024px (the SVG's h-[112px] lg:h-[168px]). The band adds two rows under it. */
-const LINE_H = { sm: PITCH * 4, lg: PITCH * 6 } as const;
+/** The line's height: 3 rows on a phone, 4 from 640px, 6 from 1024px (h-[84px] sm:h-[112px] lg:h-[168px]). */
+const LINE_H = { lg: PITCH * 6 } as const;
 /** Body rules drawn: enough for the tallest band (they are clipped to the band). */
 const BODY_RULES = Array.from({ length: Math.ceil((LINE_TOP + LINE_H.lg + PITCH * 2 - HEAD) / PITCH) }, (_, i) => i + 1);
+/** The phone strip's rules: every 28px from the first (27.5px). */
+const STRIP_RULES = [0, 1, 2, 3, 4, 5];
 /** Longer than any band is wide or tall; each SVG clips its lines to its own box. */
 const FAR = 4000;
 
@@ -70,28 +77,11 @@ const LINE_PATH = (() => {
   return { rows, x: (r: (typeof rows)[number]) => round(x(r.year)), y: (r: (typeof rows)[number]) => round(y(r.buyHold)) };
 })();
 
-/**
- * The pencil note's baseline: the body rule nearest to where the line starts (above or below it) that the line
- * never comes within 5px of over the note's width (the first `share` of the band: about 150px of text on a 640px
- * or 1024px+ sheet). The note's box runs from 11px above its baseline to 3px under it.
- */
-function noteRule(height: number, share: number) {
-  const pts = LINE_PATH.rows
-    .filter((r) => LINE_PATH.x(r) <= share * 1000)
-    .map((r) => LINE_TOP + (LINE_PATH.y(r) / 100) * height);
-  const start = pts[0];
-  let best = Infinity;
-  for (let k = 1; k <= BODY_RULES.length; k++) {
-    const rule = HEAD + k * PITCH - 0.5;
-    const clear = pts.every((y) => y < rule - 11 - 5 || y > rule + 3 + 5);
-    if (clear && Math.abs(rule - start) < Math.abs(best - start)) best = rule;
-  }
-  return best;
-}
-const NOTE = { sm: noteRule(LINE_H.sm, 0.3), lg: noteRule(LINE_H.lg, 0.18) };
-
-/** The same rows for the client overlay, as [year, growth of $1] pairs (about 4KB). */
+/** The same rows for the client layer, as [year, growth of $1] pairs (about 4KB). */
 const PENCIL_ROWS: readonly PencilRow[] = LINE_PATH.rows.map((r) => [r.year, r.buyHold] as const);
+
+/** The month the growth of $1 starts from: the study's first day ("Mar 2019"), from the data file. */
+const SINCE = formatDate(new Date(`${raw.validation.period.split(" to ")[0]}T00:00:00Z`), "month");
 
 /** Mask alpha per theme: full in light, lower in dark. */
 const ink = (light: number, dark: number) => `light-dark(rgb(0 0 0 / ${light}), rgb(0 0 0 / ${dark}))`;
@@ -109,24 +99,22 @@ function VRule({ double = false, stroke, className }: { double?: boolean; stroke
 
 export function LedgerPaper({ className }: { className?: string }) {
   const rows = scaleLinear<number>({ domain: [0, 1], range: [HEAD - 0.5, HEAD + PITCH - 0.5] });
+  const strip = scaleLinear<number>({ domain: [0, 1], range: [PITCH - 0.5, PITCH * 2 - 0.5] });
+  const box = "absolute left-0 top-[55.5px] h-[84px] w-full sm:top-[111.5px] sm:h-[112px] lg:h-[168px]";
   return (
-    <div
-      data-print="hide"
-      className={cn("pointer-events-none relative h-[280px] lg:h-[336px]", className)}
-      style={{ ["--note-sm" as string]: `${NOTE.sm}px`, ["--note-lg" as string]: `${NOTE.lg}px` }}
-    >
+    <div data-print="hide" className={cn("pointer-events-none relative h-[168px] sm:h-[280px] lg:h-[336px]", className)}>
       <div
         aria-hidden
-        className="absolute inset-0"
+        className="absolute inset-0 [--fade:28px] sm:[--fade:56px]"
         style={{
-          // The sheet holds until two rows from the bottom, then fades out; in dark the whole sheet is fainter.
-          maskImage: `linear-gradient(in oklch to bottom, ${ink(1, 0.6)}, ${ink(1, 0.6)} calc(100% - ${PITCH * 2}px), transparent)`,
+          // The sheet holds until the last row or two, then fades out; in dark the whole sheet is fainter.
+          maskImage: `linear-gradient(in oklch to bottom, ${ink(1, 0.6)}, ${ink(1, 0.6)} calc(100% - var(--fade)), transparent)`,
         }}
       >
         {/* Head rule and body rows, full bleed. Open on the left (the description column has no outer rule), so
             they fade in there; on the right they end on the last money column's rule. */}
         <svg
-          className="absolute inset-0 size-full"
+          className="absolute inset-0 hidden size-full sm:block"
           style={{ maskImage: "linear-gradient(to right, transparent, #000 min(12rem, 30%))" }}
         >
           <GridRows
@@ -145,10 +133,24 @@ export function LedgerPaper({ className }: { className?: string }) {
             shapeRendering="crispEdges"
           />
         </svg>
+        {/* The phone strip: body rows only, fading in from the left. */}
+        <svg
+          className="absolute inset-0 size-full sm:hidden"
+          style={{ maskImage: "linear-gradient(to right, transparent, #000 30%)" }}
+        >
+          <GridRows
+            scale={strip}
+            tickValues={STRIP_RULES}
+            width={FAR}
+            stroke="var(--grid)"
+            strokeWidth={1}
+            shapeRendering="crispEdges"
+          />
+        </svg>
 
-        {/* The money columns. They rise into the header band, fading in from nothing just under the ledger. */}
+        {/* The money columns (from 640px). They rise into the header band, fading in from nothing just under the ledger. */}
         <div
-          className="site-grid absolute inset-0"
+          className="site-grid absolute inset-0 hidden sm:grid"
           style={{ maskImage: `linear-gradient(to bottom, transparent, #000 ${HEAD}px)` }}
         >
           {/* Same spans as the ledger from 1024px; full width below that. */}
@@ -166,20 +168,15 @@ export function LedgerPaper({ className }: { className?: string }) {
           </div>
         </div>
 
-        {/* The pencilled line: its low and high on body rules, starting on the second body rule. */}
-        <svg
-          viewBox="0 0 1000 100"
-          preserveAspectRatio="none"
-          className="absolute left-0 h-[112px] w-full overflow-visible lg:h-[168px]"
-          style={{ top: LINE_TOP }}
-        >
+        {/* The pencilled line: its low and high on body rules. */}
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className={cn(box, "overflow-visible")}>
           <LinePath
             data={LINE_PATH.rows}
             x={LINE_PATH.x}
             y={LINE_PATH.y}
             stroke="var(--muted-foreground)"
-            strokeOpacity={0.42}
-            strokeWidth={1.25}
+            strokeOpacity={0.6}
+            strokeWidth={1.5}
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
@@ -188,18 +185,16 @@ export function LedgerPaper({ className }: { className?: string }) {
         </svg>
       </div>
 
-      {/* The pencil note, its baseline on a body rule (the box's bottom sits 3px under the baseline). */}
-      <p aria-hidden className="absolute left-0 top-(--note-sm) -translate-y-[calc(100%-3px)] type-caption leading-none text-subtle lg:top-(--note-lg)">
+      {/* The pencil note, its baseline on the first body rule (the box's bottom sits 3px under the baseline). */}
+      <p
+        aria-hidden
+        className="absolute left-0 top-[27.5px] -translate-y-[calc(100%-3px)] type-caption leading-none text-subtle sm:top-[83.5px]"
+      >
         S&amp;P 500, 2019 to 2023
       </p>
 
-      {/* The one interactive layer: a pencil read-out on the line's own box (client; draws nothing at rest). */}
-      <LedgerPencil
-        rows={PENCIL_ROWS}
-        label="S&P 500, growth of $1, 2019 to 2023"
-        className="absolute left-0 h-[112px] w-full lg:h-[168px]"
-        style={{ top: LINE_TOP }}
-      />
+      {/* The pencilled figures, the hint and the reading, on the line's own box (client; figures in the server HTML). */}
+      <LedgerPencil rows={PENCIL_ROWS} label="S&P 500, growth of $1, 2019 to 2023" since={SINCE} className={box} />
     </div>
   );
 }

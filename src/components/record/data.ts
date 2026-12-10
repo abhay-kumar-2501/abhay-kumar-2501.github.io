@@ -18,9 +18,14 @@ const dates = (from: string, to: string) => formatRange(ym(from), ym(to));
 /** The organisation's own website (opens in a new tab). */
 export type Site = { url: string; name: string };
 
+/** The résumé's sections, as the Experience page's groups: Research, Jobs, Leadership and involvement. */
+export type Group = "research" | "jobs" | "involvement";
+
 export type Entry = {
   /** Element id: other pages link to /experience#<id>. Keep. */
   id: string;
+  /** The Experience section it is listed under, as on the résumé. */
+  group: Group;
   /** Lane label on the timeline. */
   short: string;
   from: string;
@@ -28,10 +33,7 @@ export type Entry = {
   to: string;
   /** A single event: drawn as a mark, not a bar. */
   point?: boolean;
-  /** Dated by year only: the months on the timeline are not on the record. */
-  approx?: boolean;
   dates: string;
-  category: string;
   org: string;
   role: string;
   /** One or two plain first-person sentences ("At X, I ..."), every fact from the résumé kept. */
@@ -42,14 +44,41 @@ export type Entry = {
   site?: Site;
 };
 
+/** Grouped as on the résumé, newest first within each group (by end date). The timeline sorts its own copy by start. */
 export const ENTRIES: readonly Entry[] = [
   {
+    id: "r-agents",
+    group: "research",
+    short: "Research assistant",
+    from: "2026-05",
+    to: "2026-08",
+    dates: dates("2026-05", "2026-08"),
+    org: "Smeal College of Business",
+    role: "Undergraduate Research Assistant",
+    summary:
+      "At Smeal, I replicated a published adverse-selection experiment in a Python pricing simulation, with four AI agents as the sellers. I implemented the pricing and market rules, then strengthened the design over 20+ trials, revising it after faculty feedback.",
+    link: { href: "/work/agents", label: "Read the case study" },
+    site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
+  },
+  {
+    id: "r-sentiment",
+    group: "research",
+    short: "Sentiment study",
+    from: "2026-01",
+    to: "2026-05",
+    dates: dates("2026-01", "2026-05"),
+    org: "Class project, Data Science for Finance",
+    role: "News Sentiment Analysis of S&P 500 Returns",
+    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts the next day's S&P 500 return. The model was an Elastic Net on 15 features, tuned with cross-validation that kept the days in order. On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold.`,
+    link: { href: "/work/sentiment", label: "Read the case study" },
+  },
+  {
     id: "r-dining",
+    group: "jobs",
     short: "Student manager, dining",
     from: "2024-10",
     to: "present",
     dates: dates("2024-10", "present"),
-    category: "Work, leadership",
     org: "Penn State Auxiliary and Business Services",
     role: "Senior Student Manager",
     summary:
@@ -60,26 +89,46 @@ export const ENTRIES: readonly Entry[] = [
     },
   },
   {
-    id: "r-thon",
-    short: "THON 2025",
-    from: "2024-10",
-    to: "2025-02",
-    dates: dates("2024-10", "2025-02"),
-    category: "Leadership, service",
-    org: "Penn State THON",
-    role: "Administrative Lead, Dancer Relations Committee",
-    summary:
-      "I tracked action items and deliverables for our 28-member committee, one of THON's many, which supported 700+ dancers.",
-    note: "THON 2025 raised $17.7M across the whole organization.",
-    site: { url: "https://thon.org/", name: "Penn State THON" },
+    id: "r-leap",
+    group: "involvement",
+    short: "LEAP mentor",
+    from: "2026-06",
+    to: "2026-08",
+    dates: dates("2026-06", "2026-08"),
+    org: "Learning Edge Academic Program (LEAP)",
+    role: "LEAP Mentor",
+    summary: "I mentored about 70 of 2,500 first-year students, leading weekly study groups with instructors and staff.",
+    site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program (LEAP)" },
+  },
+  {
+    id: "r-nmaa",
+    group: "involvement",
+    short: "Nittany Markets",
+    from: "2025-09",
+    to: "2026-05",
+    dates: dates("2025-09", "2026-05"),
+    org: "Nittany Markets Analysis Association",
+    role: "Active Member",
+    summary: "I presented market outlooks to 100+ members at general body meetings, covering macro and equity trends.",
+  },
+  {
+    id: "r-vita",
+    group: "involvement",
+    short: "VITA tax prep",
+    from: "2025-09",
+    to: "2026-05",
+    dates: dates("2025-09", "2026-05"),
+    org: "Penn State Volunteer Income Tax Assistance (VITA)",
+    role: "Volunteer",
+    summary: "I prepared federal and state tax returns for students and low-income residents, and assisted international filers.",
   },
   {
     id: "r-ctp",
+    group: "involvement",
     short: "Consultant training",
     from: "2025-01",
     to: "2025-04",
     dates: dates("2025-01", "2025-04"),
-    category: "Training",
     org: "Consultant Training Program, Smeal College of Business",
     role: "Student",
     summary:
@@ -87,98 +136,31 @@ export const ENTRIES: readonly Entry[] = [
   },
   {
     id: "r-hvc",
-    short: "Account associate",
+    group: "involvement",
+    short: "Student PR agency",
     from: "2025-01",
     to: "2025-04",
     dates: dates("2025-01", "2025-04"),
-    category: "Work",
     org: "Happy Valley Communications, Bellisario College of Communications",
     role: "Account Associate",
     summary:
-      "On a cross-functional team of five, I delivered client marketing research and campaign recommendations.",
+      "I joined Happy Valley Communications, a student-run public relations agency, as an account associate. On a team of five, I researched our client's market and recommended campaigns.",
   },
   {
-    id: "r-nmaa",
-    short: "Nittany Markets",
-    from: "2025-09",
-    to: "2026-05",
-    dates: dates("2025-09", "2026-05"),
-    category: "Club",
-    org: "Nittany Markets Analysis Association",
-    role: "Active Member",
-    summary: "I presented market outlooks to 100+ members at general body meetings, covering macro and equity trends.",
-  },
-  {
-    id: "r-vita",
-    short: "VITA tax prep",
-    from: "2025-09",
-    to: "2026-05",
-    dates: dates("2025-09", "2026-05"),
-    category: "Service",
-    org: "Penn State Volunteer Income Tax Assistance (VITA)",
-    role: "Volunteer",
-    summary: "I prepared federal and state tax returns for students and low-income residents, and assisted international filers.",
-  },
-  {
-    id: "r-sentiment",
-    short: "Sentiment study",
-    from: "2026-01",
-    to: "2026-05",
-    dates: dates("2026-01", "2026-05"),
-    category: "Research",
-    org: "Class project, Data Science for Finance",
-    role: "News Sentiment Analysis of S&P 500 Returns",
-    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts the next day's S&P 500 return. The model was an Elastic Net on 15 features, tuned with cross-validation that kept the days in order. On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold.`,
-    link: { href: "/work/sentiment", label: "Read the case study" },
-  },
-  {
-    id: "r-shipped",
-    short: "Six tools",
-    from: "2026-01",
-    to: "2026-12",
-    approx: true,
-    dates: "2026",
-    category: "Research",
-    org: "Independent projects",
-    role: "Six tools I built",
+    id: "r-thon",
+    group: "involvement",
+    short: "THON 2025",
+    from: "2024-10",
+    to: "2025-02",
+    dates: dates("2024-10", "2025-02"),
+    org: "Penn State THON",
+    role: "Administrative Lead, Dancer Relations Committee",
     summary:
-      "On my own I've built six tools, from a merger-savings check to an aircraft-systems simulator.",
-    link: { href: "/work#tools", label: "See the six tools" },
-  },
-  {
-    id: "r-agents",
-    short: "Research assistant",
-    from: "2026-05",
-    to: "2026-08",
-    dates: dates("2026-05", "2026-08"),
-    category: "Research",
-    org: "Smeal College of Business",
-    role: "Undergraduate Research Assistant",
-    summary:
-      "At Smeal, I replicated a published adverse-selection experiment in a Python pricing simulation, with four AI agents as the sellers. I implemented the pricing and market rules, then strengthened the design over 20+ trials, revising it after faculty feedback.",
-    link: { href: "/work/agents", label: "Read the case study" },
-    site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
-  },
-  {
-    id: "r-leap",
-    short: "LEAP mentor",
-    from: "2026-06",
-    to: "2026-08",
-    dates: dates("2026-06", "2026-08"),
-    category: "Leadership, service",
-    org: "Learning Edge Academic Program (LEAP)",
-    role: "LEAP Mentor",
-    summary: "I mentored about 70 of 2,500 first-year students, leading weekly study groups with instructors and staff.",
-    site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program (LEAP)" },
+      "I tracked action items and deliverables for our 28-member committee, one of THON's many, which supported 700+ dancers.",
+    note: "THON 2025 raised $17.7M across the whole organization.",
+    site: { url: "https://thon.org/", name: "Penn State THON" },
   },
 ];
-
-/** An entry's summary by id, so a fact repeated on another page (Work's "Other experience") reads the same. */
-export function entrySummary(id: string): string {
-  const s = ENTRIES.find((e) => e.id === id)?.summary;
-  if (!s) throw new Error(`No Experience entry with a summary: ${id}`);
-  return s;
-}
 
 /** The Home hero's credentials line under the intro: the honors in words, commas only (no "x2"). Same facts as HONORS. */
 export const CREDENTIALS = "Dean's List every semester so far, The President Walker Award, Campus Dining Leadership Award";

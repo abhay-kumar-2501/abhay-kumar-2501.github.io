@@ -1,4 +1,4 @@
-import { ExternalLink } from "@/components/content/links";
+import { ExternalLink, TextLink } from "@/components/content/links";
 import { ContactLinks } from "@/components/site/contact";
 import { TitleWithYear } from "@/components/content/rows";
 import { Section } from "@/components/content/section";
@@ -28,14 +28,14 @@ export function CaseStudies() {
 }
 
 /**
- * The six tools as a two-column text list from 768px: name and year, the one sentence from @/lib/tools, "Open site". The detail lines, load
- * notes and source links stay on Work.
+ * The top four tools (rank order from @/lib/tools) as a 2x2 text grid from 768px: name and year, the one sentence, "Open site". Under it a
+ * link to all six on Work. The detail lines, load notes and source links stay on Work.
  */
 export function Tools() {
   return (
     <Section title="Tools">
       <ul className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-2">
-        {TOOLS.map((tool) => {
+        {TOOLS.slice(0, 4).map((tool) => {
           return (
             <li key={tool.id} className="min-w-0 max-w-measure">
               <h3>
@@ -51,6 +51,9 @@ export function Tools() {
           );
         })}
       </ul>
+      <p className="mt-8 type-small">
+        <TextLink href="/work#tools">See all six tools</TextLink>
+      </p>
     </Section>
   );
 }

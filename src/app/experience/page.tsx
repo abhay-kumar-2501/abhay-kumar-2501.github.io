@@ -12,7 +12,7 @@ import { RecordTimeline } from "@/components/record/timeline";
 export const metadata = pageMetadata({
   title: pageTitle("Experience"),
   description:
-    "Education, work, research, clubs and volunteering from Abhay Kumar, a Penn State finance and economics student, in the order it happened.",
+    "Education, research, jobs and campus involvement from Abhay Kumar, a Penn State finance and economics student.",
   path: "/experience",
 });
 
@@ -21,7 +21,7 @@ export default function Page() {
     <>
       <PageHeader
         title="Experience"
-        lede="Education, work, research, clubs and volunteering since I started at Penn State in 2024."
+        lede="Education, research, jobs and campus involvement since I started at Penn State in 2024."
       >
         <div data-print="hide">
           <ResumeButton />
@@ -35,11 +35,20 @@ export default function Page() {
         <Education />
       </Section>
 
-      <Section id="time-h" title="Roles" className="scroll-mt-6">
-        <ExperienceList />
+      {/* Research keeps time-h, so old links to the roles land on the first group. */}
+      <Section id="time-h" title="Research" className="scroll-mt-6">
+        <ExperienceList group="research" />
       </Section>
 
-      <Section id="notes-h" title="Honors and skills" className="scroll-mt-6">
+      <Section id="jobs" title="Jobs" className="scroll-mt-6">
+        <ExperienceList group="jobs" />
+      </Section>
+
+      <Section id="involvement" title="Leadership and involvement" className="scroll-mt-6">
+        <ExperienceList group="involvement" />
+      </Section>
+
+      <Section id="notes-h" title="Skills" className="scroll-mt-6">
         <Notes />
       </Section>
 

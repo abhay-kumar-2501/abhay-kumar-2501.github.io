@@ -66,7 +66,7 @@ export default function Page() {
           <p>
             The Home page sits on faint accountant&apos;s columnar paper. The line penciled on it is the S&amp;P 500
             from March 2019 to December 2023, the sentiment study&apos;s validation period, which ends where the holdout
-            begins.
+            begins. You can read it month by month or measure any stretch.
           </p>
         </div>
       </Section>

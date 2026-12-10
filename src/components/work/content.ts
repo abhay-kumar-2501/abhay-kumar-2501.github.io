@@ -6,12 +6,10 @@
  *   Home); `detail` adds the strongest concrete fact (together at most three lines at the measure); `stack` and
  *   `note` share the meta line under it; `type` is the kind of tool, shown at the right.
  * - Tools are listed in the order of the ranking in .claude/redesign/answers/tool-ranking.md (the same order as @/lib/tools).
- * - Other experience: each row links to its Experience entry and reuses that entry's summary.
  */
 import { formatRange } from "@/lib/format";
 import { githubRepoUrl, SITE_URL } from "@/lib/site";
 import type { ToolId } from "@/lib/tools";
-import { entrySummary } from "@/components/record/data";
 
 export type CaseItem = {
   href: string;
@@ -102,15 +100,4 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     stack: ["3D", "simulation", "static site"],
     note: "Large 3D models can take a few seconds to load.",
   },
-];
-
-/** Rows that repeat an Experience entry: the sentence is that entry's summary, so the two pages say the same thing. */
-export type AlsoItem = { title: string; sentence: string; anchor: string };
-
-const also = (title: string, anchor: string): AlsoItem => ({ title, anchor, sentence: entrySummary(anchor) });
-
-export const ALSO_ITEMS: readonly AlsoItem[] = [
-  also("Happy Valley Communications", "r-hvc"),
-  also("Consultant Training Program", "r-ctp"),
-  also("Nittany Markets Analysis Association", "r-nmaa"),
 ];

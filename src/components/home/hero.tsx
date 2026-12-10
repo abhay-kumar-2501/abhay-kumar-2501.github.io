@@ -1,6 +1,6 @@
 import { GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 
-import { ExternalLink, Ledger, Portrait, TextLink } from "@/components/content";
+import { Ledger, Portrait, TextLink } from "@/components/content";
 import { CopyEmailButton, ResumeButton } from "@/components/site";
 import { CREDENTIALS } from "@/components/record/data";
 import { CASES, EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, NOW } from "@/lib/site";
@@ -8,11 +8,16 @@ import { LedgerPaper } from "./ledger-paper";
 
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
+const PROFILES = [
+  { href: LINKEDIN_URL, label: "LinkedIn", Icon: LinkedinLogo },
+  { href: GITHUB_URL, label: "GitHub", Icon: GithubLogo },
+] as const;
+
 /**
  * Home hero: everything a first-time reader needs without scrolling, then the paper.
  * - Columns 1 to 7: the name, two sentences (school, majors, class year; then the work, its two research phrases
  *   linked to their case studies), the credentials line (honors in words, small and muted), the résumé button and three text links
- *   (LinkedIn and GitHub with their monochrome marks before the word), on one row from 1280px. At 1024 to 1279px
+ *   (LinkedIn and GitHub with their monochrome marks before the word and no arrow, as in the footer), on one row from 1280px. At 1024 to 1279px
  *   the marks make the row wider than columns 1 to 7, so the links wrap under the button there.
  * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
  * - Without a photo (the default; PORTRAIT.src is null) it holds only the ledger: its strong top rule sits on the
@@ -20,9 +25,9 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
  *   together (the ledger's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the ledger follows under it.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
  *   phone) so the ledger stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, from 640px, `LedgerPaper`: a fixed band (280px, 336px from 1024px) of accountant's columnar
- *   paper with the S&P 500 pencilled on it and a pencil note naming it. Below 640px there is no paper: the
- *   ledger's double rule ends the hero (see ledger-paper.tsx).
+ * - Under it all, `LedgerPaper`: from 640px a fixed band (280px, 336px from 1024px) of accountant's columnar
+ *   paper with the S&P 500 pencilled on it, a pencil note naming it and three pencilled figures, which you can read
+ *   month by month or measure; on a phone a compact strip of the same line (see ledger-paper.tsx).
  */
 export function Hero() {
   return (
@@ -54,15 +59,14 @@ export function Hero() {
             <ResumeButton className="w-full sm:w-auto" />
             <p className="flex flex-wrap gap-x-6 type-small [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
               <TextLink href="/work">See my work</TextLink>
-              {/* Monochrome marks before the word (currentColor, 16px, 4px gap), the same pattern as the footer. */}
-              <ExternalLink href={LINKEDIN_URL}>
-                <LinkedinLogo aria-hidden size={16} className="mr-1 shrink-0" />
-                LinkedIn
-              </ExternalLink>
-              <ExternalLink href={GITHUB_URL}>
-                <GithubLogo aria-hidden size={16} className="mr-1 shrink-0" />
-                GitHub
-              </ExternalLink>
+              {/* Monochrome marks before the word, no arrow (currentColor, 16px, 6px gap), as in the footer. */}
+              {PROFILES.map(({ href, label, Icon }) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="link gap-1.5 rounded-[2px]">
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  {label}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ))}
             </p>
           </div>
         </div>
@@ -106,7 +110,7 @@ export function Hero() {
         </div>
       </header>
 
-      <LedgerPaper className="hidden sm:block" />
+      <LedgerPaper className="mt-8 sm:mt-0" />
     </div>
   );
 }
