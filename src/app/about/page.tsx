@@ -1,11 +1,10 @@
 import { type ReactNode } from "react";
 
 import { DefinitionList, ExternalLink, PageHeader, Prose, Section, TextLink } from "@/components/content";
-import { CopyEmailButton } from "@/components/site/copy-email";
+import { ContactLinks } from "@/components/site/contact";
 import { NextPage } from "@/components/site/page-end";
-import { ResumeLink } from "@/components/site/resume";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { CASES, EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, NOW, PAGES, formatMetaDate } from "@/lib/site";
+import { CASES, LOCATION, NOW, PAGES, formatMetaDate } from "@/lib/site";
 import { toolById } from "@/lib/tools";
 
 export const metadata = pageMetadata({
@@ -20,6 +19,21 @@ function Line({ children }: { children: ReactNode }) {
 }
 
 const FLIGHT_DECK = toolById("flight-deck");
+
+/** Interests, as on the résumé (Aviation, The Weeknd, Chipotle, Soccer), each with at most a few plain words. */
+const INTERESTS: readonly { name: string; detail?: ReactNode }[] = [
+  { name: "The Weeknd", detail: "Open Hearts, Secrets, Less Than Zero, Scared To Live and Montreal" },
+  { name: "Real Madrid", detail: "I also play center midfield, for fun" },
+  {
+    name: "Aviation",
+    detail: FLIGHT_DECK && (
+      <>
+        I built <ExternalLink href={FLIGHT_DECK.open}>Flight Deck</ExternalLink> to learn how aircraft systems work
+      </>
+    ),
+  },
+  { name: "Chipotle" },
+];
 
 export default function Page() {
   return (
@@ -50,40 +64,16 @@ export default function Page() {
         </Prose>
       </Section>
 
-      <Section title="Outside class" id="outside-class">
-        <DefinitionList
-          className="gap-y-8"
-          items={[
-            {
-              label: "Aviation",
-              value: (
-                <>
-                  <Line>I wanted to understand how aircraft systems work, so I built Flight Deck, a simulator of them.</Line>
-                  {FLIGHT_DECK && (
-                    <p className="mt-2 type-small">
-                      <ExternalLink href={FLIGHT_DECK.open}>
-                        Open site<span className="sr-only">: {FLIGHT_DECK.name}</span>
-                      </ExternalLink>
-                    </p>
-                  )}
-                </>
-              ),
-            },
-            {
-              label: "Soccer",
-              value: <Line>I play center midfield for fun and follow Real Madrid.</Line>,
-            },
-            {
-              label: "The Weeknd",
-              value: (
-                <Line>
-                  A few songs I keep going back to: Open Hearts, Secrets, Less Than Zero, Scared To Live and
-                  Montreal.
-                </Line>
-              ),
-            },
-          ]}
-        />
+      {/* Interests: a short static list, the name in serif and a few words after it. The id is the section's old name. */}
+      <Section title="Interests" id="outside-class">
+        <ul className="rule-t">
+          {INTERESTS.map((item) => (
+            <li key={item.name} className="flex rule-b flex-col gap-x-4 gap-y-1 py-4 sm:flex-row sm:flex-wrap sm:items-baseline">
+              <span className="type-h3">{item.name}</span>
+              {item.detail && <span className="type-small text-muted-foreground">{item.detail}</span>}
+            </li>
+          ))}
+        </ul>
       </Section>
 
       {/* "Currently" reads NOW from @/lib/site, the same source as the footer's status line. */}
@@ -115,17 +105,7 @@ export default function Page() {
 
       <Section title="Contact" id="contact">
         <p className="max-w-measure">Email is the best way to reach me.</p>
-        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <a href={EMAIL_HREF} className="link min-w-0 rounded-[2px] type-h3 break-all">
-            {EMAIL}
-          </a>
-          <CopyEmailButton />
-        </div>
-        <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
-          <ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>
-          <ExternalLink href={GITHUB_URL}>GitHub</ExternalLink>
-          <ResumeLink />
-        </div>
+        <ContactLinks />
       </Section>
 
       <NextPage href={PAGES.colophon.href} title={PAGES.colophon.title} />

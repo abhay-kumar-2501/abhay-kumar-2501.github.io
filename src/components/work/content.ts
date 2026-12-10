@@ -1,6 +1,7 @@
 /**
  * Copy for the Work page.
- * - Case rows: title, one summary (action first) and one role-and-dates line per case, shared with Home.
+ * - Case rows (the research, shared with Home), set like a citation: title, a byline (authors or role, setting,
+ *   dates), one summary (action first), the methods line and the link to the case study.
  * - Tools: the one-sentence description and the "Open site" URL come from the registry in @/lib/tools (shared with
  *   Home); `detail` adds the strongest concrete fact (together at most three lines at the measure); `stack` and
  *   `note` share the meta line under it; `type` is the kind of tool, shown at the right.
@@ -16,8 +17,8 @@ export type CaseItem = {
   href: string;
   title: string;
   summary: string;
-  /** Role and dates, one string used on both Home and Work (design audit P2-8). */
-  when: string;
+  /** Citation-style byline: authors (or his role), the setting and the dates. One string used on Home and Work. */
+  byline: string;
   meta: readonly string[];
 };
 
@@ -27,7 +28,7 @@ export const CASE_ITEMS: readonly CaseItem[] = [
     title: "Reading the News",
     summary:
       "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500. On 522 unseen trading days our Elastic Net strategy returned −12.95% against +47.09% for buy and hold. The case study explains why.",
-    when: `Class project, ${formatRange("Jan 2026", "May 2026")}`,
+    byline: `Abhay Kumar and Mohammed Almasbah. Class project, Data Science for Finance, ${formatRange("Jan 2026", "May 2026")}.`,
     meta: ["Python", "Elastic Net", "holdout testing"],
   },
   {
@@ -35,7 +36,7 @@ export const CASE_ITEMS: readonly CaseItem[] = [
     title: "Agents at Market",
     summary:
       "I replicated a published adverse-selection experiment in a Python pricing simulation, with four AI agents as the sellers, then revised the design over 20+ trials after faculty feedback.",
-    when: `Research assistant, Smeal, ${formatRange("May 2026", "Aug 2026")}`,
+    byline: `Abhay Kumar, undergraduate research assistant. Smeal College of Business, ${formatRange("May 2026", "Aug 2026")}.`,
     meta: ["Python", "agent simulation", "experimental economics"],
   },
 ];

@@ -19,10 +19,11 @@ export default function Page() {
     <>
       <PageHeader
         title="Work"
-        lede="Two case studies, six tools I built and other experience outside class."
+        lede="Two research projects written up as case studies, six tools I built and other experience outside class."
       />
 
-      <Section id="case-studies" title="Case studies" className="scroll-mt-6">
+      {/* The id is the section's old name, kept for old links. */}
+      <Section id="case-studies" title="Research" className="scroll-mt-6">
         <CaseList />
       </Section>
 

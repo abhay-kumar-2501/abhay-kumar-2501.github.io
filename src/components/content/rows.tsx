@@ -15,7 +15,29 @@ export function RowList({ children, className }: { children: ReactNode; classNam
 }
 
 /**
- * One row: a reading column (title, text, actions) and, from 1024px, a facts column on the right. Title is h4 size
+ * A list title with its year just after it, small and muted on the same baseline ("Tie-Out 2026"): the tools on
+ * Home and Work. Goes inside the heading, so a screen reader hears the name, then the year.
+ * `<h3><TitleWithYear title="Tie-Out" year={2026} /></h3>`
+ */
+export function TitleWithYear({ title, year }: { title: ReactNode; year: number }) {
+  return (
+    <>
+      {title}
+      <span className="ml-3 type-small font-normal text-muted-foreground tabular">{year}</span>
+    </>
+  );
+}
+
+/**
+ * A citation-style byline under a row's title: who did it, in what setting and when ("Abhay Kumar and
+ * Mohammed Almasbah. Class project, Data Science for Finance, Jan to May 2026."), small and muted, ranges unbroken.
+ */
+function Byline({ children }: { children: ReactNode }) {
+  return <p className="mt-1 max-w-measure type-small text-muted-foreground">{keepRangesTogether(children)}</p>;
+}
+
+/**
+ * One row:a reading column (title, text, actions) and, from 1024px, a facts column on the right. Title is h4 size
  * (never h2). Optional pieces:
  * - `end`: the first line of the facts column (columns 8 to 12 at 1024px, 9 to 12 from 1280px, the same columns as
  *   the Home ledger, so on Home the rows' facts line up under it): role and dates, or the kind of tool, in ink (meta under it stays muted). Ranges never
@@ -26,6 +48,7 @@ export function RowList({ children, className }: { children: ReactNode; classNam
  * - `href`: makes the title an internal link and adds an explicit text link to it at the head of the actions,
  *   labelled `hrefLabel` (default "Read the case study": `href` rows are the case studies). The title link stays,
  *   so the whole heading is a target too.
+ * - `byline`: a citation-style line under the title (who, where, when), on every width: the case studies.
  * - `aside`: left column (columns 1 to 3 on desktop): a date line or a category. With `line` the holdout rule
  *   separates aside and body. `id`: anchor for the row (other pages link to it).
  * The reading column spans columns 1 to 7 (its text keeps the prose measure); with `aside`, columns 5 to 7.
@@ -37,6 +60,7 @@ export function Row({
   href,
   hrefLabel = "Read the case study",
   aside,
+  byline,
   end,
   meta,
   actions,
@@ -51,6 +75,7 @@ export function Row({
   /** Label of the explicit link added for `href`. */
   hrefLabel?: string;
   aside?: ReactNode;
+  byline?: string;
   end?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
@@ -95,6 +120,7 @@ export function Row({
             title
           )}
         </H>
+        {byline && <Byline>{byline}</Byline>}
         {end && <div className="mt-1 type-small text-muted-foreground lg:hidden">{endNode}</div>}
         {children && <div className="mt-2 max-w-measure [&>*+*]:mt-2">{children}</div>}
         {meta && <div className={cn("mt-3 type-small text-muted-foreground", metaInFacts && "lg:hidden")}>{meta}</div>}

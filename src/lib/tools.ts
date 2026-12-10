@@ -16,6 +16,11 @@ export type Tool = {
    * name ("It maps ..."). At most one number, with its status.
    */
   sentence: string;
+  /**
+   * The year it was built, shown beside the name. Not on the résumé: the year its GitHub repository was created
+   * (all six between Nov 18 and Dec 1, 2026; MERIDIAN from its private source repo).
+   */
+  year: number;
 };
 
 /**
@@ -26,6 +31,7 @@ export const TOOLS: readonly Tool[] = [
   {
     id: "tie-out",
     name: "Tie-Out",
+    year: 2026,
     open: "https://tie-out.streamlit.app/",
     sentence:
       "On a demo merger, Tie-Out traces the purchasing savings to source rows and finds that $6M to $13M of a $32M quick estimate holds up.",
@@ -33,12 +39,14 @@ export const TOOLS: readonly Tool[] = [
   {
     id: "lookthrough",
     name: "Lookthrough",
+    year: 2026,
     open: "https://abhay-kumar.com/lookthrough/",
     sentence: "Pick a retirement fund and Lookthrough shows, in dollars, how much of it rides on AI data centers.",
   },
   {
     id: "veritas",
     name: "VERITAS",
+    year: 2026,
     open: "https://veritas-sec.streamlit.app/",
     sentence:
       "It reads a company's SEC filings and gives a score from 0 to 100 for how well what management says matches the company's own numbers.",
@@ -46,6 +54,7 @@ export const TOOLS: readonly Tool[] = [
   {
     id: "meridian",
     name: "MERIDIAN",
+    year: 2026,
     open: "https://abhay-kumar.com/meridian-site/",
     sentence:
       "It maps 970 types of business county by county, showing how many there are, what one takes in and the best towns to buy one.",
@@ -53,6 +62,7 @@ export const TOOLS: readonly Tool[] = [
   {
     id: "riverbank",
     name: "Riverbank",
+    year: 2026,
     open: "https://riverbank-ashen.vercel.app/",
     sentence:
       "Built for home games of Texas Hold'em, it shows your chance to win and whether to fold, call or raise.",
@@ -60,6 +70,7 @@ export const TOOLS: readonly Tool[] = [
   {
     id: "flight-deck",
     name: "Flight Deck",
+    year: 2026,
     open: "https://abhay-kumar.com/flight-deck/",
     sentence:
       "It simulates the electrical, hydraulic, fuel and engine systems of six aircraft, with checkrides.",

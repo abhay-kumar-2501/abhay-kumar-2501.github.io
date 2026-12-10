@@ -10,5 +10,5 @@ export { ExternalLink, TextLink } from "./links";
 export { PageHeader } from "./page-header";
 export { Portrait } from "./portrait";
 export { MetaLine, Prose, PullLine, keepRangesTogether } from "./prose";
-export { Row, RowList } from "./rows";
+export { Row, RowList, TitleWithYear } from "./rows";
 export { Section } from "./section";

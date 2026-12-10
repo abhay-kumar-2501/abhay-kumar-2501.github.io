@@ -38,7 +38,7 @@ export function TextLink({
 
 /**
  * External link: opens a new tab, gets the 14px ArrowUpRight mark and a visually hidden "(opens in a new tab)",
- * and rel="noopener noreferrer". No brand marks: the word alone carries the link.
+ * and rel="noopener noreferrer". The word carries the link; the only marks before it are the LinkedIn and GitHub logos (hero, ContactLinks).
  * `<ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>`
  */
 export function ExternalLink({
