@@ -292,7 +292,7 @@ function ExplorerFigure() {
   const splitMsg = atStudy
     ? "This is where the study drew the line: validation on the left, the unseen holdout on the right."
     : div < SPLIT
-      ? `You moved the line into the validation years. ${when(div) === "Dec 2023" ? "Dec 2023 is" : `Everything from ${when(div)} to Dec 2023 is`} now right of the line, with the holdout. We tuned the model on those years, so in the study they were not unseen.`
+      ? `You moved the line into the validation years. ${when(div) === "Dec 2023" ? "Dec 2023 is" : `Everything from ${when(div)} to Dec 2023 is`} now right of the line, with the holdout. We saw those years while tuning, so in the study they were not unseen.`
       : `You moved the line into the holdout. ${when(div) === "Jan 2024" ? "Jan 2024 is" : `Jan 2024 to ${when(div)} is`} now left of the line, with validation, although in the study the model never saw those days.`;
 
   const setDivSnap = (v: number) => {
