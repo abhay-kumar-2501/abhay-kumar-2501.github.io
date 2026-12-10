@@ -126,7 +126,7 @@ const STEPS: Step[] = [
     id: "holdout",
     short: "Holdout",
     title: "The holdout begins in Jan 2024, and at first the model keeps up",
-    body: `522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, then briefly runs ahead in July, and its rolling 60-day hit rate (how often it called the direction right) touches about ${formatPercent(ACCURACY_STATS.peak, 0, { plus: false })}.`,
+    body: `522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, then briefly runs ahead in July, and its 60-day hit rate (the share of the last 60 days on which it predicted the direction correctly) reaches about ${formatPercent(ACCURACY_STATS.peak, 0, { plus: false })}.`,
     panels: [holdoutGrowth(), accuracyPanel],
     end: midYearEnd,
     duration: 3.5,

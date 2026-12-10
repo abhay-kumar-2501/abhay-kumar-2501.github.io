@@ -99,7 +99,7 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "riverbank",
     type: "Poker odds tool",
-    detail: "Its odds come from 30,000 simulated deals, within 0.6 points at a 95% margin. A second layer, trained on simulated decisions, was checked against 10,000 decisions from recorded games.",
+    detail: "Its odds come from 30,000 simulated deals, within 0.6 points at a 95% margin. A learned layer, trained on simulated decisions, was checked against 10,000 decisions from recorded games.",
     stack: ["TypeScript", "Next.js", "Monte Carlo", "Bayesian ranges"],
     source: githubRepoUrl("riverbank"),
   },

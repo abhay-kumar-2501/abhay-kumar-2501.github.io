@@ -513,13 +513,13 @@ export function GuessChart({
           className={cn("absolute -translate-x-full pr-2 leading-none whitespace-nowrap text-muted-foreground", HALO)}
           style={{ left: px(cutX), top: 6 }}
         >
-          So far
+          Seen by the model
         </span>
         <span
           className={cn("absolute pl-2 leading-none whitespace-nowrap text-muted-foreground", HALO)}
           style={{ left: px(cutX), top: 6 }}
         >
-          Your call
+          Your guess
         </span>
       </div>
 
