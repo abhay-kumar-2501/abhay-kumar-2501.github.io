@@ -158,9 +158,9 @@ if (history.at(-1).toFixed(2) !== "12.84") fail(`history's highest is $${history
     if (c.high < Math.max(c.open, c.close) || c.low > Math.min(c.open, c.close)) fail(`${where}: the wicks miss the body`);
     if (c.path[0] !== c.open || c.path.at(-1) !== c.close || c.high !== Math.max(...c.path) || c.low !== Math.min(...c.path))
       fail(`${where}: high, low, open and close do not come from its score lines`);
-    const [, a, b] = /: \D+ (\d+), \D+ (\d+)\./.exec(c.label) ?? [];
+    const [, homeTeam, a, , b] = /: (\D+) (\d+), (\D+) (\d+)\./.exec(c.label) ?? [];
     const gd = c.close - c.open + c.dropped;
-    if (a === undefined || Math.abs(gd) !== Math.abs(a - b)) fail(`${where}: the goal difference does not match the score`);
+    if (a === undefined || gd !== (homeTeam === "Real Madrid" ? a - b : b - a)) fail(`${where}: the goal difference does not match the score`);
     gds.push(gd);
     if (i >= 10 && c.dropped !== gds[i - 10]) fail(`${where}: drops ${c.dropped}, not the match 10 back`);
     if (i >= 10 && c.open !== gds.slice(i - 10, i).reduce((x, v) => x + v, 0)) fail(`${where}: the form is not the last 10 matches`);

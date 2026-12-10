@@ -12,6 +12,14 @@ export type CandleDatum = {
 /**
  * The background candles' cycle: Real Madrid's La Liga matches since 2012-13, oldest first, one candle per match
  * priced in their form, the goal difference over their last 10 league matches, rolling across seasons
- * (scripts/fetch-madrid.mjs, run before every build; the hourly scheduled deploy keeps it fresh).
+ * (scripts/fetch-madrid.mjs, run before every build; the hourly scheduled deploy rebuilds with whatever openfootball has
+ * published by then). Only the fields the client draws are exported: the labels and `dropped` stay in the JSON for the
+ * build-time checks (scripts/check-montecarlo.mjs).
  */
-export const MATCH_CANDLES: readonly CandleDatum[] = data.candles;
+export const MATCH_CANDLES: readonly CandleDatum[] = data.candles.map(({ open, high, low, close, path }) => ({
+  open,
+  high,
+  low,
+  close,
+  path,
+}));

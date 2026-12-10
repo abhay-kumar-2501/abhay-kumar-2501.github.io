@@ -107,8 +107,8 @@ export default function Page() {
         lede="Can the tone of daily news predict the next day's S&P 500 return?"
       >
         <MutedParagraph>
-          The model looked skilled on the 2019 to 2023 data we tuned it on, then lost to the index on days it had never seen. The main thing I
-          learned is to trust results on unseen days over results on data used for tuning.
+          The model looked skilled in the 2019 to 2023 validation period, then lost to the index on days it had never seen. The main thing I
+          learned is to trust the holdout over the validation run.
         </MutedParagraph>
         <DefinitionList
           className="mt-8"
@@ -183,7 +183,7 @@ export default function Page() {
         <Prose>
           <p>
             Fig.&nbsp;1 walks through the result in order. This version lets you read the value on any date and move the
-            line that splits the period we tuned the model on from the period after it. The stored data covers the
+            line that splits the period we judged the model on from the period after it. The stored data covers the
             validation and holdout windows only; the 2000 to 2019 training years aren&apos;t in it, so they aren&apos;t
             drawn.
             <FootnoteRef n={4} note={note(4)} />

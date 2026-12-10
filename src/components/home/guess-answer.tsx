@@ -8,7 +8,7 @@ export function NoScriptAnswer({ end }: { end: HoldoutEnd }) {
   return (
     <p className="max-w-measure">
       Our strategy finished <b className="text-data-negative tabular">{formatPercent(end.strategy)}</b>, against{" "}
-      {formatPercent(end.buyHold)} for buy and hold. It had done well on the 2019 to 2023 data we tuned it on, but not on days it
+      {formatPercent(end.buyHold)} for buy and hold. It had looked good in the 2019 to 2023 validation period, but not on days it
       had never seen.{" "}
       <Link href={GUESS.link.href} className="link rounded-[2px] type-small whitespace-nowrap">
         {GUESS.link.label}

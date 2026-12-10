@@ -23,7 +23,7 @@ export function BackgroundCandles() {
           <ExternalLink href="https://github.com/openfootball/football.json">
             openfootball
           </ExternalLink>
-          , updated every hour.
+          .
         </p>
       </details>
       <BackgroundCandlesLayer items={MATCH_CANDLES} />

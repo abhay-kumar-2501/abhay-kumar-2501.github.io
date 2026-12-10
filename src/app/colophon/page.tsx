@@ -74,7 +74,7 @@ export default function Page() {
             The candles in the Contact section are Real Madrid&apos;s league matches since 2012, one per match, priced in
             their goal difference over the last 10 matches. The scores come from{" "}
             <ExternalLink href="https://github.com/openfootball/football.json">openfootball</ExternalLink>, which is
-            in the public domain; the site rebuilds every hour to pick up new results.
+            in the public domain. The site rebuilds every hour, but a match appears only once openfootball has published it.
           </p>
         </div>
       </Section>

@@ -281,7 +281,7 @@ export function StrategyGuessClient({ rows, end }: { rows: readonly HoldoutRow[]
                       {divergence ? ` Your line moved more than 10 points away from our strategy's line in ${divergence}.` : divergence === "" ? " Your line stayed within 10 points of our strategy's line the whole way." : ""}
                     </p>
                   )}
-                  <p className="mt-2">It had done well on the 2019 to 2023 data we tuned it on, but not on days it had never seen.</p>
+                  <p className="mt-2">It had looked good in the 2019 to 2023 validation period, but not on days it had never seen.</p>
                   <p className="mt-3 type-small">
                     <Link href={GUESS.link.href} className="link rounded-[2px]">
                       {GUESS.link.label}

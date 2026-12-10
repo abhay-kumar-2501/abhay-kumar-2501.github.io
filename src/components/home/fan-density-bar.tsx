@@ -67,6 +67,10 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
   const gradientId = useId();
   const [band, setBand] = useState<number | null>(null);
   const [kept, setKept] = useState(false);
+  /** The visitor's own inputs; the spoken value text changes only with one (a landing every 20s must not re-announce). */
+  const [inputs, setInputs] = useState(0);
+  /** Room for the tooltip between the bar and the left edge of the viewport (8px margin each side). */
+  const [room, setRoom] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
   // The server and the first client render count the seeded pool; after hydration, the live store.
@@ -118,10 +122,12 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
       if (e.pointerType !== "mouse") setBand(null);
       return;
     }
+    setInputs((n) => n + 1);
     setBand(b);
     setKept(true);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    setInputs((n) => n + 1);
     const from = band ?? bisectRight(EDGES, 4);
     const next: Record<string, number> = { ArrowUp: from + 1, ArrowDown: from - 1, ArrowRight: from + 1, ArrowLeft: from - 1, Home: 0, End: BANDS - 1 };
     if (e.key in next) setBand(clamp(next[e.key], 0, BANDS - 1));
@@ -133,6 +139,17 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
   };
 
   const reading = band === null ? "" : describe(band, bands[band], total);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read only on an input, never on a landing
+  const spoken = useMemo(() => reading || `Use the arrow keys to read a band.`, [band, inputs]);
+
+  // The tooltip sits left of the bar: wrap it inside the room there, so it never leaves the viewport.
+  useEffect(() => {
+    if (band === null || !root.current) return;
+    const fit = () => setRoom(Math.max(96, root.current!.getBoundingClientRect().left - 16));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [band]);
   // Stops from the top of the bar (high values) down.
   const stops = fine
     .map((n, f) => ({ offset: 1 - (f + 0.5) / FINE, opacity: (0.85 * n) / max }))
@@ -151,7 +168,7 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
         aria-valuemin={0}
         aria-valuemax={BANDS - 1}
         aria-valuenow={band ?? undefined}
-        aria-valuetext={reading || `${count(total)} runs so far. Use the arrow keys to read a band.`}
+        aria-valuetext={spoken}
         className="absolute inset-y-0 right-0 w-full cursor-default touch-pan-y"
         onPointerMove={onMove}
         onPointerLeave={onLeave}
@@ -174,7 +191,7 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
             ))}
           </LinearGradient>
           <Bar x={0} y={0} width={1} height={VH} fill={`url(#${gradientId})`} />
-          <Bar x={0} y={0} width={1} height={VH} fill="none" stroke="var(--border)" strokeWidth={1} />
+          <Bar x={0} y={0} width={1} height={VH} fill="none" stroke="var(--border-strong)" strokeWidth={1} />
           {band !== null && (
             <Bar x={0} y={bandTop} width={1} height={bandBottom - bandTop} fill="none" stroke="var(--foreground)" strokeWidth={1} />
           )}
@@ -186,7 +203,7 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
           "pointer-events-none absolute right-[calc(100%+8px)] w-max max-w-[22rem] -translate-y-1/2 rounded-lg border border-border bg-raised px-2 py-1 type-caption text-foreground tabular shadow-float transition-opacity",
           band === null ? "opacity-0 duration-100" : "opacity-100 duration-150",
         )}
-        style={{ top: `${centre}%` }}
+        style={{ top: `${centre}%`, maxWidth: room === null ? undefined : Math.min(room, 352) }}
       >
         {reading}
       </p>

@@ -58,12 +58,17 @@ async function build() {
   const now = new Date().getUTCFullYear();
   const matches = [];
   let seasons = 0;
+  const missing = [];
   for (let y = FIRST; y <= now; y++) {
     const s = await season(y);
     if (!s) {
       if (y === FIRST) throw new Error(`no file for ${FIRST}`);
+      // Only the newest season may be missing (the next one, not published yet). A gap in the middle would make the
+      // rolling form run across it, so it counts as a failed fetch and the committed snapshot stays.
+      missing.push(y);
       continue;
     }
+    if (missing.length) throw new Error(`season ${missing[0]} is missing but ${y} exists (a gap in the series)`);
     const played = s.matches
       .filter((m) => (RM.test(m.team1) || RM.test(m.team2)) && Array.isArray(m.score?.ft))
       .sort((a, b) => `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`));

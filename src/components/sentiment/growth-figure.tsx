@@ -106,7 +106,7 @@ type Step = {
 const STEPS: Step[] = [
   {
     id: "validation",
-    short: "Validation",
+    short: "Validate",
     title: "Validation, 2019 to 2023: it gained in the COVID rebound and looked like skill",
     body: `The strategy fell with the market in the 2020 crash, bounced back much faster, then lost that lead from late 2021. It averaged ${formatPercent(VALIDATION_STATS.strategy_ann, 2, { plus: false })} a year (Sharpe ${VALIDATION_STATS.strategy_sharpe.toFixed(2)}, return per unit of risk) against ${formatPercent(VALIDATION_STATS.bh_ann, 2, { plus: false })} (${VALIDATION_STATS.bh_sharpe.toFixed(2)}) for buy and hold.`,
     panels: [

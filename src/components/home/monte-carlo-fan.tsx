@@ -33,7 +33,7 @@ export function MonteCarloFan({ className }: { className?: string }) {
       />
       <figcaption className="mt-1 flex items-start gap-x-4 type-caption text-subtle">
         <span className="min-w-0 flex-1">
-          The latest 600 of more than 10,000 runs of $1 in U.S. stocks for 20 years, built from historical years since 1871.{" "}
+          The latest 600 of at least 10,000 runs of $1 in U.S. stocks for 20 years, built from historical years since 1871.{" "}
           <TextLink href="#fan" className="whitespace-nowrap">
             How this chart works
           </TextLink>{" "}

@@ -77,7 +77,7 @@ export function FanSection() {
           with dividends reinvested and inflation taken out.
         </p>
         <p>
-          I build each run from history. There are {HISTORY.years} calendar years of returns from 1871 to 2026. A run
+          I build each run from history. There are {HISTORY.years} calendar years of returns from 1871 to 2025. A run
           picks 20 of them at random, puts them in a row and follows $1 through them. The same year can be picked more
           than once. The page starts with 10,000 runs and adds one every 20 seconds. The chart draws the latest 600, and
           the bar at its right edge counts where every run so far ended.

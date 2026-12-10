@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { clamp } from "es-toolkit";
 
@@ -42,6 +42,8 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
   const [highlight, setHighlight] = useState<number | null>(null);
   const [follow, setFollow] = useState<number | null>(null);
   const [touched, setTouched] = useState(false);
+  /** Counts the visitor's own inputs: the slider's spoken value text changes only with one, never on a landing. */
+  const [inputs, setInputs] = useState(0);
   const [median20, setMedian20] = useState<number | null>(null);
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
@@ -77,6 +79,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     const p = pointAt(e);
     if (!p) return null;
     setTouched(true);
+    setInputs((n) => n + 1);
     setYear(p.year);
     setHighlight(p.id);
     return p;
@@ -143,6 +146,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     if (handled) {
       e.preventDefault();
       setTouched(true);
+      setInputs((n) => n + 1);
     }
   };
 
@@ -162,6 +166,11 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     return text;
   })();
 
+  // Screen readers re-announce a focused slider's value text whenever it changes, so the spoken reading is frozen
+  // between inputs (a landing every 20s changes the live one). The visible reading stays live.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `reading` is deliberately read only on an input
+  const spoken = useMemo(() => reading, [year, shown, inputs]);
+
   return (
     <div>
       <FanPlot
@@ -173,8 +182,8 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
         aria-label="Year"
         aria-valuemin={0}
         aria-valuemax={RUN_YEARS}
-        aria-valuenow={year ?? RUN_YEARS}
-        aria-valuetext={reading ?? "No year read. Use the arrow keys to read a year."}
+        aria-valuenow={year ?? undefined}
+        aria-valuetext={spoken ?? "No year read. Left and Right read a year, Up and Down step through the runs, Enter follows a run."}
         onKeyDown={onKeyDown}
         onFocus={(e) => {
           if (e.currentTarget.matches(":focus-visible") && year === null) setYear(RUN_YEARS);
