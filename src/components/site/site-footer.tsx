@@ -1,16 +1,10 @@
 import Link from "next/link";
-import { GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 
+import { PROFILES, ProfileLink } from "@/components/site/contact";
 import { ResumeLink } from "@/components/site/resume";
-import { EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, LOCATION, NOW, SITE_NAME, SITE_UPDATED_LABEL } from "@/lib/site";
+import { EMAIL_HREF, LOCATION, NOW, SITE_NAME, SITE_UPDATED_LABEL } from "@/lib/site";
 
 const linkClass = "nav-link inline-flex items-center gap-1.5 rounded-sm py-1";
-
-/** LinkedIn and GitHub: each leads with its monochrome Phosphor logo, the only brand marks on the site. */
-const PROFILES = [
-  { href: LINKEDIN_URL, label: "LinkedIn", Icon: LinkedinLogo },
-  { href: GITHUB_URL, label: "GitHub", Icon: GithubLogo },
-] as const;
 
 /**
  * Site footer: one muted block under an accountant's double rule. Name, place and NOW.line ("Open to opportunities", plain text),
@@ -45,13 +39,9 @@ export function SiteFooter() {
                 Colophon
               </Link>
             </li>
-            {PROFILES.map(({ href, label, Icon }) => (
-              <li key={label}>
-                <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                  <Icon aria-hidden className="size-4 shrink-0" />
-                  {label}
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
+            {PROFILES.map((p) => (
+              <li key={p.label}>
+                <ProfileLink profile={p} className={linkClass} />
               </li>
             ))}
           </ul>

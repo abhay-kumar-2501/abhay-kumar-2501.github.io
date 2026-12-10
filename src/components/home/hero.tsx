@@ -1,17 +1,14 @@
-import { GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
-
-import { Ledger, Portrait, TextLink } from "@/components/content";
-import { CopyEmailButton, ResumeButton } from "@/components/site";
+import { Ledger } from "@/components/content/ledger";
+import { TextLink } from "@/components/content/links";
+import { Portrait } from "@/components/content/portrait";
+import { PROFILES, ProfileLink } from "@/components/site/contact";
+import { CopyEmailButton } from "@/components/site/copy-email";
+import { ResumeButton } from "@/components/site/resume";
 import { CREDENTIALS } from "@/components/record/data";
-import { CASES, EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, NOW } from "@/lib/site";
+import { CASES, EMAIL, EMAIL_HREF, NOW } from "@/lib/site";
 import { LedgerPaper } from "./ledger-paper";
 
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
-
-const PROFILES = [
-  { href: LINKEDIN_URL, label: "LinkedIn", Icon: LinkedinLogo },
-  { href: GITHUB_URL, label: "GitHub", Icon: GithubLogo },
-] as const;
 
 /**
  * Home hero: everything a first-time reader needs without scrolling, then the paper.
@@ -60,12 +57,8 @@ export function Hero() {
             <p className="flex flex-wrap gap-x-6 type-small [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
               <TextLink href="/work">See my work</TextLink>
               {/* Monochrome marks before the word, no arrow (currentColor, 16px, 6px gap), as in the footer. */}
-              {PROFILES.map(({ href, label, Icon }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="link gap-1.5 rounded-[2px]">
-                  <Icon aria-hidden className="size-4 shrink-0" />
-                  {label}
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
+              {PROFILES.map((p) => (
+                <ProfileLink key={p.label} profile={p} />
               ))}
             </p>
           </div>

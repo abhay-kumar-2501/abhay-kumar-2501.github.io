@@ -1,6 +1,7 @@
 import { GridRows } from "@visx/grid";
 import { Line, LinePath } from "@visx/shape";
 import { scaleLinear } from "@visx/scale";
+import { extent } from "@visx/vendor/d3-array";
 
 import raw from "@/data/sentiment.json";
 import { formatDate, validationRows } from "@/lib/sentiment";
@@ -69,9 +70,8 @@ const FAR = 4000;
 /** The pencilled series as an SVG path in a 1000 x 100 box (stretched to the band; the stroke does not scale). */
 const LINE_PATH = (() => {
   const rows = [...validationRows];
-  const values = rows.map((r) => r.buyHold);
   const x = scaleLinear<number>({ domain: [rows[0].year, rows[rows.length - 1].year], range: [0, 1000] });
-  const y = scaleLinear<number>({ domain: [Math.min(...values), Math.max(...values)], range: [100, 0] });
+  const y = scaleLinear<number>({ domain: extent(rows, (r) => r.buyHold) as [number, number], range: [100, 0] });
   // Round to 0.1 of the box: under 1px at any width the band reaches, and a short path in the HTML.
   const round = (v: number) => Math.round(v * 10) / 10;
   return { rows, x: (r: (typeof rows)[number]) => round(x(r.year)), y: (r: (typeof rows)[number]) => round(y(r.buyHold)) };

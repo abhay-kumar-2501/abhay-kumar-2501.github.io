@@ -104,7 +104,7 @@ export function livelineColorMap(t: Tokens): Map<string, string> {
 // "[style] [weight] <size>px <family...>": Liveline only ever uses px sizes.
 const FONT_RE = /^\s*((?:(?:normal|italic|oblique|bold|bolder|lighter|[1-9]00)\s+)*)(\d+(?:\.\d+)?)px\s+(.+)$/;
 
-export function rewriteFont(font: string, opts: Pick<CanvasAdapterOptions, "fontFamily" | "minFontPx">): string {
+function rewriteFont(font: string, opts: Pick<CanvasAdapterOptions, "fontFamily" | "minFontPx">): string {
   const m = FONT_RE.exec(font);
   if (!m) return font;
   const size = Math.max(Number(m[2]), opts.minFontPx);
@@ -343,11 +343,11 @@ export function chartFontFamily(): string {
   return v || "sans-serif";
 }
 
+/** Where the caption size steps up from 13px to 14px (Tailwind's sm). */
+export const CHART_WIDE_QUERY = "(min-width: 640px)";
+
 /** Canvas text size floor: the caption size, 14px from 640px up and 13px below. */
-export function chartMinFontPx(): number {
-  if (typeof window === "undefined") return 13;
-  return window.matchMedia("(min-width: 640px)").matches ? 14 : 13;
-}
+export const chartMinFontPx = (wide: boolean) => (wide ? 14 : 13);
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 

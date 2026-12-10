@@ -1,19 +1,14 @@
 import type { ReactNode } from "react";
 import { EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
 
-import {
-  ChapterLayout,
-  ChapterWide,
-  DefinitionList,
-  FootnoteRef,
-  PageHeader,
-  Prose,
-  PullLine,
-  Row,
-  RowList,
-  Section,
-  TextLink,
-} from "@/components/content";
+import { ChapterLayout, ChapterWide } from "@/components/content/chapter";
+import { DefinitionList } from "@/components/content/definition-list";
+import { FootnoteRef } from "@/components/content/footnote-ref";
+import { TextLink } from "@/components/content/links";
+import { PageHeader } from "@/components/content/page-header";
+import { Prose, PullLine } from "@/components/content/prose";
+import { Row, RowList } from "@/components/content/rows";
+import { Section } from "@/components/content/section";
 import { Coefficients } from "@/components/sentiment/coefficients";
 import { CoinTest } from "@/components/sentiment/coin-test";
 import { Explorer } from "@/components/sentiment/explorer";

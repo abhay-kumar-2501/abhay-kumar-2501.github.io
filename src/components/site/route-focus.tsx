@@ -3,17 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-import { focusTarget } from "@/components/site/hash-links";
-
-function hashTarget(): HTMLElement | null {
-  const hash = window.location.hash;
-  if (!hash || hash === "#") return null;
-  try {
-    return document.getElementById(decodeURIComponent(hash.slice(1)));
-  } catch {
-    return null;
-  }
-}
+import { focusTarget, hashId } from "@/components/site/hash-links";
 
 /**
  * After a client-side route change, focus must never be left on <body> or on something of the old page.
@@ -32,7 +22,8 @@ export function RouteFocus() {
     if (previous.current === pathname) return;
     previous.current = pathname;
 
-    const target = hashTarget();
+    const id = hashId(window.location.hash);
+    const target = id === null ? null : document.getElementById(id);
     if (target) {
       // Next normally scrolls to the hash first; scrolling again is a no-op then, and covers the case where it
       // could not.

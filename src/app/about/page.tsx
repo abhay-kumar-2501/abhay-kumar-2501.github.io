@@ -1,6 +1,10 @@
 import { type ReactNode } from "react";
 
-import { DefinitionList, ExternalLink, PageHeader, Prose, Section, TextLink } from "@/components/content";
+import { DefinitionList } from "@/components/content/definition-list";
+import { ExternalLink, TextLink } from "@/components/content/links";
+import { PageHeader } from "@/components/content/page-header";
+import { Prose } from "@/components/content/prose";
+import { Section } from "@/components/content/section";
 import { ContactLinks } from "@/components/site/contact";
 import { NextPage } from "@/components/site/page-end";
 import { pageMetadata, pageTitle } from "@/lib/metadata";

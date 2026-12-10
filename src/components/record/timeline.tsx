@@ -3,6 +3,7 @@ import { scaleUtc } from "@visx/scale";
 import { Bar, Line } from "@visx/shape";
 
 import { FigureFrame } from "@/components/content/figure-frame";
+import { MONTHS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { AxisLabels, type AxisLabel } from "./axis-labels";
@@ -21,8 +22,6 @@ import { ENTRIES, type Entry } from "./data";
  *   the full width goes to the axis and nothing scrolls.
  */
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 /** Months since year 0, so ranges are simple subtraction. */
 const idx = (ym: string) => {
   const [y, m] = ym.split("-").map(Number);
@@ -40,7 +39,7 @@ const NOW =
 /** Lanes run oldest first: a copy sorted by start month, so the chart does not depend on the list's order. */
 const LANES = [...ENTRIES].sort((a, b) => idx(a.from) - idx(b.from));
 
-const START = Math.min(...LANES.map((e) => idx(e.from)));
+const START = idx(LANES[0].from);
 const END = Math.max(Math.ceil(NOW), ...LANES.filter((e) => e.to !== "present").map((e) => idx(e.to) + 1));
 
 /** Month index (fractional allowed) -> Date, for the time scale. */

@@ -2,15 +2,14 @@
  * The entries on the Experience page: dates, a short first-person summary and organisation websites. `from`/`to` are "YYYY-MM" and place
  * the bars on the timeline; `dates` is the visible date (see `dates()`), written as "Jan to May 2026" (design-v2 section 7a).
  */
-import { formatSigned } from "@/components/content/figures";
-import { formatRange } from "@/lib/format";
+import { formatRange, MONTHS } from "@/lib/format";
+import { formatPercent } from "@/lib/sentiment-format";
 
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2025-09" -> "Sep 2025"; "present" stays. */
 const ym = (v: string) => {
   if (v === "present") return v;
   const [y, m] = v.split("-");
-  return `${MONTH_NAMES[Number(m) - 1]} ${y}`;
+  return `${MONTHS[Number(m) - 1]} ${y}`;
 };
 /** The visible dates of an entry, from its own from/to so the two cannot drift. */
 const dates = (from: string, to: string) => formatRange(ym(from), ym(to));
@@ -69,7 +68,7 @@ export const ENTRIES: readonly Entry[] = [
     dates: dates("2026-01", "2026-05"),
     org: "Class project, Data Science for Finance",
     role: "News Sentiment Analysis of S&P 500 Returns",
-    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts the next day's S&P 500 return. The model was an Elastic Net on 15 features, tuned with cross-validation that kept the days in order. On 522 unseen trading days the strategy returned ${formatSigned("-12.95%")} against +47.09% for buy and hold.`,
+    summary: `With a teammate, I tested in Python whether daily sentiment from about 6.5M news stories predicts the next day's S&P 500 return. The model was an Elastic Net on 15 features, tuned with cross-validation that kept the days in order. On 522 unseen trading days the strategy returned ${formatPercent(-0.1295)} against +47.09% for buy and hold.`,
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
   {

@@ -8,12 +8,13 @@ import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
 import { Bar, Circle, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
+import { bisector, max, range } from "@visx/vendor/d3-array";
 
 import { FigureFrame, type LegendItem } from "@/components/content/figure-frame";
 import { SentimentNoteRef, useFigureNumbers } from "@/components/sentiment/figure-order";
 import { Button } from "@/components/ui/button";
 import { SliderField } from "@/components/ui/slider";
-import { accuracyRows, formatDate, holdoutRows, type AccuracyRow } from "@/lib/sentiment";
+import { accuracyRows, formatDate, formatPercent, holdoutRows, type AccuracyRow } from "@/lib/sentiment";
 
 /**
  * Fig. 3 (Fig. 4 once the explorer is open), the coin test: could the model's 66% stretch have been luck? The model's rolling 60-day accuracy over
@@ -43,6 +44,9 @@ const TICK_TEXT = { className: "fill-subtle type-caption tabular", fontFamily: "
 const DAY_YEARS = holdoutRows.filter((r) => !r.isStart).map((r) => r.year);
 const DAY_DATES = holdoutRows.filter((r) => !r.isStart).map((r) => r.date);
 const ACC_FIRST_DAY = DAY_YEARS.findIndex((y) => Math.abs(y - accuracyRows[0].year) < 1e-6);
+/** Index of each point on a coin's rolling line (day WIN - 1 onwards). */
+const COIN_IDX = range(N - WIN + 1);
+const nearestDay = bisector<number, number>((y) => y).center;
 
 const mulberry = (seed: number) => () => {
   let a = seed | 0;
@@ -88,7 +92,7 @@ const band = (p: number): [number, number] => {
   const h = 1.96 * Math.sqrt((q * (1 - q)) / N);
   return [q - h, q + h];
 };
-const f1 = (v: number) => `${(v * 100).toFixed(1)}%`;
+const f1 = (v: number) => formatPercent(v, 1, { plus: false });
 
 type Share = { t: string; many?: boolean; few?: boolean };
 // "1 fair coin in 4", "8 in 10", "fewer than 1 in 2,000"
@@ -189,9 +193,7 @@ export function CoinTest() {
     let k = 0;
     let best = 0;
     for (const c of coins) {
-      const r = rolling(c.u, p);
-      let pk = 0;
-      for (let i = 0; i < r.length; i++) if (r[i] > pk) pk = r[i];
+      const pk = max(rolling(c.u, p)) ?? 0;
       if (pk >= HIT) k++;
       if (pk > best) best = pk;
     }
@@ -207,15 +209,9 @@ export function CoinTest() {
   );
   const y = useMemo(() => scaleLinear<number>({ domain: [Y_MIN, Y_MAX], range: [H - M.b, M.t] }), []);
   const [b0, b1] = band(p);
-  const coinIdx = useMemo(() => Array.from({ length: N - WIN + 1 }, (_, i) => i), []);
 
-  /* crosshair */
-  const dayAt = (px: number) => {
-    const yr = x.invert(px);
-    let best = WIN - 1;
-    for (let d = WIN - 1; d < N; d++) if (Math.abs(DAY_YEARS[d] - yr) < Math.abs(DAY_YEARS[best] - yr)) best = d;
-    return best;
-  };
+  /* crosshair: the trading day nearest the pointer, from the first day a rolling line has */
+  const dayAt = (px: number) => nearestDay(DAY_YEARS, x.invert(px), WIN - 1);
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - r.left;
@@ -333,7 +329,7 @@ export function CoinTest() {
               {drawn.map((r, i) => (
                 <LinePath<number>
                   key={coins.length - drawn.length + i}
-                  data={coinIdx}
+                  data={COIN_IDX}
                   x={(j) => x(DAY_YEARS[j + WIN - 1])}
                   y={(j) => y(r[j])}
                   stroke="var(--series-3)"

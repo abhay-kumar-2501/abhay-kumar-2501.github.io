@@ -74,4 +74,4 @@ function IconTooltip({
   )
 }
 
-export { IconTooltip, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+export { IconTooltip, TooltipProvider }

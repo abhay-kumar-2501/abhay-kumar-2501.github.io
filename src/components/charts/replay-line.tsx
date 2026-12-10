@@ -13,6 +13,8 @@ import { ArrowCounterClockwise, Pause, Play } from "@phosphor-icons/react";
 import { AxisBottom } from "@visx/axis";
 import { useParentSize } from "@visx/responsive";
 import { scaleUtc } from "@visx/scale";
+import { bisectRight, bisector, extent } from "@visx/vendor/d3-array";
+import { clamp } from "es-toolkit";
 import type { HoverPoint, Padding, ReferenceLine } from "liveline";
 
 import { Button } from "@/components/ui/button";
@@ -62,9 +64,9 @@ import { useReducedMotion } from "./use-reduced-motion";
  *   panel's aria-label.
  */
 
-export type ReplayPoint = { date: Date; value: number };
+type ReplayPoint = { date: Date; value: number };
 
-export type ReplaySeries = {
+type ReplaySeries = {
   id: string;
   label: string;
   /** Chart token ("--series-2") or concrete colour. */
@@ -86,7 +88,7 @@ export type ReplayPanel = {
 
 export type ReplayStatus = "playing" | "paused" | "held";
 
-export type ReplayReadoutEntry = {
+type ReplayReadoutEntry = {
   panelId: string;
   id: string;
   label: string;
@@ -147,31 +149,15 @@ type Prepared = {
   dates: Date[];
 };
 
-function upperBound(arr: number[], x: number) {
-  let lo = 0;
-  let hi = arr.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (arr[mid] <= x) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
+/** How many of the ascending offsets `r` are at or before `e`: the points revealed at playback position e. */
+const revealedAt = (r: readonly number[], e: number) => bisectRight(r, e);
 
+const byTime = bisector((d: Date) => d.getTime());
+
+/** Last index below `count` dated on or before t (with 12h slack), within `tolerance`; -1 if none. */
 function nearestBefore(dates: Date[], count: number, t: number, tolerance = 7 * DAY) {
-  // last index < count with date <= t (+12h slack), within tolerance
-  let lo = 0;
-  let hi = count - 1;
-  let best = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (dates[mid].getTime() <= t + DAY / 2) {
-      best = mid;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
-  if (best < 0 || t - dates[best].getTime() > tolerance) return -1;
-  return best;
+  const i = byTime.right(dates, t + DAY / 2, 0, count) - 1;
+  return i < 0 || t - dates[i].getTime() > tolerance ? -1 : i;
 }
 
 export function ReplayLine({
@@ -196,18 +182,13 @@ export function ReplayLine({
 
   /* ---------------- timeline */
   const timeline = useMemo(() => {
-    let min = Infinity;
-    let max = -Infinity;
-    for (const p of panels)
-      for (const s of p.series)
-        for (const pt of s.points) {
-          const t = pt.date.getTime();
-          if (t < min) min = t;
-          if (t > max) max = t;
-        }
+    const [min = Infinity, max = -Infinity] = extent(
+      panels.flatMap((p) => p.series.flatMap((s) => s.points)),
+      (pt) => pt.date.getTime(),
+    );
     const t0 = start?.getTime() ?? min;
     const t1 = end?.getTime() ?? max;
-    const tp = Math.min(Math.max(preloadUntil?.getTime() ?? t0, t0), t1);
+    const tp = clamp(preloadUntil?.getTime() ?? t0, t0, t1);
     // Nothing left to stream (preloadUntil >= end): show it all at once, on the same scale a replay would use.
     const isStatic = tp >= t1;
     const secPerMs = duration / Math.max(isStatic ? t1 - t0 : t1 - tp, 1);
@@ -227,7 +208,7 @@ export function ReplayLine({
     // Liveline needs two points before it draws a line: never start below the main series' second point.
     const main = prepared[0]?.[0];
     const minStart = main && main.r.length > 1 ? main.r[1] + 1e-6 : 0;
-    const e0 = Math.min(Math.max((tp - t0) * secPerMs, minStart), total);
+    const e0 = clamp((tp - t0) * secPerMs, minStart, total);
     // Full span visible at the end: Liveline keeps 1.5% of the window right of "now" (multi-series, no badge).
     const windowSecs = Math.max(total, 0.5) / 0.985 * 1.004;
     return { t0, t1, secPerMs, total, e0, windowSecs, prepared, isStatic };
@@ -245,7 +226,7 @@ export function ReplayLine({
   const initialStatus = (): ReplayStatus => (timeline.isStatic || !autoPlay ? "held" : "playing");
   const initialCounts = () =>
     timeline.prepared.map((p) =>
-      p.map((s) => (timeline.isStatic || !autoPlay ? s.r.length : upperBound(s.r, timeline.e0))),
+      p.map((s) => (timeline.isStatic || !autoPlay ? s.r.length : revealedAt(s.r, timeline.e0))),
     );
   const [statusState, setStatus] = useState<ReplayStatus>(initialStatus);
   const [instance, setInstance] = useState(0);
@@ -356,7 +337,7 @@ export function ReplayLine({
         setCounts(revealAll());
         setStatus("held");
       } else if (st !== "held") {
-        const next = prepared.map((p) => p.map((s) => upperBound(s.r, clock.e)));
+        const next = prepared.map((p) => p.map((s) => revealedAt(s.r, clock.e)));
         const cur = countsRef.current;
         if (next.some((p, i) => p.some((c, j) => c !== cur[i]?.[j]))) setCounts(next);
       }
@@ -378,7 +359,7 @@ export function ReplayLine({
   const replay = useCallback(() => {
     setStill(false);
     clock.seek(timeline.e0);
-    setCounts(timeline.prepared.map((p) => p.map((s) => upperBound(s.r, timeline.e0))));
+    setCounts(timeline.prepared.map((p) => p.map((s) => revealedAt(s.r, timeline.e0))));
     setInstance((n) => n + 1); // fresh Liveline: no pause debt, fresh reveal
     setStatus("playing");
   }, [clock, timeline]);

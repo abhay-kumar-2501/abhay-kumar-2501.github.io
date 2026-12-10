@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
+import { clamp } from "es-toolkit";
+import { useMediaQuery } from "usehooks-ts";
 
 import { Legend } from "@/components/content/figure-frame";
 import { useReducedMotion } from "@/components/charts/use-reduced-motion";
@@ -45,16 +47,14 @@ type State = {
   prev: number | null;
 };
 
-const KEY = CALL_KEY;
 const fresh = (prev: number | null = null): State => ({ d: null, cur: CALL.start, g: null, revealed: false, prev });
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const empty = (): Buckets => Array(NB).fill(null);
 
 function load(): State | null {
   try {
-    const s = JSON.parse(sessionStorage.getItem(KEY) || "null");
+    const s = JSON.parse(sessionStorage.getItem(CALL_KEY) || "null");
     if (!s || typeof s !== "object") return null;
     const d =
       Array.isArray(s.d) && s.d.length === NB && s.d.every((x: unknown) => x === null || num(x)) ? (s.d as Buckets) : null;
@@ -77,7 +77,8 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
   const [restored, setRestored] = useState(false);
   const [phase, setPhase] = useState(0);
   const [instant, setInstant] = useState(false);
-  const [touch, setTouch] = useState(false);
+  // Touch wording for the help line; false on the server and the first client render.
+  const touch = useMediaQuery("(pointer: coarse), (max-width: 700px)", { initializeWithValue: false });
   const rootRef = useRef<HTMLElement>(null);
   const goRef = useRef<HTMLButtonElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -104,16 +105,11 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
       setRestored(true);
     };
     restore();
-    const mq = window.matchMedia("(pointer: coarse), (max-width: 700px)");
-    const on = () => setTouch(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
   }, []);
   useEffect(() => {
     if (!restored) return;
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(st));
+      sessionStorage.setItem(CALL_KEY, JSON.stringify(st));
     } catch {}
     // The case-study row under this section shows its figures once the call has been made or skipped (call-gate.tsx).
     window.dispatchEvent(new Event(CALL_EVENT));

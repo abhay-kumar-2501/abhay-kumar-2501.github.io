@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 export type Theme = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "ak-theme-2";
+const THEME_STORAGE_KEY = "ak-theme-2";
 
 function isTheme(v: unknown): v is Theme {
   return v === "light" || v === "dark";

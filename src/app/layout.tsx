@@ -8,8 +8,8 @@ import { SiteHeader } from "@/components/site/site-header";
 import { ThemeProvider } from "@/components/site/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { fontVariables } from "@/lib/fonts";
-import { PERSON_JSON_LD, SITE_NAME, SITE_URL, shareDefaults } from "@/lib/metadata";
-import { THEME_COLOR } from "@/lib/site";
+import { PERSON_JSON_LD, shareDefaults } from "@/lib/metadata";
+import { SITE_NAME, SITE_URL, THEME_COLOR } from "@/lib/site";
 
 import "./globals.css";
 

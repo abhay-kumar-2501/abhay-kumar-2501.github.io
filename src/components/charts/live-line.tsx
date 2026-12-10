@@ -1,21 +1,12 @@
 "use client";
 
-import {
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { Liveline, type HoverPoint, type LivelinePoint, type Padding, type ReferenceLine } from "liveline";
-
-import { cn } from "@/lib/utils";
+import { useMediaQuery } from "usehooks-ts";
 
 import {
   adaptLivelineCanvas,
+  CHART_WIDE_QUERY,
   chartFontFamily,
   chartMinFontPx,
   livelineColorMap,
@@ -39,9 +30,8 @@ import { useReducedMotion } from "./use-reduced-motion";
  * - Theme: maps the site theme to Liveline's 'light' | 'dark' and resolves series colours from CSS tokens.
  * - Type and colour: installs the canvas adapter (./liveline-canvas.ts): site font, 13px minimum, token greys,
  *   solid gridlines, optional removal of the left-edge fade.
- * - Built-in tooltip text is off by default (`tooltip={false}`): Liveline interpolates between points and its
- *   read-out fades out near the newest point, so callers render an exact read-out in DOM from `onHover`.
- *   The crosshair line and dots still draw.
+ * - Built-in tooltip text is off: Liveline interpolates between points and its read-out fades out near the newest
+ *   point, so callers render an exact read-out in DOM from `onHover`. The crosshair line and dots still draw.
  * - Liveline's series toggle chips (DOM buttons it adds above multi-series charts) are hidden; legends are the
  *   caller's job, in DOM, with real text.
  * - Touch: Liveline cancels every one-finger touchmove (a non-passive listener on its container that always calls
@@ -52,15 +42,14 @@ import { useReducedMotion } from "./use-reduced-motion";
  * - Still frames: `capture()` (via ref) copies the canvas into a still canvas shown while Liveline is unmounted,
  *   so a finished chart costs nothing per frame. When Liveline mounts again the still stays underneath until
  *   the fresh instance has painted its first frame.
- * - Accessibility (Liveline has none): role="img" + aria-label on the plot, plus an optional visually hidden
- *   description (a summary or a <table> of the plotted data).
+ * - Accessibility (Liveline has none): role="img" + aria-label on the plot; the caller adds any long description.
  *
- * Usage:
+ * Usage (ReplayLine is the one caller):
  *   <LiveLine height={280} ariaLabel="Growth of $1, 2024 to 2026" window={30}
  *     series={[{ id: "bh", label: "Buy and hold", color: "--series-1", data, value }]} />
  */
 
-export type LiveLineSeries = {
+type LiveLineSeries = {
   id: string;
   /** Drawn at the line's tip by Liveline (multi-series mode), in the series colour. */
   label?: string;
@@ -85,8 +74,6 @@ export type LiveLineProps = {
   height: number | string;
   /** Accessible name of the chart image. */
   ariaLabel: string;
-  /** Visually hidden long description: a sentence or a <table> of the plotted data. */
-  description?: ReactNode;
   /** Visible seconds (Liveline's `window`). */
   window: number;
   paused?: boolean;
@@ -105,18 +92,10 @@ export type LiveLineProps = {
   labelReserve?: number;
   /** Shared no-motion gate (see ./motion-gate.ts). Without one, LiveLine holds its own on each mount. */
   gate?: MotionGate;
-  grid?: boolean;
-  scrub?: boolean;
   pulse?: boolean;
   /** Keep Liveline's left-edge fade. Default true (live data); false for finished historical series. */
   edgeFade?: boolean;
-  /** Show Liveline's own tooltip text. Default false (see above). */
-  tooltip?: boolean;
   emptyText?: string;
-  exaggerate?: boolean;
-  className?: string;
-  /** Rendered over the plot box (absolutely positioned children). */
-  children?: ReactNode;
   /** The plot box changed size (the still frame, if shown, is hidden: it holds the old size's bitmap). */
   onResize?: () => void;
   ref?: Ref<LiveLineHandle>;
@@ -132,7 +111,7 @@ const LIVELINE_CSS = `
 const LIVELINE_PADDING = { top: 12, right: 54, bottom: 28, left: 12 };
 
 /** How long after a mount axis labels are drawn at rest (Liveline's own label fades settle within it). */
-export const LIVELINE_SETTLE_MS = 700;
+const LIVELINE_SETTLE_MS = 700;
 
 function resolveColor(color: string, colors: ChartColors): string {
   return color.startsWith("--") ? (colors[color as ChartToken] ?? color) : color;
@@ -145,7 +124,6 @@ export function LiveLine({
   series,
   height,
   ariaLabel,
-  description,
   window: windowSecs,
   paused = false,
   active,
@@ -158,15 +136,9 @@ export function LiveLine({
   padding,
   labelReserve = 0,
   gate: sharedGate,
-  grid = true,
-  scrub = true,
   pulse = true,
   edgeFade = true,
-  tooltip = false,
   emptyText,
-  exaggerate,
-  className,
-  children,
   onResize,
   ref,
 }: LiveLineProps) {
@@ -338,7 +310,7 @@ export function LiveLine({
   );
 
   return (
-    <div ref={boxRef} className={cn("relative", className)}>
+    <div ref={boxRef} className="relative">
       <style href="ak-liveline" precedence="default">
         {LIVELINE_CSS}
       </style>
@@ -366,8 +338,8 @@ export function LiveLine({
             theme={theme}
             window={windowSecs}
             paused={paused}
-            grid={grid}
-            scrub={scrub}
+            grid
+            scrub
             pulse={pulse && !reduced}
             referenceLine={referenceLine}
             formatValue={formatValue}
@@ -375,34 +347,23 @@ export function LiveLine({
             onHover={onHover}
             lerpSpeed={lerpSpeed}
             padding={fullPadding}
-            tooltipY={tooltip ? undefined : TOOLTIP_OFF}
-            tooltipOutline={tooltip}
+            tooltipY={TOOLTIP_OFF}
+            tooltipOutline={false}
             emptyText={emptyText}
-            exaggerate={exaggerate}
             badge={false}
             momentum={false}
             fill={false}
           />
         ) : null}
         </div>
-        {children}
       </div>
-      {description ? <div className="sr-only">{description}</div> : null}
     </div>
   );
 }
 
 /** Canvas text size floor (chartMinFontPx), kept current when the viewport crosses the 640px breakpoint. */
 export function useChartMinFontPx(): number {
-  const [px, setPx] = useState(chartMinFontPx);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 640px)");
-    const update = () => setPx(chartMinFontPx());
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return px;
+  return chartMinFontPx(useMediaQuery(CHART_WIDE_QUERY, { initializeWithValue: false }));
 }
 
 const mapCache = new WeakMap<ChartColors, Map<string, string>>();

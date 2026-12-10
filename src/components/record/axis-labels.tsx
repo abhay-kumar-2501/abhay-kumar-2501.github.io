@@ -56,12 +56,8 @@ export function AxisLabels({ labels, children }: { labels: readonly AxisLabel[];
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     el.querySelectorAll("[data-axis-label]").forEach((n) => ro.observe(n));
-    window.addEventListener("resize", measure);
     void document.fonts?.ready.then(measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
+    return () => ro.disconnect();
   }, [labels]);
 
   return (

@@ -36,18 +36,21 @@ function onClick(e: MouseEvent) {
   const url = new URL(a.href, window.location.href);
   const here = window.location;
   if (url.origin !== here.origin || url.pathname !== here.pathname || url.search !== here.search) return;
-  if (!url.hash || url.hash === "#") return;
-
-  let id: string;
-  try {
-    id = decodeURIComponent(url.hash.slice(1));
-  } catch {
-    return;
-  }
-  if (!document.getElementById(id)) return;
+  const id = hashId(url.hash);
+  if (id === null || !document.getElementById(id)) return;
 
   e.preventDefault();
   jumpTo(id);
+}
+
+/** The element id a URL fragment names ("#a%20b" -> "a b"), or null for no fragment or a malformed one. */
+export function hashId(hash: string): string | null {
+  if (!hash || hash === "#") return null;
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return null;
+  }
 }
 
 /**

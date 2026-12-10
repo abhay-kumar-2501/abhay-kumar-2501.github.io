@@ -13,7 +13,7 @@ import { useTheme, type Theme } from "@/components/site/theme";
  * color-mix() and anything else the browser can paint. Undefined tokens fall back to the spec values below.
  */
 
-export const CHART_TOKENS = [
+const CHART_TOKENS = [
   "--series-1",
   "--series-2",
   "--series-3",
@@ -82,7 +82,7 @@ function hex2(n: number) {
  * Resolve any CSS colour string to "#rrggbb" (opaque) or "rgba(r, g, b, a)". Returns null when the browser
  * cannot parse it. Client only.
  */
-export function resolveCssColor(value: string): string | null {
+function resolveCssColor(value: string): string | null {
   const v = value.trim();
   if (!v || typeof document === "undefined") return null;
   if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
@@ -110,7 +110,7 @@ export function resolveCssColor(value: string): string | null {
 }
 
 /** Read every chart token from <html> now (client only). */
-export function readChartColors(theme: Theme): ChartColors {
+function readChartColors(theme: Theme): ChartColors {
   const fb = FALLBACK[theme];
   const cs = getComputedStyle(document.documentElement);
   const out = { ...fb };

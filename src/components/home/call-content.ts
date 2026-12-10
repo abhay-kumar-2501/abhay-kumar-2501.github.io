@@ -9,7 +9,7 @@ import { formatPercent } from "@/lib/sentiment-format";
 export type CallEnd = { readonly buyHold: number; readonly strategy: number };
 
 /** The strategy's finish in percent, rounded to the reported two decimals (−12.95). */
-export const actualOf = (end: CallEnd) => Math.round(end.strategy * 10000) / 100;
+const actualOf = (end: CallEnd) => Math.round(end.strategy * 10000) / 100;
 
 export const callPrompt = (end: CallEnd) =>
   `We trained a model on about 6.5M news stories, then tested it on 522 trading days it had never seen. Buy and hold made ${formatPercent(end.buyHold)}. Where do you think our strategy finished?`;

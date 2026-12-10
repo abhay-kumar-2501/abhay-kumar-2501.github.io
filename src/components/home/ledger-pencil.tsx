@@ -1,15 +1,17 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { CircleSubject, Connector } from "@visx/annotation";
 import { localPoint } from "@visx/event";
 import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
 import { Bar, Line, LinePath } from "@visx/shape";
 import { Text } from "@visx/text";
+import { bisectLeft, bisector, extent, least } from "@visx/vendor/d3-array";
+import { clamp } from "es-toolkit";
 
 import { formatRange } from "@/lib/format";
-import { formatSigned } from "@/lib/sentiment-format";
+import { formatPercent, monthLabel } from "@/lib/sentiment-format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,7 +27,7 @@ import { cn } from "@/lib/utils";
  *   Under the line's start, one hint: "Hover to read it, drag to measure a stretch" ("Tap to read it, drag to
  *   measure" on a touch screen from 640px, "Tap to read it" on a phone).
  * - Read a month: hover, tap or focus. A hairline at that date, a ring on the line and a two-line caption in ink:
- *   "Jun 2021, $1.52", then the change since the study's start ("+52% since Mar 2019", `formatSigned`, red only
+ *   "Jun 2021, $1.52", then the change since the study's start ("+52% since Mar 2019", `formatPercent`, red only
  *   when negative). The notes and the hint step aside while anything is read.
  * - Measure a stretch: press and drag sideways (more than 8px; from 640px only, so a phone's scroll is never
  *   fought; `touch-action: pan-y`). A `Bar` band in the neutral `--accent` wash, the line inside it re-drawn in ink
@@ -41,27 +43,13 @@ import { cn } from "@/lib/utils";
 
 export type PencilRow = readonly [year: number, growth: number];
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const LONG_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 const PITCH = 28;
 /** Horizontal travel before a press becomes a range. */
 const DRAG_START = 8;
 
-/** Month index (0 to 11) and year of a decimal, month-uniform year (see @/lib/sentiment). */
-const monthOf = (year: number) => {
-  const Y = Math.floor(year);
-  return { m: Math.min(11, Math.floor((year - Y) * 12)), Y };
-};
-const monthLabel = (year: number, long = false) => {
-  const { m, Y } = monthOf(year);
-  return `${(long ? LONG_MONTHS : MONTHS)[m]} ${Y}`;
-};
 const money = (v: number) => "$" + v.toFixed(2);
 /** A change as a whole signed percentage with the real minus sign: 0.52 -> "+52%", -0.34 -> "−34%". */
-const pct = (fraction: number) => `${formatSigned(fraction * 100, 0, { plus: true })}%`;
+const pct = (fraction: number) => formatPercent(fraction, 0);
 const isNegative = (fraction: number) => Math.round(fraction * 100) < 0;
 
 /** The line box's height per band (the SVG's h-[84px] sm:h-[112px] lg:h-[168px] in ledger-paper.tsx). */
@@ -75,8 +63,7 @@ type Mark = { row: PencilRow; text: string; side: "below" | "above"; phone: bool
 
 /** The three notes, from the rows: the lowest month of 2020, the lowest of 2022 and the last row. */
 function marksOf(rows: readonly PencilRow[]): Mark[] {
-  const lowIn = (Y: number) =>
-    rows.filter((r) => Math.floor(r[0]) === Y).reduce((a, b) => (b[1] < a[1] ? b : a));
+  const lowIn = (Y: number) => least(rows.filter((r) => Math.floor(r[0]) === Y), (r) => r[1])!;
   const low20 = lowIn(2020);
   const low22 = lowIn(2022);
   const end = rows[rows.length - 1];
@@ -86,6 +73,8 @@ function marksOf(rows: readonly PencilRow[]): Mark[] {
     { row: end, text: `${monthLabel(end[0])}, ${money(end[1])}`, side: "above", phone: true },
   ];
 }
+
+const byYear = bisector((r: PencilRow) => r[0]);
 
 /** Shared caption styling: type-caption with a background halo, so rules and the line pass behind it. */
 const halo = {
@@ -117,29 +106,22 @@ export function LedgerPencil({
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const press = useRef<{ x: number; type: string; dragging: boolean } | null>(null);
 
-  const years = rows.map((r) => r[0]);
-  const values = rows.map((r) => r[1]);
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const x = scaleLinear<number>({ domain: [years[0], years[years.length - 1]], range: [0, W] });
+  // Everything that depends on the rows alone, once.
+  const { first, last, lo, hi, marks, monthEnds } = useMemo(() => {
+    const [lo, hi] = extent(rows, (r) => r[1]) as [number, number];
+    // The last row of each month: the keyboard steps through these.
+    const monthEnds = rows.flatMap((r, i) =>
+      i === rows.length - 1 || monthLabel(rows[i + 1][0]) !== monthLabel(r[0]) ? [i] : [],
+    );
+    return { first: rows[0][0], last: rows[rows.length - 1][0], lo, hi, marks: marksOf(rows), monthEnds };
+  }, [rows]);
+  const x = scaleLinear<number>({ domain: [first, last], range: [0, W] });
   const y = scaleLinear<number>({ domain: [lo, hi], range: [H, 0] });
-  const frac = (year: number) => (year - years[0]) / (years[years.length - 1] - years[0]);
-  const marks = marksOf(rows);
-
-  // The last row of each month: the keyboard steps through these.
-  const monthEnds: number[] = [];
-  rows.forEach((r, i) => {
-    const next = rows[i + 1];
-    if (!next || monthOf(next[0]).m !== monthOf(r[0]).m) monthEnds.push(i);
-  });
-  const monthIndex = (row: number) => Math.max(0, monthEnds.findIndex((i) => i >= row));
-
-  const nearest = (px: number) => {
-    const t = x.invert(Math.max(0, Math.min(W, px)));
-    let best = 0;
-    for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i][0] - t) < Math.abs(rows[best][0] - t)) best = i;
-    return best;
-  };
+  const frac = (year: number) => (year - first) / (last - first);
+  /** The month (index into monthEnds) a row falls in. */
+  const monthIndex = (row: number) => bisectLeft(monthEnds, row);
+  /** The row nearest a point on the line box. */
+  const nearest = (px: number) => byYear.center(rows, x.invert(clamp(px, 0, W)));
 
   /* ------------------------------------------------------------ pointer */
 
@@ -215,7 +197,7 @@ export function LedgerPencil({
     if (!(e.key in keys)) return;
     e.preventDefault();
     const k = cursor == null && e.key.startsWith("Arrow") ? 0 : keys[e.key];
-    const target = monthEnds[Math.max(0, Math.min(monthEnds.length - 1, k))];
+    const target = monthEnds[clamp(k, 0, monthEnds.length - 1)];
     if (e.shiftKey) {
       // Shift stretches a range from the month being read (or the first month).
       const from = range ? range.from : (active ?? monthEnds[0]);

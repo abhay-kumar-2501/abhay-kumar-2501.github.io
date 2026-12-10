@@ -46,7 +46,8 @@ export class LivelineClock {
   private paused = true;
   private mounted = false;
   private last: number | null = null;
-  private cached: { now: number; anchor: number } | null = null;
+  /** The anchor for the current frame (see `anchor`). */
+  private cached: number | null = null;
   reduced = false;
   /** Reports Liveline's no-motion state (reduced motion, or a MotionGate holding a fresh chart still). */
   private noMotion: () => boolean = () => this.reduced;
@@ -85,20 +86,11 @@ export class LivelineClock {
     this.paused = paused;
   }
 
-  isPaused() {
-    return this.paused;
-  }
-
   /** Jump the playback position (on replay or remount). */
   seek(e: number) {
     this.step();
     this.e = e;
     this.cached = null;
-  }
-
-  /** True while Liveline is scrolling forward to catch up after a resume. */
-  catchingUp() {
-    return this.mounted && !this.paused && this.debt > 0;
   }
 
   /** True once nothing moves any more: paused, eased in, no debt to repay. */
@@ -139,22 +131,11 @@ export class LivelineClock {
     }
   }
 
-  /** Liveline's current right edge, nowL (seconds). */
-  now() {
-    return this.frame().now;
-  }
-
-  /** Time origin for data: a point at offset r (seconds) is drawn at anchor + r. */
+  /** Time origin for data: a point at offset r (seconds) is drawn at anchor + r, where Liveline's right edge is
+   *  nowL = Date.now()/1000 − debt and the anchor is nowL − e. */
   anchor() {
-    return this.frame().anchor;
-  }
-
-  private frame() {
     this.step();
-    if (!this.cached) {
-      const now = Date.now() / 1000 - this.debt;
-      this.cached = { now, anchor: now - this.e };
-    }
+    this.cached ??= Date.now() / 1000 - this.debt - this.e;
     return this.cached;
   }
 }

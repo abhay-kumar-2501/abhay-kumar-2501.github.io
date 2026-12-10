@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CaretDown } from "@phosphor-icons/react";
+import { useEventListener } from "usehooks-ts";
 
 import { CopyEmailButton } from "@/components/site/copy-email";
 import {
@@ -11,6 +12,7 @@ import {
   readSections,
   SectionLinks,
   SectionsButton,
+  trimSlash,
   type PageSection,
 } from "@/components/site/page-sections";
 import { ResumeLink } from "@/components/site/resume";
@@ -19,11 +21,9 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/compone
 import { NAV_ITEMS, PAGES } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const strip = (p: string) => (p.length > 1 ? p.replace(/\/$/, "") : p);
-
 /** "page" on the item's own page, "section" below it (/work/sentiment is in Work), else null. */
 function currentness(pathname: string, href: string): "page" | "section" | null {
-  const path = strip(pathname);
+  const path = trimSlash(pathname);
   if (path === href) return "page";
   if (href !== "/" && path.startsWith(`${href}/`)) return "section";
   return null;
@@ -112,7 +112,7 @@ export function NavPill({ className }: { className?: string }) {
 
 /** The phone pill's label: the page you are on, or "Menu" where no page name fits (the 404). */
 function pageName(pathname: string): string {
-  const path = strip(pathname);
+  const path = trimSlash(pathname);
   if (path === PAGES.home.href) return PAGES.home.title;
   if (path === PAGES.colophon.href) return PAGES.colophon.title;
   for (const item of NAV_ITEMS) if (currentness(path, item.href)) return item.label;
@@ -169,7 +169,7 @@ export function NavMenu({ className }: { className?: string }) {
   const [pending, setPending] = useState<string | null>(null);
   if (pathname !== lastPath) {
     setLastPath(pathname);
-    if (pending !== null && strip(pathname) === pending) setPending(null);
+    if (pending !== null && trimSlash(pathname) === pending) setPending(null);
     else if (open) setOpen(false);
   }
 
@@ -182,11 +182,12 @@ export function NavMenu({ className }: { className?: string }) {
   const [showSections, setShowSections] = useState(false);
   const jumped = useRef(false);
   const sectionsId = useId();
-  const prepare = (trigger: HTMLElement) => {
+  /** Before the card opens: place it on the pill, read the page's sections, close the sections list. */
+  const prepare = useCallback((trigger: HTMLElement) => {
     setPlace(placeCard(trigger));
     setSections(readSections());
     setShowSections(false);
-  };
+  }, []);
 
   const onOpenChange = (next: boolean) => {
     if (next && triggerRef.current) prepare(triggerRef.current);
@@ -202,33 +203,24 @@ export function NavMenu({ className }: { className?: string }) {
     const trigger = triggerRef.current;
     if (!trigger) return;
     const onClick = () => {
-      if (trigger.getAttribute("aria-expanded") !== "true") {
-        setPlace(placeCard(trigger));
-        setSections(readSections());
-        setShowSections(false);
-      }
+      if (trigger.getAttribute("aria-expanded") !== "true") prepare(trigger);
       setOpen((o) => !o);
     };
     trigger.addEventListener("click", onClick);
     return () => trigger.removeEventListener("click", onClick);
-  }, []);
+  }, [prepare]);
 
   // Keep the card on the pill if the viewport changes size while it is open; close it from 768px, where the pill
   // gives way to the desktop nav.
-  useEffect(() => {
+  useEventListener("resize", () => {
     if (!open) return;
-    const mq = window.matchMedia("(min-width: 48rem)");
-    const onResize = () => {
-      if (mq.matches) setOpen(false);
-      else if (triggerRef.current) setPlace(placeCard(triggerRef.current));
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [open]);
+    if (window.matchMedia("(min-width: 48rem)").matches) setOpen(false);
+    else if (triggerRef.current) setPlace(placeCard(triggerRef.current));
+  });
 
   const close = () => setOpen(false);
   const go = (href: string) => {
-    setPending(strip(pathname) === href ? null : href);
+    setPending(trimSlash(pathname) === href ? null : href);
     setOpen(false);
   };
   const named = label !== "Menu";

@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { AxisBottom } from "@visx/axis";
 import { GridRows } from "@visx/grid";
 import { scaleLinear } from "@visx/scale";
 import { Area, Line, LinePath } from "@visx/shape";
+import { bisector } from "@visx/vendor/d3-array";
+import { clamp } from "es-toolkit";
+import { useResizeObserver } from "usehooks-ts";
 
+import { monthLabel } from "@/lib/sentiment-format";
 import { cn } from "@/lib/utils";
 import { pct, pct2 } from "./call-content";
 
@@ -27,7 +31,6 @@ export const NB = 48;
 export type Buckets = (number | null)[];
 export type HoldoutRow = readonly [year: number, buyHold: number, strategy: number];
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TICKS = [75, 50, 25, 0, -25];
 const MIN = -50;
 const MAX = 75;
@@ -36,8 +39,7 @@ const PAD_R = 8;
 const TOP = 28;
 const PAD_B = 28;
 const EASE = "cubic-bezier(0.25, 0.1, 0.25, 1)";
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const byYear = bisector((r: HoldoutRow) => r[0]);
 
 /** Last bucket of the drawn run from the cut (−1: nothing drawn). */
 export function lastDrawn(B: Buckets): number {
@@ -65,21 +67,17 @@ export function useHoldoutMath(rows: readonly HoldoutRow[]) {
       const c = val(rows[Math.min(k + 1, n - 1)][2]);
       return a + (c - a) * t;
     };
-    const monthOf = (year: number) => {
-      const Y = Math.floor(year);
-      return MONTHS[Math.min(11, Math.floor((year - Y) * 12))] + " " + Y;
-    };
     /** The month the visitor's line first strays more than 10 points from ours; "" if it never does. */
     const parts = (B: Buckets): string | null => {
       const maxD = lastDrawn(B);
       if (maxD < 0) return null;
       const v = B[maxD] as number;
       for (let b = 0; b < NB; b++) {
-        if (Math.abs((b <= maxD ? (B[b] as number) : v) - realAt(b)) > 10) return monthOf(rows[Math.round(rowAt(b))][0]);
+        if (Math.abs((b <= maxD ? (B[b] as number) : v) - realAt(b)) > 10) return monthLabel(rows[Math.round(rowAt(b))][0]);
       }
       return "";
     };
-    return { n, cut, cutVal, parts, cutMonth: monthOf(rows[cut][0]) };
+    return { n, cut, cutVal, parts, cutMonth: monthLabel(rows[cut][0]) };
   }, [rows]);
 }
 
@@ -134,18 +132,14 @@ export function CallChart({
   const { n, cut, cutVal } = math;
   const gridFadeId = useId();
 
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) setSize({ W: Math.round(r.width), H: Math.round(r.height) });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  // Geometry follows the box (a hidden, zero-size box keeps the last size).
+  useResizeObserver({
+    ref: ref as RefObject<HTMLDivElement>, // usehooks-ts types predate React 19's nullable refs
+    box: "border-box",
+    onResize: ({ width = 0, height = 0 }) => {
+      if (width > 0 && height > 0) setSize({ W: Math.round(width), H: Math.round(height) });
+    },
+  });
 
   const x0 = PAD_L;
   const x1 = W - PAD_R;
@@ -361,8 +355,8 @@ export function CallChart({
     const out: { k: number; label: string; minor: boolean }[] = [];
     const first = Math.ceil(rows[0][0] * 2) / 2;
     for (let t = first; t <= rows[n - 1][0]; t += 0.5) {
-      let k = 0;
-      while (k < n - 1 && rows[k][0] < t) k++;
+      // The first row on or after t.
+      const k = Math.min(n - 1, byYear.left(rows, t));
       const minor = t % 1 !== 0;
       out.push({ k, label: minor ? "Jul" : String(t), minor });
     }

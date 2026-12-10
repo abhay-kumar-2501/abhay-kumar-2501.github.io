@@ -1,10 +1,7 @@
-import {
-  ChapterLayout,
-  ChapterWide,
-  DefinitionList,
-  PageHeader,
-  Prose,
-} from "@/components/content";
+import { ChapterLayout, ChapterWide } from "@/components/content/chapter";
+import { DefinitionList } from "@/components/content/definition-list";
+import { PageHeader } from "@/components/content/page-header";
+import { Prose } from "@/components/content/prose";
 import { CasePager } from "@/components/site/page-end";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
 import { EMAIL_HREF } from "@/lib/site";

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { ListBullets } from "@phosphor-icons/react";
+import { useMediaQuery } from "usehooks-ts";
 
 import { jumpTo } from "@/components/site/hash-links";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,13 @@ import { cn } from "@/lib/utils";
 
 export type PageSection = { id: string; title: string };
 
-const strip = (p: string) => (p.length > 1 ? p.replace(/\/$/, "") : p);
+/** A pathname without its trailing slash ("/work/" -> "/work"; "/" stays). */
+export const trimSlash = (p: string) => (p.length > 1 ? p.replace(/\/$/, "") : p);
 
 /** The long pages that get a "Go to a section" list: the case studies. Decided from the path alone, so the
  *  control is in the server HTML and nothing appears or shifts after hydration. */
 export function hasSections(pathname: string): boolean {
-  const path = strip(pathname);
+  const path = trimSlash(pathname);
   return CASES.some((c) => c.href === path);
 }
 
@@ -39,7 +41,7 @@ export function readSections(): PageSection[] {
 
 /** Click handler for a section link: modified clicks keep the browser's behaviour (new tab, copy link); a plain
  *  click or Enter closes the list, then jumps (push #id, scroll, focus the section) through jumpTo. */
-export function onSectionClick(e: MouseEvent<HTMLAnchorElement>, id: string, close: (jumped: boolean) => void) {
+function onSectionClick(e: MouseEvent<HTMLAnchorElement>, id: string, close: (jumped: boolean) => void) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
     close(false);
     return;
@@ -74,15 +76,9 @@ export function SectionsButton({ className }: { className?: string }) {
   };
 
   // Below 1024px the button is hidden (the phone card has its own list from 767px down): close the list then.
-  useEffect(() => {
-    if (!open) return;
-    const mq = window.matchMedia("(min-width: 64rem)");
-    const onChange = () => {
-      if (!mq.matches) setOpen(false);
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [open]);
+  // (The button only shows from 1024px, so the list cannot be open before the first measure.)
+  const wide = useMediaQuery("(min-width: 64rem)", { initializeWithValue: false });
+  if (open && !wide) setOpen(false);
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
