@@ -21,9 +21,9 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
  *   together (the fact table's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the fact table follows under it.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
  *   phone) so the fact table stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, `MonteCarloFan` (./monte-carlo-fan.tsx): 400 simulated runs of $1 in U.S. stocks over 20 years,
+ * - Under it all, `MonteCarloFan` (./monte-carlo-fan.tsx): the latest 600 simulated runs of $1 in U.S. stocks over 20 years,
  *   each made of 20 calendar years of history drawn at random, as a fan of hairlines across the full container
- *   width ($1 on the left edge, under the name's left edge; the landing strip ending under the fact table's right
+ *   width ($1 on the left edge, under the name's left edge; the density bar ending under the fact table's right
  *   edge), 32px under the button row, with history's median and percentile lines. The run in progress grows in ink.
  *   Its caption links to the "How the fan works" section, where the full tool is.
  */

@@ -16,11 +16,11 @@ import { dollars, nearestSlot, quantileAt, sortedAt, useFanState, useFanView } f
  * (the hero's runs, clock and Pause), with the same reference lines.
  *
  * - Read a year: pointer over the fan, a horizontal drag on touch, or Left/Right when focused (Page Up/Down 5 years,
- *   Home/End). A rule snaps to the whole year and the reading line says where the last 400 runs are.
+ *   Home/End). A rule snaps to the whole year and the reading line says where the last 600 runs are.
  * - Inspect a run: the stored run nearest the pointer at that year (smallest difference in log value; none left of
  *   year 2) is drawn at 1.25px ink with its tick. Keyboard: Up/Down step through the runs by value at that year.
  * - Follow a run: click, tap or Enter pins the highlighted run (with a dot at the read year); a second click on it,
- *   Escape or "Stop following" releases it, and so does the run leaving the last 400.
+ *   Escape or "Stop following" releases it, and so does the run leaving the last 600.
  * - Leaving the fan, blur or Escape (when not following) clears the reading. A vertical swipe scrolls the page
  *   (`touch-pan-y`, the browser cancels the pointer).
  * - The fan is a `role="slider"` (Year, 0 to 20) whose value text is the reading. No live region.
@@ -54,7 +54,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     const s = store();
     const followSlot = slotOf(follow);
     if (follow !== null && followSlot < 0) {
-      // The followed run left the last 400.
+      // The followed run left the last 600.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- released by the store's landing
       setFollow(null);
       return;
@@ -154,7 +154,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     else {
       const sorted = sortedAt(s, year);
       const q = (p: number) => quantileOfSorted(sorted, p);
-      text = `After ${year} ${year === 1 ? "year" : "years"}, half of the last 400 runs are above ${dollars(q(0.5))} and 9 in 10 are between ${dollars(q(0.05))} and ${dollars(q(0.95))}.`;
+      text = `After ${year} ${year === 1 ? "year" : "years"}, half of the last 600 runs are above ${dollars(q(0.5))} and 9 in 10 are between ${dollars(q(0.05))} and ${dollars(q(0.95))}.`;
     }
     const slot = slotOf(shown);
     if (slot >= 0)
@@ -189,7 +189,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
         onPointerCancel={() => {
           press.current = null;
         }}
-        className="mb-7 h-[260px] touch-pan-y [--strip:20px] sm:h-[320px] sm:[--strip:28px] lg:[--strip:36px]"
+        className="mb-7 h-[260px] touch-pan-y [--strip:0px] sm:h-[320px]"
       />
 
       <div className="flex items-start gap-4">
@@ -217,13 +217,13 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
         <tbody>
           <tr className="rule-b [--rule-color:var(--border)] [--rule-fade:3rem] [--rule-width:1px]">
             <th scope="row" className="py-2 pr-4 text-left font-normal text-muted-foreground">
-              Median of the last 400 runs after 20 years
+              Median of the last 600 runs after 20 years
             </th>
             <td className="w-20 py-2 text-right tabular">{median20 === null ? "" : dollars(median20)}</td>
           </tr>
           <tr className="rule-b [--rule-color:var(--border-strong)] [--rule-fade:3rem] [--rule-style:double] [--rule-width:3px]">
             <th scope="row" className="py-2 pr-4 pb-3 text-left font-normal text-muted-foreground">
-              Median of the {history.historyCount.toLocaleString("en-US")} real 20-year stretches
+              Median of the {history.historyCount.toLocaleString("en-US")} historical 20-year stretches
             </th>
             <td className="w-20 py-2 pb-3 text-right tabular">{dollars(history.historyMedian)}</td>
           </tr>

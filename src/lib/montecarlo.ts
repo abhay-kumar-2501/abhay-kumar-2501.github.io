@@ -22,9 +22,11 @@ export const RUN_YEARS = 20;
 export const RUN_MONTHS = 240;
 /** Points per run, month 0 to month 240. */
 export const RUN_POINTS = RUN_MONTHS + 1;
-/** How many finished runs the fan keeps. */
-export const FAN_RUNS = 400;
-export const SEED = 18710101;
+/** How many finished runs the fan draws (the latest ones). */
+export const FAN_RUNS = 600;
+/** How many runs are done before the page shows anything: the last FAN_RUNS are drawn, all of them are counted. */
+export const POOL_START = 10_000;
+const SEED = 18710101;
 
 /** The number of complete January-to-January years in the index (a block needs month 12k + 12). */
 export function blockCount(index: readonly number[]): number {
@@ -59,7 +61,33 @@ export function createRunSource(index: readonly number[], seed: number = SEED) {
       }
       return out;
     },
+    /** Draws the next run like `next` (the same random numbers) but returns only where it ends. */
+    nextEnding(): number {
+      count += 1;
+      let base = 1;
+      for (let j = 0; j < RUN_YEARS; j++) {
+        const i0 = 12 * uniformInt(g, 0, last);
+        base = (base * index[i0 + 12]) / index[i0];
+      }
+      return Math.fround(base);
+    },
   };
+}
+
+/**
+ * The first `total` runs of the seed: where each ends (all of them) and the full paths of the last `kept`, plus the
+ * source, ready to make run `total`.
+ */
+export function prefillPool(index: readonly number[], total: number, kept: number, seed: number = SEED) {
+  const source = createRunSource(index, seed);
+  const endings = new Float64Array(total);
+  const runs = new Float32Array(kept * RUN_POINTS);
+  for (let r = 0; r < total - kept; r++) endings[r] = source.nextEnding();
+  for (let r = 0; r < kept; r++) {
+    const run = source.next(runs.subarray(r * RUN_POINTS, (r + 1) * RUN_POINTS));
+    endings[total - kept + r] = run[RUN_MONTHS];
+  }
+  return { endings, runs, source };
 }
 
 /** The first `n` runs of the seed, packed run after run (n * 241 values). */

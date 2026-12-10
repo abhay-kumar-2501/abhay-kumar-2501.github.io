@@ -1,13 +1,13 @@
 import { scaleLog } from "@visx/scale";
 
 import data from "@/data/sp-real-return.json";
-import { FAN_RUNS, RUN_POINTS, RUN_YEARS, prefill } from "@/lib/montecarlo";
+import { FAN_RUNS, POOL_START, RUN_POINTS, RUN_YEARS, prefillPool } from "@/lib/montecarlo";
 
 /**
  * Geometry the fan's still SVG (server HTML) and its canvas (fan-view.ts) share, so the canvas's first paint is the
  * still, pixel for pixel, and the hand-over cannot be seen.
  *
- * - y is a log scale over [$0.25, $64], drawn top to bottom as a fraction 0 to 1 of the plot's height. The SVG works
+ * - y is a log scale over [$0.125, $32] ($1 about three eighths up, so the fan fills the height), drawn top to bottom as a fraction 0 to 1 of the plot's height. The SVG works
  *   in a 240 x 400 box (months across, 400 units down) stretched to the plot with non-scaling strokes; the canvas
  *   multiplies the same fractions by its height in pixels.
  * - Stored runs are drawn through their yearly points (21 per run: each segment is one real calendar year of the
@@ -17,13 +17,10 @@ import { FAN_RUNS, RUN_POINTS, RUN_YEARS, prefill } from "@/lib/montecarlo";
 
 export const INDEX: readonly number[] = data.index;
 
-export const Y_DOMAIN: [number, number] = [0.25, 64];
+export const Y_DOMAIN: [number, number] = [1 / 8, 32];
 /** The SVG box: months across, VH units down. */
 export const VW = 240;
 export const VH = 400;
-/** Ticks of the rug in the landing strip start this far right of the plot, in px; 8px long, 16px as a run lands. */
-export const TICK_GAP = 4;
-export const TICK_LENGTH = 8;
 
 const yUnits = scaleLog<number>({ domain: Y_DOMAIN, range: [VH, 0] });
 /** A value as 0.1-unit-rounded SVG units (0 at the top, VH at the bottom). */
@@ -38,15 +35,40 @@ export function yearlyUnits(runs: Float32Array, n: number, out: Float64Array = n
   return out;
 }
 
-let first: { runs: Float32Array; units: Float64Array } | null = null;
-/** The seed's first 400 runs and their yearly units, computed once per page load. */
-export function firstFan() {
+type First = ReturnType<typeof prefillPool> & { units: Float64Array };
+let first: First | null = null;
+/**
+ * The seed's first POOL_START runs: every ending (the density bar counts them) and the last FAN_RUNS in full with
+ * their yearly units (the still and the canvas's first picture). Computed once per page load (about 5ms).
+ */
+export function firstFan(): First {
   if (!first) {
-    const runs = prefill(INDEX, FAN_RUNS);
-    first = { runs, units: yearlyUnits(runs, FAN_RUNS) };
+    const pool = prefillPool(INDEX, POOL_START, FAN_RUNS);
+    first = { ...pool, units: yearlyUnits(pool.runs, FAN_RUNS) };
   }
   return first;
 }
 
-/** The age tier (0 oldest to 3 newest) of a run that is `age` runs old in a fan of 400 (age 0 is the oldest). */
+/** The age tier (0 oldest to 3 newest) of a run that is `age` runs old (age 0 is the oldest). */
 export const tierOf = (age: number) => Math.min(3, Math.floor((age * 4) / FAN_RUNS));
+
+/** Alpha weight of a run by the rank (0 to 1) of its ending: 1 in the middle of the spread, 0.3 at the edges. */
+export const rankWeight = (q: number) => 0.3 + 0.7 * (1 - (2 * Math.abs(q - 0.5)) ** 2);
+
+/** Ranks (0 to 1) of `n` endings in `units` (stride `stride`, ending at `offset`); larger units = lower value. */
+export function endingRanks(units: ArrayLike<number>, n: number, stride: number, offset: number): Float32Array {
+  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => units[b * stride + offset] - units[a * stride + offset]);
+  const out = new Float32Array(n);
+  order.forEach((r, k) => (out[r] = k / (n - 1)));
+  return out;
+}
+
+/**
+ * The lines' finish, shared by the still and the canvas.
+ * - Width by age tier: older runs are finer (0.6px to 1px), so the newest read on top without being darker.
+ * - Tone by how far a run's ending sits from the middle of the spread, in four bands: the middle in ink, the tails
+ *   mixed toward --series-2 (a muted blue) by up to 45% in CIELAB, so the outline of the fan reads as a soft edge.
+ */
+export const TIER_WIDTHS = [0.6, 0.75, 0.9, 1] as const;
+export const TONE_MIX = [0, 0.15, 0.3, 0.45] as const;
+export const toneBand = (q: number) => Math.min(3, Math.floor(Math.abs(q - 0.5) * 2 * 4));

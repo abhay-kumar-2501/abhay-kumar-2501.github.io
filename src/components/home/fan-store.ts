@@ -1,8 +1,8 @@
 import { prefersReducedMotion, subscribeReducedMotion } from "@/components/charts/motion-gate";
-import { FAN_RUNS, RUN_MONTHS, RUN_POINTS, RUN_YEARS, SEED, createRunSource } from "@/lib/montecarlo";
+import { FAN_RUNS, POOL_START, RUN_MONTHS, RUN_POINTS, RUN_YEARS } from "@/lib/montecarlo";
 
 import { setFanOnScreen } from "./ambient";
-import { INDEX, YEAR_POINTS, firstFan, yearlyUnits } from "./fan-geometry";
+import { YEAR_POINTS, firstFan, yearlyUnits } from "./fan-geometry";
 
 /**
  * The fan's one simulation and one clock, shared by every view of it on the page (the hero, the explorer).
@@ -10,8 +10,10 @@ import { INDEX, YEAR_POINTS, firstFan, yearlyUnits } from "./fan-geometry";
  * - Clock: `simT` in simulated seconds, one simulated year per second, so a run takes 20 seconds. Each frame adds
  *   min(dt, 100ms) * speed; `speed` eases 1 to 0 over 200ms on Pause and back on Resume. Nothing counts frames.
  *   Runs completed = floor(simT / 20).
- * - Memory is constant: the last 400 runs in a ring (Float32Array(400 * 241)), their yearly SVG units, their
- *   endings and their run numbers; the run in progress in one Float32Array(241).
+ * - The page starts from the seed's first POOL_START runs (10,000): the last FAN_RUNS (600) in a ring
+ *   (Float32Array(600 * 241)) with their yearly SVG units, endings and run numbers, and every run's ending in `pool`
+ *   (the density bar counts them; it grows by one ending per landing, 8 bytes, about 1.4 KB an hour). The run in
+ *   progress is one Float32Array(241).
  * - One requestAnimationFrame loop drives every view. It runs while the clock runs (not paused, not reduced motion,
  *   tab visible, some view on screen) or while a view has work (a buffer to build, a cross-fade, a redraw). Otherwise
  *   no frame callback is pending at all; restarting takes dt = 0 for the first frame, so the clock never jumps.
@@ -42,7 +44,10 @@ export class FanStore {
   head = 0;
   /** The run in progress and its number. */
   readonly current = new Float32Array(RUN_POINTS);
-  currentId = FAN_RUNS;
+  currentId = POOL_START;
+  /** Every finished run's ending, run 0 first; `poolSize` of them are set. */
+  pool: Float64Array;
+  poolSize = POOL_START;
   /** Bumped on every landing, so React readers can recompute. */
   version = 0;
 
@@ -51,7 +56,7 @@ export class FanStore {
   paused = false;
   reduced = false;
 
-  private source = createRunSource(INDEX, SEED);
+  private source: ReturnType<typeof firstFan>["source"];
   private views = new Set<FanViewLike>();
   private listeners = new Set<() => void>();
   private raf = 0;
@@ -59,13 +64,15 @@ export class FanStore {
   private hidden = false;
 
   constructor() {
-    const { runs, units } = firstFan();
-    // The ring starts as the still frame's runs 0 to 399, then the stream continues at run 400.
+    const { runs, units, endings, source } = firstFan();
+    // The ring starts as the still frame's runs (9,400 to 9,999), then the stream continues at run 10,000.
     this.runs = runs.slice();
     this.units = units.slice();
+    this.pool = new Float64Array(POOL_START + 1024);
+    this.pool.set(endings);
+    this.source = source;
     for (let r = 0; r < FAN_RUNS; r++) {
-      this.source.next(this.current); // advance the stream past the prefilled runs
-      this.ids[r] = r;
+      this.ids[r] = POOL_START - FAN_RUNS + r;
       this.endings[r] = this.runs[r * RUN_POINTS + RUN_MONTHS];
     }
     this.source.next(this.current);
@@ -104,7 +111,7 @@ export class FanStore {
   ageOf(slot: number) {
     return (slot - this.head + FAN_RUNS) % FAN_RUNS;
   }
-  /** The slot holding run `id`, or -1 when it has left the last 400. */
+  /** The slot holding run `id`, or -1 when it is no longer drawn. */
   slotOf(id: number) {
     const oldest = this.ids[this.head];
     if (id < oldest || id >= oldest + FAN_RUNS) return -1;
@@ -195,6 +202,12 @@ export class FanStore {
     this.endings[slot] = this.current[RUN_MONTHS];
     this.ids[slot] = this.currentId;
     this.head = (this.head + 1) % FAN_RUNS;
+    if (this.poolSize === this.pool.length) {
+      const grown = new Float64Array(this.pool.length * 2);
+      grown.set(this.pool);
+      this.pool = grown;
+    }
+    this.pool[this.poolSize++] = this.current[RUN_MONTHS];
     for (const v of this.views) v.landed(this.current);
     this.currentId += 1;
     this.source.next(this.current);

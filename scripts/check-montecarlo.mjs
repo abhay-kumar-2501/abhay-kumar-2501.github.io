@@ -11,12 +11,13 @@
 //  5. 20,000 runs: the bootstrap's own 5th, 25th, 50th, 75th and 95th percentiles at 10 and 20 years and the share
 //     ending under $1 within 0.5% of the pinned values, and its median within MEDIAN_TOLERANCE of history's.
 //  6. The figures the copy states: 155 years, 1,629 stretches, history's median $3.77, lowest $0.96, highest $12.84.
-//  7. The background candles (src/lib/keyed-candles.ts): the key's SHA-256, the generator's state, candles 0 to 5
-//     and 999, the share of green and the spread of picks over the first 100,000, and a changed key changing candle 0.
+//  7. The background candles' data (src/data/madrid-candles.json): each season opens at 0, each candle opens where
+//     the last closed, its high, low, open and close come from its own score lines and its body matches its score.
 import { readFile } from "node:fs/promises";
 
 import {
   FAN_RUNS,
+  POOL_START,
   RUN_MONTHS,
   RUN_POINTS,
   RUN_YEARS,
@@ -24,9 +25,9 @@ import {
   createRunSource,
   historicalStretches,
   prefill,
+  prefillPool,
   quantileOfSorted,
 } from "../src/lib/montecarlo.ts";
-import { KEY, candleSource, keyState } from "../src/lib/keyed-candles.ts";
 
 /**
  * How far the bootstrap's 20-year median may sit from history's. Measured: 3.9929 against 3.7726, 5.8% above.
@@ -36,6 +37,8 @@ import { KEY, candleSource, keyState } from "../src/lib/keyed-candles.ts";
  * to the next whole percent.
  */
 const MEDIAN_TOLERANCE = 0.06;
+/** The median ending of the pool the page starts from (the first POOL_START runs). */
+const POOL_MEDIAN = 3.97141;
 
 const { start, index } = JSON.parse(await readFile(new URL("../src/data/sp-real-return.json", import.meta.url), "utf8"));
 
@@ -55,8 +58,9 @@ if (blockCount(index) !== 155) fail(`expected 155 calendar years, found ${blockC
 const history = historicalStretches(index).sort();
 if (history.length !== 1629) fail(`expected 1,629 real 20-year stretches, found ${history.length}`);
 
-// 2. Pinned seeded values.
-const fan = prefill(index, FAN_RUNS);
+// 2. Pinned seeded values (the first 400 runs, whatever the fan draws).
+const GOLDEN = 400;
+const fan = prefill(index, GOLDEN);
 const at = (run, month) => fan[run * RUN_POINTS + month];
 for (const [run, end, year1] of [
   [0, 0.505848, 0.945316],
@@ -66,7 +70,7 @@ for (const [run, end, year1] of [
   sig6(`run ${run} ending`, at(run, RUN_MONTHS), end);
   sig6(`run ${run} at year 1`, at(run, 12), year1);
 }
-const first = endings(fan, FAN_RUNS);
+const first = endings(fan, GOLDEN);
 sig6("median ending of the first 400 runs", quantileOfSorted(first, 0.5), 4.04125);
 sig6("smallest ending of the first 400 runs", first[0], 0.437615);
 sig6("largest ending of the first 400 runs", first.at(-1), 20.3578);
@@ -77,7 +81,7 @@ sig6("largest ending of the first 400 runs", first.at(-1), 20.3578);
   const run = new Float32Array(RUN_POINTS);
   const blocks = new Int32Array(RUN_YEARS);
   let worst = 0;
-  for (let r = 0; r < FAN_RUNS; r++) {
+  for (let r = 0; r < GOLDEN; r++) {
     source.next(run, blocks);
     if (run.some((v, m) => v !== fan[r * RUN_POINTS + m])) fail(`run ${r} differs between createRunSource and prefill`);
     for (let j = 0; j < RUN_YEARS; j++) {
@@ -92,6 +96,26 @@ sig6("largest ending of the first 400 runs", first.at(-1), 20.3578);
   }
   // Float32 storage: each value carries a relative error under 6e-8, a ratio of two under 1.2e-7.
   if (worst > 2e-7) fail(`a block strays from its historical year by ${worst.toExponential(2)} (relative)`);
+}
+
+// 3b. The pool: nextEnding draws exactly what next draws, and prefillPool's paths are the stream's runs.
+{
+  const a = createRunSource(index);
+  const b = createRunSource(index);
+  for (let r = 0; r < 2000; r++) {
+    const e = a.nextEnding();
+    if (e !== b.next()[RUN_MONTHS]) fail(`run ${r}: nextEnding ${e} differs from next`);
+  }
+  const pool = prefillPool(index, POOL_START, FAN_RUNS);
+  const all = prefill(index, POOL_START);
+  for (let r = 0; r < POOL_START; r++) if (pool.endings[r] !== all[r * RUN_POINTS + RUN_MONTHS]) fail(`pool ending ${r} differs`);
+  for (let i = 0; i < FAN_RUNS * RUN_POINTS; i++)
+    if (pool.runs[i] !== all[(POOL_START - FAN_RUNS) * RUN_POINTS + i]) {
+      fail(`pool path value ${i} differs`);
+      break;
+    }
+  if (pool.source.count !== POOL_START) fail(`pool source at run ${pool.source.count}`);
+  sig6(`median ending of the first ${POOL_START} runs`, quantileOfSorted(pool.endings.slice().sort(), 0.5), POOL_MEDIAN);
 }
 
 // 4. History's median.
@@ -122,39 +146,21 @@ if (historyMedian.toFixed(2) !== "3.77") fail(`history's median is $${historyMed
 if (history[0].toFixed(2) !== "0.96") fail(`history's lowest is $${history[0].toFixed(2)}, the copy says $0.96`);
 if (history.at(-1).toFixed(2) !== "12.84") fail(`history's highest is $${history.at(-1).toFixed(2)}, the copy says $12.84`);
 
-// 7. The background candles.
+// 7. The background candles' data (src/data/madrid-candles.json): every candle consistent with its own scores.
 {
-  const { hex, state } = await keyState();
-  if (hex !== "50d85d7650f16ced1473096055a899be55c067f0fccb0d60d1fad227ed71ba32") fail(`SHA-256 of the key is ${hex}`);
-  if (state.join() !== "1356356982,1357999341,343083360,1437112766") fail(`generator state ${state.join()}`);
-  const WANT = {
-    0: [1890, 1.0451, 0.8559, 0.9156, false],
-    1: [2003, 1.2615, 0.9287, 1.2615, true],
-    2: [1971, 1.1039, 0.9913, 1.1039, true],
-    3: [1999, 1.1297, 0.9981, 1.125, true],
-    4: [1933, 1.6079, 0.9013, 1.531, true],
-    5: [2019, 1.2504, 1.0, 1.2504, true],
-    999: [1966, 1.0, 0.8191, 0.9047, false],
-  };
-  const source = candleSource(index, state);
-  let green = 0;
-  const picks = new Map();
-  for (let n = 0; n < 100_000; n++) {
-    const c = source.next();
-    if (c.up) green += 1;
-    picks.set(c.year, (picks.get(c.year) ?? 0) + 1);
-    const w = WANT[n];
-    if (w) {
-      const got = [c.year, +c.high.toFixed(4), +c.low.toFixed(4), +c.close.toFixed(4), c.up];
-      if (got.join() !== w.join()) fail(`candle ${n}: ${got.join(" ")}, expected ${w.join(" ")}`);
-    }
-  }
-  if ((green / 1000).toFixed(1) !== "70.6") fail(`${(green / 1000).toFixed(1)}% of the first 100,000 candles are green, expected 70.6%`);
-  const counts = [...picks.values()];
-  if (picks.size !== 155 || Math.min(...counts) !== 572 || Math.max(...counts) !== 722)
-    fail(`candle years: ${picks.size} picked, ${Math.min(...counts)} to ${Math.max(...counts)} times; expected 155, 572 to 722`);
-  const other = candleSource(index, (await keyState(KEY.replace("2028", "2029"))).state).next();
-  if (other.year === 1890) fail("a changed key still starts with 1890");
+  const { candles } = JSON.parse(await readFile(new URL("../src/data/madrid-candles.json", import.meta.url), "utf8"));
+  if (!Array.isArray(candles) || candles.length < 300) fail(`madrid-candles.json has ${candles?.length ?? 0} matches`);
+  let prevClose = 0;
+  candles.forEach((c, i) => {
+    const where = `match ${i} (${c.label})`;
+    if (c.mark ? c.open !== 0 : c.open !== prevClose) fail(`${where}: opens at ${c.open}, not where the season stood`);
+    if (c.high < Math.max(c.open, c.close) || c.low > Math.min(c.open, c.close)) fail(`${where}: the wicks miss the body`);
+    if (c.path[0] !== c.open || c.path.at(-1) !== c.close || c.high !== Math.max(...c.path) || c.low !== Math.min(...c.path))
+      fail(`${where}: high, low, open and close do not come from its score lines`);
+    const [, a, b] = /: \D+ (\d+), \D+ (\d+)\./.exec(c.label) ?? [];
+    if (a === undefined || Math.abs(c.close - c.open) !== Math.abs(a - b)) fail(`${where}: the goal difference does not match the score`);
+    prevClose = c.close;
+  });
 }
 
 if (errors.length) {

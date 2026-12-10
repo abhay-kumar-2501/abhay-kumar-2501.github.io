@@ -7,9 +7,9 @@ import { FanPauseButton, MonteCarloStage } from "./monte-carlo-stage";
 const money = (v: number) => `$${v.toFixed(2)}`;
 
 /**
- * The Home hero's graphic: 400 simulated runs of $1 in U.S. stocks over 20 years, each made of 20 calendar years of
+ * The Home hero's graphic: the latest 600 of 10,000 and more simulated runs of $1 in U.S. stocks over 20 years, each made of 20 calendar years of
  * history drawn at random (src/lib/montecarlo.ts), drawn as a fan of hairlines under the hero block, full container
- * width ($1 on the container's left edge, the landing strip ending on its right edge). Over it, history's median and
+ * width ($1 on the container's left edge, the density bar on its right edge). Over it, history's median and
  * percentile lines and seven marks; under it a one-line caption, the link to "How the fan works" and the source, and
  * a minimal Pause. The canvas, clock and store are client code (monte-carlo-stage.tsx, fan-store.ts, fan-view.ts);
  * the still frame under the canvas is in the HTML.
@@ -33,8 +33,7 @@ export function MonteCarloFan({ className }: { className?: string }) {
       />
       <figcaption className="mt-1 flex items-start gap-x-4 type-caption text-subtle">
         <span className="min-w-0 flex-1">
-          400 simulated runs of $1 in U.S. stocks over 20 years, each made of 20 real years drawn from 1871 to 2026. The
-          dashed line is the middle of history&apos;s real 20-year stretches.{" "}
+          The latest 600 of more than 10,000 runs of $1 in U.S. stocks for 20 years, built from historical years since 1871.{" "}
           <TextLink href="#fan" className="whitespace-nowrap">
             How this chart works
           </TextLink>{" "}

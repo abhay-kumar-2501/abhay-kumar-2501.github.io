@@ -1,5 +1,5 @@
 import { scaleLog } from "@visx/scale";
-import { Line, LinePath } from "@visx/shape";
+import { Area, Line, LinePath } from "@visx/shape";
 
 import {
   GUIDE_PERCENTILES,
@@ -15,6 +15,9 @@ import {
 import { cn } from "@/lib/utils";
 
 import { INDEX, VH, VW, Y_DOMAIN } from "./fan-geometry";
+
+const GRID = [0.25, 4, 16];
+const money = (v: number) => (v < 1 ? `$${v.toFixed(2)}` : `$${v}`);
 
 /**
  * The fan's static chrome, server-rendered (no client JS): the reference lines of history's 1,629 real 20-year
@@ -77,7 +80,23 @@ export function FanGuides() {
       aria-hidden
       className="pointer-events-none absolute inset-y-0 left-0 h-full w-[calc(100%-var(--strip))] overflow-visible"
     >
-      {[4, 16].map((v) => (
+      {/* History's middle half and middle 9 in 10 as faint ink washes. */}
+      {[
+
+          [0, 4, 0.035],
+          [1, 3, 0.045],
+        ].map(([lo, hi, a]) => (
+          <Area
+            key={lo}
+            data={YEARS}
+            x={(y) => (y * VW) / RUN_YEARS}
+            y0={(y) => yUnits(GUIDES[lo][y])}
+            y1={(y) => yUnits(GUIDES[hi][y])}
+            fill="var(--foreground)"
+            fillOpacity={a}
+          />
+        ))}
+      {GRID.map((v) => (
         <Line key={v} from={{ x: 0, y: yUnits(v) }} to={{ x: VW, y: yUnits(v) }} stroke="var(--grid)" {...stroke} />
       ))}
       <Line from={{ x: 0, y: yUnits(1) }} to={{ x: VW, y: yUnits(1) }} stroke="var(--border-strong)" strokeOpacity={0.6} {...stroke} />
@@ -107,10 +126,14 @@ export function FanMarks() {
       <span className={cn(MARK, "left-0 -translate-y-full pb-1")} style={{ top: top(1) }}>
         $1
       </span>
-      {/* $4 and $16 at the right end of theirs, left of the landing strip. */}
-      {[4, 16].map((v) => (
-        <span key={v} className={cn(MARK, "right-[calc(var(--strip)+4px)] -translate-y-full pb-1")} style={{ top: top(v) }}>
-          ${v}
+      {/* The grid's values at the left, where the fan has not opened yet. */}
+      {GRID.map((v) => (
+        <span
+          key={v}
+          className={cn(MARK, "left-0 -translate-y-full pb-1")}
+          style={{ top: top(v) }}
+        >
+          {money(v)}
         </span>
       ))}
       {/* Median under the right end of the dashed line ($4 sits just above it). */}

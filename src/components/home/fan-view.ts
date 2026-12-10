@@ -1,22 +1,34 @@
 import { scaleLinear, scaleLog } from "@visx/scale";
+import { interpolateLab } from "@visx/vendor/d3-interpolate";
 import { line, symbol, symbolCircle } from "@visx/vendor/d3-shape";
 
 import { resolveCssColor } from "@/components/charts/use-chart-colors";
 import { FAN_RUNS, RUN_MONTHS, RUN_POINTS, RUN_YEARS } from "@/lib/montecarlo";
 
-import { TICK_GAP, TICK_LENGTH, VH, YEAR_POINTS, Y_DOMAIN, tierOf } from "./fan-geometry";
+import {
+  TIER_WIDTHS,
+  TONE_MIX,
+  VH,
+  YEAR_POINTS,
+  Y_DOMAIN,
+  endingRanks,
+  rankWeight,
+  tierOf,
+  toneBand,
+} from "./fan-geometry";
 import type { FanStore, FanViewLike } from "./fan-store";
 
 /**
  * One canvas view of the shared fan (fan-store.ts): the hero or the explorer.
  *
  * - One visible canvas (device pixel ratio capped at 2) and two offscreen buffers of the same size, front and back.
- *   A buffer holds the 400 stored runs (1px, round joins and caps, through their yearly points, oldest first in four
- *   age tiers of --foreground at --fan-alpha-1..4) and their rug: an 8px tick per ending in the landing strip at
- *   1.5 times the run's tier alpha.
+ *   A buffer holds the stored runs (round joins and caps, through their yearly points, oldest first in four age
+ *   tiers at --fan-alpha-1..4 and 0.6px to 1px), each toned by its ending's rank (ink in the middle of the spread,
+ *   mixed toward --series-2 in the tails) and faded toward the tails (rankWeight), as fan-geometry.ts sets out.
  * - Per frame (only while the view is on screen): clear; the front buffer (during a cross-fade, front and back mixed
  *   with "lighter", an exact linear blend); the run that just landed, easing out; the run in progress (1.5px ink,
- *   month by month, the head interpolated in log value, a 3px head dot); the highlighted run and the reading rule.
+ *   month by month, the head interpolated in log value, a 3px head dot, a soft 6px glow); the runs ending in the
+ *   density bar's band, when one is read; the highlighted run and the reading rule.
  * - A new picture (after a landing or a resize) is built into the back buffer in slices of at most 3ms per frame,
  *   cross-faded in over 600ms and swapped. The old picture stays meanwhile (stretched during a resize); nothing is
  *   ever cleared to blank. A theme change rebuilds at once, in the same task as the attribute flip, so the theme's
@@ -32,14 +44,13 @@ const FADE_MS = 600;
 const easeOut = (t: number) => 1 - (1 - t) ** 5;
 /** A 3px-radius dot. */
 const DOT_AREA = Math.PI * 9;
-const RUG_BOOST = 1.5;
 
 const YEARS_I = Array.from({ length: YEAR_POINTS }, (_, i) => i);
 /** Month indices 0 to 240 and one more slot for the interpolated head. */
 const MONTHS_I = Array.from({ length: RUN_POINTS + 1 }, (_, i) => i);
 const PAIR = [0, 1];
 
-type Colours = { ink: string; rule: string; alphas: [number, number, number, number] };
+type Colours = { ink: string; glow: string; rule: string; tones: string[]; alphas: [number, number, number, number] };
 
 export type FanOverlay = {
   /** The year being read (0 to 20), or null. */
@@ -48,6 +59,8 @@ export type FanOverlay = {
   slot: number;
   /** Draw a dot where the run crosses the read year (following). */
   dot: boolean;
+  /** The density bar's band being read: the drawn runs ending in [lo, hi) are drawn over the fan. */
+  band?: { lo: number; hi: number } | null;
 };
 
 /** How a view draws its highlighted run: the hero 1px at 0.9, the explorer 1.25px at 1. */
@@ -59,10 +72,16 @@ function readColours(): Colours {
     const v = parseFloat(cs.getPropertyValue(`--fan-alpha-${n}`));
     return Number.isFinite(v) ? v : fallback;
   };
+  const ink = resolveCssColor(cs.getPropertyValue("--foreground")) ?? "#191e28";
+  const tint = resolveCssColor(cs.getPropertyValue("--series-2")) ?? ink;
+  const mix = interpolateLab(ink, tint);
+  const glow = interpolateLab(ink, "transparent");
   return {
-    ink: resolveCssColor(cs.getPropertyValue("--foreground")) ?? "#191e28",
+    ink,
+    glow: glow(0.55),
+    tones: TONE_MIX.map((m) => mix(m)),
     rule: resolveCssColor(cs.getPropertyValue("--border-strong")) ?? "rgba(25, 30, 40, 0.55)",
-    alphas: [alpha(1, 0.045), alpha(2, 0.07), alpha(3, 0.1), alpha(4, 0.15)],
+    alphas: [alpha(1, 0.04), alpha(2, 0.06), alpha(3, 0.085), alpha(4, 0.13)],
   };
 }
 
@@ -110,9 +129,7 @@ export class FanView implements FanViewLike {
   private limit = 0;
   private headX = 0;
   private headY = 0;
-  private tickX0 = 0;
-  private tickX1 = 0;
-  private tickY = 0;
+  private ranks: Float32Array = new Float32Array(FAN_RUNS);
   private ruleX = 0;
 
   constructor(
@@ -138,12 +155,6 @@ export class FanView implements FanViewLike {
       .defined((i) => i <= this.limit + 1)
       .x((i) => (i === this.limit + 1 ? this.headX : this.x(i)))
       .y((i) => (i === this.limit + 1 ? this.headY : this.y(this.path[i])))
-      .context(ctx);
-  }
-  private tickLine(ctx: CanvasRenderingContext2D) {
-    return line<number>()
-      .x((i) => (i === 0 ? this.tickX0 : this.tickX1))
-      .y(() => this.tickY)
       .context(ctx);
   }
   private ruleLine(ctx: CanvasRenderingContext2D) {
@@ -236,23 +247,22 @@ export class FanView implements FanViewLike {
     if (job.age === 0) {
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.clearRect(0, 0, this.w, this.h);
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = colours.ink;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
     }
     this.unitPx = this.h / VH;
     this.yearPx = this.plotW / RUN_YEARS;
-    this.tickX0 = this.plotW + TICK_GAP;
-    this.tickX1 = this.tickX0 + TICK_LENGTH;
     const runLine = this.yearLine(ctx);
-    const tick = this.tickLine(ctx);
+    if (job.age === 0) this.ranks = endingRanks(store.units, FAN_RUNS, YEAR_POINTS, RUN_YEARS);
     while (job.age < FAN_RUNS) {
       // Oldest first, so newer runs lie on top.
       const slot = (store.head + job.age) % FAN_RUNS;
-      const alpha = colours.alphas[tierOf(job.age)];
+      const tier = tierOf(job.age);
+      const q = this.ranks[slot];
       this.slot = slot;
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = colours.alphas[tier] * rankWeight(q);
+      ctx.lineWidth = TIER_WIDTHS[tier];
+      ctx.strokeStyle = colours.tones[toneBand(q)];
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, this.plotW, this.h);
@@ -261,11 +271,6 @@ export class FanView implements FanViewLike {
       runLine(YEARS_I);
       ctx.stroke();
       ctx.restore();
-      ctx.globalAlpha = Math.min(1, alpha * RUG_BOOST);
-      this.tickY = store.units[slot * YEAR_POINTS + RUN_YEARS] * this.unitPx;
-      ctx.beginPath();
-      tick(PAIR);
-      ctx.stroke();
       job.age += 1;
       if (job.age % 4 === 0 && performance.now() - t0 > budget) return false;
     }
@@ -286,7 +291,13 @@ export class FanView implements FanViewLike {
   }
 
   setOverlay(next: FanOverlay) {
-    this.overlay = next;
+    this.overlay = { ...next, band: this.overlay.band };
+    this.requestDraw();
+  }
+
+  /** The density bar's band being read (its runs are drawn over the fan), or null. */
+  setBand(band: { lo: number; hi: number } | null) {
+    this.overlay = { ...this.overlay, band };
     this.requestDraw();
   }
 
@@ -329,7 +340,7 @@ export class FanView implements FanViewLike {
   /* ---------------------------------------------------------------- the visible frame */
 
   private draw(now: number) {
-    const { ctx, w, h, plotW, colours, store } = this;
+    const { ctx, w, h, colours, store } = this;
     if (!w || !this.built) return;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.globalCompositeOperation = "source-over";
@@ -355,11 +366,9 @@ export class FanView implements FanViewLike {
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     const months = this.monthLine(ctx);
-    const tick = this.tickLine(ctx);
-    this.tickX0 = plotW + TICK_GAP;
 
-    // The run that just landed: full ink, 1.5px, a 16px tick, until its new picture is ready; then, with the
-    // cross-fade, the line thins to 1px and fades into its tier, the tick shortens to 8px and the dot fades out.
+    // The run that just landed: full ink, 1.5px, until its new picture is ready; then, with the cross-fade, the line
+    // thins to 1px and fades into its tier and the dot fades out.
     if (this.landing) {
       const e = this.landing.start === null ? 0 : easeOut(Math.min(1, (now - this.landing.start) / FADE_MS));
       this.path = this.landingRun;
@@ -374,12 +383,25 @@ export class FanView implements FanViewLike {
         ctx.stroke();
       });
       this.dotAt(ctx, this.headX, this.headY);
+      ctx.globalAlpha = 1;
+    }
+
+    // The runs ending in the density bar's band, over the fan in ink.
+    const band = this.overlay.band;
+    if (band) {
+      const runLine = this.yearLine(ctx);
+      ctx.globalAlpha = 0.2;
       ctx.lineWidth = 1;
-      this.tickX1 = this.tickX0 + TICK_LENGTH * (2 - e);
-      this.tickY = this.headY;
-      ctx.beginPath();
-      tick(PAIR);
-      ctx.stroke();
+      this.clipped(() => {
+        for (let s = 0; s < FAN_RUNS; s++) {
+          const v = store.endings[s];
+          if (v < band.lo || v >= band.hi) continue;
+          this.slot = s;
+          ctx.beginPath();
+          runLine(YEARS_I);
+          ctx.stroke();
+        }
+      });
       ctx.globalAlpha = 1;
     }
 
@@ -395,6 +417,9 @@ export class FanView implements FanViewLike {
       this.headY = this.y(Math.exp(Math.log(cur[k]) * (1 - f) + Math.log(cur[k + 1]) * f));
       this.clipped(() => {
         ctx.lineWidth = 1.5;
+        // A soft glow under the live run (shadowBlur is in device pixels).
+        ctx.shadowColor = colours.glow;
+        ctx.shadowBlur = 6 * this.dpr;
         ctx.beginPath();
         months(MONTHS_I);
         ctx.stroke();
@@ -422,12 +447,6 @@ export class FanView implements FanViewLike {
         ctx.stroke();
       });
       ctx.globalAlpha = 1;
-      ctx.lineWidth = 1;
-      this.tickX1 = this.tickX0 + TICK_LENGTH;
-      this.tickY = this.headY;
-      ctx.beginPath();
-      tick(PAIR);
-      ctx.stroke();
     }
     if (year !== null) {
       this.ruleX = Math.round(this.x(year * 12)) + 0.5;

@@ -9,6 +9,7 @@ import { IconTooltip } from "@/components/ui/tooltip";
 import { RUN_YEARS } from "@/lib/montecarlo";
 import { cn } from "@/lib/utils";
 
+import { FanDensityBar } from "./fan-density-bar";
 import { fanStore } from "./fan-store";
 import { FanStill } from "./fan-still";
 import { dollars, nearestSlot, quantileAt, useFanState, useFanView, useHydrated } from "./use-fan-view";
@@ -93,7 +94,9 @@ export function MonteCarloStage({ chrome }: { chrome: ReactNode }) {
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
     const box = e.currentTarget.getBoundingClientRect();
-    pointer.current = { x: e.clientX - box.left, y: e.clientY - box.top };
+    const x = e.clientX - box.left;
+    // Over the density bar: the bar reads, the fan does not.
+    pointer.current = x > (view.current?.plotWidth ?? Infinity) ? null : { x, y: e.clientY - box.top };
     read();
   };
   const onLeave = () => {
@@ -110,11 +113,12 @@ export function MonteCarloStage({ chrome }: { chrome: ReactNode }) {
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       onPointerCancel={onLeave}
-      className="mb-6 h-[220px] [--strip:20px] sm:h-[280px] sm:[--strip:28px] lg:h-[320px] lg:[--strip:36px]"
+      className="mb-6 h-[240px] [--strip:16px] sm:h-[300px] sm:[--strip:22px] lg:h-[340px]"
     >
       <p aria-hidden className={cn("pointer-events-none absolute top-0 left-0 h-5 type-caption text-muted-foreground tabular", HALO)}>
         {year === null ? null : year === 0 ? "Every run starts at $1.00." : `After ${year} ${year === 1 ? "year" : "years"}: the middle run is at ${dollars(median)}.`}
       </p>
+      <FanDensityBar view={view} />
     </FanPlot>
   );
 }

@@ -79,7 +79,8 @@ export function FanSection() {
         <p>
           I build each run from history. There are {HISTORY.years} calendar years of returns from 1871 to 2026. A run
           picks 20 of them at random, puts them in a row and follows $1 through them. The same year can be picked more
-          than once. The chart keeps the last 400 runs and draws a new one every 20 seconds.
+          than once. The page starts with 10,000 runs and adds one every 20 seconds. The chart draws the latest 600, and
+          the bar at its right edge counts where every run so far ended.
         </p>
         <p>
           The simulation shuffles the years, so it cannot know that a bad decade is sometimes followed by a good one.
@@ -98,7 +99,7 @@ export function FanSection() {
         />
         <figcaption className="mt-4 max-w-measure space-y-1 type-caption text-subtle">
           <p>
-            Dashed: the middle of the {count} real 20-year stretches. Dotted: the range that held half of them, and the
+            Dashed: the middle of the {count} historical 20-year stretches. Dotted: the range that held half of them, and the
             range that held 9 in 10.
           </p>
           <p>
@@ -123,7 +124,7 @@ export function FanSection() {
  */
 export function Contact() {
   return (
-    <Section title="Contact" id="contact" className="relative isolate pb-[112px] lg:pb-0">
+    <Section title="Contact" id="contact" className="relative isolate pb-[208px]">
       <p className="max-w-measure">
         If any of this interests you, or you&apos;d just like to talk, email me.
       </p>

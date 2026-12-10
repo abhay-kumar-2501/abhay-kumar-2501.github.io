@@ -1,4 +1,4 @@
-import { TextLink } from "@/components/content/links";
+import { ExternalLink, TextLink } from "@/components/content/links";
 import { DefinitionList } from "@/components/content/definition-list";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
@@ -66,10 +66,15 @@ export default function Page() {
           </p>
           <p>
             Under the Home page&apos;s opening is a simulation: each line follows $1 in U.S. stocks for 20 years, made by
-            drawing real calendar years since 1871 at random, after inflation and with dividends reinvested, from Robert
-            Shiller&apos;s data. The lines are drawn on a canvas with d3 and visx, the draws come from pure-rand, and the
-            candles behind the Contact section are picked by a SHA-256 hash of a fixed key.{" "}
+            drawing historical calendar years since 1871 at random, after inflation and with dividends reinvested, from Robert
+            Shiller&apos;s data. The lines are drawn on a canvas with d3 and visx, and the draws come from pure-rand.{" "}
             <TextLink href="/#fan">How the fan works</TextLink> explains it and checks it against history.
+          </p>
+          <p>
+            The candles under the Contact section are Real Madrid&apos;s league matches since 2012, one per match, in the
+            season&apos;s goal difference. The scores come from{" "}
+            <ExternalLink href="https://github.com/openfootball/football.json">openfootball</ExternalLink>, which is
+            in the public domain; the site rebuilds every hour to pick up new results.
           </p>
         </div>
       </Section>
