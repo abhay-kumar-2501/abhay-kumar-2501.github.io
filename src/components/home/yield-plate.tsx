@@ -1,13 +1,14 @@
 "use client";
 
-import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { scaleLinear } from "@visx/scale";
 import { Area, Circle, Line, LinePath } from "@visx/shape";
 import { curveMonotoneX } from "@visx/vendor/d3-shape";
 import { clamp } from "es-toolkit";
+import { useEventListener } from "usehooks-ts";
 
 import { ExternalLink } from "@/components/content/links";
-import { formatPoints } from "@/lib/sentiment-format";
+import { formatPercent, formatPoints } from "@/lib/sentiment-format";
 import { MATURITIES, YIELDS, indexOfYear, monthName, spreadOf } from "@/lib/treasury";
 import { cn } from "@/lib/utils";
 
@@ -21,23 +22,30 @@ import { cn } from "@/lib/utils";
  *   1024px, every fourth from 640px, every eighth on a phone, about 4 to 6px apart at any width). While the 10-year
  *   yield is below the 1-year (a negative spread) the band is hatched every month in red instead: the inversions.
  *   Under the curve a faint wash of ink fades to the baseline.
- * - Everything is visx on one 1210 x 400 box in whole units, stretched to the plate (non-scaling strokes), so it is
+ * - Everything is visx on one 1210 x 440 box in whole units, stretched to the plate (non-scaling strokes), so it is
  *   in the server HTML, nothing is measured and nothing shifts. Text is HTML placed in percent, never stretched.
  * - At rest the plate carries no figures but its scale. Reading: move a mouse across it, drag a finger, or focus it
- *   and use the arrow keys (Page Up/Down a year, Home/End, Escape). A rule marks the month and, beside it in the
- *   sky (its top 16px above the plate, clear of the 1981 peak), that month's name, its yield curve and both ends. The plate is a slider to assistive technology; its
- *   value text carries the month, both ends of the curve and the spread. No animation, nothing stored.
+ *   and use the arrow keys (Page Up/Down a year, Home/End, Escape). A rule marks the month and, in the sky (its top
+ *   16px above the plate; the axis runs to 22% so the 1981 peak stays clear of it), that month's name, its yield
+ *   curve and both ends: from 640px beside the rule, on the side with more room; on a phone, where it is wider than
+ *   half the plate, it slides along with the rule (its left edge at the same fraction of the spare width), over a
+ *   paper ground so the rule passes behind it. A finger that starts a page scroll leaves no reading; a press outside
+ *   clears it. The plate is a slider to assistive technology; its value text carries the month, both ends of the
+ *   curve and the spread. No animation, nothing stored.
  * - Every colour is a token, so the plate flips with the theme and prints.
  */
 
 const N = YIELDS.length;
 const LAST = N - 1;
 const J = MATURITIES.length;
-/** Top of the yield axis, percent. The highest monthly value is 16.72 (the 1-year, August 1981); the rest is sky. */
-const Y_MAX = 20;
+/**
+ * Top of the yield axis, percent. The highest monthly value is 16.72 (the 1-year, August 1981); the rest is sky, tall
+ * enough that the reading (its bottom 58px below the plate's top) never touches a line, even on the 300px plate.
+ */
+const Y_MAX = 22;
 /** The drawing box: 2 units a month across, 20 units a percentage point up. Whole numbers keep the paths short. */
 const VW = LAST * 2;
-const VH = 400;
+const VH = Y_MAX * 20;
 
 const X = scaleLinear<number>({ domain: [0, LAST], range: [0, VW] });
 const Y = scaleLinear<number>({ domain: [0, Y_MAX], range: [VH, 0] });
@@ -70,7 +78,14 @@ const HATCH = [
 const Y_TICKS = [5, 10, 15];
 const DECADES = [1980, 1990, 2000, 2010, 2020];
 
-const percent = (v: number) => `${v.toFixed(2)}%`;
+/** A yield in percent: 4.52 -> "4.52%". */
+const percent = (v: number) => formatPercent(v / 100, 2, { plus: false });
+
+/* The plate's lines, computed once: they never change. */
+const LINES = MATURITIES.map((_, j) => INDEX.map((k) => ({ x: px(k), y: py(YIELDS[k][j]) })));
+const FLOOR = INDEX.map((k) => ({ x: px(k), y: py(Math.min(...YIELDS[k])) }));
+const HATCHES = HATCH.map((h) => ({ ...h, data: hatch((k) => k % h.every === 0 && !inverted(k)) }));
+const RED = hatch(inverted);
 
 /* ------------------------------------------------------------------ one month's curve */
 
@@ -102,16 +117,17 @@ export function YieldPlate({ className }: { className?: string }) {
   const washId = useId();
   /** The month being read; null at rest. */
   const [picked, setPicked] = useState<number | null>(null);
+  const plate = useRef<HTMLDivElement>(null);
+  // A finger's reading stays after it lifts (a drag does not focus the plate, so blur cannot clear it): a press
+  // anywhere else on the page does.
+  useEventListener("pointerdown", (e) => {
+    if (picked !== null && !plate.current?.contains(e.target as Node)) setPicked(null);
+  });
   const i = picked ?? LAST;
   const row = YIELDS[i];
   const spread = spreadOf(row);
   const short = row[0];
   const long = row[J - 1];
-
-  const lines = useMemo(() => MATURITIES.map((_, j) => INDEX.map((k) => ({ x: px(k), y: py(YIELDS[k][j]) }))), []);
-  const floor = useMemo(() => INDEX.map((k) => ({ x: px(k), y: py(Math.min(...YIELDS[k])) })), []);
-  const hatches = useMemo(() => HATCH.map((h) => ({ ...h, data: hatch((k) => k % h.every === 0 && !inverted(k)) })), []);
-  const red = useMemo(() => hatch(inverted), []);
 
   const at = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -123,7 +139,7 @@ export function YieldPlate({ className }: { className?: string }) {
     if (e.key in step) next = clamp(i + step[e.key], 0, LAST);
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = LAST;
-    else if (e.key === "Escape") next = null;
+    else if (e.key === "Escape" && picked !== null) next = null;
     if (next === undefined) return;
     e.preventDefault();
     setPicked(next);
@@ -132,13 +148,14 @@ export function YieldPlate({ className }: { className?: string }) {
   const valueText = `${monthName(i)}: 1-year ${percent(short)}, 10-year ${percent(long)}, ${
     spread < 0 ? "inverted, " : ""
   }10-year minus 1-year ${formatPoints(spread / 100, 2)}`;
-  /** The reading stands right of the rule, and left of it near the plate's right edge. */
-  const flip = i > LAST * 0.7;
+  /** From 640px the reading stands right of the rule, or left of it in the plate's right half. */
+  const flip = i > LAST / 2;
   const stroke = { vectorEffect: "non-scaling-stroke", fill: "none" } as const;
 
   return (
     <figure className={className} aria-label="Fifty years of the U.S. Treasury yield curve">
       <div
+        ref={plate}
         role="slider"
         tabIndex={0}
         aria-label="Month shown on the yield curve"
@@ -156,6 +173,7 @@ export function YieldPlate({ className }: { className?: string }) {
           if (e.pointerType === "mouse" || e.buttons > 0) setPicked(at(e));
         }}
         onPointerDown={(e) => setPicked(at(e))}
+        onPointerCancel={() => setPicked(null)}
         onPointerLeave={(e) => {
           if (e.pointerType === "mouse") setPicked(null);
         }}
@@ -181,8 +199,8 @@ export function YieldPlate({ className }: { className?: string }) {
               <stop offset="1" stopColor="var(--foreground)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <Area data={floor} x={(p) => p.x} y0={VH} y1={(p) => p.y} fill={`url(#${washId})`} />
-          {hatches.map((h) => (
+          <Area data={FLOOR} x={(p) => p.x} y0={VH} y1={(p) => p.y} fill={`url(#${washId})`} />
+          {HATCHES.map((h) => (
             <LinePath
               key={h.every}
               data={h.data}
@@ -196,8 +214,8 @@ export function YieldPlate({ className }: { className?: string }) {
               {...stroke}
             />
           ))}
-          <LinePath data={red} x={(p) => p.x} y={(p) => p.y} defined={(p) => !p.gap} stroke="var(--data-negative)" strokeWidth={1} {...stroke} />
-          {lines.map((data, j) => {
+          <LinePath data={RED} x={(p) => p.x} y={(p) => p.y} defined={(p) => !p.gap} stroke="var(--data-negative)" strokeWidth={1} {...stroke} />
+          {LINES.map((data, j) => {
             const long10 = j === J - 1;
             const edge = j === 0 || long10;
             return (
@@ -228,18 +246,23 @@ export function YieldPlate({ className }: { className?: string }) {
           </g>
         </svg>
 
-        {/* Two scale labels where the lines never run (a phone keeps one). */}
-        <span aria-hidden className="absolute left-0 -translate-y-full pb-1 type-caption leading-none text-subtle tabular" style={{ top: topOf(15) }}>
+        {/* Two scale labels where the lines never run. A phone keeps only 5%: there the 1980 and 1981 peaks stand a
+            few pixels right of the plate's edge and would touch a 15% label. */}
+        <span aria-hidden className="absolute left-0 hidden -translate-y-full pb-1 type-caption leading-none text-subtle tabular sm:block" style={{ top: topOf(15) }}>
           15%
         </span>
-        <span aria-hidden className="absolute left-0 hidden pt-1 type-caption leading-none text-subtle tabular sm:block" style={{ top: topOf(5) }}>
+        <span aria-hidden className="absolute left-0 pt-1 type-caption leading-none text-subtle tabular" style={{ top: topOf(5) }}>
           5%
         </span>
 
         {/* The reading, beside the rule in the sky. Present only while a month is being read. */}
         <div
-          className={cn("pointer-events-none absolute -top-4", flip ? "-translate-x-full pr-3" : "pl-3", picked === null && "invisible")}
-          style={{ left: leftOf(i) }}
+          className={cn(
+            "pointer-events-none absolute -top-4 max-sm:translate-x-[calc(var(--f)*-100%)] max-sm:bg-background max-sm:pb-2",
+            flip ? "sm:-translate-x-full sm:pr-3" : "sm:pl-3",
+            picked === null && "invisible",
+          )}
+          style={{ left: leftOf(i), "--f": i / LAST } as CSSProperties}
         >
           <p className="type-small leading-5 font-semibold whitespace-nowrap tabular">{monthName(i)}</p>
           <Curve row={row} />
