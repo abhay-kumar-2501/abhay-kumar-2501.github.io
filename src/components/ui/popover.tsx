@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils"
  * elevation's own ring alone is too faint against the ground), 8px radius, floating shadow, caption text (unless the
  * caller passes its own type-*), max 360px wide, fades in 150ms, out 100ms. For footnote markers use <FootnoteRef>
  * from src/components/content, and for the phone menu <NavMenu> from src/components/site/nav-pill, not this
- * directly. The menu card passes `fade={false}` and brings its own grow and shrink (`animate-unfold` /
- * `animate-fold`, globals.css).
+ * directly. The menu card passes `fade={false}` and brings its own grow and shrink
+ * (src/components/site/pill-motion.ts).
  */
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
