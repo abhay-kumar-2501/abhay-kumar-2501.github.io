@@ -91,6 +91,8 @@ const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"
 <path d="${line(2)}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/>
 <text x="${box.x + box.w + 14}" y="${(sy(last[1]) + 9).toFixed(1)}" ${sans(26, 600)} fill="${INK}">${pct(bhEnd)}</text>
 <text x="${box.x + box.w + 14}" y="${(sy(last[2]) + 9).toFixed(1)}" ${sans(26, 600)} fill="${RED}">${pct(stEnd)}</text>
+<text x="${box.x + box.w + 14}" y="${(sy(last[1]) - 24).toFixed(1)}" ${sans(20, 400)} fill="${MUTED}">Buy and hold</text>
+<text x="${box.x + box.w + 14}" y="${(sy(last[2]) - 24).toFixed(1)}" ${sans(20, 400)} fill="${MUTED}">Our strategy</text>
 </svg>
 `;
 

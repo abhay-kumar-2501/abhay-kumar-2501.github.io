@@ -46,7 +46,7 @@ export default function Page() {
             {
               label: "Kept in your browser",
               value:
-                "Your theme choice, if you make one (light is the default, dark is opt-in; a small script from this site applies it before the page first paints). For this visit only: your Make the call answer.",
+                "Your theme choice, if you make one (light is the default and dark is your choice; a small script from this site applies it before the page first paints). For this visit only: your Make the call answer.",
             },
           ]}
         />
@@ -55,19 +55,18 @@ export default function Page() {
       <Section title="Color and type">
         <div className="max-w-measure space-y-4">
           <p>
-            Green means you can act on it. Red is kept for negative numbers. The page is ivory paper and the ink is a
-            navy-black. In dark mode the ground is a navy-black and the ink is ivory.
+            Green means you can act on it. Red is kept for negative numbers. The page is ivory paper with navy-black ink. In dark mode the page is navy-black and the ink is ivory.
           </p>
           <p>
             The name, page titles and section headings are set in Baskervville. Smaller headings and reading text are
             set in Source Serif 4. Navigation, buttons, labels, captions and
-            charts are set in Schibsted Grotesk. Both are self-hosted through next/font. Headings balance their lines
+            charts are set in Schibsted Grotesk. All three are self-hosted through next/font. Headings balance their lines
             and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
-            The Home page sits on faint accountant&apos;s columnar paper. The line penciled on it is the S&amp;P 500
+            The bottom of the Home page is faint accountant&apos;s columnar paper. The line penciled on it is the S&amp;P 500
             from March 2019 to December 2023, the sentiment study&apos;s validation period, which ends where the holdout
-            begins. You can read it month by month or measure any stretch.
+            begins. On a computer you can read it month by month or drag across it to measure a stretch; on a phone you can tap it to read a month.
           </p>
         </div>
       </Section>

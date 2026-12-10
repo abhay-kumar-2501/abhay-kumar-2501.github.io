@@ -18,7 +18,7 @@ const dates = (from: string, to: string) => formatRange(ym(from), ym(to));
  * substring of `org` ("Consultant Training Program" in "Consultant Training Program, Smeal College of Business").
  * Only official pages (psu.edu, thon.org, the club's own site); no page, no link.
  */
-export type Site = { url: string; name: string };
+type Site = { url: string; name: string };
 
 /**
  * The Experience page's groups: Research, Employment (id `jobs`) and Campus involvement. Employment is the résumé's
@@ -27,7 +27,7 @@ export type Site = { url: string; name: string };
 export type Group = "research" | "jobs" | "involvement";
 
 /** A summary piece: plain text, or a signed percentage (a fraction) that renders red when negative. */
-export type SummaryPart = string | { percent: number };
+type SummaryPart = string | { percent: number };
 
 export type Entry = {
   /** Element id: other pages link to /experience#<id>. Keep. */
