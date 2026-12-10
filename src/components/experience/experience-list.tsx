@@ -18,7 +18,7 @@ function OrgLine({ e }: { e: Entry }) {
       {e.site && at >= 0 ? (
         <>
           {e.org.slice(0, at)}
-          <ExternalLink href={e.site.url} tone="quiet">
+          <ExternalLink href={e.site.url} tone="nav">
             {e.site.name}
           </ExternalLink>
           {e.org.slice(at + e.site.name.length)}

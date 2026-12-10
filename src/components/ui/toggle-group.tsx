@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
  * Built on Radix RadioGroup, so it follows the radio pattern: one tab stop (the selected item), arrow keys move
  * the selection with focus, and the selection can never become empty.
  * `<SegmentedControl aria-label="Step" value={step} onValueChange={setStep}
- *    options={[{ value: "validate", label: "Validate" }, { value: "holdout", label: "Holdout" }]} />`
+ *    options={[{ value: "validation", label: "Validation" }, { value: "holdout", label: "Holdout" }]} />`
  */
 type SegmentedOption<T extends string> = { value: T; label: React.ReactNode; disabled?: boolean }
 

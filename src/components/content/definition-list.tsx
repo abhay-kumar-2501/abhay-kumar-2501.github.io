@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type Definition = { label: ReactNode; value: ReactNode };
 
 /**
- * Label/value list (not the Ledger: a 2px ink head rule, no double rule): labels small muted, values body ink,
+ * Label/value list (not the FactTable: a 2px ink head rule, no double rule): labels small muted, values body ink,
  * hairline rules between pairs (fading at the right end). From 640px each pair sits on a 9rem label column; below it the label sits
  * above its value. `columns={2}` puts the pairs in two columns (case-study Role/Team/Course and Timeline/Tools).
  * `<DefinitionList columns={2} items={[{ label: "Role", value: "Co-author, group of two" }, ...]} />`

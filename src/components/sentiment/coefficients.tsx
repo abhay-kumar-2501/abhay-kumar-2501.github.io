@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
  * page's; magnitudes come from src/data/sentiment.json.
  */
 
-const PLAIN: Record<string, { name: string; text?: string }> = {
+const FEATURE_COPY: Record<string, { name: string; text?: string }> = {
   market_sentiment: {
     name: "Tone of market news",
     text: "The model reads positive market news as already priced in and bets against it: the more positive the coverage, the lower the next-day return it expects.",
@@ -62,8 +62,8 @@ type Feature = { id: string; value: number; name: string; text: string };
 const FEATURES: readonly Feature[] = (raw.model.coefficients_relative as [string, number][]).map(([id, value]) => ({
   id,
   value,
-  name: PLAIN[id]?.name ?? id,
-  text: PLAIN[id]?.text ?? ZERO_TEXT,
+  name: FEATURE_COPY[id]?.name ?? id,
+  text: FEATURE_COPY[id]?.text ?? ZERO_TEXT,
 }));
 
 const KEPT = FEATURES.filter((f) => f.value !== 0).length;

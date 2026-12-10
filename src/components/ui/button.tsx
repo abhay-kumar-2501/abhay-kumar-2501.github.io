@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Button. Three variants only:
- * - primary: green fill, one per view at most ("Check my line", "Download résumé (PDF)").
+ * - primary: green fill, one per page at most ("Download résumé (PDF)").
  * - outline: 1px border-strong, transparent.
  * - ghost: the text button. Green label, underline on hover, 32px tall with a 40px hit area
  *   ("Copy email", "Request by email", pager links).

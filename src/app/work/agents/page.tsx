@@ -14,7 +14,7 @@ export const metadata = pageMetadata({
   type: "article",
 });
 
-/** The old seven-step method stepper, read as a list (plan: no set pieces). */
+/** The method, in seven numbered steps. */
 const METHOD = [
   {
     title: "Start from the original",

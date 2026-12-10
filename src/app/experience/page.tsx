@@ -4,10 +4,10 @@ import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
 import { NextPage } from "@/components/site/page-end";
 import { ResumeButton } from "@/components/site/resume";
-import { Education } from "@/components/record/education";
-import { ExperienceList } from "@/components/record/experience";
-import { Notes } from "@/components/record/notes";
-import { RecordTimeline } from "@/components/record/timeline";
+import { Education } from "@/components/experience/education";
+import { ExperienceList } from "@/components/experience/experience-list";
+import { Skills } from "@/components/experience/skills";
+import { ExperienceTimeline } from "@/components/experience/timeline";
 
 export const metadata = pageMetadata({
   title: pageTitle("Experience"),
@@ -28,7 +28,7 @@ export default function Page() {
         </div>
       </PageHeader>
 
-      <RecordTimeline />
+      <ExperienceTimeline />
 
       {/* Section ids (edu-h, time-h, notes-h) are kept: other pages link to them. */}
       <Section id="edu-h" title="Education" className="scroll-mt-6">
@@ -49,7 +49,7 @@ export default function Page() {
       </Section>
 
       <Section id="notes-h" title="Skills" className="scroll-mt-6">
-        <Notes />
+        <Skills />
       </Section>
 
       <NextPage href={PAGES.about.href} title={PAGES.about.title} />

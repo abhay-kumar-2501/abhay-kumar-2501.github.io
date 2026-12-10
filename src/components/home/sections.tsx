@@ -4,20 +4,20 @@ import { TitleWithYear } from "@/components/content/rows";
 import { Section } from "@/components/content/section";
 import { CaseList } from "@/components/work/case-list";
 import { TOOLS } from "@/lib/tools";
-import { CASE_SUMMARY_BEFORE_CALL, CALL } from "./call-content";
-import { CallGate } from "./call-gate";
+import { CASE_SUMMARY_BEFORE_ANSWER, GUESS } from "./guess-content";
+import { AnswerGate } from "./answer-gate";
 
 /**
- * The research (the two case studies), the same citation-style list as on Work. The sentiment row sits just under "Make the call", so on Home its
- * summary leaves out the holdout figures until the visitor has made or skipped the call (CallGate).
+ * The research (the two case studies), the same citation-style list as on Work. The sentiment row sits just under the strategy guess, so on Home its
+ * summary leaves out the holdout figures until the visitor has made or skipped the call (AnswerGate).
  */
 export function CaseStudies() {
   return (
     <Section title="Research">
       <CaseList
         summary={(item, standard) =>
-          item.href === CALL.link.href ? (
-            <CallGate before={<p>{CASE_SUMMARY_BEFORE_CALL}</p>} after={standard} />
+          item.href === GUESS.link.href ? (
+            <AnswerGate before={<p>{CASE_SUMMARY_BEFORE_ANSWER}</p>} after={standard} />
           ) : (
             standard
           )
@@ -60,7 +60,7 @@ export function Tools() {
 
 /**
  * Home's close: one plain invitation, then the address with Copy email, LinkedIn, GitHub and Résumé (PDF). The
- * page's only invitation (the hero states facts, the ledger lists the address without asking).
+ * page's only invitation (the hero states facts, the fact table lists the address without asking).
  */
 export function Contact() {
   return (

@@ -4,16 +4,16 @@ import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 
 import { cn } from "@/lib/utils";
 
-type Tone = "prose" | "quiet";
+type Tone = "prose" | "nav";
 
 const toneClass: Record<Tone, string> = {
   prose: "link",
-  quiet: "nav-link",
+  nav: "nav-link",
 };
 
 /**
  * Internal link. `tone="prose"` (default): green, 1px underline at 40%, full and 2px on hover.
- * `tone="quiet"`: navigation style (muted, no underline, ink on hover). Internal links never get an icon.
+ * `tone="nav"`: navigation style (muted, no underline, ink on hover). Internal links never get an icon.
  * `<TextLink href="/experience#edu-h">GPA 3.99 of 4.00</TextLink>`
  */
 export function TextLink({

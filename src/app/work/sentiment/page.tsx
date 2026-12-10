@@ -6,7 +6,7 @@ import { DefinitionList } from "@/components/content/definition-list";
 import { FootnoteRef } from "@/components/content/footnote-ref";
 import { TextLink } from "@/components/content/links";
 import { PageHeader } from "@/components/content/page-header";
-import { Prose, PullLine } from "@/components/content/prose";
+import { Prose, MutedParagraph } from "@/components/content/prose";
 import { Row, RowList } from "@/components/content/rows";
 import { Section } from "@/components/content/section";
 import { Coefficients } from "@/components/sentiment/coefficients";
@@ -106,10 +106,10 @@ export default function Page() {
         back={{ href: "/work", label: "Back to Work" }}
         lede="Can the tone of daily news predict the next day's S&P 500 return?"
       >
-        <PullLine>
+        <MutedParagraph>
           The model looked skilled on the 2019 to 2023 data we tuned it on, then lost to the index on days it had never seen. The main thing I
           learned is to trust results on unseen days over results on data used for tuning.
-        </PullLine>
+        </MutedParagraph>
         <DefinitionList
           className="mt-8"
           items={[
@@ -222,12 +222,12 @@ export default function Page() {
         </ChapterWide>
       </ChapterLayout>
 
-      {/* In the chapter body's column, but past the end of the holdout line: a plain muted paragraph. */}
+      {/* In the chapter body's column, but past the end of the chapter rule: a plain muted paragraph. */}
       <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 lg:gap-x-6">
-        <PullLine className="lg:col-span-8 lg:col-start-5">
+        <MutedParagraph className="lg:col-span-8 lg:col-start-5">
           The model&apos;s run of correct predictions in mid-2024 looked like skill, but it didn&apos;t last through the rest of
           the holdout.
-        </PullLine>
+        </MutedParagraph>
       </div>
 
       <Section title="Follow-up tests" id="ch4">

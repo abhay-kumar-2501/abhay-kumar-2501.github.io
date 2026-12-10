@@ -29,15 +29,15 @@ import { cn } from "@/lib/utils";
  *   1 Validation 2019 to 2023 (295 traced rows).
  *   2 Holdout from Jan 2, 2024 to mid-2024 (two weeks past the accuracy peak), with the rolling 60-day
  *     accuracy as a second panel on the same time axis.
- *   3 The break: the same holdout, with Jan to mid-2024 shown at once and the rest replayed. Liveline's one
+ *   3 The decline: the same holdout, with Jan to mid-2024 shown at once and the rest replayed. Liveline's one
  *     horizontal reference line marks the strategy's lowest level (Apr 9, 2025).
- *   4 Verdict: the complete holdout.
+ *   4 Result: the complete holdout.
  * What Liveline cannot draw is stated in text instead: the step copy carries the drawdown, the report's
- * figures and the verdict; the line above the plot reads out exact row values (live during a replay, final
+ * figures and the result; the line above the plot reads out exact row values (live during a replay, final
  * when it holds, the hovered row on hover). Every number comes from src/data/sentiment.json.
  */
 
-type StepId = "validate" | "holdout" | "break" | "verdict";
+type StepId = "validation" | "holdout" | "decline" | "result";
 
 const HEIGHT_MAIN = 300;
 const HEIGHT_ACC = 96;
@@ -47,9 +47,9 @@ const pctAxis = (v: number) => formatPercent(v / 100, decimalsFor(v));
 const pctReadout = (v: number, id: string) =>
   id === "acc" ? formatPercent(v / 100, 2, { plus: false }) : formatPercent(v / 100, 2);
 
-const R = reported.holdout;
-const RV = reported.validation;
-const RA = reported.accuracy;
+const HOLDOUT_STATS = reported.holdout;
+const VALIDATION_STATS = reported.validation;
+const ACCURACY_STATS = reported.accuracy;
 
 const accPeak = extremeRow(accuracyRows, "accuracy", "max")!;
 const drawdown = maxDrawdown(holdoutRows, "strategy")!;
@@ -105,10 +105,10 @@ type Step = {
 
 const STEPS: Step[] = [
   {
-    id: "validate",
+    id: "validation",
     short: "Validation",
     title: "Validation, 2019 to 2023: it gained in the COVID rebound and looked like skill",
-    body: `The strategy fell with the market in the 2020 crash, bounced back much faster, then lost that lead from late 2021. It averaged ${formatPercent(RV.strategy_ann, 2, { plus: false })} a year (Sharpe ${RV.strategy_sharpe.toFixed(2)}, return per unit of risk) against ${formatPercent(RV.bh_ann, 2, { plus: false })} (${RV.bh_sharpe.toFixed(2)}) for buy and hold.`,
+    body: `The strategy fell with the market in the 2020 crash, bounced back much faster, then lost that lead from late 2021. It averaged ${formatPercent(VALIDATION_STATS.strategy_ann, 2, { plus: false })} a year (Sharpe ${VALIDATION_STATS.strategy_sharpe.toFixed(2)}, return per unit of risk) against ${formatPercent(VALIDATION_STATS.bh_ann, 2, { plus: false })} (${VALIDATION_STATS.bh_sharpe.toFixed(2)}) for buy and hold.`,
     panels: [
       {
         id: "growth",
@@ -126,17 +126,17 @@ const STEPS: Step[] = [
     id: "holdout",
     short: "Holdout",
     title: "The holdout begins in Jan 2024, and at first the model keeps up",
-    body: `522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, then briefly runs ahead in July, and its rolling 60-day hit rate (how often it called the direction right) touches about ${formatPercent(RA.peak, 0, { plus: false })}.`,
+    body: `522 trading days the model never saw, and no refitting. Through mid-2024 it tracks the index, then briefly runs ahead in July, and its rolling 60-day hit rate (how often it called the direction right) touches about ${formatPercent(ACCURACY_STATS.peak, 0, { plus: false })}.`,
     panels: [holdoutGrowth(), accuracyPanel],
     end: midYearEnd,
     duration: 3.5,
     summary: `Holdout from ${formatDate(holdoutRows[1].date)} to ${formatDate(midYearEnd)}: the strategy tracks the index; rolling 60-day accuracy peaks at ${formatPercent(accPeak.accuracy, 2, { plus: false })} on ${formatDate(accPeak.date)}.`,
   },
   {
-    id: "break",
+    id: "decline",
     short: "Decline",
     title: "Late 2024 to 2025: accuracy falls",
-    body: `By late 2024 accuracy falls to about ${formatPercent(RA.trough, 0, { plus: false })}. The April 2025 sell-off takes the strategy to a ${formatPercent(R.strategy_mdd)} maximum drawdown, its worst fall from a peak; the worst for buy and hold was ${formatPercent(R.bh_mdd)}.`,
+    body: `By late 2024 accuracy falls to about ${formatPercent(ACCURACY_STATS.trough, 0, { plus: false })}. The April 2025 sell-off takes the strategy to a ${formatPercent(HOLDOUT_STATS.strategy_mdd)} maximum drawdown, its worst fall from a peak; the worst for buy and hold was ${formatPercent(HOLDOUT_STATS.bh_mdd)}.`,
     panels: [
       holdoutGrowth({
         referenceLine: {
@@ -149,17 +149,17 @@ const STEPS: Step[] = [
     ],
     preloadUntil: midYearEnd,
     duration: 5,
-    summary: `The strategy peaks on ${formatDate(drawdown.peak.date)} and falls ${formatPercent(drawdown.drawdown)} to its low on ${formatDate(drawdown.trough.date)}; rolling accuracy falls to about ${formatPercent(RA.trough, 0, { plus: false })} in late 2024.`,
+    summary: `The strategy peaks on ${formatDate(drawdown.peak.date)} and falls ${formatPercent(drawdown.drawdown)} to its low on ${formatDate(drawdown.trough.date)}; rolling accuracy falls to about ${formatPercent(ACCURACY_STATS.trough, 0, { plus: false })} in late 2024.`,
   },
   {
-    id: "verdict",
+    id: "result",
     short: "Result",
     title: "The full holdout: about as good as a coin flip",
-    body: `Over the holdout the strategy made ${formatPercent(R.strategy_total)} against ${formatPercent(R.bh_total)}. It predicted the direction correctly on ${formatPercent(R.dir_acc, 2, { plus: false })} of days. The information coefficient (forecast vs next-day return) was ${formatSigned(R.ic)}, t = ${formatSigned(R.ic_t)}, and the Sharpe ratio ${formatSigned(R.strategy_sharpe)} against ${formatSigned(R.bh_sharpe)}.`,
+    body: `Over the holdout the strategy made ${formatPercent(HOLDOUT_STATS.strategy_total)} against ${formatPercent(HOLDOUT_STATS.bh_total)}. It predicted the direction correctly on ${formatPercent(HOLDOUT_STATS.dir_acc, 2, { plus: false })} of days. The information coefficient (forecast vs next-day return) was ${formatSigned(HOLDOUT_STATS.ic)}, t = ${formatSigned(HOLDOUT_STATS.ic_t)}, and the Sharpe ratio ${formatSigned(HOLDOUT_STATS.strategy_sharpe)} against ${formatSigned(HOLDOUT_STATS.bh_sharpe)}.`,
     panels: [holdoutGrowth(), accuracyPanel],
     preloadUntil: holdoutRows.at(-1)!.date,
     duration: 7,
-    summary: `Holdout ${formatDate(holdoutRows[1].date)} to ${formatDate(holdoutRows.at(-1)!.date)}: buy and hold ${formatPercent(R.bh_total)}, strategy ${formatPercent(R.strategy_total)}.`,
+    summary: `Holdout ${formatDate(holdoutRows[1].date)} to ${formatDate(holdoutRows.at(-1)!.date)}: buy and hold ${formatPercent(HOLDOUT_STATS.bh_total)}, strategy ${formatPercent(HOLDOUT_STATS.strategy_total)}.`,
   },
 ];
 
@@ -191,7 +191,7 @@ function Readout({ r }: { r: ReplayReadout }) {
 }
 
 export function GrowthFigure({ className }: { className?: string }) {
-  const [step, setStep] = useState<StepId>("validate");
+  const [step, setStep] = useState<StepId>("validation");
   const current = STEPS.find((s) => s.id === step)!;
 
   return (

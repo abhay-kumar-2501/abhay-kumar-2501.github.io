@@ -7,7 +7,7 @@
  * - Tools: the one-sentence description and the "Open site" URL come from the registry in @/lib/tools (shared with
  *   Home); `detail` adds the strongest concrete fact (together at most three lines at the measure); `stack` and
  *   `note` share the meta line under it; `type` is the kind of tool, shown at the right.
- * - Tools are listed in the order of the ranking in .claude/redesign/answers/tool-ranking.md (the same order as @/lib/tools).
+ * - Tools are listed in the order of the ranking in .claude/redesign/answers/tool-ranking.md (a local note, not in the repo) (the same order as @/lib/tools).
  */
 import { formatRange } from "@/lib/format";
 import { githubRepoUrl, SITE_URL } from "@/lib/site";

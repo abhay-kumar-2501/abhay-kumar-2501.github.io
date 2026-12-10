@@ -31,7 +31,7 @@ const monthDate = (m: number) => new Date(Date.UTC(Math.floor(m / 12), m % 12, 1
 
 // Build time stands in for "today" (static export).
 const NOW_DATE = new Date();
-const NOW =
+const CURRENT_MONTH =
   NOW_DATE.getFullYear() * 12 +
   NOW_DATE.getMonth() +
   (NOW_DATE.getDate() - 1) / new Date(NOW_DATE.getFullYear(), NOW_DATE.getMonth() + 1, 0).getDate();
@@ -40,7 +40,7 @@ const NOW =
 const LANES = [...ENTRIES].sort((a, b) => idx(a.from) - idx(b.from));
 
 const START = idx(LANES[0].from);
-const END = Math.max(Math.ceil(NOW), ...LANES.filter((e) => e.to !== "present").map((e) => idx(e.to) + 1));
+const END = Math.max(Math.ceil(CURRENT_MONTH), ...LANES.filter((e) => e.to !== "present").map((e) => idx(e.to) + 1));
 
 /** Month index (fractional allowed) -> Date, for the time scale. */
 const toDate = (m: number) => {
@@ -55,7 +55,7 @@ const pct = (m: number) => `${xm(m).toFixed(3)}%`;
 
 function span(e: Entry): [number, number] {
   const s = idx(e.from);
-  if (e.to === "present") return [s, NOW];
+  if (e.to === "present") return [s, CURRENT_MONTH];
   return [s, idx(e.to) + 1];
 }
 
@@ -66,7 +66,7 @@ for (let m = START; m < END; m++) {
   const year = Math.floor(m / 12);
   if (m === START) TICKS.push({ m, label: `${MONTHS[month]} ${year}`, year: true });
   else if (month === 0) TICKS.push({ m, label: String(year), year: true });
-  else if (month % 3 === 0 && NOW - m > 0.5) TICKS.push({ m, label: MONTHS[month], year: false });
+  else if (month % 3 === 0 && CURRENT_MONTH - m > 0.5) TICKS.push({ m, label: MONTHS[month], year: false });
 }
 const AXIS_LABELS: AxisLabel[] = [
   ...TICKS.map((t): AxisLabel =>
@@ -74,7 +74,7 @@ const AXIS_LABELS: AxisLabel[] = [
       ? { id: `t${t.m}`, left: pct(t.m), kind: "start", text: String(Math.floor(t.m / 12)), long: t.label }
       : { id: `t${t.m}`, left: pct(t.m), kind: t.year ? "year" : "quarter", text: t.label },
   ),
-  { id: "now", left: pct(NOW), kind: "now", text: "Now" },
+  { id: "now", left: pct(CURRENT_MONTH), kind: "now", text: "Now" },
 ];
 const YEAR_LINES = TICKS.filter((t) => t.year && t.m !== START);
 const QUARTERS = TICKS.filter((t) => !t.year);
@@ -90,7 +90,7 @@ function Gridlines() {
       {YEAR_LINES.map((t) => (
         <Line key={t.m} from={{ x: xm(t.m), y: 0 }} to={{ x: xm(t.m), y: 1 }} stroke="var(--grid)" strokeWidth={1} />
       ))}
-      <Line from={{ x: xm(NOW), y: 0 }} to={{ x: xm(NOW), y: 1 }} stroke="var(--annotation)" strokeWidth={1} strokeDasharray="4 4" />
+      <Line from={{ x: xm(CURRENT_MONTH), y: 0 }} to={{ x: xm(CURRENT_MONTH), y: 1 }} stroke="var(--annotation)" strokeWidth={1} strokeDasharray="4 4" />
     </svg>
   );
 }
@@ -162,7 +162,7 @@ function Legend() {
 const GRID = "grid grid-cols-1 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-6";
 const AXIS_H = 28;
 
-export function RecordTimeline() {
+export function ExperienceTimeline() {
   return (
     <FigureFrame
       title="Timeline"

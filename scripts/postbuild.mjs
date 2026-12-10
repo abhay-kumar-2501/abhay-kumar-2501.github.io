@@ -15,7 +15,7 @@
 //     its source, the CSP's frame-src is not 'none' (the site frames nothing), or a page shows a banned
 //     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
 //     site's copy rule; scripts and data blocks are not checked).
-//  6. Staleness warning (never fails the build): when NOW.asOf (src/lib/site.ts, read from the footer's status
+//  6. Staleness warning (never fails the build): when CURRENTLY.asOf (src/lib/site.ts, read from the footer's status
 //     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
 // Every HTML file is read once, gets its CSP, is checked in memory and is written once (files run in parallel).
 // Node built-ins only.
@@ -307,16 +307,16 @@ await Promise.all(
   }),
 );
 
-// 6. NOW staleness: a warning only. The footer's status line is honest only while NOW is kept up to date.
+// 6. CURRENTLY staleness: a warning only. The footer's status line is honest only while CURRENTLY is kept up to date.
 const NOW_MAX_AGE_DAYS = 120;
 const asOf = /data-now-as-of="(\d{4}-\d{2}-\d{2})"/.exec(indexHtml)?.[1];
 if (!asOf) {
-  console.warn("postbuild: warning: no data-now-as-of in out/index.html; the NOW staleness check was skipped.");
+  console.warn("postbuild: warning: no data-now-as-of in out/index.html; the CURRENTLY staleness check was skipped.");
 } else {
   const ageDays = Math.floor((Date.now() - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000);
   if (ageDays > NOW_MAX_AGE_DAYS) {
     console.warn(
-      `postbuild: warning: NOW.asOf is ${asOf}, ${ageDays} days ago (over ${NOW_MAX_AGE_DAYS}). Check NOW in src/lib/site.ts and move asOf forward.`
+      `postbuild: warning: CURRENTLY.asOf is ${asOf}, ${ageDays} days ago (over ${NOW_MAX_AGE_DAYS}). Check CURRENTLY in src/lib/site.ts and move asOf forward.`
     );
   }
 }

@@ -26,7 +26,7 @@ export type Tool = {
 
 /**
  * Every tool, in display order: ranked by a weighted score for finance recruiters and industry readers (relevance,
- * measured result, technical depth, data and rigor, live polish). The scoring is in .claude/redesign/answers/tool-ranking.md.
+ * measured result, technical depth, data and rigor, live polish). The scoring is in .claude/redesign/answers/tool-ranking.md (a local note, not in the repo).
  */
 export const TOOLS: readonly Tool[] = [
   {

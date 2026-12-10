@@ -290,7 +290,7 @@ export function YieldPlate({ className }: { className?: string }) {
         </span>
         <span className="shrink-0">
           Source:{" "}
-          <ExternalLink href="https://www.federalreserve.gov/releases/h15/" tone="quiet">
+          <ExternalLink href="https://www.federalreserve.gov/releases/h15/" tone="nav">
             Federal Reserve, H.15
           </ExternalLink>
         </span>

@@ -8,7 +8,7 @@ import { Section } from "@/components/content/section";
 import { ContactLinks } from "@/components/site/contact";
 import { NextPage } from "@/components/site/page-end";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { CASES, LOCATION, NOW, PAGES, formatMetaDate } from "@/lib/site";
+import { CASES, LOCATION, CURRENTLY, PAGES, formatMetaDate } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: pageTitle("About"),
@@ -50,28 +50,28 @@ export default function Page() {
         </Prose>
       </Section>
 
-      {/* "Currently" reads NOW from @/lib/site, the same source as the footer's status line. */}
+      {/* "Currently" reads CURRENTLY from @/lib/site, the same source as the footer's status line. */}
       <Section
         title="Currently"
         id="now"
         sub={
           <>
-            As of <time dateTime={NOW.asOf}>{formatMetaDate(NOW.asOf)}</time>.
+            As of <time dateTime={CURRENTLY.asOf}>{formatMetaDate(CURRENTLY.asOf)}</time>.
           </>
         }
       >
         <DefinitionList
           items={[
             {
-              label: NOW.term,
-              value: <Line>{NOW.studying.join(", ")}</Line>,
+              label: CURRENTLY.term,
+              value: <Line>{CURRENTLY.studying.join(", ")}</Line>,
             },
-            ...(NOW.workingOn ? [{ label: "Working on", value: <Line>{NOW.workingOn}</Line> }] : []),
+            ...(CURRENTLY.workingOn ? [{ label: "Working on", value: <Line>{CURRENTLY.workingOn}</Line> }] : []),
             {
               label: "Based in",
               value: <Line>{LOCATION}</Line>,
             },
-            { label: "Open to", value: <Line>{NOW.openTo}</Line> },
+            { label: "Open to", value: <Line>{CURRENTLY.openTo}</Line> },
           ]}
         />
       </Section>

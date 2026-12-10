@@ -18,7 +18,7 @@ function EndRow({ label, page, rel }: { label: string; page: PageRef; rel?: "pre
 /**
  * End-of-page row, the last thing in <main> on every page except case studies (they use <CasePager>):
  * "Next page" in small muted, the page title as an h4-size link. 64px above it.
- * `<NextPage href={PAGES.record.href} title={PAGES.record.title} />`
+ * `<NextPage href={PAGES.experience.href} title={PAGES.experience.title} />`
  */
 export function NextPage({ href, title, className }: PageRef & { className?: string }) {
   return (
@@ -30,7 +30,7 @@ export function NextPage({ href, title, className }: PageRef & { className?: str
 
 /**
  * Case-study pager: left-aligned rows like <NextPage>, "Next case study" first, then "Previous case study". Either may be
- * empty. The way back to all work is the "Work" link at the top of the case.
+ * empty. The way back to all work is the "Back to Work" link at the top of the case.
  * `<CasePager prev={CASES[0]} />`
  */
 export function CasePager({ prev, next, className }: { prev?: PageRef; next?: PageRef; className?: string }) {

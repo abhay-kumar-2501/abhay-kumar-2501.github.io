@@ -11,13 +11,13 @@ import { useResizeObserver } from "usehooks-ts";
 
 import { monthLabel } from "@/lib/sentiment-format";
 import { cn } from "@/lib/utils";
-import { pct, pct2 } from "./call-content";
+import { pct, pct2 } from "./guess-content";
 
 /**
- * "Make the call": the actual 2024 to 2026 holdout as a drawing surface, built with visx (scales, GridRows,
+ * the strategy guess: the actual 2024 to 2026 holdout as a drawing surface, built with visx (scales, GridRows,
  * AxisBottom, LinePath, Line, Area):
  * - Buy and hold is drawn in full; the strategy only up to the cut, a quarter of the way into the holdout.
- * - The visitor's line is NB values, one per x-bucket between the cut and the right edge; the drawn buckets are
+ * - The visitor's line is BUCKET_COUNT values, one per x-bucket between the cut and the right edge; the drawn buckets are
  *   always a run from the cut. A fast stroke is filled on a straight line, so it leaves no gaps. The line itself is
  *   a visx LinePath over those points.
  * - Mouse and pen draw anywhere right of the cut. A finger draws only from the dot, so a finger anywhere else
@@ -27,7 +27,7 @@ import { pct, pct2 } from "./call-content";
  *   from the same visx scales, so the resting chart lines up at any width and its text is never stretched.
  */
 
-export const NB = 48;
+export const BUCKET_COUNT = 48;
 export type Buckets = (number | null)[];
 export type HoldoutRow = readonly [year: number, buyHold: number, strategy: number];
 
@@ -58,7 +58,7 @@ export function useHoldoutMath(rows: readonly HoldoutRow[]) {
     const n = rows.length;
     const cut = cutIndex(n);
     const cutVal = val(rows[cut][2]);
-    const rowAt = (b: number) => cut + ((n - 1 - cut) * (b + 1)) / NB;
+    const rowAt = (b: number) => cut + ((n - 1 - cut) * (b + 1)) / BUCKET_COUNT;
     const realAt = (b: number) => {
       const f = rowAt(b);
       const k = Math.floor(f);
@@ -68,16 +68,16 @@ export function useHoldoutMath(rows: readonly HoldoutRow[]) {
       return a + (c - a) * t;
     };
     /** The month the visitor's line first strays more than 10 points from ours; "" if it never does. */
-    const parts = (B: Buckets): string | null => {
+    const divergenceMonth = (B: Buckets): string | null => {
       const maxD = lastDrawn(B);
       if (maxD < 0) return null;
       const v = B[maxD] as number;
-      for (let b = 0; b < NB; b++) {
+      for (let b = 0; b < BUCKET_COUNT; b++) {
         if (Math.abs((b <= maxD ? (B[b] as number) : v) - realAt(b)) > 10) return monthLabel(rows[Math.round(rowAt(b))][0]);
       }
       return "";
     };
-    return { n, cut, cutVal, parts, cutMonth: monthLabel(rows[cut][0]) };
+    return { n, cut, cutVal, divergenceMonth, cutMonth: monthLabel(rows[cut][0]) };
   }, [rows]);
 }
 
@@ -85,7 +85,7 @@ export type HoldoutMath = ReturnType<typeof useHoldoutMath>;
 
 /** Buckets on a straight line from the cut to `v`. */
 export function straightLine(cutVal: number, v: number): Buckets {
-  return Array.from({ length: NB }, (_, j) => cutVal + ((v - cutVal) * (j + 1)) / NB);
+  return Array.from({ length: BUCKET_COUNT }, (_, j) => cutVal + ((v - cutVal) * (j + 1)) / BUCKET_COUNT);
 }
 
 /** Carry anything undrawn flat from the last point. */
@@ -97,7 +97,7 @@ export function finishLine(B: Buckets, cutVal: number): Buckets {
 
 type Pt = { x: number; v: number };
 
-export function CallChart({
+export function GuessChart({
   rows,
   math,
   buckets,
@@ -106,7 +106,7 @@ export function CallChart({
   phase,
   instant,
   ghost,
-  call = null,
+  guess = null,
   label,
 }: {
   rows: readonly HoldoutRow[];
@@ -120,10 +120,10 @@ export function CallChart({
   phase: number;
   /** Show the reveal's end state without transitions (reduced motion, or a restored call). */
   instant: boolean;
-  /** The previous run's call ("Last time"), if any. */
+  /** The previous run's call ("Your last guess"), if any. */
   ghost: number | null;
   /** The visitor's checked call (end of their line), labelled at the right edge once revealed. */
-  call?: number | null;
+  guess?: number | null;
   label: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -149,7 +149,7 @@ export function CallChart({
   const y = (v: number) => yScale(v);
   const vAt = (py: number) => yScale.invert(py);
   const cutX = xScale(cut);
-  const bx = (b: number) => cutX + ((x1 - cutX) * (b + 1)) / NB;
+  const bx = (b: number) => cutX + ((x1 - cutX) * (b + 1)) / BUCKET_COUNT;
 
   const series = useMemo(
     () => ({
@@ -168,14 +168,14 @@ export function CallChart({
 
   /** The visitor's value at holdout row k, read off their line (linear between the bucket points). */
   const userAt = (k: number) => {
-    const p = ((xScale(k) - cutX) / (x1 - cutX)) * NB - 1;
+    const p = ((xScale(k) - cutX) / (x1 - cutX)) * BUCKET_COUNT - 1;
     if (p <= -1) return cutVal;
     const j = Math.floor(p);
-    const a = j < 0 ? cutVal : (buckets[Math.min(j, NB - 1)] as number);
-    const c = buckets[Math.min(j + 1, NB - 1)] as number;
+    const a = j < 0 ? cutVal : (buckets[Math.min(j, BUCKET_COUNT - 1)] as number);
+    const c = buckets[Math.min(j + 1, BUCKET_COUNT - 1)] as number;
     return a + (c - a) * (p - j);
   };
-  const showGap = locked && maxD === NB - 1;
+  const showGap = locked && maxD === BUCKET_COUNT - 1;
 
   /* ---- drawing ---- */
   const live = useRef(buckets);
@@ -194,7 +194,7 @@ export function CallChart({
     const rc = el.getBoundingClientRect();
     const px = clamp(((cx - rc.left) * W) / rc.width, cutX, x1);
     const v = clamp(vAt(((cy - rc.top) * H) / rc.height), MIN, MAX);
-    const b = clamp(Math.round(((px - cutX) / (x1 - cutX)) * NB) - 1, 0, NB - 1);
+    const b = clamp(Math.round(((px - cutX) / (x1 - cutX)) * BUCKET_COUNT) - 1, 0, BUCKET_COUNT - 1);
     const B = live.current.slice();
     const md = lastDrawn(B);
     // Fill buckets a..b (either direction) on a straight line from va to vb.
@@ -312,8 +312,8 @@ export function CallChart({
   const bhOff = placeLabel(endBh, `Buy and hold ${bhFigure}`.length, []);
   const stOff = placeLabel(endSt, `Strategy ${stFigure}`.length, [[endBh.y + bhOff, endBh.y + bhOff + LABEL_H]]);
   // The visitor's end label (after the reveal): placed last, clear of the other two.
-  const endYou = call != null ? { x: x1, y: y(call) } : null;
-  const youFigure = call != null ? pct(call) : "";
+  const endYou = guess != null ? { x: x1, y: y(guess) } : null;
+  const youFigure = guess != null ? pct(guess) : "";
   const youOff = endYou
     ? placeLabel(endYou, `Your line ${youFigure}`.length, [
         [endBh.y + bhOff, endBh.y + bhOff + LABEL_H],
@@ -546,7 +546,7 @@ export function CallChart({
           name="Your line"
           figure={youFigure}
           color="var(--series-3)"
-          negative={call != null && call < 0}
+          negative={guess != null && guess < 0}
           style={{ opacity: phase >= 4 ? 1 : 0, transition: anim ? "opacity 200ms ease-out" : "none" }}
         />
       )}

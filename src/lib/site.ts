@@ -43,28 +43,28 @@ export const GITHUB_URL = "https://github.com/abhay-kumar-2501";
 /** A repository under the owner's GitHub account, by name. */
 export const githubRepoUrl = (name: string) => `${GITHUB_URL}/${name}`;
 
-export type Now = {
+export type Currently = {
   /** ISO date (YYYY-MM-DD) this was last checked; shown as "As of Dec 9, 2026". Postbuild warns after 120 days. */
   asOf: string;
   /** One short sentence-case line: the footer's status line and the first line of About's "Currently". */
-  line: string;
+  statusLine: string;
   /** The term `studying` belongs to ("Spring 2027"); About labels the courses with it. */
   term: string;
   /** That term's finance and economics courses, in order, named as on the résumé. */
   studying: readonly string[];
   /** Something ongoing. Optional: About shows a "Working on" row only when it is set. */
   workingOn?: string;
-  /** About's "Open to" row and the Home ledger's "Looking for" row. */
+  /** About's "Open to" row and the Home fact table's "Looking for" row. */
   openTo: string;
 };
 
 /**
- * What I'm doing now. The footer's status line, About's "Currently" and the Home ledger read only this. Update it
+ * What I'm doing now. The footer's status line, About's "Currently" and the Home fact table read only this. Update it
  * about once a term, and move asOf forward whenever any of it is checked.
  */
-export const NOW: Now = {
+export const CURRENTLY: Currently = {
   asOf: "2026-12-09",
-  line: "Open to opportunities",
+  statusLine: "Open to opportunities",
   term: "Spring 2027",
   studying: [
     "Advanced Financial Management",
@@ -73,7 +73,7 @@ export const NOW: Now = {
     "Corporate Economics",
     "Statistical Foundations of Econometrics",
   ],
-  //   keeps "full-time roles" and "research jobs" whole; the Home ledger value uses text-wrap: balance.
+  //  The non-breaking hyphen (U+2011) in "full‑time" and the no-break space (U+00A0) in "research jobs" keep each whole; the Home fact table value uses text-wrap: balance.
   openTo: "Internships and full‑time roles, including startup and research jobs",
 };
 
@@ -96,7 +96,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export const PAGES = {
   home: { href: "/", title: "Home" },
   work: { href: "/work", title: "Work" },
-  record: { href: "/experience", title: "Experience" },
+  experience: { href: "/experience", title: "Experience" },
   about: { href: "/about", title: "About" },
   colophon: { href: "/colophon", title: "Colophon" },
 } as const satisfies Record<string, { href: string; title: string }>;

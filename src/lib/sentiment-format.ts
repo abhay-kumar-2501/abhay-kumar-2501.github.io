@@ -1,6 +1,6 @@
 /**
  * Dates and number formats for the sentiment study, with no data attached: client components that receive rows as
- * props (Home's Make the call) import this, so the study's JSON stays out of their bundle. `@/lib/sentiment`
+ * props (Home's the strategy guess) import this, so the study's JSON stays out of their bundle. `@/lib/sentiment`
  * re-exports all of it. Date convention: see `@/lib/sentiment`.
  */
 import { clamp } from "es-toolkit";
