@@ -4,7 +4,6 @@ import { Portrait } from "@/components/content/portrait";
 import { PROFILES, ProfileLink } from "@/components/site/contact";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { ResumeButton } from "@/components/site/resume";
-import { CREDENTIALS } from "@/components/record/data";
 import { CASES, EMAIL, EMAIL_HREF, NOW } from "@/lib/site";
 import { LedgerPaper } from "./ledger-paper";
 
@@ -12,8 +11,8 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
  * Home hero: everything a first-time reader needs without scrolling, then the paper.
- * - Columns 1 to 7: the name, two sentences (school, majors, class year; then the work, its two research phrases
- *   linked to their case studies), the credentials line (honors in words, small and muted), the résumé button and three text links
+ * - Columns 1 to 7: the name, three short sentences (school, majors, class year; the kind of work he likes; then the
+ *   two research projects, linked to their case studies), the résumé button and three text links
  *   (LinkedIn and GitHub with their monochrome marks before the word and no arrow, as in the footer), on one row from 1280px. At 1024 to 1279px
  *   the marks make the row wider than columns 1 to 7, so the links wrap under the button there.
  * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
@@ -42,13 +41,16 @@ export function Hero() {
             </h1>
           </div>
           <p className="mt-6 max-w-lede type-lede">
-            I&apos;m a finance and economics student at Penn State, class of 2028. I&apos;ve tested{" "}
-            <TextLink href={CASES[0].href}>news sentiment against the S&amp;P 500</TextLink>, built{" "}
-            <TextLink href={CASES[1].href}>an AI-agent pricing simulation</TextLink> at Smeal and made six tools of my
-            own.
+            I&apos;m a finance and economics student at Penn State, class of 2028. I like work that ends in a number I
+            can check. So far that&apos;s been a class project testing{" "}
+            <TextLink href={CASES[0].href}>news sentiment against the S&amp;P 500</TextLink> and summer research at
+            Smeal on{" "}
+            <TextLink href={CASES[1].href}>
+              {/* Kept whole: on a phone it would otherwise break as "AI- / agent". */}
+              an <span className="whitespace-nowrap">AI-agent</span> pricing simulation
+            </TextLink>
+            .
           </p>
-          {/* The credentials line: honors in words, commas only. */}
-          <p className="mt-4 type-small text-muted-foreground">{CREDENTIALS}</p>
 
           <div
             className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center xl:w-max xl:flex-nowrap"

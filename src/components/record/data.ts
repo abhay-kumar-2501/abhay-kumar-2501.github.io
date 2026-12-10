@@ -161,9 +161,6 @@ export const ENTRIES: readonly Entry[] = [
   },
 ];
 
-/** The Home hero's credentials line under the intro: the honors in words, commas only (no "x2"). Same facts as HONORS. */
-export const CREDENTIALS = "Dean's List every semester so far, The President Walker Award, Campus Dining Leadership Award";
-
 export const HONORS = [
   "Dean's List, 4 of 4 semesters",
   "The President Walker Award",
