@@ -2,12 +2,25 @@ import { ExternalLink } from "@/components/content/links";
 import { Section } from "@/components/content/section";
 import { CaseList } from "@/components/work/case-list";
 import { TOOLS } from "@/lib/tools";
+import { CASE_SUMMARY_BEFORE_CALL, CALL } from "./call-content";
+import { CallGate } from "./call-gate";
 
-/** The two case studies, the same list as on Work. */
+/**
+ * The two case studies, the same list as on Work. The sentiment row sits just under "Make the call", so on Home its
+ * summary leaves out the holdout figures until the visitor has made or skipped the call (CallGate).
+ */
 export function CaseStudies() {
   return (
     <Section title="Case studies">
-      <CaseList />
+      <CaseList
+        summary={(item) =>
+          item.href === CALL.link.href ? (
+            <CallGate before={<p>{CASE_SUMMARY_BEFORE_CALL}</p>} after={<p>{item.summary}</p>} />
+          ) : (
+            <p>{item.summary}</p>
+          )
+        }
+      />
     </Section>
   );
 }

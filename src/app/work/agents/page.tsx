@@ -12,7 +12,7 @@ import { EMAIL_HREF } from "@/lib/site";
 export const metadata = pageMetadata({
   title: pageTitle("Agents at Market"),
   description:
-    "As a research assistant at Smeal, Abhay Kumar built a Python pricing simulation in which four AI agents replicate a human-participant economics experiment.",
+    "As a research assistant at Smeal, Abhay Kumar replicated a published adverse-selection experiment in Python, with four AI agents as the sellers.",
   path: "/work/agents",
   type: "article",
 });
@@ -21,15 +21,15 @@ export const metadata = pageMetadata({
 const METHOD = [
   {
     title: "The original",
-    text: "It starts with an experiment that has already been run with people. Participants set prices and make offers, and they don't all know the same things. The job is to reproduce that setting, not to improve on it.",
+    text: "It starts with a published adverse-selection experiment that has already been run with people. Participants set prices and make offers, and they don't all know the same things. The job is to reproduce that setting, not to improve on it.",
   },
   {
-    title: "Write the rules",
-    text: "The pricing and market rules go into Python: what each seat sees, what counts as a valid offer, and how offers become a price.",
+    title: "Implement the rules",
+    text: "I implemented the pricing and market rules in Python: what each seat sees, what counts as a valid offer, and how offers become a price.",
   },
   {
     title: "Seat four agents",
-    text: "Four AI agents take the participants' seats. Each one is told only what its seat would know, which is where the information asymmetry comes in.",
+    text: "Four AI agents take the sellers' seats. Each one is told only what its seat would know, which is where the information asymmetry comes in.",
   },
   {
     title: "Run the rounds",
@@ -94,7 +94,7 @@ export default function Page() {
             { label: "Role", value: "Research assistant, Smeal College of Business, Penn State" },
             { label: "Timeline", value: "May to Aug 2026" },
             { label: "Tools", value: "Python, LLM agents" },
-            { label: "Scope", value: "4 agents, 20+ trials" },
+            { label: "Scope", value: "Four AI agents, 20+ trials" },
           ]}
         />
       </PageHeader>
@@ -107,8 +107,8 @@ export default function Page() {
       <ChapterLayout id="ag-setup" title="The setup">
         <Prose>
           <p>
-            Economics experiments usually run on people. Over the summer my job was to rebuild one of them with AI agents
-            in the participants&apos; seats.
+            Economics experiments usually run on people. Over the summer my job was to replicate a published
+            adverse-selection experiment with four AI agents as the sellers.
           </p>
           <p>
             Not every participant knows the same things. Economists call that <em>information asymmetry</em>, and

@@ -11,7 +11,7 @@ import { SliderField } from "@/components/ui/slider";
 import { formatPercent } from "@/lib/sentiment-format";
 import { CallChart, NB, finishLine, lastDrawn, straightLine, useHoldoutMath, type Buckets, type HoldoutRow } from "./call-chart";
 import { CallAnswer } from "./call-answers";
-import { CALL, callPrompt, offBy, pct, pctWords, type CallEnd } from "./call-content";
+import { CALL, CALL_EVENT, CALL_KEY, callPrompt, pct, pctWords, verdict, type CallEnd } from "./call-content";
 
 /**
  * "Make the call", the home page's one interaction, in its own section under the hero. One question on the actual
@@ -22,7 +22,11 @@ import { CALL, callPrompt, offBy, pct, pctWords, type CallEnd } from "./call-con
  * - "Check my line" stays aria-disabled until a line exists. It is never truly disabled, so focus is not lost
  *   when "Start over" turns back into it; Start over then moves focus to the slider, the next thing to act on.
  * - After "Skip to the answer" the slider and the "Your line" legend item are hidden: there is no line to show.
- * - Progress lives in sessionStorage ("ak-call-q1"), so a reload or a trip to a case resumes.
+ * - Progress lives in sessionStorage ("ak-call-q1"), so a reload or a trip to a case resumes. Each save fires
+ *   CALL_EVENT, so the case-study row below (CallGate) prints its holdout figures only once the call is made or skipped.
+ * - The result: what the visitor drew against where our strategy and buy and hold finished, one plain sentence on
+ *   their call (verdict), the month their line left ours, then the case study as the next step. On the chart the
+ *   three lines end in labelled figures (Your line, Strategy, Buy and hold).
  * - The reveal runs only after "Check my line" or "Skip to the answer": the visitor's line stays, the truth draws
  *   in over 1200ms, the gap shades in 300ms, the end label fades in 200ms. With reduced motion it is instant.
  * The server renders the resting state (prompt, chart, caption), so the section reads without JS. The holdout rows
@@ -41,7 +45,7 @@ type State = {
   prev: number | null;
 };
 
-const KEY = "ak-call-q1";
+const KEY = CALL_KEY;
 const fresh = (prev: number | null = null): State => ({ d: null, cur: CALL.start, g: null, revealed: false, prev });
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -111,6 +115,8 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
     try {
       sessionStorage.setItem(KEY, JSON.stringify(st));
     } catch {}
+    // The case-study row under this section shows its figures once the call has been made or skipped (call-gate.tsx).
+    window.dispatchEvent(new Event(CALL_EVENT));
   }, [st, restored]);
 
   /* ---- the reveal: four beats ---- */
@@ -220,6 +226,7 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
             phase={phase}
             instant={instant}
             ghost={st.prev}
+            call={st.revealed ? st.g : null}
             label={chartLabel}
           />
         </div>
@@ -232,18 +239,25 @@ export function MakeTheCallClient({ rows, end }: { rows: readonly HoldoutRow[]; 
           <div className="[html:not(.js)_&]:hidden">
             <div aria-live="polite">
               {st.revealed ? (
-                <p>
-                  {st.g != null && <span className="type-small text-muted-foreground">{offBy(st.g, end)}.</span>}
-                  {st.g != null && " "}
-                  {st.g != null ? <>You drew {pct(st.g)}. It finished </> : <>It finished </>}
-                  <b className="text-data-negative tabular">{formatPercent(end.strategy)}</b>
-                  {st.g == null && <>, against {formatPercent(end.buyHold)} for buy and hold</>}.
-                  {part ? ` Your line and ours part ways in ${part}.` : part === "" ? " Your line stayed within 10 points of ours the whole way." : ""}{" "}
-                  It had looked good in validation, but not on days it hadn&apos;t seen.{" "}
-                  <Link href={CALL.link.href} className="link rounded-[2px] type-small whitespace-nowrap">
-                    {CALL.link.label}
-                  </Link>
-                </p>
+                <>
+                  <p>
+                    {st.g != null && <>You drew {pct(st.g)}. </>}
+                    Our strategy finished <b className="text-data-negative tabular">{formatPercent(end.strategy)}</b>,
+                    against {formatPercent(end.buyHold)} for buy and hold.
+                  </p>
+                  {st.g != null && (
+                    <p className="mt-2 text-muted-foreground">
+                      {verdict(st.g, end)}
+                      {part ? ` Your line left ours in ${part}.` : part === "" ? " Your line stayed within 10 points of ours the whole way." : ""}
+                    </p>
+                  )}
+                  <p className="mt-2">It had looked good in validation, but not on days it hadn&apos;t seen.</p>
+                  <p className="mt-3 type-small">
+                    <Link href={CALL.link.href} className="link rounded-[2px]">
+                      {CALL.link.label}
+                    </Link>
+                  </p>
+                </>
               ) : (
                 <p className="text-muted-foreground">{help}</p>
               )}

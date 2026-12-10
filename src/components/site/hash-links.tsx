@@ -44,16 +44,28 @@ function onClick(e: MouseEvent) {
   } catch {
     return;
   }
-  const el = document.getElementById(id);
-  if (!el) return;
+  if (!document.getElementById(id)) return;
 
   e.preventDefault();
+  jumpTo(id);
+}
+
+/**
+ * Jump to an element on this page as a same-page `#` link does: push `#id` (or replace, when it is already the
+ * fragment), scroll the target to the top (its scroll-margin applies) and focus it. Also used by the "Go to a
+ * section" lists in the header (page-sections.tsx). Returns false when no element has that id.
+ */
+export function jumpTo(id: string): boolean {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  const hash = `#${encodeURIComponent(id)}`;
   // The current entry's state (Next's router state) goes onto the new entry, so Back/Forward through it are
   // handled by the router. Passing it (rather than null) also skips Next's patched pushState, which would
-  // re-render the route and run the page cross-fade for a jump within the page. A click on a link to the
-  // fragment already in the URL replaces the entry, as the browser does.
-  if (url.hash === here.hash) window.history.replaceState(window.history.state, "", url.hash);
-  else window.history.pushState(window.history.state, "", url.hash);
+  // re-render the route and run the page cross-fade for a jump within the page. A jump to the fragment already in
+  // the URL replaces the entry, as the browser does.
+  if (hash === window.location.hash) window.history.replaceState(window.history.state, "", hash);
+  else window.history.pushState(window.history.state, "", hash);
   el.scrollIntoView({ block: "start" });
   focusTarget(el);
+  return true;
 }

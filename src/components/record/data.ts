@@ -50,29 +50,52 @@ export const ENTRIES: readonly Entry[] = [
     to: "present",
     dates: dates("2024-10", "present"),
     category: "Work, leadership",
-    org: "Penn State Auxiliary & Business Services",
+    org: "Penn State Auxiliary and Business Services",
     role: "Senior Student Manager",
     summary:
-      "In a campus dining facility with about 250 staff, I direct 40+ employees a shift and keep labor spend in check across 200+ shifts a week, working from demand forecasts and labor costs. I standardized onboarding for service, food safety and the POS, then trained 25+ new hires with it.",
+      "At a campus dining facility with about 250 staff, I direct 40+ employees per shift during peak service hours. I control labor spend across 200+ weekly shifts by building schedules from demand forecasts and cost analysis. I also standardized onboarding for service, food safety and point-of-sale systems and trained 25+ new hires with it.",
     site: {
       url: "https://liveon.psu.edu/university-park/dining",
-      name: "Penn State Auxiliary & Business Services",
+      name: "Penn State Auxiliary and Business Services",
     },
   },
   {
     id: "r-thon",
     short: "THON 2025",
-    from: "2025-02",
+    from: "2024-10",
     to: "2025-02",
-    point: true,
-    dates: dates("2025-02", "2025-02"),
+    dates: dates("2024-10", "2025-02"),
     category: "Leadership, service",
     org: "Penn State THON",
-    role: "Dancer Relations Committee Member, Administrative Lead",
+    role: "Administrative Lead, Dancer Relations Committee",
     summary:
-      "I was a member of the 28-person Dancer Relations committee, one of THON's many committees, and its administrative lead. I supported engagement for 700+ dancers.",
-    note: "THON 2025 raised $17.7M across the whole organization. My part was one Dancer Relations committee and its administrative side.",
+      "I tracked action items and deliverables for our 28-member committee, one of THON's many, which supported 700+ dancers.",
+    note: "THON 2025 raised $17.7M across the whole organization.",
     site: { url: "https://thon.org/", name: "Penn State THON" },
+  },
+  {
+    id: "r-ctp",
+    short: "Consultant training",
+    from: "2025-01",
+    to: "2025-04",
+    dates: dates("2025-01", "2025-04"),
+    category: "Training",
+    org: "Consultant Training Program, Smeal College of Business",
+    role: "Student",
+    summary:
+      "I completed a semester-long program in case structuring, hypothesis-driven analysis and client communication. In team cases, I diagnosed root causes from company financials and operational data and presented recommendations.",
+  },
+  {
+    id: "r-hvc",
+    short: "Account associate",
+    from: "2025-01",
+    to: "2025-04",
+    dates: dates("2025-01", "2025-04"),
+    category: "Work",
+    org: "Happy Valley Communications, Bellisario College of Communications",
+    role: "Account Associate",
+    summary:
+      "On a cross-functional team of five, I delivered client marketing research and campaign recommendations.",
   },
   {
     id: "r-nmaa",
@@ -80,7 +103,7 @@ export const ENTRIES: readonly Entry[] = [
     from: "2025-09",
     to: "2026-05",
     dates: dates("2025-09", "2026-05"),
-    category: "Research",
+    category: "Club",
     org: "Nittany Markets Analysis Association",
     role: "Active Member",
     summary: "I presented market outlooks to 100+ members at general body meetings, covering macro and equity trends.",
@@ -92,9 +115,9 @@ export const ENTRIES: readonly Entry[] = [
     to: "2026-05",
     dates: dates("2025-09", "2026-05"),
     category: "Service",
-    org: "Penn State VITA",
+    org: "Penn State Volunteer Income Tax Assistance (VITA)",
     role: "Volunteer",
-    summary: "I prepared federal and state returns for students and low-income residents, and assisted international filers.",
+    summary: "I prepared federal and state tax returns for students and low-income residents, and assisted international filers.",
   },
   {
     id: "r-sentiment",
@@ -109,20 +132,6 @@ export const ENTRIES: readonly Entry[] = [
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
   {
-    id: "r-agents",
-    short: "Research assistant",
-    from: "2026-05",
-    to: "2026-08",
-    dates: dates("2026-05", "2026-08"),
-    category: "Research",
-    org: "Smeal College of Business",
-    role: "Undergraduate Research Assistant",
-    summary:
-      "At Smeal, I built a Python pricing simulation in which AI agents replicate a human-participant economics experiment. I wrote the pricing and market rules, including who knows what, to see how the agents decide when information is uneven. Then I took the results to faculty and revised the design across 20+ trials.",
-    link: { href: "/work/agents", label: "Read the case study" },
-    site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
-  },
-  {
     id: "r-shipped",
     short: "Six tools",
     from: "2026-01",
@@ -133,8 +142,22 @@ export const ENTRIES: readonly Entry[] = [
     org: "Independent projects",
     role: "Six tools I built",
     summary:
-      "On my own I've built six tools, from a market lookup to an aircraft-systems simulator.",
+      "On my own I've built six tools, from a merger-savings check to an aircraft-systems simulator.",
     link: { href: "/work#tools", label: "See the six tools" },
+  },
+  {
+    id: "r-agents",
+    short: "Research assistant",
+    from: "2026-05",
+    to: "2026-08",
+    dates: dates("2026-05", "2026-08"),
+    category: "Research",
+    org: "Smeal College of Business",
+    role: "Undergraduate Research Assistant",
+    summary:
+      "At Smeal, I replicated a published adverse-selection experiment in a Python pricing simulation, with four AI agents as the sellers. I implemented the pricing and market rules, then strengthened the design over 20+ trials, revising it after faculty feedback.",
+    link: { href: "/work/agents", label: "Read the case study" },
+    site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
   },
   {
     id: "r-leap",
@@ -143,12 +166,19 @@ export const ENTRIES: readonly Entry[] = [
     to: "2026-08",
     dates: dates("2026-06", "2026-08"),
     category: "Leadership, service",
-    org: "Learning Edge Academic Program",
+    org: "Learning Edge Academic Program (LEAP)",
     role: "LEAP Mentor",
-    summary: "I mentored about 70 of 2,500 first-year students and ran weekly study groups alongside instructors and staff.",
-    site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program" },
+    summary: "I mentored about 70 of 2,500 first-year students, leading weekly study groups with instructors and staff.",
+    site: { url: "https://success.psu.edu/leap", name: "Learning Edge Academic Program (LEAP)" },
   },
 ];
+
+/** An entry's summary by id, so a fact repeated on another page (Work's "Other experience") reads the same. */
+export function entrySummary(id: string): string {
+  const s = ENTRIES.find((e) => e.id === id)?.summary;
+  if (!s) throw new Error(`No Experience entry with a summary: ${id}`);
+  return s;
+}
 
 export const HONORS = [
   "Dean's List, 4 of 4 semesters",

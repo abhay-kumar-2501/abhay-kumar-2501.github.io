@@ -4,11 +4,13 @@
  * - Tools: the one-sentence description and the "Open site" URL come from the registry in @/lib/tools (shared with
  *   Home); `detail` adds the strongest concrete fact (together at most three lines at the measure); `stack` and
  *   `note` share the meta line under it; `type` is the kind of tool, shown at the right.
- * - Other experience: `anchor` links to the Experience entry where one exists.
+ * - Tools are listed in the order of the ranking in .claude/redesign/answers/tool-ranking.md (the same order as @/lib/tools).
+ * - Other experience: each row links to its Experience entry and reuses that entry's summary.
  */
 import { formatRange } from "@/lib/format";
 import { githubRepoUrl, SITE_URL } from "@/lib/site";
 import type { ToolId } from "@/lib/tools";
+import { entrySummary } from "@/components/record/data";
 
 export type CaseItem = {
   href: string;
@@ -25,14 +27,14 @@ export const CASE_ITEMS: readonly CaseItem[] = [
     title: "Reading the News",
     summary:
       "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500. On 522 unseen trading days our Elastic Net strategy returned −12.95% against +47.09% for buy and hold. The case study explains why.",
-    when: `Quantitative research, ${formatRange("Jan 2026", "May 2026")}`,
+    when: `Class project, ${formatRange("Jan 2026", "May 2026")}`,
     meta: ["Python", "Elastic Net", "holdout testing"],
   },
   {
     href: "/work/agents",
     title: "Agents at Market",
     summary:
-      "I rebuilt a human-participant pricing experiment in Python with four AI agents in the seats, then revised it across 20+ trials on faculty feedback.",
+      "I replicated a published adverse-selection experiment in a Python pricing simulation, with four AI agents as the sellers, then revised the design over 20+ trials after faculty feedback.",
     when: `Research assistant, Smeal, ${formatRange("May 2026", "Aug 2026")}`,
     meta: ["Python", "agent simulation", "experimental economics"],
   },
@@ -55,20 +57,6 @@ const SLOW_START = "First load can take a minute.";
 
 export const TOOL_ITEMS: readonly ToolItem[] = [
   {
-    id: "meridian",
-    type: "Market lookup",
-    detail: "The data comes from Census County Business Patterns at the six-digit NAICS level. It exports a 12-slide deck and an Excel databook.",
-    stack: ["TypeScript", "Census data", "static site"],
-  },
-  {
-    id: "veritas",
-    type: "Filing checker",
-    detail: 'It checks the MD&A against receivables, inventory, accruals and recurring "one-time" charges, redlines footnotes year over year and gives a PDF summary.',
-    stack: ["Python", "SEC EDGAR", "XBRL", "Streamlit"],
-    note: SLOW_START,
-    source: githubRepoUrl("veritas"),
-  },
-  {
     id: "tie-out",
     type: "M&A tool",
     detail: "Vendors are matched at 99.6% precision, against 3.3% for a naive baseline.",
@@ -80,9 +68,24 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   {
     id: "lookthrough",
     type: "Research tool",
-    detail: "The six builders have promised $1.7 trillion in borrowing and leases. The total includes leases signed but not started.",
+    detail:
+      "Microsoft, Alphabet, Amazon, Meta, Oracle and CoreWeave, the six companies building them, have promised $1.7 trillion in borrowing and leases. The total includes leases signed but not started.",
     stack: ["Python", "SEC filings", "lease analysis"],
     source: githubRepoUrl("lookthrough"),
+  },
+  {
+    id: "veritas",
+    type: "Filing checker",
+    detail: 'It checks the MD&A against receivables, inventory, accruals and recurring "one-time" charges, redlines footnotes year over year and gives a PDF summary.',
+    stack: ["Python", "SEC EDGAR", "XBRL", "Streamlit"],
+    note: SLOW_START,
+    source: githubRepoUrl("veritas"),
+  },
+  {
+    id: "meridian",
+    type: "Market lookup",
+    detail: "The data comes from Census County Business Patterns at the six-digit NAICS level. It exports a 12-slide deck and an Excel databook.",
+    stack: ["TypeScript", "Census data", "static site"],
   },
   {
     id: "riverbank",
@@ -100,21 +103,13 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
   },
 ];
 
-export type AlsoItem = { title: string; sentence: string; anchor?: string };
+/** Rows that repeat an Experience entry: the sentence is that entry's summary, so the two pages say the same thing. */
+export type AlsoItem = { title: string; sentence: string; anchor: string };
+
+const also = (title: string, anchor: string): AlsoItem => ({ title, anchor, sentence: entrySummary(anchor) });
 
 export const ALSO_ITEMS: readonly AlsoItem[] = [
-  {
-    title: "Nittany Markets Analysis Association",
-    sentence:
-      "At general body meetings, I gave 100+ members market outlooks on macro and equity trends.",
-    anchor: "r-nmaa",
-  },
-  {
-    title: "Consultant Training Program",
-    sentence: "I practiced working through consulting cases, from framing the problem to testing a hypothesis against the evidence.",
-  },
-  {
-    title: "Happy Valley Communications",
-    sentence: "I did marketing research for a client, on a team of five.",
-  },
+  also("Happy Valley Communications", "r-hvc"),
+  also("Consultant Training Program", "r-ctp"),
+  also("Nittany Markets Analysis Association", "r-nmaa"),
 ];

@@ -365,7 +365,7 @@ function ExplorerFigure() {
       title="Growth of $1, explorer"
       legend={LEGEND}
       caption="Growth of $1 across validation and holdout, with rolling 60-day accuracy for the holdout. The dashed vertical line is the study's split."
-      source="Holdout from the instructor's daily results; validation traced from our charts."
+      source="Holdout from the instructor's daily results; validation traced from the chart in our deck."
       controls={
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label="Series shown" className="flex flex-wrap gap-2">

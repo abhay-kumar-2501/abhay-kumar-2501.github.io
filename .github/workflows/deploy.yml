@@ -17,6 +17,9 @@ on:
 permissions:
   contents: read
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -35,7 +38,18 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+
+      # Turbopack's build cache (see node_modules/next/dist/docs/app/guides/ci-build-caching.md). The key changes with
+      # the lockfile and the sources; a miss restores the newest cache for the same lockfile, which Next reuses
+      # file by file.
+      - name: Cache Next.js build
+        uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'scripts/**', 'next.config.ts', 'postcss.config.*', 'tsconfig.json') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Lint
         run: npm run lint
@@ -50,8 +64,6 @@ jobs:
 
       - name: Build static export
         run: npm run build
-        env:
-          NEXT_TELEMETRY_DISABLED: "1"
 
       - name: Upload artifact
         if: github.event_name != 'pull_request'

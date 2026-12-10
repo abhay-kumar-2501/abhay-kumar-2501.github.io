@@ -5,10 +5,14 @@ import { scaleLinear } from "@visx/scale";
 import { validationRows } from "@/lib/sentiment";
 import { cn } from "@/lib/utils";
 
+import { LedgerPencil, type PencilRow } from "./ledger-pencil";
+
 /**
  * The Home hero's paper: the band under the name and the ledger is a sheet from an accountant's columnar pad with
- * a market line pencilled on it and a pencil note naming it. A server component: no client JavaScript, nothing
- * measured, nothing moves, so it is in the first paint.
+ * a market line pencilled on it and a pencil note naming it. A server component: the sheet, the line and the note
+ * are in the first paint, nothing measured, nothing moves. The one client piece is `LedgerPencil`
+ * (./ledger-pencil.tsx), laid on the line's box: on hover, a touch drag or keyboard focus it pencils in the month
+ * and what $1 had grown to; at rest it draws nothing.
  *
  * - A fixed band, not the rest of the first screen: 280px from 640px, 336px from 1024px (the pencilled line plus
  *   two body rows, which fade out). The hero reads as one composed block and "Make the call" starts near the fold.
@@ -86,6 +90,9 @@ function noteRule(height: number, share: number) {
 }
 const NOTE = { sm: noteRule(LINE_H.sm, 0.3), lg: noteRule(LINE_H.lg, 0.18) };
 
+/** The same rows for the client overlay, as [year, growth of $1] pairs (about 4KB). */
+const PENCIL_ROWS: readonly PencilRow[] = LINE_PATH.rows.map((r) => [r.year, r.buyHold] as const);
+
 /** Mask alpha per theme: full in light, lower in dark. */
 const ink = (light: number, dark: number) => `light-dark(rgb(0 0 0 / ${light}), rgb(0 0 0 / ${dark}))`;
 
@@ -104,12 +111,12 @@ export function LedgerPaper({ className }: { className?: string }) {
   const rows = scaleLinear<number>({ domain: [0, 1], range: [HEAD - 0.5, HEAD + PITCH - 0.5] });
   return (
     <div
-      aria-hidden
       data-print="hide"
       className={cn("pointer-events-none relative h-[280px] lg:h-[336px]", className)}
       style={{ ["--note-sm" as string]: `${NOTE.sm}px`, ["--note-lg" as string]: `${NOTE.lg}px` }}
     >
       <div
+        aria-hidden
         className="absolute inset-0"
         style={{
           // The sheet holds until two rows from the bottom, then fades out; in dark the whole sheet is fainter.
@@ -182,9 +189,17 @@ export function LedgerPaper({ className }: { className?: string }) {
       </div>
 
       {/* The pencil note, its baseline on a body rule (the box's bottom sits 3px under the baseline). */}
-      <p className="absolute left-0 top-(--note-sm) -translate-y-[calc(100%-3px)] type-caption leading-none text-subtle lg:top-(--note-lg)">
+      <p aria-hidden className="absolute left-0 top-(--note-sm) -translate-y-[calc(100%-3px)] type-caption leading-none text-subtle lg:top-(--note-lg)">
         S&amp;P 500, 2019 to 2023
       </p>
+
+      {/* The one interactive layer: a pencil read-out on the line's own box (client; draws nothing at rest). */}
+      <LedgerPencil
+        rows={PENCIL_ROWS}
+        label="S&P 500, growth of $1, 2019 to 2023"
+        className="absolute left-0 h-[112px] w-full lg:h-[168px]"
+        style={{ top: LINE_TOP }}
+      />
     </div>
   );
 }

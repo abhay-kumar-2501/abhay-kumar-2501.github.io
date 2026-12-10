@@ -110,7 +110,7 @@ export default function Page() {
         title="Reading the News"
         back={{ href: "/work", label: "Work" }}
         lede="Does the news move the market, predictably?"
-        meta="Quantitative research, class project for Data Science for Finance, Jan to May 2026"
+        meta="Class project, Data Science for Finance, Jan to May 2026"
       >
         <PullLine>
           The model looked skilled in validation, then lost to the index on days it had never seen. The main thing I

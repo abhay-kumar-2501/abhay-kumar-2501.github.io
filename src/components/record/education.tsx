@@ -1,5 +1,6 @@
 import { DefinitionList } from "@/components/content/definition-list";
 import { TextLink } from "@/components/content/links";
+import { NOW } from "@/lib/site";
 
 /** Education: the degrees, dates and coursework, as a label and value list. */
 
@@ -41,24 +42,24 @@ export function Education() {
             ),
           },
           {
-            label: "Coursework completed",
+            label: "Coursework",
             value: (
               <Lines
                 items={[
                   "Corporation Finance",
                   "Financial Management of the Business Enterprise",
+                  "Security Analysis and Portfolio Management",
                   <TextLink key="dsf" href="/work/sentiment">
                     Data Science for Finance
                   </TextLink>,
+                  "Strategy",
+                  "Lean Six Sigma",
                 ]}
               />
             ),
           },
-          {
-            label: "Coursework in progress",
-            value: <Lines items={["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"]} />,
-          },
-          { label: "Invitation", value: "Invited to the Corporate Finance Bootcamp, Spring 2027" },
+          // The next term's courses are NOW.studying, the same list About shows.
+          { label: NOW.term, value: <Lines items={NOW.studying} /> },
         ]}
       />
     </div>

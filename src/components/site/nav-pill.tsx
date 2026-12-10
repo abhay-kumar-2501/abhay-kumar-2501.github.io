@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CaretDown } from "@phosphor-icons/react";
 
 import { CopyEmailButton } from "@/components/site/copy-email";
+import {
+  hasSections,
+  readSections,
+  SectionLinks,
+  SectionsButton,
+  type PageSection,
+} from "@/components/site/page-sections";
 import { ResumeLink } from "@/components/site/resume";
 import { ThemeButton } from "@/components/site/theme";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -36,11 +43,14 @@ const chip = "border border-border bg-background";
  * hover. Each label reserves its 600 width, so the pill never changes size and never moves. On Home nothing is
  * selected. On a route change from one segment to another the chip slides across (FLIP on transform only, 200ms,
  * cubic-bezier(0.22, 1, 0.36, 1)); never on first load, never under reduced motion. Exact page:
- * aria-current="page"; a page below a segment (/work/sentiment): aria-current="true".
+ * aria-current="page"; a page below a segment (/work/sentiment): aria-current="true". From 1024px on a case study,
+ * a quiet "Go to a section" icon button sits just right of the pill, outside it (absolutely placed, so the pill's
+ * size and centre never change): see SectionsButton in page-sections.tsx.
  */
 export function NavPill({ className }: { className?: string }) {
   const pathname = usePathname() ?? "/";
   const index = NAV_ITEMS.findIndex((item) => currentness(pathname, item.href) !== null);
+  const sections = hasSections(pathname);
   const listRef = useRef<HTMLUListElement>(null);
   const previous = useRef(index);
 
@@ -65,7 +75,7 @@ export function NavPill({ className }: { className?: string }) {
   }, [index]);
 
   return (
-    <nav aria-label="Primary" className={className}>
+    <nav aria-label="Primary" className={cn("relative", className)}>
       <ul ref={listRef} className="flex items-center rounded-full border border-strong bg-raised p-1">
         {NAV_ITEMS.map((item, i) => {
           const current = i === index ? currentness(pathname, item.href) : null;
@@ -93,6 +103,9 @@ export function NavPill({ className }: { className?: string }) {
           );
         })}
       </ul>
+      {sections && (
+        <SectionsButton className="absolute top-1/2 left-full ml-2 hidden -translate-y-1/2 lg:inline-flex" />
+      )}
     </nav>
   );
 }
@@ -137,9 +150,11 @@ const row =
  * About, Colophon; "Menu" on the 404) with a caret; its accessible name adds ", menu". Click, tap, Enter or Space
  * grows it into a card (a Radix popover that grows out of the pill, `animate-unfold` / `animate-fold` in
  * globals.css): its top row repeats the pill in place, then Home, Work, Experience and About (the current one on
- * the same chip as the desktop pill), Résumé (PDF), then Copy email and the theme switch. The card keeps 16px
- * inside the viewport. Escape, an outside tap, the top row, any link, a route change and growing past 768px close
- * it; focus returns to the pill, or to <main> when the pill is hidden by then.
+ * the same chip as the desktop pill), Résumé (PDF), on a case study "Go to a section" (a disclosure listing the
+ * page's sections, page-sections.tsx), then Copy email and the theme switch. The card keeps 16px inside the
+ * viewport and scrolls if it would run past the bottom. Escape, an outside tap, the top row, any link, a route
+ * change and growing past 768px close it; focus returns to the pill, or to <main> when the pill is hidden by then,
+ * or stays on the section a "Go to a section" link jumped to.
  */
 export function NavMenu({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
@@ -159,8 +174,22 @@ export function NavMenu({ className }: { className?: string }) {
   }
 
   const [place, setPlace] = useState({ alignOffset: 0, dx: 0 });
+
+  // On a case study the card has one more row, "Go to a section", a disclosure (closed each time the card opens)
+  // that lists the page's sections. Choosing one closes the card and jumps there; focus stays on the section.
+  const sectionsHere = hasSections(pathname);
+  const [sections, setSections] = useState<PageSection[]>([]);
+  const [showSections, setShowSections] = useState(false);
+  const jumped = useRef(false);
+  const sectionsId = useId();
+  const prepare = (trigger: HTMLElement) => {
+    setPlace(placeCard(trigger));
+    setSections(readSections());
+    setShowSections(false);
+  };
+
   const onOpenChange = (next: boolean) => {
-    if (next && triggerRef.current) setPlace(placeCard(triggerRef.current));
+    if (next && triggerRef.current) prepare(triggerRef.current);
     setOpen(next);
   };
 
@@ -173,7 +202,11 @@ export function NavMenu({ className }: { className?: string }) {
     const trigger = triggerRef.current;
     if (!trigger) return;
     const onClick = () => {
-      setPlace(placeCard(trigger));
+      if (trigger.getAttribute("aria-expanded") !== "true") {
+        setPlace(placeCard(trigger));
+        setSections(readSections());
+        setShowSections(false);
+      }
       setOpen((o) => !o);
     };
     trigger.addEventListener("click", onClick);
@@ -222,10 +255,15 @@ export function NavMenu({ className }: { className?: string }) {
         sideOffset={-37}
         avoidCollisions={false}
         aria-label="Menu"
-        className="group w-[min(360px,calc(100dvw-2rem))] gap-0 rounded-xl p-2 pt-0 type-small data-open:animate-unfold data-closed:animate-fold"
+        className="group max-h-[calc(100dvh-2rem)] w-[min(360px,calc(100dvw-2rem))] gap-0 overflow-y-auto rounded-xl p-2 pt-0 type-small data-open:animate-unfold data-closed:animate-fold"
         fade={false}
         style={{ "--pill-dx": `${place.dx}px` } as CSSProperties}
         onCloseAutoFocus={(e) => {
+          if (jumped.current) {
+            jumped.current = false;
+            e.preventDefault();
+            return;
+          }
           const trigger = triggerRef.current;
           if (trigger && trigger.isConnected && trigger.getClientRects().length > 0) return;
           e.preventDefault();
@@ -271,6 +309,35 @@ export function NavMenu({ className }: { className?: string }) {
               </li>
             </ul>
           </nav>
+          {sectionsHere && (
+            <>
+              <button
+                type="button"
+                aria-expanded={showSections}
+                aria-controls={showSections ? sectionsId : undefined}
+                onClick={() => setShowSections((s) => !s)}
+                className={cn(
+                  row,
+                  "w-full justify-between border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+                )}
+              >
+                Go to a section
+                <CaretDown aria-hidden className={cn("size-4 shrink-0", showSections && "rotate-180")} />
+              </button>
+              {showSections && (
+                <SectionLinks
+                  id={sectionsId}
+                  sections={sections}
+                  touch
+                  className="pl-3"
+                  close={(didJump) => {
+                    jumped.current = didJump;
+                    setOpen(false);
+                  }}
+                />
+              )}
+            </>
+          )}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 pb-1">
             <CopyEmailButton showAddressOnFailure />
             <ThemeButton labelled />

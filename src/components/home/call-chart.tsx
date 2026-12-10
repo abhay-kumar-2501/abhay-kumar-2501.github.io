@@ -108,6 +108,7 @@ export function CallChart({
   phase,
   instant,
   ghost,
+  call = null,
   label,
 }: {
   rows: readonly HoldoutRow[];
@@ -123,6 +124,8 @@ export function CallChart({
   instant: boolean;
   /** The previous run's call ("Last time"), if any. */
   ghost: number | null;
+  /** The visitor's checked call (end of their line), labelled at the right edge once revealed. */
+  call?: number | null;
   label: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -314,6 +317,15 @@ export function CallChart({
   const stFigure = pct2(val(rows[n - 1][2]));
   const bhOff = placeLabel(endBh, `Buy and hold ${bhFigure}`.length, []);
   const stOff = placeLabel(endSt, `Strategy ${stFigure}`.length, [[endBh.y + bhOff, endBh.y + bhOff + LABEL_H]]);
+  // The visitor's end label (after the reveal): placed last, clear of the other two.
+  const endYou = call != null ? { x: x1, y: y(call) } : null;
+  const youFigure = call != null ? pct(call) : "";
+  const youOff = endYou
+    ? placeLabel(endYou, `Your line ${youFigure}`.length, [
+        [endBh.y + bhOff, endBh.y + bhOff + LABEL_H],
+        [endSt.y + stOff, endSt.y + stOff + LABEL_H],
+      ])
+    : 0;
 
   // "Last time": beside its dot (to the left), under it or above it, whichever crosses no end label and the fewest
   // lines. Boxes are [top, bottom, right edge] in px of the plot.
@@ -324,6 +336,7 @@ export function CallChart({
     const taken: [number, number][] = [
       [endBh.y + bhOff - 2, endBh.y + bhOff + LABEL_H + 2],
       [endSt.y + stOff - 2, endSt.y + stOff + LABEL_H + 2],
+      ...(endYou ? [[endYou.y + youOff - 2, endYou.y + youOff + LABEL_H + 2] as [number, number]] : []),
     ];
     const options: ["beside" | "below" | "above", number, number, number][] = [
       ["beside", gy - 9, gy + 9, x1 - 16],
@@ -529,6 +542,20 @@ export function CallChart({
         negative={val(rows[n - 1][2]) < 0}
         style={{ opacity: phase >= 4 ? 1 : 0, transition: anim ? "opacity 200ms ease-out" : "none" }}
       />
+
+      {endYou && (
+        <EndLabel
+          at={endYou}
+          px={px}
+          py={py}
+          offset={youOff}
+          name="Your line"
+          figure={youFigure}
+          color="var(--series-3)"
+          negative={call != null && call < 0}
+          style={{ opacity: phase >= 4 ? 1 : 0, transition: anim ? "opacity 200ms ease-out" : "none" }}
+        />
+      )}
 
       {ghost != null && (
         <span

@@ -62,7 +62,9 @@ export type Now = {
   asOf: string;
   /** One short sentence-case line: the footer's status line and the first line of About's "Currently". */
   line: string;
-  /** This term's courses, in order. */
+  /** The term `studying` belongs to ("Spring 2027"); About labels the courses with it. */
+  term: string;
+  /** That term's finance and economics courses, in order, named as on the résumé. */
   studying: readonly string[];
   /** Something ongoing. Optional: About shows a "Working on" row only when it is set. */
   workingOn?: string;
@@ -77,8 +79,17 @@ export type Now = {
 export const NOW: Now = {
   asOf: "2026-12-09",
   line: "Open to opportunities",
-  studying: ["Security Analysis & Portfolio Management", "Game Theory", "Lean Six Sigma"],
-  openTo: "Internships in finance, consulting and research",
+  term: "Spring 2027",
+  studying: [
+    "Advanced Financial Management",
+    "Multinational Financial Management",
+    "Corporate Finance Bootcamp (invited)",
+    "Corporate Economics",
+    "Statistical Foundations of Econometrics",
+  ],
+  // No-break spaces keep "startup and research jobs" together, so the Home ledger (about 240px wide from 1024px)
+  // breaks it as "Internships, full-time roles, / startup and research jobs".
+  openTo: "Internships, full-time roles, startup and research jobs",
 };
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;

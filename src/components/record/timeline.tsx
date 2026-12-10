@@ -137,6 +137,10 @@ function LaneLabel({ e, className }: { e: Entry; className?: string }) {
   );
 }
 
+/** The legend lists only the kinds of mark the entries use. */
+const HAS_POINT = ENTRIES.some((e) => e.point);
+const HAS_APPROX = ENTRIES.some((e) => e.approx);
+
 function Legend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 type-caption text-foreground">
@@ -144,14 +148,18 @@ function Legend() {
         <span aria-hidden className="h-2 w-4 bg-data-neutral" />
         Dated span
       </li>
-      <li className="inline-flex items-center gap-2">
-        <span aria-hidden className="h-3.5 w-[3px] bg-data-neutral" />
-        Single event
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <span aria-hidden className="h-2 w-4 border border-dashed border-data-neutral bg-data-neutral/15" />
-        Dated by year only
-      </li>
+      {HAS_POINT && (
+        <li className="inline-flex items-center gap-2">
+          <span aria-hidden className="h-3.5 w-[3px] bg-data-neutral" />
+          Single event
+        </li>
+      )}
+      {HAS_APPROX && (
+        <li className="inline-flex items-center gap-2">
+          <span aria-hidden className="h-2 w-4 border border-dashed border-data-neutral bg-data-neutral/15" />
+          Dated by year only
+        </li>
+      )}
       <li className="inline-flex items-center gap-2">
         <span aria-hidden className="h-3 w-0 border-l border-dashed border-annotation" />
         Now

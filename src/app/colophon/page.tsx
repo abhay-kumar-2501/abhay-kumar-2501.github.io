@@ -32,7 +32,7 @@ export default function Page() {
                 </>
               ),
             },
-            { label: "Made with", value: "I wrote the briefs, and AI coding agents did the building." },
+            { label: "Made with", value: "I designed and wrote the site with AI coding tools." },
             {
               label: "Served by",
               value:

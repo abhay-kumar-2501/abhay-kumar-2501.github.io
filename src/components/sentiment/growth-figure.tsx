@@ -121,7 +121,7 @@ const STEPS: Step[] = [
       },
     ],
     duration: 6,
-    summary: `Validation, ${formatDate(validationRows[0].date, "month")} to ${formatDate(validationRows.at(-1)!.date, "month")}, traced from the study's charts: buy and hold ends at ${formatPercent(validationRows.at(-1)!.buyHold - 1)}, the strategy at ${formatPercent(validationRows.at(-1)!.strategy - 1)}, both from $1 in mid-March 2019.`,
+    summary: `Validation, ${formatDate(validationFrom1[0].date, "month")} to ${formatDate(validationRows.at(-1)!.date, "month")}, traced from the study's charts: buy and hold ends at ${formatPercent(validationRows.at(-1)!.buyHold - 1)}, the strategy at ${formatPercent(validationRows.at(-1)!.strategy - 1)}, both from $1 in mid-March 2019.`,
   },
   {
     id: "holdout",
@@ -211,7 +211,7 @@ export function GrowthFigure({ className }: { className?: string }) {
         />
       }
       caption="Growth of $1: validation, then the 2024 to 2026 holdout, with rolling 60-day accuracy beneath. Accuracy is an average over the last 60 trading days, so it starts in late March 2024. Values show the change from $1; the dashed lines mark $1 and 50% accuracy, a coin flip."
-      source="Holdout from the instructor's daily results; validation traced from our charts. The flat stretches in the validation strategy line come from that tracing."
+      source="Holdout from the instructor's daily results; validation traced from the chart in our deck."
     >
       {/* Step text first, then the plot at the full figure width: a side column left the plot about 200px wide
           and taller than wide at desktop sizes. */}

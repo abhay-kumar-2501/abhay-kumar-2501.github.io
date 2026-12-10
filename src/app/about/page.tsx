@@ -36,16 +36,16 @@ export default function Page() {
           <p>
             In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P 500. On 522 trading
             days the model had never seen, our strategy lost 12.95% while buy and hold made 47.09%. Working out why is
-            most of <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at Smeal, building a pricing simulation
-            with AI agents in the participants&apos; seats, and I revised it across 20+ trials on faculty feedback. On my
-            own I build small tools and put them online. There are six so far, from a market lookup to a poker helper,
+            most of <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at
+            Smeal, where I replicated a published adverse-selection experiment with four AI agents as the sellers and
+            revised the design over 20+ trials after faculty feedback. On my own I build small tools and put them online. There are six so far, from a market lookup to a poker helper,
             and they&apos;re all on the <TextLink href={`${PAGES.work.href}#tools`}>Work page</TextLink>.
           </p>
           <p>
-            I also work as a senior student manager at a campus dining facility. I run shifts of 40+ people and build
-            the schedule for 200+ shifts a week from demand forecasts and labor costs. It&apos;s the most hands-on finance
-            I&apos;ve done so far. I&apos;ve also mentored about 70 first-year students through LEAP and prepared tax returns as
-            a VITA volunteer.
+            I also work as a senior student manager at a campus dining facility with about 250 staff. I direct 40+
+            employees per shift and build the schedules for 200+ weekly shifts from demand forecasts and cost analysis.
+            It&apos;s the most hands-on finance I&apos;ve done so far. I&apos;ve also mentored about 70 first-year students
+            through LEAP and prepared tax returns as a Volunteer Income Tax Assistance (VITA) volunteer.
           </p>
         </Prose>
       </Section>
@@ -69,7 +69,10 @@ export default function Page() {
                 </>
               ),
             },
-            { label: "Soccer", value: <Line>I play soccer and watch it.</Line> },
+            {
+              label: "Soccer",
+              value: <Line>I play center midfield for fun and follow Real Madrid.</Line>,
+            },
             {
               label: "The Weeknd",
               value: (
@@ -96,12 +99,8 @@ export default function Page() {
         <DefinitionList
           items={[
             {
-              label: "Studying",
-              value: (
-                <Line>
-                  {NOW.studying.join(", ")}
-                </Line>
-              ),
+              label: NOW.term,
+              value: <Line>{NOW.studying.join(", ")}</Line>,
             },
             ...(NOW.workingOn ? [{ label: "Working on", value: <Line>{NOW.workingOn}</Line> }] : []),
             {

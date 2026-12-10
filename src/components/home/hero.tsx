@@ -1,3 +1,5 @@
+import { GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
+
 import { ExternalLink, Ledger, Portrait, TextLink } from "@/components/content";
 import { CopyEmailButton, ResumeButton } from "@/components/site";
 import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL, NOW } from "@/lib/site";
@@ -8,7 +10,8 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 /**
  * Home hero: everything a first-time reader needs without scrolling, then the paper.
  * - Columns 1 to 7: the name, two sentences (school, majors, class year; then the work), the résumé button and three text links
- *   (kept on one row from 1024px).
+ *   (LinkedIn and GitHub with their monochrome marks before the word), on one row from 1280px. At 1024 to 1279px
+ *   the marks make the row wider than columns 1 to 7, so the links wrap under the button there.
  * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
  * - Without a photo (the default; PORTRAIT.src is null) it holds only the ledger: its strong top rule sits on the
  *   name's cap height and its double rule on the bottom edge of the résumé button, so both columns start and end
@@ -41,13 +44,20 @@ export function Hero() {
           </p>
 
           <div
-            className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center lg:w-max lg:flex-nowrap"
+            className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center xl:w-max xl:flex-nowrap"
           >
             <ResumeButton className="w-full sm:w-auto" />
-            <p className="flex flex-wrap gap-x-6 type-small lg:gap-x-4 xl:gap-x-6 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
+            <p className="flex flex-wrap gap-x-6 type-small [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
               <TextLink href="/work">See my work</TextLink>
-              <ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink>
-              <ExternalLink href={GITHUB_URL}>GitHub</ExternalLink>
+              {/* Monochrome marks before the word (currentColor, 16px, 4px gap), the same pattern as the footer. */}
+              <ExternalLink href={LINKEDIN_URL}>
+                <LinkedinLogo aria-hidden size={16} className="mr-1 shrink-0" />
+                LinkedIn
+              </ExternalLink>
+              <ExternalLink href={GITHUB_URL}>
+                <GithubLogo aria-hidden size={16} className="mr-1 shrink-0" />
+                GitHub
+              </ExternalLink>
             </p>
           </div>
         </div>

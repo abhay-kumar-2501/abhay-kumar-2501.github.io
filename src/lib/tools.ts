@@ -4,7 +4,7 @@
  * plain external link ("Open site").
  */
 
-export type ToolId = "meridian" | "veritas" | "tie-out" | "lookthrough" | "riverbank" | "flight-deck";
+export type ToolId = "tie-out" | "lookthrough" | "veritas" | "meridian" | "riverbank" | "flight-deck";
 
 export type Tool = {
   id: ToolId;
@@ -18,22 +18,11 @@ export type Tool = {
   sentence: string;
 };
 
-/** Every tool, in display order. */
+/**
+ * Every tool, in display order: ranked by a weighted score for finance recruiters and industry readers (relevance,
+ * measured result, technical depth, data and rigor, live polish). The scoring is in .claude/redesign/answers/tool-ranking.md.
+ */
 export const TOOLS: readonly Tool[] = [
-  {
-    id: "meridian",
-    name: "MERIDIAN",
-    open: "https://abhay-kumar.com/meridian-site/",
-    sentence:
-      "It maps 970 types of business county by county, showing how many there are, what one takes in and the best towns to buy one.",
-  },
-  {
-    id: "veritas",
-    name: "VERITAS",
-    open: "https://veritas-sec.streamlit.app/",
-    sentence:
-      "It reads a company's SEC filings and gives a score from 0 to 100 for how well what management says matches the company's own numbers.",
-  },
   {
     id: "tie-out",
     name: "Tie-Out",
@@ -46,6 +35,20 @@ export const TOOLS: readonly Tool[] = [
     name: "Lookthrough",
     open: "https://abhay-kumar.com/lookthrough/",
     sentence: "Pick a retirement fund and Lookthrough shows, in dollars, how much of it rides on AI data centers.",
+  },
+  {
+    id: "veritas",
+    name: "VERITAS",
+    open: "https://veritas-sec.streamlit.app/",
+    sentence:
+      "It reads a company's SEC filings and gives a score from 0 to 100 for how well what management says matches the company's own numbers.",
+  },
+  {
+    id: "meridian",
+    name: "MERIDIAN",
+    open: "https://abhay-kumar.com/meridian-site/",
+    sentence:
+      "It maps 970 types of business county by county, showing how many there are, what one takes in and the best towns to buy one.",
   },
   {
     id: "riverbank",
