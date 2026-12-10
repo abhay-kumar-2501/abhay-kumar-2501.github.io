@@ -26,6 +26,7 @@ export function FanPlot({
   stageRef,
   canvasRef,
   still,
+  underlay,
   chrome,
   className,
   children,
@@ -34,6 +35,8 @@ export function FanPlot({
   stageRef: React.RefObject<HTMLDivElement | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   still?: boolean;
+  /** Server-rendered layer under the runs (the hero's density underlay), inside the same top and bottom fade. */
+  underlay?: ReactNode;
   chrome: ReactNode;
   className?: string;
   children?: ReactNode;
@@ -41,6 +44,7 @@ export function FanPlot({
   return (
     <div ref={stageRef} className={cn("group/fan relative", className)} {...rest}>
       <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,#000_28px,#000_calc(100%-28px),transparent)]">
+        {underlay}
         {still && <FanStill />}
         <canvas
           ref={canvasRef}
@@ -62,7 +66,18 @@ export function FanPlot({
  * It clears on leave. No click action, no cursor change. The canvas is aria-hidden and the stage is not focusable;
  * the figure's hidden description serves screen readers.
  */
-export function MonteCarloStage({ chrome }: { chrome: ReactNode }) {
+export function MonteCarloStage({
+  chrome,
+  underlay,
+  medians,
+  className,
+}: {
+  chrome: ReactNode;
+  underlay?: ReactNode;
+  /** The median at each whole year (0 to 20) the reading states, so it matches the drawn median; else the stored runs'. */
+  medians?: readonly number[];
+  className?: string;
+}) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useFanView(stage, canvas, { width: 1, alpha: 0.9 });
@@ -84,7 +99,7 @@ export function MonteCarloStage({ chrome }: { chrome: ReactNode }) {
     const y = clamp(Math.round((p.x / Math.max(1, v.plotWidth)) * RUN_YEARS), 0, RUN_YEARS);
     const slot = nearestSlot(store, y, v.valueAt(p.y));
     setYear(y);
-    setMedian(quantileAt(store, y, 0.5));
+    setMedian(medians ? medians[y] : quantileAt(store, y, 0.5));
     v.setOverlay({ year: y, slot, dot: false });
   };
   // A landing changes the stored runs: re-read while hovering.
@@ -109,14 +124,15 @@ export function MonteCarloStage({ chrome }: { chrome: ReactNode }) {
       stageRef={stage}
       canvasRef={canvas}
       still
+      underlay={underlay}
       chrome={chrome}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       onPointerCancel={onLeave}
-      className="mb-6 h-[240px] [--strip:16px] sm:h-[300px] sm:[--strip:22px] lg:h-[340px]"
+      className={cn("[--strip:16px] sm:[--strip:22px]", className)}
     >
       <p aria-hidden className={cn("pointer-events-none absolute top-0 left-0 h-5 type-caption text-muted-foreground tabular", HALO)}>
-        {year === null ? null : year === 0 ? "Every run starts at $1.00." : `After ${year} ${year === 1 ? "year" : "years"}: the middle run is at ${dollars(median)}.`}
+        {year === null ? null : year === 0 ? "Every run starts at $1.00." : `After ${year} ${year === 1 ? "year" : "years"}: the middle of 10,000 runs is at ${dollars(median)}.`}
       </p>
       <FanDensityBar view={view} />
     </FanPlot>

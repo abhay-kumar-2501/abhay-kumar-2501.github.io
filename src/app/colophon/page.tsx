@@ -1,4 +1,4 @@
-import { ExternalLink, TextLink } from "@/components/content/links";
+import { TextLink } from "@/components/content/links";
 import { DefinitionList } from "@/components/content/definition-list";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
@@ -69,12 +69,6 @@ export default function Page() {
             drawing historical calendar years since 1871 at random, after inflation and with dividends reinvested, from Robert
             Shiller&apos;s data. The lines are drawn on a canvas with d3 and visx, and the draws come from pure-rand.{" "}
             <TextLink href="/#fan">How the fan works</TextLink> explains it and checks it against history.
-          </p>
-          <p>
-            The candles in the Contact section are Real Madrid&apos;s league matches since 2012, one per match, priced in
-            their goal difference over the last 10 matches. The scores come from{" "}
-            <ExternalLink href="https://github.com/openfootball/football.json">openfootball</ExternalLink>, which is
-            in the public domain. The site rebuilds every hour, but a match appears only once openfootball has published it.
           </p>
         </div>
       </Section>

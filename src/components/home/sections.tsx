@@ -6,7 +6,6 @@ import { CaseList } from "@/components/work/case-list";
 import { TOOLS } from "@/lib/tools";
 import { CASE_SUMMARY_BEFORE_ANSWER, GUESS } from "./guess-content";
 import { AnswerGate } from "./answer-gate";
-import { BackgroundCandles } from "./background-candles";
 import { FanGuides, FanMarks, HISTORY } from "./fan-chrome";
 import { FanExplorer } from "./fan-explorer";
 
@@ -118,18 +117,15 @@ export function FanSection() {
 
 /**
  * Home's close: one plain invitation, then the address with Copy email, LinkedIn, GitHub and Résumé (PDF). The
- * page's only invitation (the hero states facts, the fact table lists the address without asking). Behind it, the
- * background candles (background-candles*.tsx): from 1024px in the empty space right of the 34rem text column, below
- * that in a 112px band under the links; never under text.
+ * page's only invitation (the hero states facts, the fact table lists the address without asking).
  */
 export function Contact() {
   return (
-    <Section title="Contact" id="contact" className="relative isolate pb-[240px] lg:pb-0">
+    <Section title="Contact" id="contact">
       <p className="max-w-measure">
         If any of this interests you, or you&apos;d just like to talk, email me.
       </p>
       <ContactLinks />
-      <BackgroundCandles />
     </Section>
   );
 }

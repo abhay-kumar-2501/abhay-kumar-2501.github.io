@@ -19,8 +19,8 @@ import { useFanState, useHydrated } from "./use-fan-view";
  * from plus each one finished since), on the fan's own log scale.
  *
  * - Picture: a vertical @visx/gradient in ink whose opacity at each level is the share of runs ending there (48
- *   equal log bins, the densest at 0.85; linear, so darkness is proportional to share), inside a hairline frame in
- *   `--border-strong`. It is in the server HTML (from the same seeded pool), then updates on each landing.
+ *   equal log bins, the densest at 0.85; linear, so darkness is proportional to share) on a soft `--grid` track, no
+ *   frame. It is in the server HTML (from the same seeded pool), then updates on each landing.
  * - Reading: 14 bands with plain dollar edges ($0.25 to $24; the first and last are open, so every run is in one).
  *   Hover (mouse, pen), a tap, or focus and Up/Down (Home/End) read a band: its outline in ink, the drawn runs that
  *   ended in it over the fan, and a small reading in a 6px-radius tooltip that fades in over 150ms. A click or a tap
@@ -169,7 +169,7 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
         aria-valuemax={BANDS - 1}
         aria-valuenow={band ?? undefined}
         aria-valuetext={spoken}
-        className="absolute inset-y-0 right-0 w-full cursor-default touch-pan-y"
+        className="absolute inset-y-0 right-0 w-full cursor-default touch-pan-y pointer-coarse:w-11"
         onPointerMove={onMove}
         onPointerLeave={onLeave}
         onPointerUp={onUp}
@@ -190,8 +190,9 @@ export function FanDensityBar({ view }: { view: RefObject<FanView | null> }) {
               <stop key={i} offset={s.offset.toFixed(4)} stopColor="var(--foreground)" stopOpacity={s.opacity.toFixed(3)} />
             ))}
           </LinearGradient>
+          {/* A soft track, no frame: the bar reads as part of the chart. */}
+          <Bar x={0} y={0} width={1} height={VH} fill="var(--grid)" />
           <Bar x={0} y={0} width={1} height={VH} fill={`url(#${gradientId})`} />
-          <Bar x={0} y={0} width={1} height={VH} fill="none" stroke="var(--border-strong)" strokeWidth={1} />
           {band !== null && (
             <Bar x={0} y={bandTop} width={1} height={bandBottom - bandTop} fill="none" stroke="var(--foreground)" strokeWidth={1} />
           )}

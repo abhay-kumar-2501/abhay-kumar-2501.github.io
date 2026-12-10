@@ -6,28 +6,30 @@ import { resolveCssColor } from "@/components/charts/use-chart-colors";
 import { FAN_RUNS, RUN_MONTHS, RUN_POINTS, RUN_YEARS } from "@/lib/montecarlo";
 
 import {
-  TIER_WIDTHS,
-  TONE_MIX,
+  BUCKETS,
+  FADE_FLOOR,
+  FADE_TO,
+  FAN_WIDTH,
   VH,
   YEAR_POINTS,
   Y_DOMAIN,
+  bucketOf,
+  bucketWeight,
   endingRanks,
-  rankWeight,
-  tierOf,
-  toneBand,
 } from "./fan-geometry";
 import type { FanStore, FanViewLike } from "./fan-store";
 
 /**
  * One canvas view of the shared fan (fan-store.ts): the hero or the explorer.
  *
- * - One visible canvas (device pixel ratio capped at 2) and two offscreen buffers of the same size, front and back.
- *   A buffer holds the stored runs (round joins and caps, through their yearly points, oldest first in four age
- *   tiers at --fan-alpha-1..4 and 0.6px to 1px), each toned by its ending's rank (ink in the middle of the spread,
- *   mixed toward --series-2 in the tails) and faded toward the tails (rankWeight), as fan-geometry.ts sets out.
+ * - One visible canvas (device pixel ratio capped at 3) and two offscreen buffers of the same size, front and back.
+ *   A buffer holds the stored runs in ink through their yearly points (0.9px, round joins and caps), bucket by
+ *   bucket by the rank of their ending at `--fan-alpha` times the bucket's weight, then faded in from $1 with a
+ *   destination-in gradient, as fan-geometry.ts sets out.
  * - Per frame (only while the view is on screen): clear; the front buffer (during a cross-fade, front and back mixed
- *   with "lighter", an exact linear blend); the run that just landed, easing out; the run in progress (1.5px ink,
- *   month by month, the head interpolated in log value, a 3px head dot, a soft 6px glow); the runs ending in the
+ *   with "lighter", an exact linear blend); the run that just landed, easing out; the run in progress (1.5px in
+ *   `--series-3` ochre, the one coloured line, month by month, the head interpolated in log value, a 3px head dot, a
+ *   soft 6px glow); the runs ending in the
  *   density bar's band, when one is read; the highlighted run and the reading rule.
  * - A new picture (after a landing or a resize) is built into the back buffer in slices of at most 3ms per frame,
  *   cross-faded in over 600ms and swapped. The old picture stays meanwhile (stretched during a resize); nothing is
@@ -50,7 +52,7 @@ const YEARS_I = Array.from({ length: YEAR_POINTS }, (_, i) => i);
 const MONTHS_I = Array.from({ length: RUN_POINTS + 1 }, (_, i) => i);
 const PAIR = [0, 1];
 
-type Colours = { ink: string; glow: string; rule: string; tones: string[]; alphas: [number, number, number, number] };
+type Colours = { ink: string; live: string; glow: string; rule: string; alpha: number };
 
 export type FanOverlay = {
   /** The year being read (0 to 20), or null. */
@@ -68,20 +70,15 @@ export type HighlightStyle = { width: number; alpha: number };
 
 function readColours(): Colours {
   const cs = getComputedStyle(document.documentElement);
-  const alpha = (n: number, fallback: number) => {
-    const v = parseFloat(cs.getPropertyValue(`--fan-alpha-${n}`));
-    return Number.isFinite(v) ? v : fallback;
-  };
+  const alpha = parseFloat(cs.getPropertyValue("--fan-alpha"));
   const ink = resolveCssColor(cs.getPropertyValue("--foreground")) ?? "#191e28";
-  const tint = resolveCssColor(cs.getPropertyValue("--series-2")) ?? ink;
-  const mix = interpolateLab(ink, tint);
-  const glow = interpolateLab(ink, "transparent");
+  const live = resolveCssColor(cs.getPropertyValue("--series-3")) ?? ink;
   return {
     ink,
-    glow: glow(0.55),
-    tones: TONE_MIX.map((m) => mix(m)),
+    live,
+    glow: interpolateLab(live, "transparent")(0.55),
     rule: resolveCssColor(cs.getPropertyValue("--border-strong")) ?? "rgba(25, 30, 40, 0.55)",
-    alphas: [alpha(1, 0.04), alpha(2, 0.06), alpha(3, 0.085), alpha(4, 0.13)],
+    alpha: Number.isFinite(alpha) ? alpha : 0.07,
   };
 }
 
@@ -130,6 +127,8 @@ export class FanView implements FanViewLike {
   private headX = 0;
   private headY = 0;
   private ranks: Float32Array = new Float32Array(FAN_RUNS);
+  /** The build's drawing order: slots by bucket, oldest first within a bucket. */
+  private order: number[] = [];
   private ruleX = 0;
 
   constructor(
@@ -176,7 +175,7 @@ export class FanView implements FanViewLike {
 
   /** The canvas's box changed. Resizes the visible canvas and redraws it in the same task (never blank). */
   resize(width: number, height: number, strip: number) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     if (width === this.w && height === this.h && dpr === this.dpr && width - strip === this.plotW) return;
     this.w = width;
     this.h = height;
@@ -253,27 +252,49 @@ export class FanView implements FanViewLike {
     this.unitPx = this.h / VH;
     this.yearPx = this.plotW / RUN_YEARS;
     const runLine = this.yearLine(ctx);
-    if (job.age === 0) this.ranks = endingRanks(store.units, FAN_RUNS, YEAR_POINTS, RUN_YEARS);
+    if (job.age === 0) {
+      this.ranks = endingRanks(store.units, FAN_RUNS, YEAR_POINTS, RUN_YEARS);
+      const byBucket: number[][] = Array.from({ length: BUCKETS }, () => []);
+      for (let age = 0; age < FAN_RUNS; age++) {
+        const slot = (store.head + age) % FAN_RUNS;
+        byBucket[bucketOf(this.ranks[slot])].push(slot);
+      }
+      this.order = byBucket.flat();
+      ctx.lineWidth = FAN_WIDTH;
+      ctx.strokeStyle = colours.ink;
+    }
+    let bucket = -1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, this.plotW, this.h);
+    ctx.clip();
     while (job.age < FAN_RUNS) {
-      // Oldest first, so newer runs lie on top.
-      const slot = (store.head + job.age) % FAN_RUNS;
-      const tier = tierOf(job.age);
-      const q = this.ranks[slot];
+      const slot = this.order[job.age];
+      const b = bucketOf(this.ranks[slot]);
+      if (b !== bucket) {
+        bucket = b;
+        ctx.globalAlpha = colours.alpha * bucketWeight(b);
+      }
       this.slot = slot;
-      ctx.globalAlpha = colours.alphas[tier] * rankWeight(q);
-      ctx.lineWidth = TIER_WIDTHS[tier];
-      ctx.strokeStyle = colours.tones[toneBand(q)];
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, this.plotW, this.h);
-      ctx.clip();
       ctx.beginPath();
       runLine(YEARS_I);
       ctx.stroke();
-      ctx.restore();
       job.age += 1;
-      if (job.age % 4 === 0 && performance.now() - t0 > budget) return false;
+      if (job.age % 8 === 0 && performance.now() - t0 > budget) {
+        ctx.restore();
+        return false;
+      }
     }
+    ctx.restore();
+    // Fade every path in from $1, so the knot where all runs meet stays clean (the still uses the same mask).
+    const fade = ctx.createLinearGradient(0, 0, this.plotW * FADE_TO, 0);
+    fade.addColorStop(0, `rgba(0, 0, 0, ${FADE_FLOOR})`);
+    fade.addColorStop(1, "rgba(0, 0, 0, 1)");
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     this.job = null;
     if (job.target === this.front) this.built = true;
@@ -361,8 +382,8 @@ export class FanView implements FanViewLike {
       ctx.drawImage(this.front, 0, 0, w, h);
     }
 
-    ctx.strokeStyle = colours.ink;
-    ctx.fillStyle = colours.ink;
+    ctx.strokeStyle = colours.live;
+    ctx.fillStyle = colours.live;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     const months = this.monthLine(ctx);
@@ -388,6 +409,8 @@ export class FanView implements FanViewLike {
 
     // The runs ending in the density bar's band, over the fan in ink.
     const band = this.overlay.band;
+    ctx.strokeStyle = colours.ink;
+    ctx.fillStyle = colours.ink;
     if (band) {
       const runLine = this.yearLine(ctx);
       ctx.globalAlpha = 0.2;
@@ -405,7 +428,9 @@ export class FanView implements FanViewLike {
       ctx.globalAlpha = 1;
     }
 
-    // The run in progress.
+    // The run in progress, in ochre.
+    ctx.strokeStyle = colours.live;
+    ctx.fillStyle = colours.live;
     if (!store.reduced) {
       const m = store.month;
       const k = Math.min(RUN_MONTHS - 1, Math.floor(m));
@@ -431,7 +456,9 @@ export class FanView implements FanViewLike {
       ctx.globalAlpha = 1;
     }
 
-    // The highlighted run and the reading rule.
+    // The highlighted run and the reading rule, in ink.
+    ctx.strokeStyle = colours.ink;
+    ctx.fillStyle = colours.ink;
     const { year, slot, dot } = this.overlay;
     if (slot >= 0) {
       const { width, alpha } = this.options.highlight;

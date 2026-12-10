@@ -1,61 +1,57 @@
 "use client";
 
+import { useId } from "react";
 import { line } from "@visx/vendor/d3-shape";
 
 import { FAN_RUNS, RUN_YEARS } from "@/lib/montecarlo";
 
 import {
-  TIER_WIDTHS,
-  TONE_MIX,
+  BUCKETS,
+  FADE_FLOOR,
+  FADE_TO,
+  FAN_WIDTH,
   VH,
   VW,
   YEAR_POINTS,
+  bucketOf,
+  bucketWeight,
   endingRanks,
   firstFan,
-  rankWeight,
-  tierOf,
-  toneBand,
 } from "./fan-geometry";
 
 /**
  * The fan's still frame: the runs the canvas first paints, exactly as it paints them (yearly points, 0.1-unit
- * rounding, the same age tiers, widths, tones and fades), so the canvas replaces it with no visible change. Shown
- * before the canvas is ready, without JavaScript, in print and (as the canvas's first picture) under reduced
+ * rounding, the same buckets, width, alphas and fade-in from $1), so the canvas replaces it with no visible change.
+ * Shown before the canvas is ready, without JavaScript, in print and (as the canvas's first picture) under reduced
  * motion.
  *
  * A client component on purpose: its markup is computed from the seed during prerender and again during
  * hydration (the numbers are identical), so the paths are in the HTML once and not repeated in the page's
- * server-component payload. Paths are grouped by age tier and tone band (16 groups), each path carrying only its
- * fade as `opacity`.
+ * server-component payload. One group per bucket; one path per run, so overlaps build up as on the canvas.
  */
 
 const YEARS_I = Array.from({ length: YEAR_POINTS }, (_, i) => i);
-const TIERS = [0, 1, 2, 3] as const;
-const BANDS = [0, 1, 2, 3] as const;
+const BUCKET_I = Array.from({ length: BUCKETS }, (_, i) => i);
 
-type Path = { d: string; o: string };
-let cache: Path[][][] | null = null;
+let cache: string[][] | null = null;
 function still() {
   if (cache) return cache;
   const { units } = firstFan();
-  const groups: Path[][][] = TIERS.map(() => BANDS.map(() => []));
+  const groups: string[][] = BUCKET_I.map(() => []);
   const ranks = endingRanks(units, FAN_RUNS, YEAR_POINTS, RUN_YEARS);
   let r = 0;
   const run = line<number>()
     .x((i) => (i * VW) / RUN_YEARS)
     .y((i) => units[r * YEAR_POINTS + i]);
-  for (r = 0; r < FAN_RUNS; r++) {
-    // Run r is r runs old in a fan whose oldest is run 0. One path per run, so overlaps build up as on the canvas.
-    groups[tierOf(r)][toneBand(ranks[r])].push({ d: run(YEARS_I) ?? "", o: rankWeight(ranks[r]).toFixed(2) });
-  }
+  // Oldest first within a bucket, as the canvas draws them.
+  for (r = 0; r < FAN_RUNS; r++) groups[bucketOf(ranks[r])].push(run(YEARS_I) ?? "");
   cache = groups;
   return cache;
 }
 
-const tone = (m: number) => (m === 0 ? "var(--foreground)" : `color-mix(in lab, var(--foreground), var(--series-2) ${m * 100}%)`);
-
 export function FanStill() {
   const groups = still();
+  const id = useId();
   return (
     <div aria-hidden className="absolute inset-0 group-data-[ready]/fan:invisible print:visible!">
       <svg
@@ -66,19 +62,24 @@ export function FanStill() {
         strokeLinejoin="round"
         strokeLinecap="round"
       >
-        {TIERS.map((t) =>
-          BANDS.map((b) => (
-            <g
-              key={`${t}-${b}`}
-              strokeWidth={TIER_WIDTHS[t]}
-              style={{ stroke: tone(TONE_MIX[b]), strokeOpacity: `var(--fan-alpha-${t + 1})` }}
-            >
-              {groups[t][b].map((p, i) => (
-                <path key={i} d={p.d} opacity={p.o} />
+        <defs>
+          <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1={0} x2={VW * FADE_TO} y1={0} y2={0}>
+            <stop offset={0} stopColor="#fff" stopOpacity={FADE_FLOOR} />
+            <stop offset={1} stopColor="#fff" />
+          </linearGradient>
+          <mask id={`${id}m`} maskUnits="userSpaceOnUse" x={0} y={0} width={VW} height={VH}>
+            <rect width={VW} height={VH} fill={`url(#${id}g)`} />
+          </mask>
+        </defs>
+        <g mask={`url(#${id}m)`} stroke="var(--foreground)" strokeWidth={FAN_WIDTH}>
+          {BUCKET_I.map((b) => (
+            <g key={b} style={{ strokeOpacity: `calc(var(--fan-alpha) * ${bucketWeight(b).toFixed(4)})` }}>
+              {groups[b].map((d, i) => (
+                <path key={i} d={d} />
               ))}
             </g>
-          )),
-        )}
+          ))}
+        </g>
       </svg>
     </div>
   );

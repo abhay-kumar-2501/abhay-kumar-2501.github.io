@@ -1,7 +1,6 @@
 import { prefersReducedMotion, subscribeReducedMotion } from "@/components/charts/motion-gate";
 import { FAN_RUNS, POOL_START, RUN_MONTHS, RUN_POINTS, RUN_YEARS } from "@/lib/montecarlo";
 
-import { setFanOnScreen } from "./ambient";
 import { YEAR_POINTS, firstFan, yearlyUnits } from "./fan-geometry";
 
 /**
@@ -121,7 +120,7 @@ export class FanStore {
     return this.runs[slot * RUN_POINTS + month];
   }
 
-  /** Some ready view is on screen (the background candles hold still meanwhile, see ambient.ts). */
+  /** Some ready view is on screen. */
   get anyInView() {
     for (const v of this.views) if (v.inView && v.ready) return true;
     return false;
@@ -139,7 +138,6 @@ export class FanStore {
     this.kick();
     return () => {
       this.views.delete(view);
-      setFanOnScreen(this.anyInView);
       if (this.views.size === 0) this.stop();
     };
   }
@@ -175,7 +173,6 @@ export class FanStore {
 
   private frame = (now: number) => {
     this.raf = 0;
-    setFanOnScreen(this.anyInView);
     const running = this.clockRunning;
     if (running) {
       const dt = this.last === null ? 0 : Math.min(now - this.last, 100);

@@ -10,28 +10,25 @@ import { MonteCarloFan } from "./monte-carlo-fan";
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
- * Home hero: everything a first-time reader needs without scrolling, then the fan.
- * - Columns 1 to 7: the name, three short sentences (school, majors, class year; the kind of work he likes; then the
- *   two research projects, linked to their case studies), the résumé button and three text links
- *   (LinkedIn and GitHub with their monochrome marks before the word and no arrow, as in the footer), on one row from 1280px. At 1024 to 1279px
- *   the marks make the row wider than columns 1 to 7, so the links wrap under the button there.
- * - The right column (8 to 12 at 1024px, 9 to 12 from 1280px) is top-aligned to the name's cap height (`lg:pt-3`).
- * - Without a photo (the default; PORTRAIT.src is null) it holds only the fact table: its strong top rule sits on the
- *   name's cap height and its double rule on the bottom edge of the résumé button, so both columns start and end
- *   together (the fact table's rows share the spare height, see below). With a photo, the portrait (240x300, 4:5) takes the cap-height line and the fact table follows under it.
+ * Home hero: everything a first-time reader needs without scrolling, then the fan, on one centre axis.
+ * - From 1024px two halves of the 12-column grid: columns 1 to 6 hold the name, three short sentences (school,
+ *   majors, class year; the kind of work he likes; then the two research projects, linked to their case studies), the
+ *   résumé button and three text links (LinkedIn and GitHub with their monochrome marks before the word and no
+ *   arrow, as in the footer); columns 7 to 12 hold the fact table, top-aligned to the name's cap height (`lg:pt-3`),
+ *   its double rule on the button row's bottom edge (its rows share the spare height).
+ * - Under both, 48px down, `MonteCarloFan` (./monte-carlo-fan.tsx) across the full container: the past 20 years on
+ *   the left half, under the text, joining $1 on the centre line between columns 6 and 7, and the simulated next 20
+ *   years opening into the right half, under the fact table, ending with the density bar and end labels on the
+ *   container's right edge. So the top row's two halves sit over the chart's two halves.
+ * - With a photo (PORTRAIT.src, null by default) the portrait (240x300) takes the right column's cap-height line.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
- *   phone) so the fact table stays on the first screen. Without one the name row reserves nothing.
- * - Under it all, `MonteCarloFan` (./monte-carlo-fan.tsx): the latest 600 simulated runs of $1 in U.S. stocks over 20 years,
- *   each made of 20 calendar years of history drawn at random, as a fan of hairlines across the full container
- *   width ($1 on the left edge, under the name's left edge; the density bar ending under the fact table's right
- *   edge), 32px under the button row, with history's median and percentile lines. The run in progress grows in ink.
- *   Its caption links to the "How the fan works" section, where the full tool is.
+ *   phone) so the fact table stays on the first screen.
  */
 export function Hero() {
   return (
     <div>
       <header className="site-grid pt-page-top">
-        <div className="col-span-full lg:col-span-7">
+        <div className="col-span-full lg:col-span-6">
           <div className="flex items-end gap-4">
             <Portrait width={96} className="shrink-0 md:hidden" />
             <Portrait
@@ -68,7 +65,7 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="col-span-full mt-6 max-w-measure lg:col-span-5 lg:col-start-8 lg:mt-0 lg:flex lg:max-w-none lg:flex-col lg:pt-3 xl:col-span-4 xl:col-start-9">
+        <div className="col-span-full mt-6 max-w-measure lg:col-span-6 lg:col-start-7 lg:mt-0 lg:flex lg:max-w-none lg:flex-col lg:pt-3">
           <Portrait
             width={240}
             preload
@@ -107,7 +104,7 @@ export function Hero() {
         </div>
       </header>
 
-      <MonteCarloFan className="mt-8" />
+      <MonteCarloFan className="mt-12" />
     </div>
   );
 }
