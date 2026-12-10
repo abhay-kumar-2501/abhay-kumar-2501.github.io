@@ -15,6 +15,7 @@ import {
   trimSlash,
   type PageSection,
 } from "@/components/site/page-sections";
+import { CLOSE_MS, slideChip, unfold, type Slide, type Unfold } from "@/components/site/pill-motion";
 import { ResumeLink } from "@/components/site/resume";
 import { ThemeButton } from "@/components/site/theme";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -42,7 +43,8 @@ const chip = "border border-border bg-background";
  * own hairline; 4px padding, so the chip is fully round too) in ink at 600; the others are muted and turn ink on
  * hover. Each label reserves its 600 width, so the pill never changes size and never moves. On Home nothing is
  * selected. On a route change from one segment to another the chip slides across (FLIP on transform only, 200ms,
- * cubic-bezier(0.22, 1, 0.36, 1)); never on first load, never under reduced motion. Exact page:
+ * cubic-bezier(0.22, 1, 0.36, 1); pill-motion.ts), and a route change mid-slide continues from where the chip
+ * is; never on first load, never under reduced motion. Exact page:
  * aria-current="page"; a page below a segment (/work/sentiment): aria-current="true". From 1024px on a case study,
  * a quiet "Go to a section" icon button sits just right of the pill, outside it (absolutely placed, so the pill's
  * size and centre never change): see SectionsButton in page-sections.tsx.
@@ -53,25 +55,15 @@ export function NavPill({ className }: { className?: string }) {
   const sections = hasSections(pathname);
   const listRef = useRef<HTMLUListElement>(null);
   const previous = useRef(index);
+  const slide = useRef<Slide | null>(null);
 
+  // A route change while the chip is still sliding (quick clicks, Back or Forward) goes on from where it is.
   useLayoutEffect(() => {
     const from = previous.current;
     previous.current = index;
-    const list = listRef.current;
-    if (!list || from === index || from < 0 || index < 0) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const segments = list.querySelectorAll<HTMLElement>("[data-segment]");
-    const a = segments[from];
-    const b = segments[index];
-    const chipEl = b?.querySelector<HTMLElement>("[data-chip]");
-    if (!a || !b || !chipEl || b.offsetWidth === 0) return;
-    chipEl.animate(
-      [
-        { transform: `translateX(${a.offsetLeft - b.offsetLeft}px) scaleX(${a.offsetWidth / b.offsetWidth})` },
-        { transform: "none" },
-      ],
-      { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
-    );
+    const segments = listRef.current?.querySelectorAll<HTMLElement>("[data-segment]");
+    const go = segments && from !== index && from >= 0 && index >= 0;
+    slide.current = slideChip(go ? segments[from] : undefined, go ? segments[index] : undefined, slide.current);
   }, [index]);
 
   return (
@@ -148,9 +140,9 @@ const row =
 /**
  * Navigation below 768px: the pill, at the right of the header, names the page you are on (Home, Work, Experience,
  * About, Colophon; "Menu" on the 404) with a caret; its accessible name adds ", menu". Click, tap, Enter or Space
- * grows it into a card (a Radix popover that grows out of the pill, `animate-unfold` / `animate-fold` in
- * globals.css): its top row repeats the pill in place, then Home, Work, Experience and About (the current one on
- * the same chip as the desktop pill), Résumé (PDF), on a case study "Go to a section" (a disclosure listing the
+ * grows it into a card (a Radix popover that grows out of the pill and shrinks back into it, `unfold` in
+ * pill-motion.ts; a tap mid-way turns it around from where it is): its top row repeats the pill in place, then
+ * Home, Work, Experience and About (the current one on the same chip as the desktop pill), Résumé (PDF), on a case study "Go to a section" (a disclosure listing the
  * page's sections, page-sections.tsx), then Copy email and the theme switch. The card keeps 16px inside the
  * viewport and scrolls if it would run past the bottom. Escape, an outside tap, the top row, any link, a route
  * change and growing past 768px close it; focus returns to the pill, or to <main> when the pill is hidden by then,
@@ -218,6 +210,30 @@ export function NavMenu({ className }: { className?: string }) {
     else if (triggerRef.current) setPlace(placeCard(triggerRef.current));
   });
 
+  // The grow and shrink (pill-motion.ts): started when the card mounts, turned around whenever `open` flips while
+  // it is still mounted (opening again mid-close, or closing mid-open).
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const motion = useRef<Unfold | null>(null);
+  const parts = useCallback((card: HTMLDivElement, trigger: HTMLElement) => {
+    return { card, trigger, body: bodyRef.current, caret: card.querySelector("[data-caret]") };
+  }, []);
+  const setCard = useCallback(
+    (card: HTMLDivElement | null) => {
+      cardRef.current = card;
+      // Strict Mode detaches and re-attaches refs in development: stop the first run so two never stack.
+      for (const a of motion.current?.anims ?? []) a.cancel();
+      const trigger = triggerRef.current;
+      motion.current = card && trigger ? unfold(parts(card, trigger), true, null) : null;
+    },
+    [parts]
+  );
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const trigger = triggerRef.current;
+    if (card && trigger) motion.current = unfold(parts(card, trigger), open, motion.current);
+  }, [open, parts]);
+
   const close = () => setOpen(false);
   const go = (href: string) => {
     setPending(trimSlash(pathname) === href ? null : href);
@@ -247,9 +263,10 @@ export function NavMenu({ className }: { className?: string }) {
         sideOffset={-37}
         avoidCollisions={false}
         aria-label="Menu"
-        className="group max-h-[calc(100dvh-2rem)] w-[min(360px,calc(100dvw-2rem))] gap-0 overflow-y-auto rounded-xl p-2 pt-0 type-small data-open:animate-unfold data-closed:animate-fold"
+        ref={setCard}
+        className="max-h-[calc(100dvh-2rem)] w-[min(360px,calc(100dvw-2rem))] gap-0 overflow-y-auto rounded-xl p-2 pt-0 type-small data-closed:animate-fold"
         fade={false}
-        style={{ "--pill-dx": `${place.dx}px` } as CSSProperties}
+        style={{ "--pill-dx": `${place.dx}px`, "--fold-ms": `${CLOSE_MS}ms` } as CSSProperties}
         onCloseAutoFocus={(e) => {
           if (jumped.current) {
             jumped.current = false;
@@ -266,10 +283,10 @@ export function NavMenu({ className }: { className?: string }) {
           <PopoverClose className={cn(pillBox, "text-foreground transition-colors duration-120 ease-out hover:bg-accent")}>
             {label}
             <span className="sr-only">{named ? ", close menu" : " (close)"}</span>
-            <CaretDown aria-hidden className="size-4 shrink-0 animate-caret-up" />
+            <CaretDown data-caret aria-hidden className="size-4 shrink-0 rotate-180" />
           </PopoverClose>
         </div>
-        <div className="mt-2 animate-unfold-body motion-reduce:animate-none transition-opacity duration-80 ease-out group-data-closed:opacity-0">
+        <div ref={bodyRef} className="mt-2">
           <nav aria-label="Primary">
             <ul>
               {[PAGES.home, ...NAV_ITEMS.map((i) => ({ href: i.href, title: i.label }))].map((item) => {
