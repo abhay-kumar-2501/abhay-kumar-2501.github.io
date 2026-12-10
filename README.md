@@ -1,4 +1,4 @@
-# abhay-kumar: personal site
+# Abhay Kumar's personal site
 
 Personal site for Abhay Kumar (Penn State, B.S. Finance and B.S. Economics), live at https://abhay-kumar.com.
 
@@ -8,10 +8,10 @@ Built with Next.js as a static export. Every push to `main`, and a scheduled reb
 ## Pages
 | URL | Source |
 |---|---|
-| `/` | `src/app/page.tsx` (home, with "Make the call") |
+| `/` | `src/app/page.tsx` (home, with "Guess our strategy's result") |
 | `/work` | `src/app/work/page.tsx` |
-| `/work/sentiment` | `src/app/work/sentiment/page.tsx` (Reading the News) |
-| `/work/agents` | `src/app/work/agents/page.tsx` (Agents at Market) |
+| `/work/sentiment` | `src/app/work/sentiment/page.tsx` (News Sentiment and the S&P 500) |
+| `/work/agents` | `src/app/work/agents/page.tsx` (AI Agents in a Pricing Experiment) |
 | `/experience` | `src/app/experience/page.tsx` (Experience) |
 | `/about` | `src/app/about/page.tsx` |
 | `/colophon` | `src/app/colophon/page.tsx` |
@@ -36,4 +36,4 @@ every pull request.
 - Favicon, apple-touch-icon and share image: `node scripts/brand-assets.mjs` (see the comment at its top).
 - Email, LinkedIn and the résumé label: `src/lib/site.ts`.
 - Tools (names and site links): `src/lib/tools.ts`.
-- What I am doing now (courses, "Open to", the footer's "Open to opportunities" line): the `NOW` object in `src/lib/site.ts`. Update it about once a term and move `asOf` forward whenever any of it is checked; the build warns when it is more than 120 days old.
+- What I am doing now (courses, "Open to", the footer's "Open to opportunities" line): the `CURRENTLY` object in `src/lib/site.ts`. Update it about once a term and move `asOf` forward whenever any of it is checked; the build warns when it is more than 120 days old.
