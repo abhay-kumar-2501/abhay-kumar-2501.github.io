@@ -29,24 +29,27 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       # Turbopack's build cache (see node_modules/next/dist/docs/app/guides/ci-build-caching.md). The key changes with
       # the lockfile and the sources; a miss restores the newest cache for the same lockfile, which Next reuses
       # file by file.
       - name: Cache Next.js build
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'scripts/**', 'next.config.ts', 'postcss.config.*', 'tsconfig.json') }}
@@ -62,20 +65,21 @@ jobs:
       # No static_site_generator input: next.config.ts is ours and must not be rewritten.
       - name: Configure Pages
         if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
       - name: Build static export
         run: npm run build
 
       - name: Upload artifact
         if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: ./out
           # Ship out/.nojekyll too (v4+ drops dotfiles unless asked). Only matters for branch-based fallback.
           include-hidden-files: true
 
   deploy:
+    timeout-minutes: 5
     # Never from a pull request, and the scheduled run deploys only from the default branch (cron runs there).
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
@@ -89,4 +93,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
