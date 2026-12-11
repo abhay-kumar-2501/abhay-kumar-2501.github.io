@@ -59,7 +59,7 @@ import type { FanStore, FanViewLike } from "./fan-store";
  *    so the knot stays clean; then the ochre pens directly, month by month, the head interpolated in log value, with
  *    a 3px head dot while ten or fewer pens are in flight. No glow.
  * 5. Act 5 and rest: the median of all 10,000 runs, 1.75px ink, drawn left to right once.
- * 6. The hero only: the rug in the density bar's strip (a 1px tick per drawn run at its ending, ochre for 500ms, then
+ * 6. With `rug`: the rug in the density bar's strip (a 1px tick per drawn run at its ending, ochre for 500ms, then
  *    ink at 0.45, fading out as the bar's gradient fades in).
  * 7. Readings: the runs ending in the density bar's band, the highlighted run and the reading rule.
  *
@@ -108,7 +108,7 @@ export type FanOverlay = {
   band?: { lo: number; hi: number } | null;
 };
 
-/** How a view draws its highlighted run: the hero 1px at 0.9, the explorer 1.25px at 1. */
+/** How a view draws its highlighted run (the explorer: 1.25px at 1). */
 export type HighlightStyle = { width: number; alpha: number };
 
 function readColours(): Colours {

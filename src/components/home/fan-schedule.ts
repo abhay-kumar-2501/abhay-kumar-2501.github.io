@@ -50,8 +50,6 @@ export const SKIP_FADE_MS = 200;
 export const MEDIAN_DELAY = 0.3 * PACE;
 export const MEDIAN_DRAW = 0.9 * PACE;
 const FINISH = 1.2;
-/** The sentence changes at most this often on landings (acts 2 and 3). */
-export const SAY_EVERY = 0.5 * PACE;
 /** No pen is ever shorter: no line appears whole. */
 export const MIN_PEN = 0.5;
 

@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 // Checks the Home fan's model (src/lib/montecarlo.ts, a block bootstrap of real calendar years from
-// src/data/sp-real-return.json), importing the TypeScript source directly (Node type stripping). Imported by
-// postbuild; exits non-zero on any miss.
+// src/data/sp-real-return.json) and the hero knot's data (src/lib/knot.ts), importing the TypeScript sources directly
+// (Node type stripping). Imported by postbuild; exits non-zero on any miss.
 //  1. The data: starts in January 1871, 155 complete calendar years, 1,629 real 20-year stretches.
 //  2. Pinned seeded values (six significant figures): runs 0, 1 and 399 at year 1 and at the end; the first 400
 //     runs' median, smallest and largest ending.
 //  3. Every block of the first 600 runs (the drawn ones) is an exact historical calendar year: within each block the
 //     run moves by exactly the index's own monthly ratios (to float32 precision), from a January.
 //  3b. Two paths, one stream: `nextYears` draws exactly what `next` draws (every yearly value, float32-equal, for
-//     runs 0 to 9,999), and the hero's mix (600 full runs, then 9,400 yearly) reproduces the pool exactly.
+//     runs 0 to 9,999), and the store's mix (600 full runs, then 9,400 yearly) reproduces the pool exactly.
 //  4. The historical median of the 1,629 stretches, pinned (and printed).
 //  5. 20,000 runs: the bootstrap's own 5th, 25th, 50th, 75th and 95th percentiles at 10 and 20 years and the share
 //     ending under $1 within 0.5% of the pinned values, and its median within MEDIAN_TOLERANCE of history's.
-//  6. The figures the copy states: the hero's 10th, 50th and 90th percentile of the pinned seed's 10,000 runs
-//     ($1.48, $3.97, $10.33); 155 years, 1,629 stretches, history's median $3.77, lowest $0.96, highest $12.84.
+//  6. The pinned seed's 10th, 50th and 90th percentile of 10,000 runs ($1.48, $3.97, $10.33: the explorer's first
+//     finish and the knot's first futures); 155 years, 1,629 stretches, history's median $3.77, lowest $0.96,
+//     highest $12.84.
 //  7. Checkpoint figures: the 10th, 50th and 90th percentiles of the pinned seed's first 25, 50, 100, 250, 600,
 //     1,000, 2,500 and 5,000 runs (the figures a first-time visitor watches), pinned to six significant figures.
 //  8. Other seeds ("Run again"): for 20 fixed seeds the 10,000-run median is within 4% of 3.99 and the 10th and 90th
@@ -25,8 +26,13 @@
 // 10. Still equals finish: the still's 600 runs are the stream's first 600 (prefill), and the still's median (from
 //     full paths at each 12th month) equals the run's (from yearly values); the field's DENSITY_REF is the pinned
 //     seed's densest share after 20 years.
-// 11. Copy: the hero's caption states no simulated figure, and its hidden description and end labels take the pinned
-//     figures from SIM.
+// 11. The knot (src/lib/knot.ts, drawn by src/components/home/knot-view.ts from the same stream as the explorer):
+//     1,629 past stretches, each ending at 0 and matching historicalStretches; the first futures are the pinned
+//     seed's 10,000 runs (their endings equal the pool's); the bands' 10th, 25th, 75th and 90th percentiles at the
+//     far ends, pinned; the drawn lines run in order from the 3rd to the 97th percentile; the highlight's past is the
+//     stretch that starts lowest (the largest rise, history's highest, $12.84, from Apr 1980) and its future is the
+//     drawn line (44 on desktop, 30 on phones) nearest the 90th percentile ending ($10.33), within one percentile
+//     point of it, for the pinned seed and 20 other seeds. The canvas's aria-label states no simulated figure.
 import { readFile } from "node:fs/promises";
 
 import {
@@ -42,6 +48,20 @@ import {
   prefill,
   quantileOfSorted,
 } from "../src/lib/montecarlo.ts";
+import {
+  KNOT_BAND_QUANTILES,
+  KNOT_HI,
+  KNOT_HIGHLIGHT_Q,
+  KNOT_LO,
+  KNOT_YEARS,
+  bands as knotBands,
+  futureKey,
+  futurePaths,
+  highlight,
+  pastKey,
+  pastStretches,
+  pickEven,
+} from "../src/lib/knot.ts";
 import { CHECKPOINTS, MIN_PEN, landedAt, maxInFlight, profile } from "../src/components/home/fan-schedule.ts";
 
 /**
@@ -133,7 +153,7 @@ const all = prefill(index, RUNS);
         break;
       }
   }
-  // The hero's mix: the first 600 in full, then yearly values only.
+  // The store's mix: the first 600 in full, then yearly values only.
   const mix = createRunSource(index);
   const yearly = new Float32Array(RUNS * RUN_YEARS);
   for (let r = 0; r < RUNS; r++) {
@@ -201,7 +221,7 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
   const want = { 0.1: "1.48", 0.5: "3.97", 0.9: "10.33" };
   for (const [p, v] of Object.entries(want)) {
     const got = quantileOfSorted(col, Number(p)).toFixed(2);
-    if (got !== v) fail(`the hero's ${Number(p) * 100}th percentile of ${RUNS} runs is $${got}, the pinned figure is $${v}`);
+    if (got !== v) fail(`the pinned seed's ${Number(p) * 100}th percentile of ${RUNS} runs is $${got}, the pinned figure is $${v}`);
   }
 }
 
@@ -270,12 +290,76 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
   if (!CHECKPOINTS.every((c) => c in TABLE)) fail("a checkpoint is missing from the table check");
 }
 
-// 11. The hero's copy.
+// 11. The knot.
 {
-  const src = await readFile(new URL("../src/components/home/monte-carlo-fan.tsx", import.meta.url), "utf8");
-  const caption = src.slice(src.indexOf("<figcaption"), src.indexOf("</figcaption>"));
-  if (!caption || /money\(|SIM\.(median|p10|p90)|\$\d/.test(caption)) fail("the hero's caption states a simulated figure");
-  if (!/const PINNED = \{ p10: SIM\.p10, p50: SIM\.median, p90: SIM\.p90 \}/.test(src)) fail("the hero's pinned figures do not come from SIM");
+  const sig = (v) => Number(v.toPrecision(6));
+  const past = pastStretches(index);
+  if (past.length !== 1629) fail(`the knot has ${past.length} past stretches, not 1,629`);
+  if (past.some((p) => p.length !== KNOT_YEARS + 1 || p[KNOT_YEARS] !== 0)) fail("a past stretch does not end at 0 today");
+  // Each stretch's start is its 20-year result, upside down: the same 1,629 values as historicalStretches.
+  const rises = Float64Array.from(past, (p) => Math.exp(-pastKey(p))).sort();
+  if (rises.some((v, i) => Math.abs(v / history[i] - 1) > 1e-12)) fail("the knot's past stretches differ from historicalStretches");
+
+  const yearlyOf = (seed) => {
+    const source = createRunSource(index, seed);
+    const yearly = new Float32Array(RUNS * RUN_YEARS);
+    for (let r = 0; r < RUNS; r++) source.nextYears(yearly, r * RUN_YEARS);
+    return yearly;
+  };
+  const futures = futurePaths(yearlyOf(DEFAULT_SEED), RUNS);
+  for (let r = 0; r < RUNS; r++)
+    if (Math.abs(Math.exp(futureKey(futures[r])) / all[r * RUN_POINTS + RUN_MONTHS] - 1) > 1e-6 || futures[r][0] !== 0) {
+      fail(`the knot's future ${r} differs from the pool's run`);
+      break;
+    }
+
+  const pinBands = (label, rows, at, sign, want) =>
+    KNOT_BAND_QUANTILES.forEach((q, j) => {
+      const got = sig(Math.exp(sign * rows[j][at]));
+      if (got !== want[j]) fail(`the knot's ${label} ${q * 100}th percentile band: ${got}, expected ${want[j]}`);
+    });
+  pinBands("futures' 20-year", knotBands(futures), KNOT_YEARS, 1, [1.47726, 2.35202, 6.59842, 10.3318]);
+  pinBands("past stretches' starting", knotBands(past), 0, -1, [7.46735, 5.24615, 2.50165, 1.69802]);
+
+  const ends = Float64Array.from(futures, futureKey).sort();
+  const rankIn = (sorted, v) => sorted.filter((e) => e <= v).length / sorted.length;
+  for (const n of [44, 30]) {
+    const drawn = pickEven(futures, futureKey, n);
+    if (Math.abs(rankIn(ends, futureKey(drawn[0])) - KNOT_LO) > 0.001 || Math.abs(rankIn(ends, futureKey(drawn[n - 1])) - KNOT_HI) > 0.001)
+      fail(`${n} drawn futures do not run from the ${KNOT_LO * 100}th to the ${KNOT_HI * 100}th percentile`);
+    for (let i = 1; i < n; i++) if (futureKey(drawn[i]) < futureKey(drawn[i - 1])) fail(`${n} drawn futures: line ${i} is out of order`);
+
+    const h = highlight(past, drawn, futures);
+    const lowest = past.reduce((a, p) => (p[0] < a[0] ? p : a));
+    if (h.past !== lowest) fail(`${n}: the highlight's past is not the stretch that starts lowest`);
+    if (past.indexOf(h.past) !== 1311) fail(`${n}: the highlight's past starts at month ${past.indexOf(h.past)}, not 1311 (Apr 1980)`);
+    if (Math.exp(-h.past[0]).toFixed(2) !== "12.84") fail(`${n}: the highlight's past rose by ${Math.exp(-h.past[0])}, not history's highest $12.84`);
+    if (!drawn.includes(h.future)) fail(`${n}: the highlight's future is not a drawn line`);
+    const nearest = drawn.reduce((a, f) => (Math.abs(futureKey(f) - h.target) < Math.abs(futureKey(a) - h.target) ? f : a));
+    if (h.future !== nearest) fail(`${n}: the highlight's future is not the drawn line nearest the target`);
+    if (Math.exp(h.target).toFixed(2) !== "10.33") fail(`${n}: the highlight's target is $${Math.exp(h.target).toFixed(2)}, not the 90th percentile $10.33`);
+    const want = { 44: 10.52, 30: 10.548 }[n];
+    if (sig(Math.exp(futureKey(h.future))) !== want) fail(`${n}: the highlight's future ends at ${sig(Math.exp(futureKey(h.future)))}, expected ${want}`);
+    if (Math.abs(rankIn(ends, futureKey(h.future)) - KNOT_HIGHLIGHT_Q) > 0.01) fail(`${n}: the highlight's future is at the ${rankIn(ends, futureKey(h.future))} quantile`);
+  }
+
+  // Draw again: with other seeds the highlight's future stays within one percentile point of the 90th.
+  for (let k = 0; k < 20; k++) {
+    const seed = 1000 + k * 7919;
+    const f = futurePaths(yearlyOf(seed), RUNS);
+    const sorted = Float64Array.from(f, futureKey).sort();
+    for (const n of [44, 30]) {
+      const h = highlight(past, pickEven(f, futureKey, n), f);
+      const rank = rankIn(sorted, futureKey(h.future));
+      if (Math.abs(rank - KNOT_HIGHLIGHT_Q) > 0.01) fail(`seed ${seed}, ${n} lines: the highlight's future is at the ${rank} quantile`);
+    }
+  }
+
+  // The canvas's label: counts only, no simulated figure.
+  const src = await readFile(new URL("../src/components/home/hero-knot.tsx", import.meta.url), "utf8");
+  const start = src.indexOf("const LABEL");
+  const label = start < 0 ? "" : src.slice(start, src.indexOf("`;", start));
+  if (!label || /\$\d|money\(|SIM\b|\$\{(?!HISTORY\.count|RUNS)/.test(label)) fail("the knot's aria-label states a simulated figure");
 }
 if (historyMedian.toFixed(2) !== "3.77") fail(`history's median is $${historyMedian.toFixed(2)}, the copy says $3.77`);
 if (history[0].toFixed(2) !== "0.96") fail(`history's lowest is $${history[0].toFixed(2)}, the copy says $0.96`);
@@ -287,5 +371,5 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(
-  `check-montecarlo: seeded runs, blocks, both stream paths, checkpoints, other seeds, the schedule and the copy match; history's 20-year median ${historyMedian.toFixed(4)} (1,629 stretches), the bootstrap's ${median.toFixed(4)} (${((median / historyMedian - 1) * 100).toFixed(1)}% above, 20,000 runs).`,
+  `check-montecarlo: seeded runs, blocks, both stream paths, checkpoints, other seeds, the schedule, the copy and the knot match; history's 20-year median ${historyMedian.toFixed(4)} (1,629 stretches), the bootstrap's ${median.toFixed(4)} (${((median / historyMedian - 1) * 100).toFixed(1)}% above, 20,000 runs).`,
 );
