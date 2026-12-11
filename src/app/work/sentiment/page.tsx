@@ -102,9 +102,9 @@ export default function Page() {
   return (
     <FigureOrder>
       <PageHeader
-        title="News Sentiment and the S&P 500"
+        title={"News Sentiment and the S&P\u00a0500"}
         back={{ href: "/work", label: "Back to Work" }}
-        lede="Can the tone of daily news predict the next day's S&P 500 return?"
+        lede={"Can the tone of daily news predict the next day's S&P\u00a0500 return?"}
       >
         <MutedParagraph>
           The model looked skilled in the 2019 to 2023 validation period, then lost to the index on days it had never seen. The main thing I

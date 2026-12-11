@@ -29,7 +29,7 @@ export type CaseItem = {
 export const CASE_ITEMS: readonly CaseItem[] = [
   {
     href: "/work/sentiment",
-    title: "News Sentiment and the S&P 500",
+    title: "News Sentiment and the S&P\u00a0500",
     summary:
       "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500. On 522 unseen trading days our Elastic Net strategy returned −12.95% against +47.09% for buy and hold. The case study explains why.",
     byline: "Abhay Kumar and Mohammed Almasbah.",

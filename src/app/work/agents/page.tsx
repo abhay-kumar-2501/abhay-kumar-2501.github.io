@@ -143,7 +143,7 @@ export default function Page() {
         </a>
       </p>
 
-      <CasePager prev={{ href: "/work/sentiment", title: "News Sentiment and the S&P 500" }} />
+      <CasePager prev={{ href: "/work/sentiment", title: "News Sentiment and the S&P\u00a0500" }} />
     </>
   );
 }

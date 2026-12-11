@@ -13,7 +13,8 @@ import { HeroKnot } from "./hero-knot";
  * - From 1024px the knot is the whole first screen (the stage, `--stage-h`: the viewport under the 64px header,
  *   560px to 1400px) and the intro sits over it in the top-left, in the container. Behind the name and paragraph
  *   the lines keep only a sixth of their ink (a soft mask); the résumé button and the links (`data-knot-solid`) are
- *   cut out fully; Today sits 60 to 65 percent down, below every zone. The intro is above the canvases (z-10), so
+ *   cut out of the strings; Today sits 48 to 52 percent down, below the action row's reach where it crosses the centre
+ *   (from 1024px to 1280px the links sit under the button, so the row stays well left of Today). The intro is above the canvases (z-10), so
  *   its text and links stay selectable and clickable. With JavaScript off the knot is hidden and the stage keeps no
  *   height.
  * - Below 1024px the knot follows the intro, rising under the action row (40px on phones, 96px from 640px) with the
@@ -31,13 +32,14 @@ export function Hero() {
             <Portrait width={112} className="hidden shrink-0 md:block lg:hidden" />
             <h1 className="w-fit type-display">Abhay Kumar</h1>
           </div>
-          <p className="mt-6 max-w-lede type-lede">
-            I&apos;m a finance and economics student at Penn State, class of 2028, and I like work that ends in a number
-            I can check. I&apos;ve tested whether the tone of the news can predict the next day&apos;s S&amp;P 500, and
-            what happens when AI agents set the prices. <TextLink href="/work">See what I found</TextLink>.
+          {/* Balanced (not the lede's usual `pretty`), so no line ends short; "Penn State" and the link never split. */}
+          <p className="mt-6 max-w-lede type-lede text-balance">
+            I&apos;m a finance and economics student at Penn&nbsp;State, class of 2028, and I like work that ends in a number
+            I can check. I&apos;ve tested whether the tone of the news can predict the next day&apos;s S&amp;P&nbsp;500, and
+            what happens when AI agents set the prices. <TextLink href="/work" className="whitespace-nowrap">See what I found</TextLink>.
           </p>
 
-          <div data-knot-solid className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-3 xl:w-max xl:flex-nowrap">
+          <div data-knot-solid className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-3 lg:flex-col lg:items-start xl:w-max xl:flex-row xl:flex-nowrap xl:items-center">
             <ResumeButton className="w-full sm:w-auto" />
             <p className="flex flex-wrap gap-x-6 type-small [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
               {/* Monochrome marks before the word, no arrow (currentColor, 16px, 6px gap), as in the footer. */}
