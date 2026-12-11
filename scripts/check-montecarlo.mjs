@@ -5,18 +5,34 @@
 //  1. The data: starts in January 1871, 155 complete calendar years, 1,629 real 20-year stretches.
 //  2. Pinned seeded values (six significant figures): runs 0, 1 and 399 at year 1 and at the end; the first 400
 //     runs' median, smallest and largest ending.
-//  3. Every block of the first 400 runs is an exact historical calendar year: within each block the run moves by
-//     exactly the index's own monthly ratios (to float32 precision), from a January.
+//  3. Every block of the first 600 runs (the drawn ones) is an exact historical calendar year: within each block the
+//     run moves by exactly the index's own monthly ratios (to float32 precision), from a January.
+//  3b. Two paths, one stream: `nextYears` draws exactly what `next` draws (every yearly value, float32-equal, for
+//     runs 0 to 9,999), and the hero's mix (600 full runs, then 9,400 yearly) reproduces the pool exactly.
 //  4. The historical median of the 1,629 stretches, pinned (and printed).
 //  5. 20,000 runs: the bootstrap's own 5th, 25th, 50th, 75th and 95th percentiles at 10 and 20 years and the share
 //     ending under $1 within 0.5% of the pinned values, and its median within MEDIAN_TOLERANCE of history's.
-//  6. The figures the copy states: the hero's 10th, 50th and 90th percentile of the 10,000 runs the page starts
-//     with ($1.48, $3.97, $10.33); 155 years, 1,629 stretches, history's median $3.77, lowest $0.96, highest $12.84.
+//  6. The figures the copy states: the hero's 10th, 50th and 90th percentile of the pinned seed's 10,000 runs
+//     ($1.48, $3.97, $10.33); 155 years, 1,629 stretches, history's median $3.77, lowest $0.96, highest $12.84.
+//  7. Checkpoint figures: the 10th, 50th and 90th percentiles of the pinned seed's first 25, 50, 100, 250, 600,
+//     1,000, 2,500 and 5,000 runs (the figures a first-time visitor watches), pinned to six significant figures.
+//  8. Other seeds ("Run again"): for 20 fixed seeds the 10,000-run median is within 4% of 3.99 and the 10th and 90th
+//     percentiles within 6% of 1.48 and 10.33 (measured over these seeds: sd 0.045, 0.016 and 0.12).
+//  9. The schedule (src/components/home/fan-schedule.ts), each profile: launch and landing times never decrease;
+//     run 1 lands after its full pen; all 10,000 have landed at the end; every drawn run's pen is at least 0.5s; the
+//     pens in flight stay within the profile's cap; totals 17.8s (first), about 10s (again), 14s (phone), under 10s
+//     (phone again); the first run's counts at the checkpoint times are the table's.
+// 10. Still equals finish: the still's 600 runs are the stream's first 600 (prefill), and the still's median (from
+//     full paths at each 12th month) equals the run's (from yearly values); the field's DENSITY_REF is the pinned
+//     seed's densest share after 20 years.
+// 11. Copy: the hero's caption states no simulated figure, and its hidden description and end labels take the pinned
+//     figures from SIM.
 import { readFile } from "node:fs/promises";
 
 import {
+  DEFAULT_SEED,
   FAN_RUNS,
-  POOL_START,
+  RUNS,
   RUN_MONTHS,
   RUN_POINTS,
   RUN_YEARS,
@@ -24,9 +40,9 @@ import {
   createRunSource,
   historicalStretches,
   prefill,
-  prefillPool,
   quantileOfSorted,
 } from "../src/lib/montecarlo.ts";
+import { CHECKPOINTS, MIN_PEN, landedAt, maxInFlight, profile } from "../src/components/home/fan-schedule.ts";
 
 /**
  * How far the bootstrap's 20-year median may sit from history's. Measured: 3.9929 against 3.7726, 5.8% above.
@@ -36,8 +52,10 @@ import {
  * to the next whole percent.
  */
 const MEDIAN_TOLERANCE = 0.06;
-/** The median ending of the pool the page starts from (the first POOL_START runs). */
+/** The median ending of the pinned seed's 10,000 runs. */
 const POOL_MEDIAN = 3.97141;
+/** The share of the densest of 48 bins after 20 years in the pinned seed's 10,000 runs (DENSITY_REF in fan-geometry.ts). */
+const DENSITY_REF = 0.0718;
 
 const { start, index } = JSON.parse(await readFile(new URL("../src/data/sp-real-return.json", import.meta.url), "utf8"));
 
@@ -57,9 +75,10 @@ if (blockCount(index) !== 155) fail(`expected 155 calendar years, found ${blockC
 const history = historicalStretches(index).sort();
 if (history.length !== 1629) fail(`expected 1,629 real 20-year stretches, found ${history.length}`);
 
-// 2. Pinned seeded values (the first 400 runs, whatever the fan draws).
+// 2. Pinned seeded values (the first 400 runs).
 const GOLDEN = 400;
-const fan = prefill(index, GOLDEN);
+const DRAWN = FAN_RUNS;
+const fan = prefill(index, DRAWN);
 const at = (run, month) => fan[run * RUN_POINTS + month];
 for (const [run, end, year1] of [
   [0, 0.505848, 0.945316],
@@ -74,13 +93,13 @@ sig6("median ending of the first 400 runs", quantileOfSorted(first, 0.5), 4.0412
 sig6("smallest ending of the first 400 runs", first[0], 0.437615);
 sig6("largest ending of the first 400 runs", first.at(-1), 20.3578);
 
-// 3. Every block is a real calendar year, month by month.
+// 3. Every block of the drawn runs is a real calendar year, month by month.
 {
   const source = createRunSource(index);
   const run = new Float32Array(RUN_POINTS);
   const blocks = new Int32Array(RUN_YEARS);
   let worst = 0;
-  for (let r = 0; r < GOLDEN; r++) {
+  for (let r = 0; r < DRAWN; r++) {
     source.next(run, blocks);
     if (run.some((v, m) => v !== fan[r * RUN_POINTS + m])) fail(`run ${r} differs between createRunSource and prefill`);
     for (let j = 0; j < RUN_YEARS; j++) {
@@ -97,24 +116,60 @@ sig6("largest ending of the first 400 runs", first.at(-1), 20.3578);
   if (worst > 2e-7) fail(`a block strays from its historical year by ${worst.toExponential(2)} (relative)`);
 }
 
-// 3b. The pool: nextEnding draws exactly what next draws, and prefillPool's paths are the stream's runs.
+// 3b. Two paths, one stream.
+const all = prefill(index, RUNS);
 {
   const a = createRunSource(index);
   const b = createRunSource(index);
-  for (let r = 0; r < 2000; r++) {
-    const e = a.nextEnding();
-    if (e !== b.next()[RUN_MONTHS]) fail(`run ${r}: nextEnding ${e} differs from next`);
+  const run = new Float32Array(RUN_POINTS);
+  const years = new Float32Array(RUN_YEARS);
+  for (let r = 0; r < RUNS; r++) {
+    a.next(run);
+    b.nextYears(years, 0);
+    for (let y = 1; y <= RUN_YEARS; y++)
+      if (years[y - 1] !== run[12 * y]) {
+        fail(`run ${r} year ${y}: nextYears ${years[y - 1]} differs from next ${run[12 * y]}`);
+        r = RUNS;
+        break;
+      }
   }
-  const pool = prefillPool(index, POOL_START, FAN_RUNS);
-  const all = prefill(index, POOL_START);
-  for (let r = 0; r < POOL_START; r++) if (pool.endings[r] !== all[r * RUN_POINTS + RUN_MONTHS]) fail(`pool ending ${r} differs`);
-  for (let i = 0; i < FAN_RUNS * RUN_POINTS; i++)
-    if (pool.runs[i] !== all[(POOL_START - FAN_RUNS) * RUN_POINTS + i]) {
-      fail(`pool path value ${i} differs`);
+  // The hero's mix: the first 600 in full, then yearly values only.
+  const mix = createRunSource(index);
+  const yearly = new Float32Array(RUNS * RUN_YEARS);
+  for (let r = 0; r < RUNS; r++) {
+    if (r < DRAWN) {
+      mix.next(run);
+      for (let y = 1; y <= RUN_YEARS; y++) yearly[r * RUN_YEARS + y - 1] = run[12 * y];
+    } else mix.nextYears(yearly, r * RUN_YEARS);
+  }
+  for (let r = 0; r < RUNS; r++)
+    for (let y = 1; y <= RUN_YEARS; y++)
+      if (yearly[r * RUN_YEARS + y - 1] !== all[r * RUN_POINTS + 12 * y]) {
+        fail(`the mixed stream differs from the pool at run ${r} year ${y}`);
+        r = RUNS;
+        break;
+      }
+  if (mix.count !== RUNS) fail(`the mixed stream made ${mix.count} runs`);
+  sig6(`median ending of the first ${RUNS} runs`, quantileOfSorted(endings(all, RUNS), 0.5), POOL_MEDIAN);
+
+  // 10. Still equals finish: the run's medians from yearly values equal the still's from full paths.
+  for (let y = 1; y <= RUN_YEARS; y++) {
+    const fromYears = Float32Array.from({ length: RUNS }, (_, r) => yearly[r * RUN_YEARS + y - 1]).sort();
+    const fromPaths = Float64Array.from({ length: RUNS }, (_, r) => all[r * RUN_POINTS + 12 * y]).sort();
+    if (quantileOfSorted(fromYears, 0.5) !== quantileOfSorted(fromPaths, 0.5)) fail(`the median at year ${y} differs between the run and the still`);
+  }
+  for (let i = 0; i < DRAWN * RUN_POINTS; i++)
+    if (fan[i] !== all[i]) {
+      fail(`the still's run ${Math.floor(i / RUN_POINTS)} differs from the stream's`);
       break;
     }
-  if (pool.source.count !== POOL_START) fail(`pool source at run ${pool.source.count}`);
-  sig6(`median ending of the first ${POOL_START} runs`, quantileOfSorted(pool.endings.slice().sort(), 0.5), POOL_MEDIAN);
+  const [d0, d1] = [Math.log(1 / 16), Math.log(32)];
+  const bins = new Array(48).fill(0);
+  for (let r = 0; r < RUNS; r++) {
+    const f = Math.floor(((Math.log(yearly[r * RUN_YEARS + RUN_YEARS - 1]) - d0) / (d1 - d0)) * 48);
+    if (f >= 0 && f < 48) bins[f] += 1;
+  }
+  if (Math.max(...bins) / RUNS !== DENSITY_REF) fail(`the densest share after 20 years is ${Math.max(...bins) / RUNS}, DENSITY_REF is ${DENSITY_REF}`);
 }
 
 // 4. History's median.
@@ -140,16 +195,87 @@ const PINNED = {
 near("share of 20,000 ending under $1", under1, 0.0408, 0.005);
 near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERANCE);
 
-// 6. Figures in the copy.
-// The hero's simulated figures (end labels, caption, description) all come from the 10,000 runs the page starts with.
+// 6. Figures in the copy: the pinned seed's finished figures (the first run a visitor sees ends on them).
 {
-  const all = prefill(index, POOL_START);
-  const col = Float64Array.from({ length: POOL_START }, (_, r) => all[r * RUN_POINTS + RUN_MONTHS]).sort();
+  const col = endings(all, RUNS);
   const want = { 0.1: "1.48", 0.5: "3.97", 0.9: "10.33" };
   for (const [p, v] of Object.entries(want)) {
     const got = quantileOfSorted(col, Number(p)).toFixed(2);
-    if (got !== v) fail(`the hero's ${Number(p) * 100}th percentile of ${POOL_START} runs is $${got}, the pinned figure is $${v}`);
+    if (got !== v) fail(`the hero's ${Number(p) * 100}th percentile of ${RUNS} runs is $${got}, the pinned figure is $${v}`);
   }
+}
+
+// 7. Checkpoint figures of the pinned seed (10th, 50th, 90th percentile of the first n runs).
+{
+  const CHECKPOINT_FIGURES = {
+    25: [1.39978, 3.98809, 7.50538],
+    50: [1.24799, 3.61565, 7.65103],
+    100: [1.24799, 3.993, 9.33115],
+    250: [1.28927, 4.18317, 10.4979],
+    600: [1.41977, 3.90108, 10.3574],
+    1000: [1.46182, 3.82686, 10.2881],
+    2500: [1.49483, 3.92326, 10.2816],
+    5000: [1.46473, 3.93692, 10.1707],
+  };
+  const unsorted = Float64Array.from({ length: RUNS }, (_, r) => all[r * RUN_POINTS + RUN_MONTHS]);
+  for (const [n, want] of Object.entries(CHECKPOINT_FIGURES)) {
+    const col = unsorted.slice(0, Number(n)).sort();
+    [0.1, 0.5, 0.9].forEach((p, i) => sig6(`${p * 100}th percentile of the first ${n} runs`, quantileOfSorted(col, p), want[i]));
+  }
+}
+
+// 8. Other seeds.
+{
+  const run = new Float32Array(RUN_YEARS);
+  for (let k = 0; k < 20; k++) {
+    const seed = 1000 + k * 7919;
+    if (seed === DEFAULT_SEED) continue;
+    const source = createRunSource(index, seed);
+    const col = new Float64Array(RUNS);
+    for (let r = 0; r < RUNS; r++) {
+      source.nextYears(run, 0);
+      col[r] = run[RUN_YEARS - 1];
+    }
+    col.sort();
+    near(`seed ${seed}: median`, quantileOfSorted(col, 0.5), 3.99, 0.04);
+    near(`seed ${seed}: 10th percentile`, quantileOfSorted(col, 0.1), 1.48, 0.06);
+    near(`seed ${seed}: 90th percentile`, quantileOfSorted(col, 0.9), 10.33, 0.06);
+  }
+}
+
+// 9. The schedule.
+{
+  const TOTALS = { first: [17.8, 17.8], again: [9.5, 10.5], phoneFirst: [14, 14], phoneAgain: [8, 10] };
+  for (const [name, [lo, hi]] of Object.entries(TOTALS)) {
+    const p = profile(name);
+    for (let i = 1; i < RUNS; i++) {
+      if (p.land[i] < p.land[i - 1]) fail(`${name}: run ${i + 1} lands before run ${i}`);
+      if (p.launch[i] < p.launch[i - 1]) fail(`${name}: run ${i + 1} launches before run ${i}`);
+    }
+    if (Math.abs(p.land[0] - p.launch[0] - p.pen[0]) > 1e-9 || p.land[0] <= p.launch[0]) fail(`${name}: run 1 does not land after its full pen`);
+    for (let i = 0; i < FAN_RUNS; i++) if (p.pen[i] < MIN_PEN - 1e-9) fail(`${name}: run ${i + 1}'s pen is ${p.pen[i]}s, under ${MIN_PEN}s`);
+    if (landedAt(p, p.finishStart) !== RUNS) fail(`${name}: ${landedAt(p, p.finishStart)} landed at the start of act 5`);
+    if (landedAt(p, p.total) !== RUNS) fail(`${name}: ${landedAt(p, p.total)} landed at the end`);
+    const most = maxInFlight(p);
+    if (most > p.cap) fail(`${name}: ${most} pens in flight, over the cap of ${p.cap}`);
+    if (p.total < lo - 1e-9 || p.total > hi + 1e-9) fail(`${name}: the run takes ${p.total}s, expected ${lo} to ${hi}`);
+  }
+  // The first run's table: runs landed at each checkpoint's time.
+  const first = profile("first");
+  const TABLE = { 1: 4.5, 10: 8.4, 25: 10.0, 50: 10.8, 100: 11.6, 250: 12.6, 600: 14.0, 1000: 14.6, 2500: 15.3, 5000: 15.9, 10000: 16.6 };
+  for (const [n, t] of Object.entries(TABLE)) {
+    const got = landedAt(first, t + 1e-9);
+    if (got !== Number(n)) fail(`first run: ${got} landed at ${t}s, the table says ${n}`);
+  }
+  if (!CHECKPOINTS.every((c) => c in TABLE)) fail("a checkpoint is missing from the table check");
+}
+
+// 11. The hero's copy.
+{
+  const src = await readFile(new URL("../src/components/home/monte-carlo-fan.tsx", import.meta.url), "utf8");
+  const caption = src.slice(src.indexOf("<figcaption"), src.indexOf("</figcaption>"));
+  if (!caption || /money\(|SIM\.(median|p10|p90)|\$\d/.test(caption)) fail("the hero's caption states a simulated figure");
+  if (!/const PINNED = \{ p10: SIM\.p10, p50: SIM\.median, p90: SIM\.p90 \}/.test(src)) fail("the hero's pinned figures do not come from SIM");
 }
 if (historyMedian.toFixed(2) !== "3.77") fail(`history's median is $${historyMedian.toFixed(2)}, the copy says $3.77`);
 if (history[0].toFixed(2) !== "0.96") fail(`history's lowest is $${history[0].toFixed(2)}, the copy says $0.96`);
@@ -161,5 +287,5 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(
-  `check-montecarlo: seeded runs, blocks and spread match; history's 20-year median ${historyMedian.toFixed(4)} (1,629 stretches), the bootstrap's ${median.toFixed(4)} (${((median / historyMedian - 1) * 100).toFixed(1)}% above, 20,000 runs).`,
+  `check-montecarlo: seeded runs, blocks, both stream paths, checkpoints, other seeds, the schedule and the copy match; history's 20-year median ${historyMedian.toFixed(4)} (1,629 stretches), the bootstrap's ${median.toFixed(4)} (${((median / historyMedian - 1) * 100).toFixed(1)}% above, 20,000 runs).`,
 );

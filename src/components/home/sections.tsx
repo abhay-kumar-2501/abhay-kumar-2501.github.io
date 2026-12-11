@@ -62,7 +62,7 @@ export function Tools() {
 
 /**
  * "How the fan works" (id `fan`, last before Contact): the hero's fan explained in plain words, then the full tool
- * (FanExplorer: a second view of the same simulation with reading, following, Pause and the check rows against
+ * (FanExplorer: a second view of the same simulation with reading, following, its button and the check rows against
  * history), a text legend for the reference lines, history's extremes and the source. The figures come from the data.
  */
 export function FanSection() {
@@ -78,8 +78,8 @@ export function FanSection() {
         <p>
           I build each run from history. There are {HISTORY.years} calendar years of returns from 1871 to 2025. A run
           picks 20 of them at random, puts them in a row and follows $1 through them. The same year can be picked more
-          than once. The page starts with 10,000 runs and adds one every 20 seconds. The chart draws the latest 600, and
-          the bar at its right edge counts where every run so far ended.
+          than once. When the chart comes into view, your browser makes 10,000 runs. It draws the first 600 as they are
+          made and counts the rest, and the bar at its right edge shows where every run ended.
         </p>
         <p>
           The simulation shuffles the years, so it cannot know that a bad decade is sometimes followed by a good one.

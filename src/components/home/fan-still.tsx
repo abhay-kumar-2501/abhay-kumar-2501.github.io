@@ -16,14 +16,19 @@ import {
   bucketOf,
   bucketWeight,
   endingRanks,
-  firstFan,
+  pinnedDrawn,
 } from "./fan-geometry";
 
 /**
- * The fan's still frame: the runs the canvas first paints, exactly as it paints them (yearly points, 0.1-unit
- * rounding, the same buckets, width, alphas and fade-in from $1), so the canvas replaces it with no visible change.
- * Shown before the canvas is ready, without JavaScript, in print and (as the canvas's first picture) under reduced
- * motion.
+ * Layers shown only as the still: without JavaScript, in print, and under reduced motion until the canvas is ready
+ * (its first picture is then this one). With JavaScript and motion they are hidden from the first paint
+ * (`html.js`, set by public/theme.js), so a visitor never sees a finished fan flash and clear before the run.
+ */
+export const STILL_ONLY = "motion-safe:[.js_&]:invisible group-data-[ready]/fan:invisible print:visible!";
+
+/**
+ * The fan's still frame: the pinned seed's 600 drawn runs in the finished ramp, exactly as the canvas paints them at
+ * rest (yearly points, 0.1-unit rounding, the same buckets, width, alphas and fade-in from $1).
  *
  * A client component on purpose: its markup is computed from the seed during prerender and again during
  * hydration (the numbers are identical), so the paths are in the HTML once and not repeated in the page's
@@ -36,7 +41,7 @@ const BUCKET_I = Array.from({ length: BUCKETS }, (_, i) => i);
 let cache: string[][] | null = null;
 function still() {
   if (cache) return cache;
-  const { units } = firstFan();
+  const { units } = pinnedDrawn();
   const groups: string[][] = BUCKET_I.map(() => []);
   const ranks = endingRanks(units, FAN_RUNS, YEAR_POINTS, RUN_YEARS);
   let r = 0;
@@ -53,7 +58,7 @@ export function FanStill() {
   const groups = still();
   const id = useId();
   return (
-    <div aria-hidden className="absolute inset-0 group-data-[ready]/fan:invisible print:visible!">
+    <div aria-hidden className="absolute inset-0">
       <svg
         viewBox={`0 0 ${VW} ${VH}`}
         preserveAspectRatio="none"
