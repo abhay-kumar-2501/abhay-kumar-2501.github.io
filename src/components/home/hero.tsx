@@ -13,7 +13,7 @@ import { HeroKnot } from "./hero-knot";
  * - From 1024px the knot is the whole first screen (the stage, `--stage-h`: the viewport under the 64px header,
  *   560px to 1400px) and the intro sits over it in the top-left, in the container. Behind the name and paragraph
  *   the lines keep only a sixth of their ink (a soft mask); the résumé button and the links (`data-knot-solid`) are
- *   cut out fully; Today sits 60 to 65 percent down, below every zone. The intro is above the canvases (z-10), so
+ *   cut out fully; Today sits 48 to 52 percent down, below every zone. The intro is above the canvases (z-10), so
  *   its text and links stay selectable and clickable. With JavaScript off the knot is hidden and the stage keeps no
  *   height.
  * - Below 1024px the knot follows the intro, rising under the action row (40px on phones, 96px from 640px) with the

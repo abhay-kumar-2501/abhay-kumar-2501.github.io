@@ -80,9 +80,9 @@ export function KnotCanvas({ label, children }: { label: string; children: React
         }
         frame.clear = [...(block ? [{ ...block, soft: true }] : []), ...solid];
         if (t.top >= r.top) {
-          // From 1024px the intro sits on the drawing: room under the faded top, and Today 60 to 65 percent down.
+          // From 1024px the intro sits on the drawing: room under the faded top, and Today 48 to 52 percent down.
           frame.top = 24;
-          frame.aim = [0.6, 0.65];
+          frame.aim = [0.48, 0.52];
         }
       }
       v.resize(r.width, r.height, frame);

@@ -40,7 +40,7 @@ import { INDEX } from "./fan-geometry";
  *   and the ink dot at Today; then the light that travels along it.
  * - Layout: one log scale both sides, fitted so the drawn lines and the highlight fill the box between the room kept
  *   at its top and bottom (`Frame`); Today where the rise and the fall share the height, and, when the intro sits
- *   over the drawing, held 60 to 65 percent down the box from 1024px, and below the reach of any text zone that
+ *   over the drawing, held 48 to 52 percent down the box from 1024px, and below the reach of any text zone that
  *   crosses the centre axis. Both canvases then have the text's zones taken out on every frame (rendered once per
  *   layout to an offscreen mask and applied with one `destination-out` draw): under the name and the paragraph, one
  *   block, the drawing keeps a sixth of its ink (12px around it, then a 96px soft edge), so lines may run behind the
