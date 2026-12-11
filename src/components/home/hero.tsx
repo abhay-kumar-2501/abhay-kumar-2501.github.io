@@ -36,7 +36,7 @@ export function Hero() {
             what happens when AI agents set the prices. <TextLink href="/work">See what I found</TextLink>.
           </p>
 
-          <div className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-3 xl:w-max xl:flex-nowrap">
+          <div data-knot-solid className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-3 xl:w-max xl:flex-nowrap">
             <ResumeButton className="w-full sm:w-auto" />
             <p className="flex flex-wrap gap-x-6 type-small [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center sm:[&>a]:min-h-0">
               {/* Monochrome marks before the word, no arrow (currentColor, 16px, 6px gap), as in the footer. */}
@@ -48,7 +48,7 @@ export function Hero() {
         </div>
       </header>
 
-      <HeroKnot className="-mt-10 lg:mt-0" />
+      <HeroKnot className="-mt-10 sm:-mt-24 lg:mt-0" />
     </div>
   );
 }

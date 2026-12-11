@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { prefersReducedMotion, subscribeReducedMotion } from "@/components/charts/motion-gate";
 
-import { KnotView, type Frame } from "./knot-view";
+import { KnotView, type Frame, type Rect } from "./knot-view";
 
 /**
  * The knot's client part (hero-knot.tsx places it): a figure with the two canvases (knot-view.ts draws them), the
@@ -12,8 +12,9 @@ import { KnotView, type Frame } from "./knot-view";
  * figure. From 1024px the box is the hero's whole first screen (the stage, `--stage-h`, set by hero.tsx) behind the
  * intro, with the labels along its bottom; below that it sits under the intro, the labels under it. Either way it
  * spans the window edge to edge. The view is told the box's size and its frame (`Frame`: the room the labels take at
- * the bottom when they sit inside the box, and the intro's box, `[data-knot-clear]` in the same `[data-knot-stage]`,
- * when the intro overlaps the drawing; re-measured when either resizes and when the fonts load; a resolution media
+ * the bottom when they sit inside the box, and the intro, `[data-knot-clear]` in the same `[data-knot-stage]`: its
+ * name and paragraph soften the drawing under them, its button and links (`[data-knot-solid]`) cut it out, and Today
+ * keeps clear of both; re-measured when either resizes and when the fonts load; a resolution media
  * query re-sizes the bitmaps when devicePixelRatio changes, such as moving the window to another screen), whether it
  * is on screen and at least half in view (an IntersectionObserver: the build starts the
  * first time it is half in view), whether the tab is visible, the reduced-motion preference and theme flips (a
@@ -36,34 +37,50 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     const v = new KnotView(main.current, overlay.current, prefersReducedMotion());
     view.current = v;
     const root = document.documentElement;
-    // The page's width without a classic scrollbar (clientWidth), so the bleed never causes a sideways scroll.
-    const fit = () => wide.style.setProperty("--page-w", `${root.clientWidth}px`);
+    // The page's width without a classic scrollbar (clientWidth), so the bleed never causes a sideways scroll. The
+    // bleed stays invisible until then: at the container's width its labels would sit in the wrong place and jump.
+    const fit = () => {
+      wide.style.setProperty("--page-w", `${root.clientWidth}px`);
+      wide.dataset.fit = "";
+    };
     const measure = () => {
       const r = el.getBoundingClientRect();
       const frame: Frame = { top: 10, bottom: 10, clear: [] };
-      const box = (b: DOMRect) => ({ x0: b.left - r.left, y0: b.top - r.top, x1: b.right - r.left, y1: b.bottom - r.top });
-      const meets = (b: DOMRect) => b.width > 0 && b.top < r.bottom && b.bottom > r.top;
+      const box = (b: DOMRect): Rect => ({ x0: b.left - r.left, y0: b.top - r.top, x1: b.right - r.left, y1: b.bottom - r.top });
+      const union = (a: Rect, b: Rect): Rect => ({
+        x0: Math.min(a.x0, b.x0),
+        y0: Math.min(a.y0, b.y0),
+        x1: Math.max(a.x1, b.x1),
+        y1: Math.max(a.y1, b.y1),
+      });
       // The labels inside the box (from 1024px): their strip stays free, with 16px to spare.
       const m = marks.getBoundingClientRect();
       if (m.top < r.bottom && m.bottom > r.top) frame.bottom = Math.max(10, r.bottom - m.top + 16);
       const t = intro?.getBoundingClientRect();
-      if (intro && t && meets(t)) {
+      if (intro && t && t.width > 0) {
+        // The name and the paragraph as one block (their text, not their full-width boxes), which softens the drawing
+        // under it; the button and the links, which cut it out.
+        let block: Rect | null = null;
+        for (const e of intro.querySelectorAll("h1, p")) {
+          if (e.closest("[data-knot-solid]")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const b = range.getBoundingClientRect();
+          if (b.width) block = block ? union(block, box(b)) : box(b);
+        }
+        // The action row's controls, one zone per visual row (the button and the links side by side from 640px).
+        const solid: Rect[] = [];
+        for (const e of intro.querySelectorAll("[data-knot-solid] a, [data-knot-solid] button")) {
+          const z = box(e.getBoundingClientRect());
+          const i = solid.findIndex((o) => o.y0 < z.y1 && o.y1 > z.y0);
+          if (i >= 0) solid[i] = union(solid[i], z);
+          else solid.push(z);
+        }
+        frame.clear = [...(block ? [{ ...block, soft: true }] : []), ...solid];
         if (t.top >= r.top) {
-          // From 1024px the intro sits on the drawing: its whole box is kept clear, with room under the faded top.
+          // From 1024px the intro sits on the drawing: room under the faded top, and Today 60 to 65 percent down.
           frame.top = 24;
-          frame.clear = [box(t)];
-        } else {
-          // Below 1024px the box rises under the action row: each link, and the text of any line of the intro that
-          // reaches into the box (its words, not its full-width block), is kept clear.
-          for (const e of intro.querySelectorAll("h1, p, a")) {
-            let b = e.getBoundingClientRect();
-            if (e.tagName !== "A") {
-              const range = document.createRange();
-              range.selectNodeContents(e);
-              b = range.getBoundingClientRect();
-            }
-            if (meets(b)) frame.clear.push(box(b));
-          }
+          frame.aim = [0.6, 0.65];
         }
       }
       v.resize(r.width, r.height, frame);
@@ -124,17 +141,18 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     <>
       <figure>
         {/* The bleed: the window's width (--page-w, set from clientWidth; the container's width until then), centred
-            on the container so Today stays on its axis; the line ends reach its sides, where the canvases fade into
+            on the container so Today stays on its axis; invisible until --page-w is set, so nothing in it jumps (or
+            counts as a layout shift) when it widens; the line ends reach its sides, where the canvases fade into
             the ground over the last 5 percent (16px to 96px). From 1024px it is the stage: placed at the top of the
             hero (the nearest positioned ancestor, hero.tsx), behind the intro, `--stage-h` tall, fading at its top
             and bottom too, with the labels along its bottom edge. */}
         <div
           ref={bleed}
-          className="ml-[calc(50%-var(--knot-w)/2)] w-(--knot-w) [--knot-w:var(--page-w,100%)] lg:absolute lg:top-0 lg:left-[calc(50%-var(--knot-w)/2)] lg:ml-0 lg:h-(--stage-h)"
+          className="ml-[calc(50%-var(--knot-w)/2)] w-(--knot-w) not-data-fit:invisible [--knot-w:var(--page-w,100%)] lg:absolute lg:top-0 lg:left-[calc(50%-var(--knot-w)/2)] lg:ml-0 lg:h-(--stage-h)"
         >
           <div
             ref={box}
-            className="relative h-[320px] [--edge:clamp(16px,5%,96px)] [mask-image:linear-gradient(90deg,transparent,#000_var(--edge),#000_calc(100%-var(--edge)),transparent)] sm:h-[440px] lg:h-full lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(90deg,transparent,#000_var(--edge),#000_calc(100%-var(--edge)),transparent),linear-gradient(180deg,transparent,#000_32px,#000_calc(100%-24px),transparent)]"
+            className="relative h-[320px] [--edge:clamp(16px,5%,96px)] [mask-image:linear-gradient(90deg,transparent,#000_var(--edge),#000_calc(100%-var(--edge)),transparent)] sm:h-[496px] lg:h-full lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(90deg,transparent,#000_var(--edge),#000_calc(100%-var(--edge)),transparent),linear-gradient(180deg,transparent,#000_32px,#000_calc(100%-24px),transparent)]"
           >
             <canvas ref={main} role="img" aria-label={label} className="absolute inset-0 size-full" />
             <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
