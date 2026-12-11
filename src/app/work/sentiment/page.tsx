@@ -34,7 +34,7 @@ const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(su
 const METHOD: readonly { title: string; text: string; note?: number }[] = [
   {
     title: "About 6.5M stories, and one return a day",
-    text: `US-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. Most of the work here was making the news dates and the trading dates line up.`,
+    text: `U.S.-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. Most of the work here was making the news dates and the trading dates line up.`,
     note: 1,
   },
   {

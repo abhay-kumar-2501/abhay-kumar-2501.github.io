@@ -12,7 +12,7 @@ import { LOCATION, CURRENTLY, PAGES, formatMetaDate } from "@/lib/site";
 export const metadata = pageMetadata({
   title: pageTitle("About"),
   description:
-    "About Abhay Kumar, a Penn State finance and economics student: where he studies, what he does outside class and how to reach him.",
+    "About Abhay Kumar, a Penn State finance and economics student: why he chose finance, his work in campus dining, his interests and what's next.",
   path: "/about",
 });
 
@@ -24,12 +24,80 @@ export default function Page() {
   return (
     <>
       {/* Portrait slot: when a photo is supplied, place it beside the header (columns 9-12, 4:5). Nothing is rendered until then. */}
-      <PageHeader title="About" lede="I study finance and economics at Penn State, manage shifts in campus dining and build small tools in my spare time." />
+      <PageHeader title="About" lede="I grew up in India and came to Penn State to study finance and economics. This page has a bit more about me than my résumé does." />
 
       <Section title="Background" id="background">
         <Prose>
           <p>
-            My two majors are in two different colleges: finance at Smeal, economics in the College of the Liberal Arts.
+            I always wanted to study in the U.S. I picked Penn State for its business program and its school spirit. It also helped that blue is my favorite color.
+          </p>
+          <p>Now I study finance at Smeal and economics in the College of the Liberal Arts.</p>
+        </Prose>
+      </Section>
+
+      <Section title="Why finance" id="markets">
+        <Prose>
+          <p>
+            What draws me to markets is that they never sit still. A lecture I once watched online put it well by comparing finance with physics. In physics, if you drop a ball, it falls the same way every time. In markets, once people start using a pattern, the pattern changes, and you have to adapt again. That&apos;s the part that keeps me interested, and it&apos;s why I chose finance and economics.
+          </p>
+          <p>
+            It&apos;s also why I like work that ends in a number I can check: if the market keeps changing, I want to test an idea on data it hasn&apos;t seen before I trust it.
+          </p>
+        </Prose>
+      </Section>
+
+      <Section title="At work" id="dining">
+        <Prose>
+          <p>
+            I manage shifts in campus dining, and the part I enjoy most is the people. In one shift I might talk with someone having a rough day, someone in a hurry and someone who wants things done just so. Working out how to talk with each of them keeps the job interesting. It&apos;s a lot like markets: read what&apos;s in front of you and adjust.
+          </p>
+        </Prose>
+      </Section>
+
+      {/* Interests, in the résumé's order and naming. The id is the section's old name. */}
+      <Section title="Interests" id="outside-class">
+        <DefinitionList
+          items={[
+            {
+              label: "Aviation",
+              value: (
+                <Line>
+                  I&apos;ve loved planes since I was a kid. As a teenager I opened Flightradar24 whenever one flew over. At airports I still walk the whole terminal to see which aircraft are at the gates.
+                </Line>
+              ),
+            },
+            {
+              label: "The Weeknd",
+              value: (
+                <Line>
+                  I found The Weeknd during lockdown through &quot;Blinding Lights,&quot; then went through every album. I like how each record picks up where the last one left off, and the ideas he puts into his music and his shows.
+                </Line>
+              ),
+            },
+            {
+              label: "Chipotle",
+              value: (
+                <Line>
+                  Chipotle is right across the street from campus, so it&apos;s become my usual stop between classes. My order: light white rice, double chicken, both beans, fajita veggies, extra corn and extra cheese.
+                </Line>
+              ),
+            },
+            {
+              label: "Soccer",
+              value: (
+                <Line>
+                  I played soccer growing up and through high school. I play center midfield for fun and follow Real Madrid. I started watching for Cristiano Ronaldo and stayed for the late comebacks, like Sergio Ramos&apos;s header in the 2014 final. They taught me that it isn&apos;t over until it&apos;s over.
+                </Line>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="What's next" id="next">
+        <Prose>
+          <p>
+            I&apos;m still working out where to start. Markets and wealth management interest me, and so does consulting: management, economic and litigation work. Longer term, I&apos;d like to work in venture capital and, one day, help build something that lasts and gives people good jobs.
           </p>
         </Prose>
       </Section>
@@ -58,14 +126,6 @@ export default function Page() {
             { label: "Open to", value: <Line>{CURRENTLY.openTo}</Line> },
           ]}
         />
-      </Section>
-
-      {/* Interests, in the résumé's order; names only, so every item is treated the same. The id is the section's old name. */}
-      <Section title="Interests" id="outside-class">
-        <Prose>
-          <p>Aviation, The Weeknd, Chipotle, Soccer.</p>
-          <p>I play center midfield for fun and follow Real Madrid.</p>
-        </Prose>
       </Section>
 
       <Section title="Contact" id="contact">
