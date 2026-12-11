@@ -30,7 +30,8 @@
 //     1,629 past stretches, each ending at 0 and matching historicalStretches; the first futures are the pinned
 //     seed's 10,000 runs (their endings equal the pool's); the bands' 10th, 25th, 75th and 90th percentiles at the
 //     far ends, pinned. The hero draws fresh on every load (knot-view.ts seeds from crypto.getRandomValues, never
-//     DEFAULT_SEED), so nothing it draws is pinned; instead, for 20 seeds and 44 and 30 lines: each drawn line (both
+//     DEFAULT_SEED), so nothing it draws is pinned; instead, for 20 seeds and every line count knotLineCount gives (30,
+//     and 44 to 72 by 4; the count itself checked at the widths it is meant for): each drawn line (both
 //     sides) lies within 0.3 of a slice of its slice's centre in the 3rd to 97th percentile range, in order; the highlight's past is among the
 //     top 10 percent of stretches by climb and its future is a drawn line ending between the 85th and 95th
 //     percentile; the same seed gives the same picks, two seeds give different ones, and across the seeds the
@@ -53,6 +54,7 @@ import {
 import {
   KNOT_BAND_QUANTILES,
   KNOT_HI,
+  KNOT_LINE_COUNTS,
   KNOT_LO,
   KNOT_YEARS,
   bands as knotBands,
@@ -61,6 +63,7 @@ import {
   KNOT_FUTURE_RANGE,
   KNOT_TOP_PAST,
   highlight,
+  knotLineCount,
   knotRandom,
   pastKey,
   pastStretches,
@@ -353,7 +356,7 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
     const seed = k === 0 ? DEFAULT_SEED : 1000 + k * 7919;
     const f = k === 0 ? futures : futurePaths(yearlyOf(seed), RUNS);
     const ends = Float64Array.from(f, futureKey).sort();
-    for (const n of [44, 30]) {
+    for (const n of KNOT_LINE_COUNTS) {
       const label = `seed ${seed}, ${n} lines`;
       const h = pick(f, seed, n);
       checkSlices(`${label}, past`, h.drawnPast, pastKey, pastStarts);
@@ -371,6 +374,13 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
       }
     }
   }
+  // The line count: 30 on phones, 44 to 72 by 4 with the width, every value in KNOT_LINE_COUNTS.
+  const counts = new Set();
+  for (let w = 280; w <= 4000; w++) counts.add(knotLineCount(w));
+  if ([...counts].sort((a, b) => a - b).join() !== [...KNOT_LINE_COUNTS].join()) fail(`knotLineCount gives ${[...counts].join(", ")}, not KNOT_LINE_COUNTS`);
+  const wants = [[375, 30], [639, 30], [768, 44], [1024, 44], [1440, 56], [1920, 72], [2560, 72]];
+  for (const [w, n] of wants) if (knotLineCount(w) !== n) fail(`knotLineCount(${w}) is ${knotLineCount(w)}, not ${n}`);
+
   // Two seeds over the same futures: different lines on both sides.
   {
     const a = pick(futures, 1, 44);

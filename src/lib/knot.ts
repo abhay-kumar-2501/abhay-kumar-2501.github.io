@@ -31,6 +31,17 @@ export const KNOT_TOP_PAST = 0.1;
 /** The highlight's future is a drawn one ending between these percentiles of all endings. */
 export const KNOT_FUTURE_RANGE = [0.85, 0.95] as const;
 
+/**
+ * Lines drawn a side for a box `width` CSS px wide: 30 below 640px (phones); from 640px one per 26px of width, in
+ * steps of 4, from 44 up to 72, so a wide screen is as rich as a laptop without turning into a gray mass.
+ */
+export function knotLineCount(width: number): number {
+  if (width < 640) return 30;
+  return Math.min(72, Math.max(44, 4 * Math.round(width / 104)));
+}
+/** Every count knotLineCount can give (the check script tests each). */
+export const KNOT_LINE_COUNTS = [30, 44, 48, 52, 56, 60, 64, 68, 72] as const;
+
 /** A path: 21 yearly log values, year 0 to year 20 (for the past, 20 years ago to today). */
 export type KnotPath = Float64Array;
 
