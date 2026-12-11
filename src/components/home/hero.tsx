@@ -2,13 +2,12 @@ import { TextLink } from "@/components/content/links";
 import { Portrait } from "@/components/content/portrait";
 import { PROFILES, ProfileLink } from "@/components/site/contact";
 import { ResumeButton } from "@/components/site/resume";
-import { CASES } from "@/lib/site";
 import { HeroKnot } from "./hero-knot";
 
 /**
- * Home, all of it: the name, three short sentences (school, majors, class year; the kind of work he likes; then the
- * two research projects, linked to their case studies), the résumé button and LinkedIn and GitHub (their monochrome
- * marks before the word and no arrow, as in the footer), and `HeroKnot` (./hero-knot.tsx): every past 20-year
+ * Home, all of it: the name, the intro (school, majors, class year and the kind of work he likes; then the two things
+ * he has tested and one link, "See what I found", to Work), the résumé button and LinkedIn and GitHub (their
+ * monochrome marks before the word and no arrow, as in the footer), and `HeroKnot` (./hero-knot.tsx): every past 20-year
  * stretch converging from the left on Today, the page's centre axis, and simulated next 20 years opening to the
  * right, edge to edge across the window.
  * - From 1024px the knot is the whole first screen (the stage, `--stage-h`: the viewport under the 64px header,
@@ -32,15 +31,9 @@ export function Hero() {
             <h1 className="w-fit type-display">Abhay Kumar</h1>
           </div>
           <p className="mt-6 max-w-lede type-lede">
-            I&apos;m a finance and economics student at Penn State, class of 2028. I like work that ends in a number I
-            can check. So far that&apos;s been a class project testing{" "}
-            <TextLink href={CASES[0].href}>news sentiment against the S&amp;P 500</TextLink> and summer research at
-            the Smeal College of Business on{" "}
-            <TextLink href={CASES[1].href}>
-              {/* Kept whole: on a phone it would otherwise break as "AI- / agent". */}
-              an <span className="whitespace-nowrap">AI-agent</span> pricing simulation
-            </TextLink>
-            .
+            I&apos;m a finance and economics student at Penn State, class of 2028, and I like work that ends in a number
+            I can check. I&apos;ve tested whether the tone of the news can predict the next day&apos;s S&amp;P 500, and
+            what happens when AI agents set the prices. <TextLink href="/work">See what I found</TextLink>.
           </p>
 
           <div className="mt-8 flex flex-col gap-x-6 gap-y-2 sm:w-fit sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-3 xl:w-max xl:flex-nowrap">
