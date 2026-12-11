@@ -112,7 +112,7 @@
   --data-neutral: oklch(0.685 0.01 85);
   --grid: oklch(0.935 0.012 85 / 0.08);
   --annotation: oklch(0.79 0.012 85);
-  --fan-alpha: 0.085;
+  --fan-alpha: 0.068;
 
   --rule-head-color: oklch(0.935 0.012 85);       /* = --foreground */
 

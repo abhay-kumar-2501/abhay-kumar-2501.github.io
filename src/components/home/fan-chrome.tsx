@@ -26,8 +26,7 @@ const money = (v: number) => (v < 1 ? `$${v.toFixed(2)}` : `$${v}`);
  * Reference lines (visx SVG over the canvas, stretched to the plot with non-scaling strokes): 5% and 95% at
  * `--border-strong` 0.55, dash 1 4; 25% and 75% the same, dash 1 2; the median 1px `--annotation`, dash 5 3. Grid: a
  * solid `--border-strong` hairline at 0.6 on $1; `--grid` hairlines on $4 and $16.
- * Marks (HTML, caption type, a paper halo): $1 at the left on its line; $4 and $16 at the right end of theirs, left of
- * the landing strip; Median under the right end of its dashed line; Start, 10 years and 20 years under the plot.
+ * Marks (HTML, caption type, a paper halo): $1, $0.25, $4 and $16 at the left on their lines; Median under the right end of its dashed line; Start, 10 years and 20 years under the plot.
  */
 
 const GUIDES = historicalGuides(INDEX);
@@ -115,7 +114,6 @@ export function FanGuides() {
     >
       {/* History's middle half and middle 9 in 10 as faint ink washes. */}
       {[
-
           [0, 4, 0.035],
           [1, 3, 0.045],
         ].map(([lo, hi, a]) => (

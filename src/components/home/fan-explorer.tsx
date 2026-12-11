@@ -9,7 +9,7 @@ import { FAN_RUNS, RUN_MONTHS, RUN_POINTS, RUN_YEARS, quantileOfSorted } from "@
 
 import { fanStore } from "./fan-store";
 import { FanPauseButton, FanPlot } from "./monte-carlo-stage";
-import { dollars, nearestSlot, quantileAt, sortedAt, useFanState, useFanView } from "./use-fan-view";
+import { dollars, nearestSlot, sortedAt, useFanState, useFanView } from "./use-fan-view";
 
 /**
  * The full tool for the curious visitor (Home's "How the fan works" section): a second view of the same simulation
@@ -24,7 +24,8 @@ import { dollars, nearestSlot, quantileAt, sortedAt, useFanState, useFanView } f
  * - Leaving the fan, blur or Escape (when not following) clears the reading. A vertical swipe scrolls the page
  *   (`touch-pan-y`, the browser cancels the pointer).
  * - The fan is a `role="slider"` (Year, 0 to 20) whose value text is the reading. No live region.
- * - Check rows: the stored runs' median after 20 years against history's median.
+ * - Check rows: the median of every run so far after 20 years (the whole pool, as the hero and the density bar read
+ *   it) against history's median.
  */
 
 type Copy = { historyMedian: number; historyCount: number };
@@ -44,7 +45,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
   const [touched, setTouched] = useState(false);
   /** Counts the visitor's own inputs: the slider's spoken value text changes only with one, never on a landing. */
   const [inputs, setInputs] = useState(0);
-  const [median20, setMedian20] = useState<number | null>(null);
+  const [pool, setPool] = useState<{ median: number; count: number } | null>(null);
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
   const store = () => fanStore();
@@ -63,7 +64,9 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     }
     const slot = slotOf(shown);
     view.current?.setOverlay({ year, slot, dot: follow !== null && slot >= 0 });
-    setMedian20(quantileAt(s, RUN_YEARS, 0.5));
+    // The whole pool, as the hero and the density bar read it (not just the last 600).
+    const all = Float64Array.from(s.pool.subarray(0, s.poolSize)).sort();
+    setPool({ median: quantileOfSorted(all, 0.5), count: all.length });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- store() and slotOf read the module store
   }, [year, highlight, follow, version, view]);
 
@@ -226,9 +229,9 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
         <tbody>
           <tr className="rule-b [--rule-color:var(--border)] [--rule-fade:3rem] [--rule-width:1px]">
             <th scope="row" className="py-2 pr-4 text-left font-normal text-muted-foreground">
-              Median of the last 600 runs after 20 years
+              Median of all {pool === null ? "" : pool.count.toLocaleString("en-US")} runs so far after 20 years
             </th>
-            <td className="w-20 py-2 text-right tabular">{median20 === null ? "" : dollars(median20)}</td>
+            <td className="w-20 py-2 text-right tabular">{pool === null ? "" : dollars(pool.median)}</td>
           </tr>
           <tr className="rule-b [--rule-color:var(--border-strong)] [--rule-fade:3rem] [--rule-style:double] [--rule-width:3px]">
             <th scope="row" className="py-2 pr-4 pb-3 text-left font-normal text-muted-foreground">

@@ -36,7 +36,7 @@ const START = (() => {
 
 const MARK = "pointer-events-none absolute type-caption leading-none whitespace-nowrap text-subtle tabular";
 /** The end labels' gutter right of the density bar, and the bar's own width (as the stage sets it). */
-const GUTTER = "[--gutter:5.5rem] [--strip:16px] sm:[--gutter:7rem] sm:[--strip:22px]";
+const GUTTER = "[--gutter:6rem] [--strip:16px] sm:[--gutter:7rem] sm:[--strip:22px]";
 
 /**
  * The history panel, left of the join: the index's last 20 years after inflation, rebased to $1 at the latest
@@ -109,10 +109,11 @@ export function MonteCarloFan({ className }: { className?: string }) {
             <span
               key={label}
               aria-hidden
-              className={cn(MARK, "right-0 w-[calc(var(--gutter)-8px)] -translate-y-1/2", label === "Median" && "text-foreground")}
+              className={cn(MARK, "right-0 flex w-[calc(var(--gutter)-8px)] justify-between gap-1 -translate-y-1/2", label === "Median" && "text-foreground")}
               style={{ top: topOf(value) }}
             >
-              {label} {money(value)}
+              <span>{label}</span>
+              <span>{money(value)}</span>
             </span>
           ))}
         </div>
@@ -130,8 +131,8 @@ export function MonteCarloFan({ className }: { className?: string }) {
       <figcaption className="mt-4 flex items-start gap-x-4 type-caption text-subtle">
         <span className="min-w-0 flex-1">
           U.S. stocks after inflation from {PAST_FROM} to {PAST_TO}, then 600 of {SIM.runs.toLocaleString("en-US")}{" "}
-          simulated next 20 years built from historical years since 1871: the middle run ends at {money(SIM.median)},
-          and 1 in 10 ends below {money(SIM.p10)}.{" "}
+          simulated 20-year runs, each built from historical years since 1871. The middle run ends at{" "}
+          {money(SIM.median)}, and 1 in 10 ends below {money(SIM.p10)}.{" "}
           <TextLink href="#fan" className="whitespace-nowrap">
             How this chart works
           </TextLink>{" "}
