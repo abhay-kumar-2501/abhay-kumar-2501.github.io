@@ -10,8 +10,11 @@ import {
   futureKey,
   futurePaths,
   highlight,
+  knotDist,
   knotLineCount,
   knotRandom,
+  knotSchedule,
+  knotStrings,
   pastKey,
   pastStretches,
   pickStratified,
@@ -26,39 +29,41 @@ import { INDEX } from "./fan-geometry";
  * incremental strokes, so no beading where segments meet).
  *
  * - Main canvas (the box spans the window edge to edge and is masked towards its sides by CSS, and from 1024px
- *   towards its top and bottom too): the bands (10th to 90th at 0.035, 25th to 75th at 0.045), the lines (0.75px ink
- *   warmed toward the ochre, alpha by rank: 0.26 to 0.10 left, 0.22 to 0.08 right; 30 a side on phones, 44 to 72
- *   with the width, `knotLineCount`) and the ink dot at Today. The line ends reach the box's sides. Curves are d3
- *   `curveBasis` (a uniform cubic B-spline that passes through both ends) through a point every 4 years, flattened
- *   once per layout so a line can be drawn part of the way.
+ *   towards its top and bottom too): the bands (10th to 90th at 0.035, 25th to 75th at 0.045, both sides), the
+ *   strings and the ink dot at Today. A string is one drawn past joined at Today to one drawn future (`knotStrings`:
+ *   the past of rank i to the future of rank n - 1 - i), one stroke from 20 years ago to 20 years out: 0.75px ink
+ *   warmed toward the ochre, alpha 0.24 - 0.15 * dist (dist 0 at the median rank, 1 at the extremes); 30 on phones,
+ *   44 to 72 with the width (`knotLineCount`). The ends reach the box's sides. Each half is d3 `curveBasis` (a uniform
+ *   cubic B-spline that passes through both ends) through a point every 4 years, flattened once per layout, and the
+ *   two halves are joined at Today (one spline through both would miss Today), so a string can be drawn part of the way.
  * - Overlay canvas (masked the same way): the highlight, 2px `--series-3` over a 5px `--background` edge
  *   and the ink dot at Today; then the light that travels along it.
  * - Layout: one log scale both sides, fitted so the drawn lines and the highlight fill the box between the room kept
  *   at its top and bottom (`Frame`); Today where the rise and the fall share the height, and, when the intro sits
  *   over the drawing (from 1024px), at least CLEAR_GAP below the intro's box. Both canvases then have the clear zone
- *   cut out on every frame (`cutClear`: the intro's box grown by 20px, then a 48px soft edge), so no line, band or
- *   highlight crosses the text.
- * - Data: the 10,000 futures and their bands are made the first time the box is on screen (not during hydration),
- *   and again on "Draw again" (a task later, so the press paints first; presses while one is pending are ignored),
- *   each time from a fresh seed (crypto.getRandomValues), so no two visits draw the same futures. The drawn lines of
- *   both sides and the highlight are picked from the same seed (src/lib/knot.ts: stratified random picks, so the past
- *   side's lines differ too), once per seed and line count; a resize only redoes scales and curves.
+ *   cut out on every frame (the intro's box grown by 20px, then a 48px soft edge, rendered once per layout to an
+ *   offscreen mask and applied with one `destination-out` draw), so no line, band or highlight crosses the text.
+ * - Data: the 10,000 futures and their bands are made on the first resize (in the mount effect, after hydration), so
+ *   the first frame shows at once, and again on "Draw again" (a task later, so the press paints first; presses while
+ *   one is pending are ignored), each time from a fresh seed (crypto.getRandomValues), so no two visits draw the same
+ *   futures. The drawn lines of both sides and the highlight are picked from the same seed (src/lib/knot.ts:
+ *   stratified random picks, so the past side's lines differ too), once per seed and line count; a resize only redoes
+ *   scales and curves.
  * - The clock `t` (seconds) runs only while the box is on screen, the tab is visible and motion is allowed (dt capped
  *   at 100ms; the first frame back takes dt = 0). The build starts the first time half the box is on screen. While
- *   nothing moves (between the reveal and a pass of the light, and during its rests) no frame is requested: a timer
+ *   nothing moves (between the build and a pass of the light, and during its rests) no frame is requested: a timer
  *   wakes the clock for the next pass, and is cleared whenever the clock stops.
- *   0.2 to 7.4s the past lines draw inward, outer first; 0.6 to 4.4s the past bands; 5.4s the Today dot; 6.2 to
- *   13.4s the futures draw outward, inner first; 6.6 to 10.4s their bands. Then the highlight reveals along its
- *   length (1.4s), and from 2.2s after the build a soft light passes along it (3.5s on a highlight up to 1,500px
- *   long, up to 5s on longer ones), rests (4s) and repeats. The
+ *   The build (`knotSchedule`): at t = 0 the four bands and the Today dot, already there. Then the strings, each drawn
+ *   whole from 20 years ago through Today over 1.0s (smoothstep, fastest at Today), the median first and then
+ *   alternating outward, starts spread evenly from 0.5s to 2.9s (ending at 3.9s); then the gold string, drawn the
+ *   same way from 4.0s to 5.2s, the end of the build. Phones (below 640px): 0.8s a string from 0.4s to 2.1s (ending
+ *   at 2.9s), the gold string 3.0s to 4.0s. From 0.7s after the build a soft light passes along the gold string
+ *   (3.5s on a highlight up to 1,500px long, up to 5s on longer ones), rests (4s) and repeats. The
  *   light is drawn source-over (a `lighter` blend washes out to white on the ivory ground): a faint 7px ochre haze
  *   and a 2px core of the ochre token lifted in Lab lightness, so it reads as light on the line in both themes.
  * - Reduced motion: no clock. The finished frame and the static highlight, no light.
  */
 
-const BUILD = 13.5;
-const REVEAL = 1.4;
-const GLOW_AT = BUILD + 2.2;
 /** The light's pass: 3.5s on a highlight up to 1,500px long, longer with the square root of its length beyond that, at most 5s. */
 const GLOW_PASS = 3.5;
 const GLOW_PASS_MAX = 5;
@@ -70,12 +75,16 @@ const CLEAR_FEATHER = 48;
 const CLEAR_GAP = CLEAR_PAD + CLEAR_FEATHER + 12;
 /** Line segments per B-spline piece when flattened. */
 const PER = 24;
+/** Slices of the light along its length. */
+const GLOW_K = 22;
 
 const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
-type Stroke = { pts: Float32Array; t0: number; t1: number; a: number };
-type Band = { up: Float32Array; lo: Float32Array; a: number; t0: number; t1: number };
+type Stroke = { pts: Float32Array; t0: number; a: number; style: string };
+type Band = { up: Float32Array; lo: Float32Array; a: number; style: string };
 type Colors = { ink: string; wash: string; bg: string; ochre: string; light: string };
+/** Stroke and fill styles made once per theme (never parsed per frame). */
+type Styles = { dot: string; edge: string; haze: string[]; core: string[] };
 type Picks = { drawnPast: KnotPath[]; drawnFuture: KnotPath[]; hiPast: KnotPath; hiFuture: KnotPath };
 /** A rectangle in the box's CSS px. */
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
@@ -188,6 +197,7 @@ export class KnotView {
   /** The drawn lines and highlight for this seed, by line count. */
   private picks = new Map<number, Picks>();
   private colors = readColors();
+  private styles = this.makeStyles();
 
   private w = 0;
   private h = 0;
@@ -195,6 +205,11 @@ export class KnotView {
   /** The light's pass for this layout's highlight, in seconds. */
   private pass = GLOW_PASS;
   private dpr = 1;
+  /** The build's timing for this layout (`knotSchedule`). */
+  private sched = knotSchedule(1, false);
+  /** The clear zones' soft-edged mask, rendered once per layout, and where it goes (device px). */
+  private mask: HTMLCanvasElement | null = null;
+  private maskAt = { x: 0, y: 0 };
   private g: CanvasRenderingContext2D;
   private hg: CanvasRenderingContext2D;
   private lines: Stroke[] = [];
@@ -221,7 +236,8 @@ export class KnotView {
    * window's edges). Rebuilds the layout and redraws now, at the same `t`, so a resize never shows an empty frame.
    */
   resize(w: number, h: number, frame: Frame) {
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    // At most 2x: the stage is the full viewport, and 3x would more than double the pixels for no visible gain.
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const f = this.frameBox;
     const sameClear = JSON.stringify(frame.clear) === JSON.stringify(f.clear);
     const same = w === this.w && h === this.h && dpr === this.dpr && frame.top === f.top && frame.bottom === f.bottom;
@@ -233,6 +249,12 @@ export class KnotView {
     for (const c of [this.main, this.overlay]) {
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
+    }
+    // The futures on the first resize (the mount effect, after hydration), so the first frame is there at once.
+    if (!this.future && w && h) {
+      window.clearTimeout(this.loading);
+      this.loading = 0;
+      this.future = futureData(freshSeed());
     }
     this.layout();
     this.draw();
@@ -258,7 +280,7 @@ export class KnotView {
     else if (!this.started) {
       // Motion allowed again after a still frame: keep the finished drawing (no build), and the light may run.
       this.started = true;
-      this.t = BUILD + REVEAL;
+      this.t = this.sched.end;
     }
     this.draw();
     this.kick();
@@ -267,6 +289,9 @@ export class KnotView {
   /** The theme flipped: new colours, redrawn now (before the next paint). */
   recolour() {
     this.colors = readColors();
+    this.styles = this.makeStyles();
+    for (const l of this.lines) l.style = alpha(this.colors.wash, l.a);
+    for (const b of this.bandShapes) b.style = alpha(this.colors.wash, b.a);
     this.draw();
   }
 
@@ -321,9 +346,10 @@ export class KnotView {
   /** Seconds until something moves again, or 0 if something moves now. */
   private get still() {
     const t = this.t;
-    if (t < BUILD + REVEAL) return 0;
-    if (t < GLOW_AT) return GLOW_AT - t;
-    const ph = (t - GLOW_AT) % (this.pass + GLOW_REST);
+    const { end, lightAt } = this.sched;
+    if (t < end) return 0;
+    if (t < lightAt) return lightAt - t;
+    const ph = (t - lightAt) % (this.pass + GLOW_REST);
     return ph < this.pass ? 0 : this.pass + GLOW_REST - ph;
   }
 
@@ -337,8 +363,8 @@ export class KnotView {
     this.last = now;
     const before = this.t;
     this.t += dt / 1000;
-    // After the build only the highlight's canvas changes.
-    this.draw(before <= BUILD);
+    // Once the ink strings are drawn only the highlight's canvas changes.
+    this.draw(before <= this.sched.inkEnd);
     const wait = this.still;
     if (wait > 0) {
       // Nothing moves until the next pass: no frames until then. The timer moves the clock on by the time it waited.
@@ -403,53 +429,86 @@ export class KnotView {
       return flatten(pts);
     };
 
+    // The bands, there from the first frame.
+    const { wash } = this.colors;
     this.bandShapes = [];
-    const addBands = (env: KnotPath[], side: "past" | "future", t0: number) => {
+    for (const [env, side] of [
+      [past.bands, "past"],
+      [future.bands, "future"],
+    ] as const)
       this.bandShapes.push(
-        { up: curve(env[3], side), lo: curve(env[0], side), a: 0.035, t0, t1: t0 + 3.2 },
-        { up: curve(env[2], side), lo: curve(env[1], side), a: 0.045, t0: t0 + 0.6, t1: t0 + 3.8 },
+        { up: curve(env[3], side), lo: curve(env[0], side), a: 0.035, style: alpha(wash, 0.035) },
+        { up: curve(env[2], side), lo: curve(env[1], side), a: 0.045, style: alpha(wash, 0.045) },
       );
-    };
-    addBands(past.bands, "past", 0.6);
-    addBands(future.bands, "future", 6.6);
 
-    // Order of drawing: the past from the outside in, the futures from the inside out.
-    const dist = (i: number) => Math.abs((2 * i) / (n - 1) - 1);
-    const order = (outFirst: boolean) =>
-      Array.from({ length: n }, (_, i) => i).sort((a, b) => (dist(b) - dist(a)) * (outFirst ? 1 : -1));
-    this.lines = [];
-    order(true).forEach((i, k) => {
-      const t0 = 0.2 + (k / n) * 4.6;
-      this.lines.push({ pts: curve(drawnPast[i], "past"), t0, t1: t0 + 2.6, a: 0.26 - 0.16 * dist(i) });
-    });
-    order(false).forEach((i, k) => {
-      const t0 = 6.2 + (k / n) * 4.6;
-      this.lines.push({ pts: curve(drawnFuture[i], "future"), t0, t1: t0 + 2.6, a: 0.22 - 0.14 * dist(i) });
+    // The strings: past i joined at Today to future n - 1 - i, the median first and the extremes last.
+    const sched = knotSchedule(n, w < 640);
+    this.sched = sched;
+    const join = (p: KnotPath, f: KnotPath, step = 4) => {
+      const a = curve(p, "past", step);
+      const b = curve(f, "future", step);
+      const pts = new Float32Array(a.length + b.length - 2);
+      pts.set(a);
+      pts.set(b.subarray(2), a.length);
+      return pts;
+    };
+    this.lines = knotStrings(drawnPast, drawnFuture).map(([p, f], i) => {
+      const a = 0.24 - 0.15 * knotDist(i, n);
+      return { pts: join(p, f), t0: sched.start[i], a, style: alpha(wash, a) };
     });
     this.today = { x: cx, y: y(0) };
 
     // The highlight: knots every 2 years, the past then the future, joined at Today.
-    const a = curve(hi.past, "past", 2);
-    const b = curve(hi.future, "future", 2);
-    const hp = new Float32Array(a.length + b.length - 2);
-    hp.set(a);
-    hp.set(b.subarray(2), a.length);
+    const hp = join(hi.past, hi.future, 2);
     this.hp = hp;
     const hc = new Float32Array(hp.length / 2);
     for (let i = 1; i < hc.length; i++) hc[i] = hc[i - 1] + Math.hypot(hp[2 * i] - hp[2 * i - 2], hp[2 * i + 1] - hp[2 * i - 1]);
     this.hc = hc;
     this.pass = Math.min(GLOW_PASS_MAX, GLOW_PASS * Math.sqrt(Math.max(1, hc[hc.length - 1] / 1500)));
+    this.makeMask();
+  }
+
+  private makeStyles(): Styles {
+    const { ink, bg, ochre, light } = this.colors;
+    const e = (k: number) => Math.pow(Math.sin((Math.PI * (k + 0.5)) / GLOW_K), 1.5);
+    const ks = Array.from({ length: GLOW_K }, (_, k) => e(k));
+    return {
+      dot: alpha(ink, 0.9),
+      edge: alpha(bg, 0.85),
+      haze: ks.map((v) => alpha(ochre, 0.1 * v)),
+      core: ks.map((v) => alpha(light, 0.55 * v)),
+    };
   }
 
   /**
-   * Cut the clear zones out of what `g` holds: each text box grown by CLEAR_PAD, solid, then a soft edge CLEAR_FEATHER
-   * wide (a ramp on each side, a radial one at each corner), so no line, band or highlight crosses the text.
+   * Render the clear zones once to an offscreen mask (device px, just their bounding box): each text box grown by
+   * CLEAR_PAD, solid, then a soft edge CLEAR_FEATHER wide (a ramp on each side, a radial one at each corner). Painted
+   * source-over, the pieces of overlapping zones combine to 1 - (1 - a1)(1 - a2), so one `destination-out` draw of
+   * the mask leaves exactly what cutting each zone in turn would.
    */
-  private cutClear(g: CanvasRenderingContext2D) {
-    for (const z of this.frameBox.clear) this.cutOne(g, z);
+  private makeMask() {
+    const { clear } = this.frameBox;
+    this.mask = null;
+    if (!clear.length) return;
+    const { dpr } = this;
+    const out = CLEAR_PAD + CLEAR_FEATHER;
+    const x = Math.max(0, Math.floor((Math.min(...clear.map((z) => z.x0)) - out) * dpr));
+    const y = Math.max(0, Math.floor((Math.min(...clear.map((z) => z.y0)) - out) * dpr));
+    const x1 = Math.min(this.main.width, Math.ceil((Math.max(...clear.map((z) => z.x1)) + out) * dpr));
+    const y1 = Math.min(this.main.height, Math.ceil((Math.max(...clear.map((z) => z.y1)) + out) * dpr));
+    if (x1 <= x || y1 <= y) return;
+    const c = document.createElement("canvas");
+    c.width = x1 - x;
+    c.height = y1 - y;
+    const g = c.getContext("2d");
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, -x, -y);
+    for (const z of clear) this.paintZone(g, z);
+    this.mask = c;
+    this.maskAt = { x, y };
   }
 
-  private cutOne(g: CanvasRenderingContext2D, z: Rect) {
+  private paintZone(g: CanvasRenderingContext2D, z: Rect) {
     const f = CLEAR_FEATHER;
     const x0 = z.x0 - CLEAR_PAD;
     const y0 = z.y0 - CLEAR_PAD;
@@ -463,9 +522,6 @@ export class KnotView {
       gr.addColorStop(1, "rgba(0,0,0,0)");
       return gr;
     };
-    g.save();
-    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    g.globalCompositeOperation = "destination-out";
     g.fillStyle = "#000";
     g.fillRect(x0, y0, x1 - x0, y1 - y0);
     g.fillStyle = ramp(g.createLinearGradient(x1, 0, x1 + f, 0));
@@ -485,6 +541,15 @@ export class KnotView {
       g.fillStyle = ramp(g.createRadialGradient(cx, cy, 0, cx, cy, f));
       g.fillRect(cx === x0 ? cx - f : cx, cy === y0 ? cy - f : cy, f, f);
     }
+  }
+
+  /** Cut the clear zones out of what `g` holds: one draw of the mask. */
+  private cutClear(g: CanvasRenderingContext2D) {
+    if (!this.mask) return;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = "destination-out";
+    g.drawImage(this.mask, this.maskAt.x, this.maskAt.y);
     g.restore();
   }
 
@@ -502,33 +567,31 @@ export class KnotView {
   }
 
   private drawMain() {
-    const { g, dpr, colors } = this;
+    const { g, dpr } = this;
     const t = this.at;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, this.w, this.h);
     g.lineJoin = "round";
     g.lineCap = "round";
     for (const b of this.bandShapes) {
-      const u = ease((t - b.t0) / (b.t1 - b.t0));
-      if (u <= 0) continue;
       g.beginPath();
       trace(g, b.up, 1);
       for (let j = b.lo.length / 2 - 1; j >= 0; j--) g.lineTo(b.lo[2 * j], b.lo[2 * j + 1]);
       g.closePath();
-      g.fillStyle = alpha(colors.wash, b.a * u);
+      g.fillStyle = b.style;
       g.fill();
     }
     g.lineWidth = 0.75;
+    const { draw } = this.sched;
     for (const l of this.lines) {
-      const u = (t - l.t0) / (l.t1 - l.t0);
+      const u = (t - l.t0) / draw;
       if (u <= 0) continue;
       g.beginPath();
-      trace(g, l.pts, u >= 1 ? 1 : 1 - Math.pow(1 - u, 2.2));
-      g.strokeStyle = alpha(colors.wash, l.a);
+      trace(g, l.pts, ease(u));
+      g.strokeStyle = l.style;
       g.stroke();
     }
-    const u = ease((t - 5.4) / 0.6);
-    if (u > 0) this.dot(g, this.today.x, this.today.y, 2.6, alpha(colors.ink, 0.9 * u));
+    this.dot(g, this.today.x, this.today.y, 2.6, this.styles.dot);
     this.cutClear(g);
   }
 
@@ -557,7 +620,8 @@ export class KnotView {
     hg.setTransform(dpr, 0, 0, dpr, 0, 0);
     hg.clearRect(0, 0, this.w, this.h);
     const t = this.at;
-    const f = this.reduced ? 1 : Math.min(1, (t - BUILD) / REVEAL);
+    const { gold0, gold1 } = this.sched;
+    const f = this.reduced ? 1 : ease((t - gold0) / (gold1 - gold0));
     if (f <= 0 || hp.length < 4) return;
     this.drawGold(f, t);
     this.cutClear(hg);
@@ -565,12 +629,12 @@ export class KnotView {
 
   /** The highlight drawn a fraction `f` of its length, and the light at time `t`. */
   private drawGold(f: number, t: number) {
-    const { hg, colors, hp, hc } = this;
+    const { hg, colors, styles, hp, hc } = this;
     hg.lineJoin = "round";
     hg.lineCap = "round";
     hg.beginPath();
     trace(hg, hp, f);
-    hg.strokeStyle = alpha(colors.bg, 0.85);
+    hg.strokeStyle = styles.edge;
     hg.lineWidth = 5;
     hg.stroke();
     hg.beginPath();
@@ -583,26 +647,26 @@ export class KnotView {
     this.dot(hg, this.today.x, this.today.y, 4.2, colors.bg);
     this.dot(hg, this.today.x, this.today.y, 2.6, colors.ink);
     // The light: a soft band of warm light that passes left to right, then rests.
-    if (this.reduced || t < GLOW_AT) return;
-    const ph = (t - GLOW_AT) % (this.pass + GLOW_REST);
+    const { lightAt } = this.sched;
+    if (this.reduced || t < lightAt) return;
+    const ph = (t - lightAt) % (this.pass + GLOW_REST);
     if (ph >= this.pass) return;
     const total = hc[n - 1];
     const len = 0.14 * total;
     const head = ease(ph / this.pass) * (total + len) - len * 0.2;
-    const K = 22;
+    const K = GLOW_K;
     hg.save();
     for (let k = 0; k < K; k++) {
       const a = head - len + (len * k) / K;
       const b = head - len + (len * (k + 1)) / K;
       if (b < 0 || a > total) continue;
-      const e = Math.pow(Math.sin((Math.PI * (k + 0.5)) / K), 1.5);
       this.segment(Math.max(a - 1, 0), Math.min(b + 1, total));
       hg.lineWidth = 7;
-      hg.strokeStyle = alpha(colors.ochre, 0.1 * e);
+      hg.strokeStyle = styles.haze[k];
       hg.stroke();
       this.segment(Math.max(a - 1, 0), Math.min(b + 1, total));
       hg.lineWidth = 2;
-      hg.strokeStyle = alpha(colors.light, 0.55 * e);
+      hg.strokeStyle = styles.core[k];
       hg.stroke();
     }
     hg.restore();

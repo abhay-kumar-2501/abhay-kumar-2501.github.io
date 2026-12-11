@@ -35,7 +35,10 @@
 //     sides) lies within 0.3 of a slice of its slice's centre in the 3rd to 97th percentile range, in order; the highlight's past is among the
 //     top 10 percent of stretches by climb and its future is a drawn line ending between the 85th and 95th
 //     percentile; the same seed gives the same picks, two seeds give different ones, and across the seeds the
-//     highlight's past varies. The canvas's aria-label states no simulated figure.
+//     highlight's past varies. The strings join past i to future n - 1 - i. The build: for every line count, the
+//     median string first and the extremes last, alternating outward, starts evenly spaced from 0.5s to 2.9s (0.4s
+//     to 2.1s on phones), the ink done at 3.9s (2.9s), the gold string from 4.0s to 5.2s (3.0s to 4.0s), the light
+//     0.7s later. The canvas's aria-label states no simulated figure.
 import { readFile } from "node:fs/promises";
 
 import {
@@ -63,8 +66,12 @@ import {
   KNOT_FUTURE_RANGE,
   KNOT_TOP_PAST,
   highlight,
+  KNOT_LIGHT_DELAY,
+  knotDist,
   knotLineCount,
   knotRandom,
+  knotSchedule,
+  knotStrings,
   pastKey,
   pastStretches,
   pickStratified,
@@ -380,6 +387,33 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
   if ([...counts].sort((a, b) => a - b).join() !== [...KNOT_LINE_COUNTS].join()) fail(`knotLineCount gives ${[...counts].join(", ")}, not KNOT_LINE_COUNTS`);
   const wants = [[375, 30], [639, 30], [768, 44], [1024, 44], [1440, 56], [1920, 72], [2560, 72]];
   for (const [w, n] of wants) if (knotLineCount(w) !== n) fail(`knotLineCount(${w}) is ${knotLineCount(w)}, not ${n}`);
+
+  // The strings: past i to future n - 1 - i.
+  {
+    const h = pick(futures, 7, 44);
+    const s = knotStrings(h.drawnPast, h.drawnFuture);
+    if (s.length !== 44 || s.some(([p, f], i) => p !== h.drawnPast[i] || f !== h.drawnFuture[43 - i])) fail("the knot's strings do not join past i to future n - 1 - i");
+  }
+  // The build's timing.
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (const n of KNOT_LINE_COUNTS) {
+    for (const phone of [false, true]) {
+      if (phone && n !== 30) continue;
+      const label = `the knot's build (${n} strings${phone ? ", phone" : ""})`;
+      const [first, last, inkEnd, gold0, gold1] = phone ? [0.4, 2.1, 2.9, 3.0, 4.0] : [0.5, 2.9, 3.9, 4.0, 5.2];
+      const b = knotSchedule(n, phone);
+      const dists = b.order.map((i) => knotDist(i, n));
+      if (new Set(b.order).size !== n) fail(`${label}: the order is not every string once`);
+      if (dists[0] > Math.min(...dists) + 1e-12 || !near(dists[n - 1], 1) || !near(dists[n - 2], 1)) fail(`${label}: not the median first and the extremes last`);
+      if (dists.some((d, k) => k > 0 && d < dists[k - 1] - 1e-12)) fail(`${label}: the order does not move outward`);
+      for (let k = 1; k + 1 < n; k += 2) if ((b.order[k] - (n - 1) / 2) * (b.order[k + 1] - (n - 1) / 2) >= 0) fail(`${label}: the order does not alternate at ${k}`);
+      const starts = b.order.map((i) => b.start[i]);
+      if (!near(starts[0], first) || !near(starts[n - 1], last)) fail(`${label}: starts run ${starts[0]} to ${starts[n - 1]}`);
+      if (starts.some((t, k) => k > 0 && !near(t - starts[k - 1], (last - first) / (n - 1)))) fail(`${label}: starts are not evenly spaced`);
+      if (!near(b.inkEnd, inkEnd) || !near(b.gold0, gold0) || !near(b.gold1, gold1) || b.end !== b.gold1) fail(`${label}: ink ends ${b.inkEnd}, gold ${b.gold0} to ${b.gold1}`);
+      if (!near(b.lightAt, b.end + KNOT_LIGHT_DELAY) || !near(KNOT_LIGHT_DELAY, 0.7)) fail(`${label}: the light starts at ${b.lightAt}`);
+    }
+  }
 
   // Two seeds over the same futures: different lines on both sides.
   {
