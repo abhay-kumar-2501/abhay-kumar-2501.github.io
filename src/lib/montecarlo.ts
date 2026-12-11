@@ -22,11 +22,12 @@ export const RUN_YEARS = 20;
 export const RUN_MONTHS = 240;
 /** Points per run, month 0 to month 240. */
 export const RUN_POINTS = RUN_MONTHS + 1;
-/** How many finished runs the fan draws (the latest ones). */
+/** How many runs the fan draws: the first 600 of each simulation (the rest are counted, not drawn). */
 export const FAN_RUNS = 600;
-/** How many runs are done before the page shows anything: the last FAN_RUNS are drawn, all of them are counted. */
-export const POOL_START = 10_000;
-const SEED = 18710101;
+/** How many runs one simulation makes. */
+export const RUNS = 10_000;
+/** The pinned seed: the first simulation a visitor sees, and every figure the copy states. */
+export const DEFAULT_SEED = 18710101;
 
 /** The number of complete January-to-January years in the index (a block needs month 12k + 12). */
 export function blockCount(index: readonly number[]): number {
@@ -34,7 +35,7 @@ export function blockCount(index: readonly number[]): number {
 }
 
 /** Runs in order from one seeded stream. `next(out)` fills and returns the next run (241 values). */
-export function createRunSource(index: readonly number[], seed: number = SEED) {
+export function createRunSource(index: readonly number[], seed: number = DEFAULT_SEED) {
   const g = xoroshiro128plus(seed);
   const last = blockCount(index) - 1;
   let count = 0;
@@ -61,37 +62,24 @@ export function createRunSource(index: readonly number[], seed: number = SEED) {
       }
       return out;
     },
-    /** Draws the next run like `next` (the same random numbers) but returns only where it ends. */
-    nextEnding(): number {
+    /**
+     * Draws the next run like `next` (the same random numbers, the same arithmetic) but writes only its value at the
+     * end of each year, years 1 to 20, to out[offset] to out[offset + 19]. Each equals `next`'s value at month 12y.
+     */
+    nextYears(out: Float32Array, offset: number): void {
       count += 1;
       let base = 1;
       for (let j = 0; j < RUN_YEARS; j++) {
         const i0 = 12 * uniformInt(g, 0, last);
         base = (base * index[i0 + 12]) / index[i0];
+        out[offset + j] = base;
       }
-      return Math.fround(base);
     },
   };
 }
 
-/**
- * The first `total` runs of the seed: where each ends (all of them) and the full paths of the last `kept`, plus the
- * source, ready to make run `total`.
- */
-export function prefillPool(index: readonly number[], total: number, kept: number, seed: number = SEED) {
-  const source = createRunSource(index, seed);
-  const endings = new Float64Array(total);
-  const runs = new Float32Array(kept * RUN_POINTS);
-  for (let r = 0; r < total - kept; r++) endings[r] = source.nextEnding();
-  for (let r = 0; r < kept; r++) {
-    const run = source.next(runs.subarray(r * RUN_POINTS, (r + 1) * RUN_POINTS));
-    endings[total - kept + r] = run[RUN_MONTHS];
-  }
-  return { endings, runs, source };
-}
-
 /** The first `n` runs of the seed, packed run after run (n * 241 values). */
-export function prefill(index: readonly number[], n: number, seed: number = SEED): Float32Array {
+export function prefill(index: readonly number[], n: number, seed: number = DEFAULT_SEED): Float32Array {
   const source = createRunSource(index, seed);
   const all = new Float32Array(n * RUN_POINTS);
   for (let r = 0; r < n; r++) source.next(all.subarray(r * RUN_POINTS, (r + 1) * RUN_POINTS));

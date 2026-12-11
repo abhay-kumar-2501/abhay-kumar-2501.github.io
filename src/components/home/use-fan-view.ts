@@ -2,34 +2,42 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
+import { FAN_RUNS, RUN_POINTS } from "@/lib/montecarlo";
 
-import { FAN_RUNS, RUN_POINTS, quantileOfSorted } from "@/lib/montecarlo";
-
-import { fanStore, type FanStore } from "./fan-store";
+import { fanStore, type FanSnapshot, type FanStore } from "./fan-store";
 import { FanView, type HighlightStyle } from "./fan-view";
+
+/** The run starts when this much of the plot's height has been on screen (or all of it, if shorter) ... */
+const ARM_PX = 120;
+/** ... for this long. */
+const ARM_MS = 300;
+const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
 
 /**
  * Mounts a FanView on `canvas`, sized to `stage` (its width, height and `--strip`, the landing strip's width in px),
- * attached to the page's one FanStore and told when it is on screen.
- * - The first picture: if the fan has not moved yet it equals the server's still frame, so it is built in slices and,
- *   when complete, `data-ready` goes on the stage in the same frame the canvas is first drawn (CSS swaps the still
- *   for the canvas). If the fan has moved on (back on Home after visiting another page) it is built before the first
- *   paint, so the stale still is never seen.
+ * attached to the page's one FanStore and told when it is on screen and when it is armed (120px of the plot on
+ * screen for 300ms: the store starts the run on the first armed view).
+ * - The first picture is built before the first paint, for the store's present state (empty before the run, the
+ *   run as it stands, or the finished fan), and `data-ready` goes on the stage in the same task.
  * - Resizes go straight to the view from a ResizeObserver (after layout, before paint), so the canvas never blanks.
  */
 export function useFanView(
   stage: RefObject<HTMLElement | null>,
   canvas: RefObject<HTMLCanvasElement | null>,
-  highlight: HighlightStyle,
+  options: { highlight: HighlightStyle; rug?: boolean },
 ) {
   const view = useRef<FanView | null>(null);
-  const style = useRef(highlight);
+  const opts = useRef(options);
   useLayoutEffect(() => {
     const el = stage.current;
     const cv = canvas.current;
     if (!el || !cv) return;
     const store = fanStore();
-    const v = new FanView(store, cv, { highlight: style.current, onReady: () => el.setAttribute("data-ready", "") });
+    const v = new FanView(store, cv, {
+      highlight: opts.current.highlight,
+      rug: opts.current.rug ?? false,
+      onReady: () => el.setAttribute("data-ready", ""),
+    });
     view.current = v;
     const measure = () => {
       const box = el.getBoundingClientRect();
@@ -37,13 +45,31 @@ export function useFanView(
       v.resize(box.width, box.height, strip);
     };
     measure();
-    if (store.simT > 0) v.buildNow();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    const io = new IntersectionObserver((entries) => v.setInView(entries.some((e) => e.isIntersecting)));
+    let timer = 0;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const e = entries[entries.length - 1];
+        v.setInView(e.isIntersecting);
+        const enough = e.isIntersecting && e.intersectionRect.height >= Math.min(ARM_PX, e.boundingClientRect.height - 1);
+        if (!enough) {
+          window.clearTimeout(timer);
+          timer = 0;
+          if (v.armed) v.setArmed(false);
+        } else if (!v.armed && !timer) {
+          timer = window.setTimeout(() => {
+            timer = 0;
+            v.setArmed(true);
+          }, ARM_MS);
+        }
+      },
+      { threshold: THRESHOLDS },
+    );
     io.observe(el);
     const detach = store.attach(v);
     return () => {
+      window.clearTimeout(timer);
       ro.disconnect();
       io.disconnect();
       detach();
@@ -53,23 +79,23 @@ export function useFanView(
   return view;
 }
 
-type StoreState = { version: number; paused: boolean; reduced: boolean };
-const SERVER_STATE: StoreState = { version: 0, paused: false, reduced: false };
-let lastState: StoreState = SERVER_STATE;
+/** The pinned simulation's resting state, rendered on the server and during hydration. */
+const SERVER_SNAPSHOT: FanSnapshot = {
+  phase: "rest",
+  landed: 10_000,
+  figures: null,
+  saying: { kind: "rest", median: 0 },
+  reduced: false,
+  sim: 0,
+  announce: "",
+};
 
-function snapshot(): StoreState {
-  const s = fanStore();
-  if (s.version !== lastState.version || s.paused !== lastState.paused || s.reduced !== lastState.reduced)
-    lastState = { version: s.version, paused: s.paused, reduced: s.reduced };
-  return lastState;
-}
-
-/** The store's React-facing state: bumps on every landing, pause and reduced-motion change. */
-export function useFanState(): StoreState {
+/** The store's React-facing snapshot (at most 10 updates a second). The server and hydration see SERVER_SNAPSHOT. */
+export function useFanState(): FanSnapshot {
   return useSyncExternalStore(
     (fn) => fanStore().subscribe(fn),
-    snapshot,
-    () => SERVER_STATE,
+    () => fanStore().getSnapshot(),
+    () => SERVER_SNAPSHOT,
   );
 }
 
@@ -81,31 +107,30 @@ export function useHydrated() {
   return on;
 }
 
-/* ------------------------------------------------------------------ reading the stored runs */
+/* ------------------------------------------------------------------ reading the drawn runs */
 
 const column = new Float64Array(FAN_RUNS);
 
-/** The stored runs' values at a whole year, sorted (computed on demand for the read year only). */
+/** The landed drawn runs' values at a whole year, sorted (computed on demand for the read year only). */
 export function sortedAt(store: FanStore, year: number): Float64Array {
+  const n = store.landedDrawn;
   const m = 12 * year;
-  for (let s = 0; s < FAN_RUNS; s++) column[s] = store.runs[s * RUN_POINTS + m];
-  return column.sort();
+  for (let i = 0; i < n; i++) column[i] = store.runs[i * RUN_POINTS + m];
+  return column.subarray(0, n).sort();
 }
 
-export const quantileAt = (store: FanStore, year: number, p: number) => quantileOfSorted(sortedAt(store, year), p);
-
-/** The stored run nearest a value at a year (smallest difference in log value), or -1 left of year 2. */
+/** The landed drawn run nearest a value at a year (smallest difference in log value), or -1 left of year 2. */
 export function nearestSlot(store: FanStore, year: number, value: number): number {
   if (year < 2) return -1;
   const m = 12 * year;
   const target = Math.log(value);
   let best = -1;
   let bestD = Infinity;
-  for (let s = 0; s < FAN_RUNS; s++) {
-    const d = Math.abs(Math.log(store.runs[s * RUN_POINTS + m]) - target);
+  for (let i = 0; i < store.landedDrawn; i++) {
+    const d = Math.abs(Math.log(store.runs[i * RUN_POINTS + m]) - target);
     if (d < bestD) {
       bestD = d;
-      best = s;
+      best = i;
     }
   }
   return best;
