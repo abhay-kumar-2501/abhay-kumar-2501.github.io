@@ -83,7 +83,7 @@ function Sentence({ saying, median }: { saying: Saying; median: number }) {
  * "Skip to the end" while the run draws (Phosphor FastForward), "Run again" at rest (ArrowClockwise): a ghost button,
  * the one control of the run and its stop (WCAG 2.2.2). Hidden without JavaScript (it would do nothing).
  */
-export function FanRunButton({ className }: { className?: string }) {
+export function FanRunButton({ className, where }: { className?: string; where?: string }) {
   const { phase } = useFanState();
   const hydrated = useHydrated();
   const skip = phase === "idle" || phase === "running";
@@ -97,6 +97,8 @@ export function FanRunButton({ className }: { className?: string }) {
     >
       {skip ? <FastForward weight="bold" aria-hidden /> : <ArrowClockwise weight="bold" aria-hidden />}
       {skip ? "Skip to the end" : "Run again"}
+      {/* The hero and the explorer each have one; a hidden suffix tells them apart for screen readers. */}
+      {where && <span className="sr-only">{`, ${where}`}</span>}
     </Button>
   );
 }

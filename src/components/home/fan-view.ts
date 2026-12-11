@@ -4,7 +4,7 @@ import { interpolateLab } from "@visx/vendor/d3-interpolate";
 import { line, symbol, symbolCircle } from "@visx/vendor/d3-shape";
 
 import { resolveCssColor } from "@/components/charts/use-chart-colors";
-import { FAN_RUNS, RUN_MONTHS, RUN_POINTS, RUN_YEARS } from "@/lib/montecarlo";
+import { FAN_RUNS, RUNS, RUN_MONTHS, RUN_POINTS, RUN_YEARS } from "@/lib/montecarlo";
 
 import {
   BUCKETS,
@@ -428,11 +428,12 @@ export class FanView implements FanViewLike {
     return true;
   }
 
-  /** Paint the density field (every 100ms while runs are being counted, and on a rebuild). */
-  private paintField(now: number, force = false) {
+  /** Paint the density field (every 100ms while runs are being counted, at once for the last count, and on a
+   *  rebuild). Returns true if it painted. */
+  private paintField(now: number, force = false): boolean {
     const s = this.store;
-    if (depth(s.landed) <= 0) return;
-    if (!force && (s.landed === this.fieldLanded || now - this.fieldAt < FIELD_MS)) return;
+    if (depth(s.landed) <= 0) return false;
+    if (!force && (s.landed === this.fieldLanded || (now - this.fieldAt < FIELD_MS && s.landed < RUNS))) return false;
     this.fieldAt = now;
     this.fieldLanded = s.landed;
     const small = this.fieldSmall;
@@ -466,6 +467,7 @@ export class FanView implements FanViewLike {
     ctx.drawImage(small, 0, 0, FIELD_COLUMNS, DENSITY_BINS, this.yearPx, 0, this.yearPx * 2 * FIELD_COLUMNS, this.h);
     ctx.restore();
     this.fadeIn(ctx, FIELD_FADE_TO, 0);
+    return true;
   }
 
   /* ---------------------------------------------------------------- readings */
@@ -508,8 +510,10 @@ export class FanView implements FanViewLike {
     const building = job !== null || this.fadeStart !== null;
 
     if (finished) {
-      // Act 5: the finished ramp replaces whatever the buffer holds (a step rebuild in progress is dropped).
-      if (this.picture.mode !== "ramp" && job?.picture.mode !== "ramp") {
+      // Act 5: the finished ramp replaces whatever the buffer holds (a step rebuild or cross-fade in progress is
+      // dropped). Once the ramp is built (job done, cross-fading in) it is not started again.
+      const rampComing = job?.picture.mode === "ramp" || (this.fadeStart !== null && this.backPicture?.mode === "ramp");
+      if (this.picture.mode !== "ramp" && !rampComing) {
         this.fadeStart = null;
         this.startJob({ mode: "ramp" }, this.back);
       }
@@ -543,10 +547,14 @@ export class FanView implements FanViewLike {
       this.picture = this.backPicture!;
       this.backPicture = null;
       this.fadeStart = null;
+      // The swap itself must reach the screen (at rest nothing else would draw it).
+      this.drawPending = true;
     }
-    this.paintField(now);
-    const moving = s.phase === "running" || s.phase === "finishing" || this.leavingAlpha() > 0;
-    if (this.inView && (moving || this.drawPending || this.job || this.fadeStart !== null)) this.draw(now);
+    if (this.paintField(now)) this.drawPending = true;
+    // Draw whenever the clock moved since the last frame drawn (so the frame where the run reaches its end, the
+    // finished frame, is always drawn), and while anything fades.
+    const moved = s.t !== this.drawnT || s.sim !== this.drawnSim;
+    if (this.inView && (moved || this.leavingAlpha() > 0 || this.drawPending || this.job || this.fadeStart !== null)) this.draw(now);
     this.drawPending = false;
     return this.job !== null || this.fadeStart !== null;
   }
@@ -577,9 +585,20 @@ export class FanView implements FanViewLike {
 
   /* ---------------------------------------------------------------- the visible frame */
 
+  private drawnT = -1;
+  private drawnSim = -1;
+
+  /**
+   * The one drawing path for every state, the finished frame included: Skip, the natural end, reduced motion and a
+   * rebuild after a theme switch or resize all come here with the same store state and the same buffers (the ramp
+   * built by `slice`), so they land on the identical final frame: the density field at full depth, the 600 drawn
+   * runs in the finished ink ramp, the median, no rug.
+   */
   private draw(now: number) {
     const { ctx, w, h, colours, store: s } = this;
     if (!w) return;
+    this.drawnT = s.t;
+    this.drawnSim = s.sim;
     const t = s.t;
     const p = s.profile;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

@@ -107,6 +107,8 @@ export class FanStore {
   private pendingSay = -1;
   /** This simulation was started or skipped by the visitor (its finish is announced). */
   private asked = false;
+  /** This simulation was skipped to the end (its sentence goes straight to the result). */
+  private skipped = false;
   private announce = "";
   private snap: FanSnapshot;
   private dirty = false;
@@ -245,10 +247,13 @@ export class FanStore {
       this.emit(true);
     }
     if (this.clockRunning) {
+      // Time-based: real elapsed time, capped at 100ms per frame only for long stalls (a 30 or 60fps device runs
+      // at the schedule's pace; a stalled or throttled tab slows down instead of jumping).
       const dt = this.last === null ? 0 : Math.min(now - this.last, 100);
       this.last = now;
+      const before = this.phase;
       this.t = Math.min(this.profile.total, this.t + dt / 1000);
-      this.advance();
+      this.advance(before);
     } else {
       this.last = null;
     }
@@ -277,6 +282,7 @@ export class FanStore {
     this.saidAt = -Infinity;
     this.pendingSay = -1;
     this.announce = "";
+    this.skipped = false;
   }
 
   /** Take run i from the stream (runs are taken in index order). */
@@ -314,9 +320,8 @@ export class FanStore {
   }
 
   /** Take and count every run due by `t`, and update what the sentence says. */
-  private advance() {
+  private advance(before: Phase) {
     const p = this.profile;
-    const before = this.phase;
     const launchTo = Math.max(launchedAt(p, this.t), landedAt(p, this.t));
     while (this.launched < launchTo) this.take(this.launched++);
     const landTo = landedAt(p, this.t);
@@ -345,7 +350,8 @@ export class FanStore {
       return;
     }
     if (phase === "finishing") {
-      this.saying = { kind: "sorting" };
+      // After Skip the sentence goes straight to the result (the figures are final already).
+      this.saying = this.skipped && this.figures ? { kind: "rest", median: this.figures.p50 } : { kind: "sorting" };
       return;
     }
     if (this.landed > FAN_RUNS) {
@@ -409,6 +415,7 @@ export class FanStore {
   skip() {
     if (this.phase === "rest" || this.phase === "finishing") return;
     this.asked = true;
+    this.skipped = true;
     this.started = true;
     this.drain();
     this.t = Math.max(this.t, this.profile.finishStart);

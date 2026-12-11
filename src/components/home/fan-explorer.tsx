@@ -229,7 +229,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
               Stop following
             </Button>
           )}
-          <FanRunButton />
+          <FanRunButton where="explorer" />
         </div>
       </div>
 
