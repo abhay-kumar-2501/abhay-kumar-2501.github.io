@@ -13,7 +13,7 @@
 //  5. 20,000 runs: the bootstrap's own 5th, 25th, 50th, 75th and 95th percentiles at 10 and 20 years and the share
 //     ending under $1 within 0.5% of the pinned values, and its median within MEDIAN_TOLERANCE of history's.
 //  6. The pinned seed's 10th, 50th and 90th percentile of 10,000 runs ($1.48, $3.97, $10.33: the explorer's first
-//     finish and the knot's first futures); 155 years, 1,629 stretches, history's median $3.77, lowest $0.96,
+//     finish; the knot's band pins use it too); 155 years, 1,629 stretches, history's median $3.77, lowest $0.96,
 //     highest $12.84.
 //  7. Checkpoint figures: the 10th, 50th and 90th percentiles of the pinned seed's first 25, 50, 100, 250, 600,
 //     1,000, 2,500 and 5,000 runs (the figures a first-time visitor watches), pinned to six significant figures.
@@ -29,10 +29,12 @@
 // 11. The knot (src/lib/knot.ts, drawn by src/components/home/knot-view.ts from the same stream as the explorer):
 //     1,629 past stretches, each ending at 0 and matching historicalStretches; the first futures are the pinned
 //     seed's 10,000 runs (their endings equal the pool's); the bands' 10th, 25th, 75th and 90th percentiles at the
-//     far ends, pinned; the drawn lines run in order from the 3rd to the 97th percentile; the highlight's past is the
-//     stretch that starts lowest (the largest rise, history's highest, $12.84, from Apr 1980) and its future is the
-//     drawn line (44 on desktop, 30 on phones) nearest the 90th percentile ending ($10.33), within one percentile
-//     point of it, for the pinned seed and 20 other seeds. The canvas's aria-label states no simulated figure.
+//     far ends, pinned. The hero draws fresh on every load (knot-view.ts seeds from crypto.getRandomValues, never
+//     DEFAULT_SEED), so nothing it draws is pinned; instead, for 20 seeds and 44 and 30 lines: each drawn line (both
+//     sides) lies within 0.3 of a slice of its slice's centre in the 3rd to 97th percentile range, in order; the highlight's past is among the
+//     top 10 percent of stretches by climb and its future is a drawn line ending between the 85th and 95th
+//     percentile; the same seed gives the same picks, two seeds give different ones, and across the seeds the
+//     highlight's past varies. The canvas's aria-label states no simulated figure.
 import { readFile } from "node:fs/promises";
 
 import {
@@ -51,16 +53,18 @@ import {
 import {
   KNOT_BAND_QUANTILES,
   KNOT_HI,
-  KNOT_HIGHLIGHT_Q,
   KNOT_LO,
   KNOT_YEARS,
   bands as knotBands,
   futureKey,
   futurePaths,
+  KNOT_FUTURE_RANGE,
+  KNOT_TOP_PAST,
   highlight,
+  knotRandom,
   pastKey,
   pastStretches,
-  pickEven,
+  pickStratified,
 } from "../src/lib/knot.ts";
 import { CHECKPOINTS, MIN_PEN, landedAt, maxInFlight, profile } from "../src/components/home/fan-schedule.ts";
 
@@ -321,39 +325,63 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
   pinBands("futures' 20-year", knotBands(futures), KNOT_YEARS, 1, [1.47726, 2.35202, 6.59842, 10.3318]);
   pinBands("past stretches' starting", knotBands(past), 0, -1, [7.46735, 5.24615, 2.50165, 1.69802]);
 
-  const ends = Float64Array.from(futures, futureKey).sort();
   const rankIn = (sorted, v) => sorted.filter((e) => e <= v).length / sorted.length;
-  for (const n of [44, 30]) {
-    const drawn = pickEven(futures, futureKey, n);
-    if (Math.abs(rankIn(ends, futureKey(drawn[0])) - KNOT_LO) > 0.001 || Math.abs(rankIn(ends, futureKey(drawn[n - 1])) - KNOT_HI) > 0.001)
-      fail(`${n} drawn futures do not run from the ${KNOT_LO * 100}th to the ${KNOT_HI * 100}th percentile`);
-    for (let i = 1; i < n; i++) if (futureKey(drawn[i]) < futureKey(drawn[i - 1])) fail(`${n} drawn futures: line ${i} is out of order`);
-
-    const h = highlight(past, drawn, futures);
-    const lowest = past.reduce((a, p) => (p[0] < a[0] ? p : a));
-    if (h.past !== lowest) fail(`${n}: the highlight's past is not the stretch that starts lowest`);
-    if (past.indexOf(h.past) !== 1311) fail(`${n}: the highlight's past starts at month ${past.indexOf(h.past)}, not 1311 (Apr 1980)`);
-    if (Math.exp(-h.past[0]).toFixed(2) !== "12.84") fail(`${n}: the highlight's past rose by ${Math.exp(-h.past[0])}, not history's highest $12.84`);
-    if (!drawn.includes(h.future)) fail(`${n}: the highlight's future is not a drawn line`);
-    const nearest = drawn.reduce((a, f) => (Math.abs(futureKey(f) - h.target) < Math.abs(futureKey(a) - h.target) ? f : a));
-    if (h.future !== nearest) fail(`${n}: the highlight's future is not the drawn line nearest the target`);
-    if (Math.exp(h.target).toFixed(2) !== "10.33") fail(`${n}: the highlight's target is $${Math.exp(h.target).toFixed(2)}, not the 90th percentile $10.33`);
-    const want = { 44: 10.52, 30: 10.548 }[n];
-    if (sig(Math.exp(futureKey(h.future))) !== want) fail(`${n}: the highlight's future ends at ${sig(Math.exp(futureKey(h.future)))}, expected ${want}`);
-    if (Math.abs(rankIn(ends, futureKey(h.future)) - KNOT_HIGHLIGHT_Q) > 0.01) fail(`${n}: the highlight's future is at the ${rankIn(ends, futureKey(h.future))} quantile`);
-  }
-
-  // Draw again: with other seeds the highlight's future stays within one percentile point of the 90th.
+  const pastStarts = Float64Array.from(past, pastKey).sort();
+  const pick = (f, seed, n) => {
+    const rand = knotRandom(seed + n);
+    const drawnPast = pickStratified(past, pastKey, n, rand);
+    const drawnFuture = pickStratified(f, futureKey, n, rand);
+    return { drawnPast, drawnFuture, ...highlight(past, drawnFuture, f, rand) };
+  };
+  // Each drawn line sits within 0.3 of a slice of its slice's centre in the KNOT_LO to KNOT_HI range (a rank
+  // tolerance of one path either side), so neighbours never stack.
+  const checkSlices = (label, drawn, key, sorted) => {
+    const n = drawn.length;
+    const tol = 1.5 / sorted.length;
+    drawn.forEach((p, i) => {
+      const r = rankIn(sorted, key(p));
+      const slice = (KNOT_HI - KNOT_LO) / n;
+      const lo = KNOT_LO + slice * (i + 0.2);
+      const hi = KNOT_LO + slice * (i + 0.8);
+      if (r < lo - tol || r > hi + tol) fail(`${label}: line ${i} is at the ${r.toFixed(4)} quantile, outside its slice ${lo.toFixed(4)} to ${hi.toFixed(4)}`);
+      if (i > 0 && key(p) < key(drawn[i - 1])) fail(`${label}: line ${i} is out of order`);
+    });
+  };
+  const golds = new Set();
+  let previous = null;
   for (let k = 0; k < 20; k++) {
-    const seed = 1000 + k * 7919;
-    const f = futurePaths(yearlyOf(seed), RUNS);
-    const sorted = Float64Array.from(f, futureKey).sort();
+    const seed = k === 0 ? DEFAULT_SEED : 1000 + k * 7919;
+    const f = k === 0 ? futures : futurePaths(yearlyOf(seed), RUNS);
+    const ends = Float64Array.from(f, futureKey).sort();
     for (const n of [44, 30]) {
-      const h = highlight(past, pickEven(f, futureKey, n), f);
-      const rank = rankIn(sorted, futureKey(h.future));
-      if (Math.abs(rank - KNOT_HIGHLIGHT_Q) > 0.01) fail(`seed ${seed}, ${n} lines: the highlight's future is at the ${rank} quantile`);
+      const label = `seed ${seed}, ${n} lines`;
+      const h = pick(f, seed, n);
+      checkSlices(`${label}, past`, h.drawnPast, pastKey, pastStarts);
+      checkSlices(`${label}, futures`, h.drawnFuture, futureKey, ends);
+      if (rankIn(pastStarts, pastKey(h.past)) > KNOT_TOP_PAST + 1 / past.length) fail(`${label}: the highlight's past is not among the top ${KNOT_TOP_PAST * 100} percent by climb`);
+      if (!h.drawnFuture.includes(h.future)) fail(`${label}: the highlight's future is not a drawn line`);
+      const rank = rankIn(ends, futureKey(h.future));
+      if (rank < KNOT_FUTURE_RANGE[0] - 0.001 || rank > KNOT_FUTURE_RANGE[1] + 0.001) fail(`${label}: the highlight's future is at the ${rank} quantile`);
+      const again = pick(f, seed, n);
+      if (again.past !== h.past || again.future !== h.future || again.drawnPast.some((p, i) => p !== h.drawnPast[i])) fail(`${label}: the same seed gave different picks`);
+      if (n === 44) {
+        golds.add(past.indexOf(h.past));
+        if (previous && previous.drawnPast.every((p, i) => p === h.drawnPast[i])) fail(`${label}: the past lines are the same as the previous seed's`);
+        previous = h;
+      }
     }
   }
+  // Two seeds over the same futures: different lines on both sides.
+  {
+    const a = pick(futures, 1, 44);
+    const b = pick(futures, 2, 44);
+    if (a.drawnPast.every((p, i) => p === b.drawnPast[i]) || a.drawnFuture.every((p, i) => p === b.drawnFuture[i])) fail("two seeds drew the same lines");
+  }
+  if (golds.size < 10) fail(`over 20 seeds the highlight's past took only ${golds.size} different stretches`);
+
+  // The hero seeds itself fresh: crypto.getRandomValues, never the pinned seed.
+  const view = await readFile(new URL("../src/components/home/knot-view.ts", import.meta.url), "utf8");
+  if (!view.includes("crypto.getRandomValues") || /DEFAULT_SEED/.test(view)) fail("the hero's knot does not take a fresh seed on every load");
 
   // The canvas's label: counts only, no simulated figure.
   const src = await readFile(new URL("../src/components/home/hero-knot.tsx", import.meta.url), "utf8");

@@ -15,6 +15,7 @@ import { KnotView } from "./knot-view";
  * MutationObserver on `data-theme`, so the redraw lands before the next paint). Everything is removed on unmount.
  */
 export function KnotCanvas({ label, children }: { label: string; children: ReactNode }) {
+  const bleed = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -22,14 +23,23 @@ export function KnotCanvas({ label, children }: { label: string; children: React
 
   useEffect(() => {
     const el = box.current;
-    if (!el || !main.current || !overlay.current) return;
+    const wide = bleed.current;
+    if (!el || !wide || !main.current || !overlay.current) return;
     const v = new KnotView(main.current, overlay.current, prefersReducedMotion());
     view.current = v;
+    const root = document.documentElement;
+    // The page's width without a classic scrollbar (clientWidth), so the bleed never causes a sideways scroll.
+    const fit = () => wide.style.setProperty("--page-w", `${root.clientWidth}px`);
     const measure = () => {
       const r = el.getBoundingClientRect();
-      v.resize(r.width, r.height);
+      v.resize(r.width, r.height, parseFloat(getComputedStyle(root).getPropertyValue("--gutter")) || 20);
     };
+    fit();
     measure();
+    // A window resize, or a scrollbar appearing or going (the root's box changes without a window resize).
+    const rootRo = new ResizeObserver(fit);
+    rootRo.observe(root);
+    window.addEventListener("resize", fit);
     // devicePixelRatio changes fire no resize: watch the current resolution and re-arm on each change.
     let dprQuery: MediaQueryList | null = null;
     const watchDpr = () => {
@@ -59,6 +69,8 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
       ro.disconnect();
+      rootRo.disconnect();
+      window.removeEventListener("resize", fit);
       io.disconnect();
       mo.disconnect();
       dprQuery?.removeEventListener("change", onDpr);
@@ -72,20 +84,26 @@ export function KnotCanvas({ label, children }: { label: string; children: React
   return (
     <>
       <figure>
-        <div ref={box} className="relative h-[250px] sm:h-[360px]">
-          <canvas
-            ref={main}
-            role="img"
-            aria-label={label}
-            className="absolute inset-0 size-full [mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
-          />
-          <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
+        {/* The bleed: as wide as the page (--page-w, set from clientWidth; the container's width until then) up to
+            1680px, centred on the container so Today stays on its axis. The line ends sit one gutter in from its
+            sides, under the labels, and the canvases fade into the ground towards its edges. */}
+        <div
+          ref={bleed}
+          className="ml-[calc(50%-var(--knot-w)/2)] w-(--knot-w) [--knot-w:min(var(--page-w,100%),1680px)]"
+        >
+          <div
+            ref={box}
+            className="relative h-[280px] [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_86%,transparent)] sm:h-[420px]"
+          >
+            <canvas ref={main} role="img" aria-label={label} className="absolute inset-0 size-full" />
+            <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
+          </div>
+          <p aria-hidden className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-4 px-gutter type-caption text-muted-foreground">
+            <span>20 years ago</span>
+            <span>Today</span>
+            <span className="text-right">20 years from now</span>
+          </p>
         </div>
-        <p aria-hidden className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-4 px-1 type-caption text-muted-foreground">
-          <span>20 years ago</span>
-          <span>Today</span>
-          <span className="text-right">20 years from now</span>
-        </p>
         {children}
       </figure>
       <button
