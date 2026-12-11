@@ -12,17 +12,18 @@ import { HeroKnot } from "./hero-knot";
  * stretch converging from the left on Today, the page's centre axis, and simulated next 20 years opening to the
  * right, edge to edge across the window.
  * - From 1024px the knot is the whole first screen (the stage, `--stage-h`: the viewport under the 64px header,
- *   640px to 1400px) and the intro sits over it in the top-left, in the container. The intro's own box
+ *   560px to 1400px) and the intro sits over it in the top-left, in the container. The intro's own box
  *   (`data-knot-clear`) is kept clear of the drawing by a soft-edged mask on the canvases, and Today sits below it.
  *   The intro is above the canvases (z-10), so its text and links stay selectable and clickable. With JavaScript
  *   off the knot is hidden and the stage keeps no height.
- * - Below 1024px the knot follows the intro, 48px down.
+ * - Below 1024px the knot follows the intro, rising 40px under the action row: the links are kept clear by the same
+ *   mask, so the knot's empty upper left sits beside them instead of leaving a gap.
  * - With a photo (PORTRAIT.src, null by default) it sits beside the name below 1024px (96px on a phone, 112px from
  *   768px).
  */
 export function Hero() {
   return (
-    <div data-knot-stage className="relative [--stage-h:clamp(640px,calc(100dvh-4rem),1400px)]">
+    <div data-knot-stage className="relative [--stage-h:clamp(560px,calc(100dvh-4rem),1400px)]">
       <header className="relative z-10 pt-page-top lg:[html.js_&]:min-h-(--stage-h)">
         <div data-knot-clear className="lg:w-fit">
           <div className="flex items-end gap-4">
@@ -54,7 +55,7 @@ export function Hero() {
         </div>
       </header>
 
-      <HeroKnot className="mt-12 lg:mt-0" />
+      <HeroKnot className="-mt-10 lg:mt-0" />
     </div>
   );
 }

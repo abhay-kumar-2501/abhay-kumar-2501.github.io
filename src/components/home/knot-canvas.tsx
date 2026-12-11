@@ -40,15 +40,31 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     const fit = () => wide.style.setProperty("--page-w", `${root.clientWidth}px`);
     const measure = () => {
       const r = el.getBoundingClientRect();
-      const frame: Frame = { top: 10, bottom: 10, clear: null };
+      const frame: Frame = { top: 10, bottom: 10, clear: [] };
+      const box = (b: DOMRect) => ({ x0: b.left - r.left, y0: b.top - r.top, x1: b.right - r.left, y1: b.bottom - r.top });
+      const meets = (b: DOMRect) => b.width > 0 && b.top < r.bottom && b.bottom > r.top;
       // The labels inside the box (from 1024px): their strip stays free, with 16px to spare.
       const m = marks.getBoundingClientRect();
       if (m.top < r.bottom && m.bottom > r.top) frame.bottom = Math.max(10, r.bottom - m.top + 16);
-      // The intro over the drawing (from 1024px): kept clear, and room under the box's faded top edge.
       const t = intro?.getBoundingClientRect();
-      if (t && t.width && t.top < r.bottom && t.bottom > r.top) {
-        frame.top = 24;
-        frame.clear = { x0: t.left - r.left, y0: t.top - r.top, x1: t.right - r.left, y1: t.bottom - r.top };
+      if (intro && t && meets(t)) {
+        if (t.top >= r.top) {
+          // From 1024px the intro sits on the drawing: its whole box is kept clear, with room under the faded top.
+          frame.top = 24;
+          frame.clear = [box(t)];
+        } else {
+          // Below 1024px the box rises under the action row: each link, and the text of any line of the intro that
+          // reaches into the box (its words, not its full-width block), is kept clear.
+          for (const e of intro.querySelectorAll("h1, p, a")) {
+            let b = e.getBoundingClientRect();
+            if (e.tagName !== "A") {
+              const range = document.createRange();
+              range.selectNodeContents(e);
+              b = range.getBoundingClientRect();
+            }
+            if (meets(b)) frame.clear.push(box(b));
+          }
+        }
       }
       v.resize(r.width, r.height, frame);
     };

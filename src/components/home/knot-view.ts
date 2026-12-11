@@ -81,10 +81,11 @@ type Picks = { drawnPast: KnotPath[]; drawnFuture: KnotPath[]; hiPast: KnotPath;
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
 /**
  * Where the drawing may go in the box: `top` and `bottom`, the room kept free at its top and bottom (the bottom
- * labels when they sit inside the box); `clear`, the text's box when the text sits over the drawing (from 1024px),
- * kept clear of every line, band and the highlight by a soft-edged mask, with Today placed below it.
+ * labels when they sit inside the box); `clear`, the boxes of the text that sits over the drawing (from 1024px the
+ * intro's box; below that the action row's links, which the box rises under), kept clear of every line, band and
+ * the highlight by a soft-edged mask, with Today placed at least CLEAR_GAP below the lowest of them.
  */
-export type Frame = { top: number; bottom: number; clear: Rect | null };
+export type Frame = { top: number; bottom: number; clear: Rect[] };
 
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -190,7 +191,7 @@ export class KnotView {
 
   private w = 0;
   private h = 0;
-  private frameBox: Frame = { top: 10, bottom: 10, clear: null };
+  private frameBox: Frame = { top: 10, bottom: 10, clear: [] };
   /** The light's pass for this layout's highlight, in seconds. */
   private pass = GLOW_PASS;
   private dpr = 1;
@@ -222,9 +223,7 @@ export class KnotView {
   resize(w: number, h: number, frame: Frame) {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const f = this.frameBox;
-    const a = frame.clear;
-    const b = f.clear;
-    const sameClear = a === b || (!!a && !!b && a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1);
+    const sameClear = JSON.stringify(frame.clear) === JSON.stringify(f.clear);
     const same = w === this.w && h === this.h && dpr === this.dpr && frame.top === f.top && frame.bottom === f.bottom;
     if (same && sameClear && this.lines.length) return;
     this.frameBox = frame;
@@ -388,7 +387,11 @@ export class KnotView {
       }
     const room = Math.max(1, h - top - bottom);
     let today = top + (room * up) / (up + down);
-    if (clear) today = Math.min(h - bottom - room * 0.2, Math.max(today, clear.y1 + CLEAR_GAP));
+    // The gap under the text wins over keeping a fifth of the room below Today; k then shrinks the drawing to fit.
+    if (clear.length) {
+      const below = Math.max(...clear.map((z) => z.y1)) + CLEAR_GAP;
+      today = Math.max(Math.min(today, h - bottom - room * 0.2), below);
+    }
     const k = Math.min((today - top) / up, (h - bottom - today) / down);
     const y = scaleLinear<number>({ domain: [0, 1], range: [today, today - k] });
     const xPast = scaleLinear<number>({ domain: [0, KNOT_YEARS], range: [0, cx] });
@@ -439,12 +442,14 @@ export class KnotView {
   }
 
   /**
-   * Cut the clear zone out of what `g` holds: the text's box grown by CLEAR_PAD, solid, then a soft edge CLEAR_FEATHER
+   * Cut the clear zones out of what `g` holds: each text box grown by CLEAR_PAD, solid, then a soft edge CLEAR_FEATHER
    * wide (a ramp on each side, a radial one at each corner), so no line, band or highlight crosses the text.
    */
   private cutClear(g: CanvasRenderingContext2D) {
-    const z = this.frameBox.clear;
-    if (!z) return;
+    for (const z of this.frameBox.clear) this.cutOne(g, z);
+  }
+
+  private cutOne(g: CanvasRenderingContext2D, z: Rect) {
     const f = CLEAR_FEATHER;
     const x0 = z.x0 - CLEAR_PAD;
     const y0 = z.y0 - CLEAR_PAD;
