@@ -31,7 +31,7 @@ export default function Page() {
           <p>
             I always wanted to study in the U.S. I picked Penn State for its business program and its school spirit. It also helped that blue is my favorite color.
           </p>
-          <p>Now I study finance at Smeal and economics in the College of the Liberal Arts.</p>
+          <p>Now I study finance at the Smeal College of Business and economics in the College of the Liberal Arts.</p>
         </Prose>
       </Section>
 
