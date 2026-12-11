@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { ArrowClockwise } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { prefersReducedMotion, subscribeReducedMotion } from "@/components/charts/motion-gate";
+import { Button } from "@/components/ui/button";
 
 import { KnotView, type Frame, type Rect } from "./knot-view";
 
 /**
  * The knot's client part (hero-knot.tsx places it): a figure with the two canvases (knot-view.ts draws them), the
- * three labels and the server-rendered fine print (`children`, the figcaption, last), then "Draw again" after the
- * figure. From 1024px the box is the hero's whole first screen (the stage, `--stage-h`, set by hero.tsx) behind the
+ * three labels and the figcaption: the server-rendered fine print (`caption`), then one row with "Draw again" (a ghost
+ * button, ArrowClockwise, floated so the native "Read more" disclosure, `more`, sits beside it and opens below it). A
+ * press scrolls the stage into view when less than half of it is on screen and says "New lines drawn." in a polite
+ * live region. From 1024px the box is the hero's whole first screen (the stage, `--stage-h`, set by hero.tsx) behind the
  * intro, with the labels along its bottom; below that it sits under the intro, the labels under it. Either way it
  * spans the window edge to edge. The view is told the box's size and its frame (`Frame`: the room the labels take at
  * the bottom when they sit inside the box, and the intro, `[data-knot-clear]` in the same `[data-knot-stage]`: its
@@ -20,13 +24,27 @@ import { KnotView, type Frame, type Rect } from "./knot-view";
  * first time it is half in view), whether the tab is visible, the reduced-motion preference and theme flips (a
  * MutationObserver on `data-theme`, so the redraw lands before the next paint). Everything is removed on unmount.
  */
-export function KnotCanvas({ label, children }: { label: string; children: ReactNode }) {
+export function KnotCanvas({ label, caption, more }: { label: string; caption: ReactNode; more: ReactNode }) {
   const bleed = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLParagraphElement>(null);
   const main = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const view = useRef<KnotView | null>(null);
+  const [said, setSaid] = useState("");
+
+  const drawAgain = () => {
+    view.current?.again();
+    const stage = bleed.current;
+    if (stage) {
+      const r = stage.getBoundingClientRect();
+      const seen = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+      if (seen < r.height / 2) stage.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest" });
+    }
+    // Cleared first, so a second press is announced again (a timer, not a frame: it must run in a background tab too).
+    setSaid("");
+    window.setTimeout(() => setSaid("New lines drawn."), 100);
+  };
 
   useEffect(() => {
     const el = box.current;
@@ -169,16 +187,20 @@ export function KnotCanvas({ label, children }: { label: string; children: React
             <span className="text-right">20 years from now</span>
           </p>
         </div>
-        {children}
+        <figcaption className="mt-6 max-w-measure type-small text-muted-foreground">
+          {caption}
+          <div className="mt-1 flow-root">
+            <Button variant="ghost" data-print="hide" onClick={drawAgain} className="float-left mr-6 -ml-1 h-11">
+              <ArrowClockwise weight="bold" aria-hidden />
+              Draw again
+            </Button>
+            {more}
+          </div>
+        </figcaption>
       </figure>
-      <button
-        type="button"
-        data-print="hide"
-        onClick={() => view.current?.again()}
-        className="link mt-2 inline-flex min-h-11 cursor-pointer items-center type-small font-semibold"
-      >
-        Draw again
-      </button>
+      <p aria-live="polite" className="sr-only">
+        {said}
+      </p>
     </>
   );
 }

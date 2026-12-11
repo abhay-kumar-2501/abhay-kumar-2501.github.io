@@ -12,22 +12,27 @@ const LABEL = `A drawing of fine lines tied at one point in the middle, today. O
  * intro; below that under it), the knot (Today) on the page's centre axis: every 20-year stretch of history
  * converging on today from the left, simulated next 20 years opening to the right (src/lib/knot.ts, knot-view.ts).
  * No axes, no figures. Three labels along its bottom (from 1024px) or under it, then the fine
- * print (one paragraph and a native "Read more" disclosure: what each side shows, the bands, not a forecast, and a
- * link to the simulation's own section on Work), then "Draw again". Hidden without JavaScript (the
+ * print (one paragraph, then a row with "Draw again" and a native "Read more" disclosure, "Read less" when open: what
+ * each side shows, the bands, not a forecast, and a link to the simulation's own section on Work). Hidden without JavaScript (the
  * drawing is a canvas).
  */
 export function HeroKnot({ className }: { className?: string }) {
   return (
     <div className={cn("[html:not(.js)_&]:hidden", className)}>
-      <KnotCanvas label={LABEL}>
-        <figcaption className="mt-6 max-w-measure type-small text-muted-foreground">
+      <KnotCanvas
+        label={LABEL}
+        caption={
           <p>
             Every line on the left is a 20-year path U.S. stocks have already taken, and all of them meet at today.
             What comes next is open: on the right are some of the ways it could go, and some rise far.
           </p>
-          <details className="mt-1">
+        }
+        more={
+          <details className="group">
+            {/* "Read more" closed, "Read less" open: the [open] state in CSS, no script. */}
             <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
-              Read more
+              <span className="group-open:hidden">Read more</span>
+              <span className="hidden group-open:inline">Read less</span>
             </summary>
             <div className="space-y-3 pb-2">
               <p>
@@ -42,8 +47,8 @@ export function HeroKnot({ className }: { className?: string }) {
               </p>
             </div>
           </details>
-        </figcaption>
-      </KnotCanvas>
+        }
+      />
     </div>
   );
 }

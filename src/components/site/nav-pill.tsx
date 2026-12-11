@@ -255,7 +255,9 @@ export function NavMenu({ className }: { className?: string }) {
         onClick={(e) => e.preventDefault()}
         className={cn(
           pillBox,
-          "border border-strong bg-raised text-foreground transition-colors duration-120 ease-out hover:bg-accent",
+          // A 44px hit area (4px above and below the 36px pill; 5px from the padding box, inside the 1px border)
+          // without changing its look.
+          "relative border border-strong bg-raised text-foreground transition-colors duration-120 ease-out before:absolute before:inset-x-0 before:-inset-y-[5px] hover:bg-accent",
           className
         )}
       >
@@ -356,8 +358,8 @@ export function NavMenu({ className }: { className?: string }) {
             </>
           )}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 pb-1">
-            <CopyEmailButton showAddressOnFailure />
-            <ThemeButton labelled />
+            <CopyEmailButton showAddressOnFailure className="h-11" />
+            <ThemeButton labelled className="h-11" />
           </div>
         </div>
       </PopoverContent>

@@ -105,7 +105,7 @@ export const PAGES = {
 
 /** Case studies, in pager order. */
 export const CASES = [
-  { href: "/work/sentiment", title: "News Sentiment and the S&P 500" },
+  { href: "/work/sentiment", title: "News Sentiment and the S&P\u00a0500" },
   { href: "/work/agents", title: "AI Agents in a Pricing Experiment" },
 ] as const;
 

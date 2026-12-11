@@ -45,6 +45,7 @@ export default function Page() {
         }
       >
         <DefinitionList
+          className="max-w-measure"
           items={[
             {
               label: CURRENTLY.term,

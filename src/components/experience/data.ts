@@ -63,7 +63,7 @@ export const ENTRIES: readonly Entry[] = [
     to: "2026-05",
     dates: dates("2026-01", "2026-05"),
     org: "Class project, Data Science for Finance",
-    role: "News Sentiment Analysis of S&P 500 Returns",
+    role: "News Sentiment Analysis of S&P\u00a0500 Returns",
     link: { href: "/work/sentiment", label: "Read the case study" },
   },
   {
