@@ -14,7 +14,7 @@ import { FanPlot } from "./fan-plot";
 import { dollars, nearestSlot, sortedAt, useFanState, useFanView, useHydrated } from "./use-fan-view";
 
 /**
- * The full tool for the curious visitor (Home's "How the fan works" section): the page's view of the simulation
+ * The full tool for the curious visitor (Work's "How the fan works" section): the page's view of the simulation
  * (fan-store.ts: it runs once this plot is on screen), with history's reference lines and, in the `--strip` at the
  * 20-year edge, the density bar (fan-density-bar.tsx: where every run ended, read by hover, tap or keys; a sibling
  * of the plot, so its pointer and keys never reach the plot's slider).

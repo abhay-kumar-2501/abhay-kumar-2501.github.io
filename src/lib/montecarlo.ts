@@ -1,5 +1,5 @@
 /**
- * The Home fan's model: $1 in U.S. stocks for 20 years, built from real years of history (a block bootstrap).
+ * The fan's model: $1 in U.S. stocks for 20 years, built from real years of history (a block bootstrap).
  *
  * Data: Robert Shiller's monthly real total return index of the S&P Composite (price plus reinvested dividends,
  * after inflation), Jan 1871 onward, first month = 1 (`src/data/sp-real-return.json`).

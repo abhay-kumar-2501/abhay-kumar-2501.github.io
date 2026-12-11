@@ -16,7 +16,7 @@ import { NoScriptAnswer } from "./guess-answer";
 import { GUESS, GUESS_EVENT, GUESS_STORAGE_KEY, guessPrompt, pct, pctWords, guessFeedback, type HoldoutEnd } from "./guess-content";
 
 /**
- * the strategy guess, the home page's one interaction, in its own section under the hero. One question on the actual
+ * the strategy guess, a section on Work (id `guess`), after the tools. One question on the actual
  * holdout: the visitor draws where the strategy went, then sees what actually happened.
  * - Layout from 1024px: chart and caption in columns 1 to 8; instruction or result, slider and buttons in 9 to 12,
  *   top-aligned to the plot. Below that, one column: chart, controls, caption.
@@ -26,7 +26,7 @@ import { GUESS, GUESS_EVENT, GUESS_STORAGE_KEY, guessPrompt, pct, pctWords, gues
  * - After "Skip to the answer" the slider and the "Your line" legend item are hidden: there is no line to show.
  * - Progress lives in sessionStorage ("ak-strategy-guess"), so a reload or a trip to a case resumes. It is saved at commit
  *   points at once and while drawing once the input rests; GUESS_EVENT fires when the call is made, skipped or
- *   started over, so the case-study row below (AnswerGate) prints its holdout figures only once the call is made or skipped.
+ *   started over, so the case-study row above (AnswerGate) prints its holdout figures only once the call is made or skipped.
  * - The result: what the visitor drew against where our strategy and buy and hold finished, one plain sentence on
  *   their call (guessFeedback), the month their line left ours, then the case study as the next step. On the chart the
  *   three lines end in labelled figures (Your line, Strategy, Buy and hold).
@@ -34,7 +34,7 @@ import { GUESS, GUESS_EVENT, GUESS_STORAGE_KEY, guessPrompt, pct, pctWords, gues
  *   in over 1200ms, the gap shades in 300ms, the end label fades in 200ms. With reduced motion it is instant.
  * The server renders the resting state (prompt, chart, caption), so the section reads without JS. The holdout rows
  * and end figures come in as props from the server wrapper (./strategy-guess.tsx), so the study's JSON is not in
- * the Home bundle.
+ * the Work bundle.
  */
 
 type State = {
@@ -236,7 +236,7 @@ export function StrategyGuessClient({ rows, end }: { rows: readonly HoldoutRow[]
   ];
 
   return (
-    <section ref={rootRef} aria-labelledby={titleId} className="mt-section">
+    <section ref={rootRef} id="guess" aria-labelledby={titleId} className="mt-section">
       <h2 id={titleId} className="max-w-h2 type-h2">
         Guess our strategy&apos;s result
       </h2>

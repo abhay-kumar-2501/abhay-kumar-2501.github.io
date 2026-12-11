@@ -1,4 +1,4 @@
-import { ExternalLink, TextLink } from "@/components/content/links";
+import { TextLink } from "@/components/content/links";
 import { RUNS } from "@/lib/montecarlo";
 import { cn } from "@/lib/utils";
 
@@ -8,10 +8,11 @@ import { KnotCanvas } from "./knot-canvas";
 const LABEL = `A drawing of fine lines tied at one point in the middle, today. On the left, ${HISTORY.count.toLocaleString("en-US")} past 20-year stretches of U.S. stocks after inflation, since 1871, lined up to end today. On the right, ${RUNS.toLocaleString("en-US")} simulated next 20 years, built from the same history. One gold line joins one of the pasts that climbed the most to one of the futures near the top of the range.`;
 
 /**
- * The Home hero's object, "the knot", under the intro and the fact table, as wide as the page up to 1680px, the knot (Today) on
+ * The Home hero's object, "the knot", under the intro, as wide as the page up to 1680px, the knot (Today) on
  * the page's centre axis: every 20-year stretch of history converging on today from the left, simulated next 20
  * years opening to the right (src/lib/knot.ts, knot-view.ts). No axes, no figures. Under it three labels, the fine
- * print (one paragraph and a native "Read more" disclosure), then "Draw again". Hidden without JavaScript (the
+ * print (one paragraph and a native "Read more" disclosure: the bands, how the lines are picked, not a forecast, and a
+ * link to the simulation's own section on Work), then "Draw again". Hidden without JavaScript (the
  * drawing is a canvas).
  */
 export function HeroKnot({ className }: { className?: string }) {
@@ -30,22 +31,14 @@ export function HeroKnot({ className }: { className?: string }) {
             </summary>
             <div className="space-y-3 pb-2">
               <p>
-                The left side uses Robert Shiller&apos;s data for U.S. stocks, with dividends reinvested and inflation
-                taken out. Each 20-year stretch is scaled to end at the same point, so you see how differently 20 years
-                can unfold, not when they happened.
-              </p>
-              <p>
-                Each future on the right is built from blocks of past years picked at random, so it keeps the
-                market&apos;s booms and crashes. The darker band holds the middle half of the outcomes and the lighter
-                band the middle 80 percent; the shading on the left works the same way for the past stretches. The lines are picked at random, one from each slice of the range from near the lowest
-                outcome to near the highest, so each visit draws a different set.
+                The darker band holds the middle half of the outcomes and the lighter band the middle 80 percent; the
+                shading on the left works the same way for the past stretches. The lines are picked at random, one from
+                each slice of the range from near the lowest outcome to near the highest, so each visit draws a
+                different set.
               </p>
               <p>The gold line is one past and one simulated future. Neither side is a forecast.</p>
-              <p className="flex flex-wrap gap-x-6">
-                <TextLink href="#fan">How the simulation works</TextLink>
-                <ExternalLink href="https://shillerdata.com/" tone="nav">
-                  Source: Robert Shiller
-                </ExternalLink>
+              <p>
+                <TextLink href="/work#fan">How the simulation works</TextLink>
               </p>
             </div>
           </details>

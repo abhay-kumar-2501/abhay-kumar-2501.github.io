@@ -27,7 +27,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
-// 0. The Home fan's model check runs first (imported for its side effect; it exits non-zero on a miss).
+// 0. The fan's model check runs first (imported for its side effect; it exits non-zero on a miss).
 import "./check-montecarlo.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");

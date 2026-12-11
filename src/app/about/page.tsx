@@ -1,14 +1,13 @@
 import { type ReactNode } from "react";
 
 import { DefinitionList } from "@/components/content/definition-list";
-import { TextLink } from "@/components/content/links";
 import { PageHeader } from "@/components/content/page-header";
 import { Prose } from "@/components/content/prose";
 import { Section } from "@/components/content/section";
 import { ContactLinks } from "@/components/site/contact";
 import { NextPage } from "@/components/site/page-end";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { CASES, LOCATION, CURRENTLY, PAGES, formatMetaDate } from "@/lib/site";
+import { LOCATION, CURRENTLY, PAGES, formatMetaDate } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: pageTitle("About"),
@@ -30,22 +29,7 @@ export default function Page() {
       <Section title="Background" id="background">
         <Prose>
           <p>
-            My two majors are in two different colleges: finance at Smeal, economics in the College of the Liberal Arts. The
-            work I enjoy most ends in a number I can check: testing a trading strategy on past data, reading a company filing or building a staff schedule.
-          </p>
-          <p>
-            In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P&nbsp;500. Our strategy lost
-            to buy and hold on days the model had never seen, and working out why is most of{" "}
-            <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at
-            Smeal, replicating a published adverse-selection experiment with AI agents as the sellers. On my own I
-            build small tools and put them online. There are six so far, from a county-by-county business map to a poker odds tool, and
-            they&apos;re all on the <TextLink href={`${PAGES.work.href}#tools`}>Work page</TextLink>.
-          </p>
-          <p>
-            I also work as a senior student manager at a campus dining facility with about 250 staff, where I run shifts
-            and build the weekly schedules from demand forecasts and labor costs. It&apos;s the most hands-on work with
-            costs I&apos;ve done so far. Outside that I&apos;ve mentored first-year students through LEAP and prepared tax
-            returns as a Volunteer Income Tax Assistance (VITA) volunteer.
+            My two majors are in two different colleges: finance at Smeal, economics in the College of the Liberal Arts.
           </p>
         </Prose>
       </Section>

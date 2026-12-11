@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import { HashLinks } from "@/components/site/hash-links";
 import { PageTransition } from "@/components/site/page-transition";
+import { PAGE_MOTION_VARS } from "@/components/site/pill-motion";
 import { RouteFocus } from "@/components/site/route-focus";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -38,7 +39,8 @@ const personJsonLd = JSON.stringify(PERSON_JSON_LD).replace(/</g, "\\u003c");
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: public/theme.js sets data-theme and the "js" class on <html> before React hydrates.
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    // The page change's timings (pill-motion.ts) reach the view-transition CSS as custom properties.
+    <html lang="en" className={fontVariables} style={PAGE_MOTION_VARS} suppressHydrationWarning>
       <head>
         {/* Parser-blocking on purpose (no async/defer): sets data-theme before first paint and runs the
             anti-clickjacking guard. Same-origin file, so script-src 'self' covers it with no hash. */}
@@ -57,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <TooltipProvider>
             <SiteHeader />
-            {/* Page changes cross-fade <main> only (globals.css, "MOTION"); header and footer stay still. */}
+            {/* Page changes move <main> only (globals.css, "MOTION"); header and footer stay still. */}
             <PageTransition>
               <main id="main" tabIndex={-1} className="site-container flex-1">
                 {children}

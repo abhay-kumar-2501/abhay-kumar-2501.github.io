@@ -27,12 +27,12 @@ function withNegatives(text: string): ReactNode {
 }
 
 /**
- * The research, two case studies, as rows set like a citation, used on Home and Work: the title (a link), the
+ * The research, two case studies, as rows set like a citation, used on Work: the title (a link), the
  * byline (authors or role), the summary, the methods line, then Row's "Read the case study" link. From 1024px the
  * dates (ink) and the setting (muted) sit in the facts column, on the tool rows' columns; below that they follow the
  * byline as one line ("Class project, Data Science for Finance, Jan to May 2026").
- * `summary` (Home only) replaces a row's summary paragraph and gets the default one to reuse: Home holds back the
- * holdout figures until the visitor has made or skipped the strategy guess just above.
+ * `summary` replaces a row's summary paragraph and gets the default one to reuse: Work holds back the
+ * holdout figures until the visitor has made or skipped the strategy guess further down the page.
  */
 export function CaseList({ summary }: { summary?: (item: CaseItem, standard: ReactNode) => ReactNode } = {}) {
   return (

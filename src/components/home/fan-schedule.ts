@@ -1,5 +1,5 @@
 /**
- * The Home fan's schedule: when each of the 10,000 runs is launched (its pen leaves $1) and lands (it is counted),
+ * The fan (Work, "How the fan works")'s schedule: when each of the 10,000 runs is launched (its pen leaves $1) and lands (it is counted),
  * and every other time and easing of the run. Pure data and functions, no DOM, no React, no path aliases: Node
  * imports this file in scripts/check-montecarlo.mjs, which checks every profile.
  *

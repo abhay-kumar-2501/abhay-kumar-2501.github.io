@@ -390,7 +390,7 @@ export class FanStore {
 }
 
 let shared: FanStore | null = null;
-/** The page's simulation, created on first use (client only). It lives for the page load, so returning to Home
+/** The page's simulation, created on first use (client only). It lives for the page load, so returning to Work
  *  shows the same run, finished or continuing. */
 export function fanStore(): FanStore {
   if (!shared) shared = new FanStore();
