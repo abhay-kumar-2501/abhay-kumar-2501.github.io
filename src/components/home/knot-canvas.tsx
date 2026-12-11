@@ -7,9 +7,10 @@ import { prefersReducedMotion, subscribeReducedMotion } from "@/components/chart
 import { KnotView } from "./knot-view";
 
 /**
- * The knot's client part (hero-knot.tsx places it): the two canvases (knot-view.ts draws them), the three labels
- * under them, the server-rendered fine print (`children`) and "Draw again". The view is told the box's size (a
- * ResizeObserver), whether it is on screen and at least half in view (an IntersectionObserver: the build starts the
+ * The knot's client part (hero-knot.tsx places it): a figure with the two canvases (knot-view.ts draws them), the
+ * three labels under them and the server-rendered fine print (`children`, the figcaption, last), then "Draw again"
+ * after the figure. The view is told the box's size (a ResizeObserver, and a resolution media query so a change of
+ * devicePixelRatio, such as moving the window to another screen, re-sizes the bitmaps), whether it is on screen and at least half in view (an IntersectionObserver: the build starts the
  * first time it is half in view), whether the tab is visible, the reduced-motion preference and theme flips (a
  * MutationObserver on `data-theme`, so the redraw lands before the next paint). Everything is removed on unmount.
  */
@@ -29,6 +30,18 @@ export function KnotCanvas({ label, children }: { label: string; children: React
       v.resize(r.width, r.height);
     };
     measure();
+    // devicePixelRatio changes fire no resize: watch the current resolution and re-arm on each change.
+    let dprQuery: MediaQueryList | null = null;
+    const watchDpr = () => {
+      dprQuery?.removeEventListener("change", onDpr);
+      dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      dprQuery.addEventListener("change", onDpr);
+    };
+    const onDpr = () => {
+      measure();
+      watchDpr();
+    };
+    watchDpr();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     const io = new IntersectionObserver(
@@ -48,6 +61,7 @@ export function KnotCanvas({ label, children }: { label: string; children: React
       ro.disconnect();
       io.disconnect();
       mo.disconnect();
+      dprQuery?.removeEventListener("change", onDpr);
       offReduced();
       document.removeEventListener("visibilitychange", onVisibility);
       v.destroy();
@@ -57,21 +71,23 @@ export function KnotCanvas({ label, children }: { label: string; children: React
 
   return (
     <>
-      <div ref={box} className="relative h-[250px] sm:h-[360px]">
-        <canvas
-          ref={main}
-          role="img"
-          aria-label={label}
-          className="absolute inset-0 size-full [mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
-        />
-        <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
-      </div>
-      <p aria-hidden className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-4 px-1 type-caption text-muted-foreground">
-        <span>20 years ago</span>
-        <span>Today</span>
-        <span className="text-right">20 years from now</span>
-      </p>
-      {children}
+      <figure>
+        <div ref={box} className="relative h-[250px] sm:h-[360px]">
+          <canvas
+            ref={main}
+            role="img"
+            aria-label={label}
+            className="absolute inset-0 size-full [mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
+          />
+          <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
+        </div>
+        <p aria-hidden className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-4 px-1 type-caption text-muted-foreground">
+          <span>20 years ago</span>
+          <span>Today</span>
+          <span className="text-right">20 years from now</span>
+        </p>
+        {children}
+      </figure>
       <button
         type="button"
         data-print="hide"

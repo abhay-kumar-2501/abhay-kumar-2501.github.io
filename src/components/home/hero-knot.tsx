@@ -16,12 +16,13 @@ const LABEL = `A drawing of fine lines tied at one point in the middle, today. O
  */
 export function HeroKnot({ className }: { className?: string }) {
   return (
-    <figure className={cn("[html:not(.js)_&]:hidden", className)}>
+    <div className={cn("[html:not(.js)_&]:hidden", className)}>
       <KnotCanvas label={LABEL}>
         <figcaption className="mt-6 max-w-measure type-small text-muted-foreground">
           <p>
-            Left: 20-year stretches of U.S. stocks after inflation, every one since 1871, lined up so they all end today.
-            Right: possible next 20 years, each stitched together from those same years. The gold line joins the past
+            On the left are 20-year stretches of U.S. stocks after inflation, every one since 1871, lined up so they
+            all end today. On the right are possible next 20 years, each stitched together from those same years. The
+            gold line joins the past
             that climbed the most to a future near the top of the range.
           </p>
           <details className="mt-1">
@@ -37,7 +38,7 @@ export function HeroKnot({ className }: { className?: string }) {
               <p>
                 Each future on the right is built from blocks of past years picked at random, so it keeps the
                 market&apos;s booms and crashes. The darker band holds the middle half of the outcomes and the lighter
-                band the middle 80 percent. The lines are spread evenly from near the lowest outcome to near the
+                band the middle 80 percent; the shading on the left works the same way for the past stretches. The lines are spread evenly from near the lowest outcome to near the
                 highest.
               </p>
               <p>The gold line is one past and one simulated future. Neither side is a forecast.</p>
@@ -51,6 +52,6 @@ export function HeroKnot({ className }: { className?: string }) {
           </details>
         </figcaption>
       </KnotCanvas>
-    </figure>
+    </div>
   );
 }

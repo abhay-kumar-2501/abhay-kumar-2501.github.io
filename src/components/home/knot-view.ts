@@ -1,6 +1,5 @@
 import { scaleLinear } from "@visx/scale";
-import { rgb } from "@visx/vendor/d3-color";
-import { interpolateRgb } from "@visx/vendor/d3-interpolate";
+import { lab, rgb } from "@visx/vendor/d3-color";
 import { curveBasis, line } from "@visx/vendor/d3-shape";
 
 import { resolveCssColor } from "@/components/charts/use-chart-colors";
@@ -19,11 +18,19 @@ import { INDEX } from "./fan-geometry";
  *   once per layout so a line can be drawn part of the way.
  * - Overlay canvas (not masked): the highlight, 2px `--series-3` over a 5px `--background` edge, a dot at each end
  *   and the ink dot at Today; then the light that travels along it.
+ * - Data: the 10,000 futures and their bands are made the first time the box is on screen (not during hydration),
+ *   and again on "Draw again" (a task later, so the press paints first; presses while one is pending are ignored).
+ *   The drawn lines and the highlight are picked once per seed and line count; a resize only redoes scales and
+ *   curves.
  * - The clock `t` (seconds) runs only while the box is on screen, the tab is visible and motion is allowed (dt capped
- *   at 100ms; the first frame back takes dt = 0). The build starts the first time half the box is on screen.
+ *   at 100ms; the first frame back takes dt = 0). The build starts the first time half the box is on screen. While
+ *   nothing moves (between the reveal and a pass of the light, and during its rests) no frame is requested: a timer
+ *   wakes the clock for the next pass, and is cleared whenever the clock stops.
  *   0.2 to 7.4s the past lines draw inward, outer first; 0.6 to 4.4s the past bands; 5.4s the Today dot; 6.2 to
  *   13.4s the futures draw outward, inner first; 6.6 to 10.4s their bands. Then the highlight reveals along its
- *   length (1.4s), and from 2.2s after the build a soft light passes along it (3.5s), rests (4s) and repeats.
+ *   length (1.4s), and from 2.2s after the build a soft light passes along it (3.5s), rests (4s) and repeats. The
+ *   light is drawn source-over (a `lighter` blend washes out to white on the ivory ground): a faint 7px ochre haze
+ *   and a 2px core of the ochre token lifted in Lab lightness, so it reads as light on the line in both themes.
  * - Reduced motion: no clock. The finished frame and the static highlight, no light.
  */
 
@@ -43,6 +50,7 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 type Stroke = { pts: Float32Array; t0: number; t1: number; a: number };
 type Band = { up: Float32Array; lo: Float32Array; a: number; t0: number; t1: number };
 type Colors = { ink: string; bg: string; ochre: string; light: string };
+type Picks = { drawnPast: KnotPath[]; drawnFuture: KnotPath[]; hiPast: KnotPath; hiFuture: KnotPath };
 
 /** Flatten a d3 curve into points: a minimal path context that records lines and splits each Bezier into PER steps. */
 function flatten(points: [number, number][]): Float32Array {
@@ -113,7 +121,10 @@ function readColors(): Colors {
   const ink = resolveCssColor(cs.getPropertyValue("--foreground")) ?? "#191e28";
   const bg = resolveCssColor(cs.getPropertyValue("--background")) ?? "#f7f4ec";
   const ochre = resolveCssColor(cs.getPropertyValue("--series-3")) ?? "#a87a2a";
-  return { ink, bg, ochre, light: interpolateRgb(ochre, "#ffffff")(0.7) };
+  // The light: the ochre token lifted in Lab lightness (by 28, at most to 92, so it stays in gamut and warm).
+  const light = lab(ochre);
+  light.l = Math.min(92, light.l + 28);
+  return { ink, bg, ochre, light: light.formatRgb() };
 }
 const alpha = (c: string, a: number) => {
   const v = rgb(c);
@@ -129,9 +140,15 @@ export class KnotView {
   private hidden = document.visibilityState === "hidden";
   private reduced: boolean;
   private raf = 0;
+  /** Wakes the clock for the next pass of the light while nothing moves. */
+  private sleep = 0;
+  /** A pending rebuild of the futures (the first, or Draw again). */
+  private loading = 0;
   private last: number | null = null;
 
-  private future = futureData(DEFAULT_SEED);
+  private future: ReturnType<typeof futureData> | null = null;
+  /** The drawn lines and highlight for this seed, by line count. */
+  private picks = new Map<number, Picks>();
   private colors = readColors();
 
   private w = 0;
@@ -175,6 +192,8 @@ export class KnotView {
 
   setInView(inView: boolean, half: boolean) {
     this.inView = inView;
+    if (!inView) this.stop();
+    if (inView && !this.future && !this.loading) this.load(DEFAULT_SEED);
     if (half && !this.started && !this.reduced) this.started = true;
     this.kick();
   }
@@ -205,35 +224,59 @@ export class KnotView {
 
   /** "Draw again": a new seed for the futures (the highlight re-picked) and the build from the start. */
   again() {
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    this.future = futureData(seed);
-    this.t = 0;
-    this.last = null;
-    this.started = !this.reduced;
-    this.layout();
-    this.draw();
-    this.kick();
+    if (this.loading || !this.future) return;
+    this.load(crypto.getRandomValues(new Uint32Array(1))[0], true);
   }
 
   destroy() {
     this.stop();
+    window.clearTimeout(this.loading);
+    this.loading = 0;
+  }
+
+  /** Make the futures of `seed` a task from now, then lay out and draw (from the start of the build if `restart`). */
+  private load(seed: number, restart = false) {
+    this.loading = window.setTimeout(() => {
+      this.loading = 0;
+      this.future = futureData(seed);
+      this.picks.clear();
+      if (restart) {
+        this.stop();
+        this.t = 0;
+        this.started = !this.reduced;
+      }
+      this.layout();
+      this.draw();
+      this.kick();
+    }, 0);
   }
 
   /* ---------------------------------------------------------------- the clock */
 
   private get running() {
-    return this.started && this.inView && !this.hidden && !this.reduced;
+    return this.started && this.inView && !this.hidden && !this.reduced && this.lines.length > 0;
   }
 
   private kick() {
-    if (this.raf || !this.running) return;
+    if (this.raf || this.sleep || !this.running) return;
     this.raf = requestAnimationFrame(this.frame);
   }
 
   private stop() {
     if (this.raf) cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.sleep);
     this.raf = 0;
+    this.sleep = 0;
     this.last = null;
+  }
+
+  /** Seconds until something moves again, or 0 if something moves now. */
+  private get still() {
+    const t = this.t;
+    if (t < BUILD + REVEAL) return 0;
+    if (t < GLOW_AT) return GLOW_AT - t;
+    const ph = (t - GLOW_AT) % (GLOW_PASS + GLOW_REST);
+    return ph < GLOW_PASS ? 0 : GLOW_PASS + GLOW_REST - ph;
   }
 
   private frame = (now: number) => {
@@ -248,20 +291,38 @@ export class KnotView {
     this.t += dt / 1000;
     // After the build only the highlight's canvas changes.
     this.draw(before <= BUILD);
+    const wait = this.still;
+    if (wait > 0) {
+      // Nothing moves until the next pass: no frames until then. The timer moves the clock on by the time it waited.
+      this.last = null;
+      this.sleep = window.setTimeout(() => {
+        this.sleep = 0;
+        this.t += wait;
+        this.kick();
+      }, wait * 1000);
+      return;
+    }
     this.raf = requestAnimationFrame(this.frame);
   };
 
   /* ---------------------------------------------------------------- layout */
 
   private layout() {
-    const { w, h } = this;
-    if (!w || !h) return;
+    const { w, h, future } = this;
+    if (!w || !h || !future) return;
     // 44 lines a side in the tall (desktop) box, 30 in the phone's.
     const n = h >= 300 ? 44 : 30;
     const past = pastData();
-    const drawnPast = pickEven(past.all, pastKey, n);
-    const drawnFuture = pickEven(this.future.all, futureKey, n);
-    const hi = highlight(past.all, drawnFuture, this.future.all);
+    let picked = this.picks.get(n);
+    if (!picked) {
+      const drawnPast = pickEven(past.all, pastKey, n);
+      const drawnFuture = pickEven(future.all, futureKey, n);
+      const hi = highlight(past.all, drawnFuture, future.all);
+      picked = { drawnPast, drawnFuture, hiPast: hi.past, hiFuture: hi.future };
+      this.picks.set(n, picked);
+    }
+    const { drawnPast, drawnFuture } = picked;
+    const hi = { past: picked.hiPast, future: picked.hiFuture };
 
     const cx = w / 2;
     let most = 0;
@@ -284,7 +345,7 @@ export class KnotView {
       );
     };
     addBands(past.bands, "past", 0.6);
-    addBands(this.future.bands, "future", 6.6);
+    addBands(future.bands, "future", 6.6);
 
     // Order of drawing: the past from the outside in, the futures from the inside out.
     const dist = (i: number) => Math.abs((2 * i) / (n - 1) - 1);
@@ -413,7 +474,6 @@ export class KnotView {
     const head = ease(ph / GLOW_PASS) * (total + len) - len * 0.2;
     const K = 22;
     hg.save();
-    hg.globalCompositeOperation = "lighter";
     for (let k = 0; k < K; k++) {
       const a = head - len + (len * k) / K;
       const b = head - len + (len * (k + 1)) / K;
@@ -430,5 +490,4 @@ export class KnotView {
     }
     hg.restore();
   }
-
 }
