@@ -34,15 +34,17 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     const marks = labels.current;
     if (!el || !wide || !marks || !main.current || !overlay.current) return;
     const intro = wide.closest("[data-knot-stage]")?.querySelector<HTMLElement>("[data-knot-clear]") ?? null;
-    const v = new KnotView(main.current, overlay.current, prefersReducedMotion());
-    view.current = v;
     const root = document.documentElement;
     // The page's width without a classic scrollbar (clientWidth), so the bleed never causes a sideways scroll. The
     // bleed stays invisible until then: at the container's width its labels would sit in the wrong place and jump.
+    // It is shown a frame after its first widening, so the move happens while it is hidden and is no layout shift.
     const fit = () => {
       wide.style.setProperty("--page-w", `${root.clientWidth}px`);
-      wide.dataset.fit = "";
+      if (!("fit" in wide.dataset)) requestAnimationFrame(() => (wide.dataset.fit = ""));
     };
+    fit();
+    const v = new KnotView(main.current, overlay.current, prefersReducedMotion());
+    view.current = v;
     const measure = () => {
       const r = el.getBoundingClientRect();
       const frame: Frame = { top: 10, bottom: 10, clear: [] };

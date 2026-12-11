@@ -11,12 +11,13 @@ import { HeroKnot } from "./hero-knot";
  * stretch converging from the left on Today, the page's centre axis, and simulated next 20 years opening to the
  * right, edge to edge across the window.
  * - From 1024px the knot is the whole first screen (the stage, `--stage-h`: the viewport under the 64px header,
- *   560px to 1400px) and the intro sits over it in the top-left, in the container. The intro's own box
- *   (`data-knot-clear`) is kept clear of the drawing by a soft-edged mask on the canvases, and Today sits below it.
- *   The intro is above the canvases (z-10), so its text and links stay selectable and clickable. With JavaScript
- *   off the knot is hidden and the stage keeps no height.
- * - Below 1024px the knot follows the intro, rising 40px under the action row: the links are kept clear by the same
- *   mask, so the knot's empty upper left sits beside them instead of leaving a gap.
+ *   560px to 1400px) and the intro sits over it in the top-left, in the container. Behind the name and paragraph
+ *   the lines keep only a sixth of their ink (a soft mask); the résumé button and the links (`data-knot-solid`) are
+ *   cut out fully; Today sits 60 to 65 percent down, below every zone. The intro is above the canvases (z-10), so
+ *   its text and links stay selectable and clickable. With JavaScript off the knot is hidden and the stage keeps no
+ *   height.
+ * - Below 1024px the knot follows the intro, rising under the action row (40px on phones, 96px from 640px) with the
+ *   same masks, so the knot's empty upper left sits beside the links instead of leaving a gap.
  * - With a photo (PORTRAIT.src, null by default) it sits beside the name below 1024px (96px on a phone, 112px from
  *   768px).
  */
