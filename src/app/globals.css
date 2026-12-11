@@ -61,15 +61,9 @@
   --data-neutral: oklch(0.51 0.012 262);          /* secondary series, reference lines */
   --grid: oklch(0.235 0.02 262 / 0.09);            /* gridlines (decorative) */
   --annotation: oklch(0.445 0.016 262);             /* annotation text, leader lines, the holdout split */
-  /* The Home fan's stored runs: the opacity of --foreground for each age tier of 100 runs, oldest first. Numbers, not
-     colours; the still SVG and the canvas (fan-view.ts) both read them. */
-  --fan-alpha-1: 0.04;
-  --fan-alpha-2: 0.06;
-  --fan-alpha-3: 0.085;
-  --fan-alpha-4: 0.13;
-  /* The background candles behind Home's Contact section: opacity of finished candles and of the one forming. */
-  --candle-alpha: 0.42;
-  --candle-alpha-live: 0.62;
+  /* The Home fan's stored runs: the opacity of --foreground for one run in the middle buckets (the tails are fainter,
+     fan-geometry.ts). A number, not a colour; the still SVG and the canvas (fan-view.ts) both read it. */
+  --fan-alpha: 0.07;
 
   /* head rule of a ruled table (fact table, definition list): 2px ink, over hairline rows */
   --rule-head-width: 2px;
@@ -118,12 +112,7 @@
   --data-neutral: oklch(0.685 0.01 85);
   --grid: oklch(0.935 0.012 85 / 0.08);
   --annotation: oklch(0.79 0.012 85);
-  --fan-alpha-1: 0.048;
-  --fan-alpha-2: 0.072;
-  --fan-alpha-3: 0.1;
-  --fan-alpha-4: 0.155;
-  --candle-alpha: 0.46;
-  --candle-alpha-live: 0.66;
+  --fan-alpha: 0.068;
 
   --rule-head-color: oklch(0.935 0.012 85);       /* = --foreground */
 

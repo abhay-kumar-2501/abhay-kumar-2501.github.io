@@ -10,10 +10,8 @@
 //  4. The historical median of the 1,629 stretches, pinned (and printed).
 //  5. 20,000 runs: the bootstrap's own 5th, 25th, 50th, 75th and 95th percentiles at 10 and 20 years and the share
 //     ending under $1 within 0.5% of the pinned values, and its median within MEDIAN_TOLERANCE of history's.
-//  6. The figures the copy states: 155 years, 1,629 stretches, history's median $3.77, lowest $0.96, highest $12.84.
-//  7. The background candles' data (src/data/madrid-candles.json): each candle opens where the last closed, its
-//     high, low, open and close come from its own path, and its body is its score's goal difference less the one
-//     dropped from 10 matches back.
+//  6. The figures the copy states: the hero's 10th, 50th and 90th percentile of the 10,000 runs the page starts
+//     with ($1.48, $3.97, $10.33); 155 years, 1,629 stretches, history's median $3.77, lowest $0.96, highest $12.84.
 import { readFile } from "node:fs/promises";
 
 import {
@@ -143,29 +141,19 @@ near("share of 20,000 ending under $1", under1, 0.0408, 0.005);
 near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERANCE);
 
 // 6. Figures in the copy.
+// The hero's simulated figures (end labels, caption, description) all come from the 10,000 runs the page starts with.
+{
+  const all = prefill(index, POOL_START);
+  const col = Float64Array.from({ length: POOL_START }, (_, r) => all[r * RUN_POINTS + RUN_MONTHS]).sort();
+  const want = { 0.1: "1.48", 0.5: "3.97", 0.9: "10.33" };
+  for (const [p, v] of Object.entries(want)) {
+    const got = quantileOfSorted(col, Number(p)).toFixed(2);
+    if (got !== v) fail(`the hero's ${Number(p) * 100}th percentile of ${POOL_START} runs is $${got}, the pinned figure is $${v}`);
+  }
+}
 if (historyMedian.toFixed(2) !== "3.77") fail(`history's median is $${historyMedian.toFixed(2)}, the copy says $3.77`);
 if (history[0].toFixed(2) !== "0.96") fail(`history's lowest is $${history[0].toFixed(2)}, the copy says $0.96`);
 if (history.at(-1).toFixed(2) !== "12.84") fail(`history's highest is $${history.at(-1).toFixed(2)}, the copy says $12.84`);
-
-// 7. The background candles' data (src/data/madrid-candles.json): every candle consistent with its own scores.
-{
-  const { candles } = JSON.parse(await readFile(new URL("../src/data/madrid-candles.json", import.meta.url), "utf8"));
-  if (!Array.isArray(candles) || candles.length < 300) fail(`madrid-candles.json has ${candles?.length ?? 0} matches`);
-  const gds = [];
-  candles.forEach((c, i) => {
-    const where = `match ${i} (${c.label})`;
-    if (i > 0 && c.open !== candles[i - 1].close) fail(`${where}: opens at ${c.open}, not where the last closed`);
-    if (c.high < Math.max(c.open, c.close) || c.low > Math.min(c.open, c.close)) fail(`${where}: the wicks miss the body`);
-    if (c.path[0] !== c.open || c.path.at(-1) !== c.close || c.high !== Math.max(...c.path) || c.low !== Math.min(...c.path))
-      fail(`${where}: high, low, open and close do not come from its score lines`);
-    const [, homeTeam, a, , b] = /: (\D+) (\d+), (\D+) (\d+)\./.exec(c.label) ?? [];
-    const gd = c.close - c.open + c.dropped;
-    if (a === undefined || gd !== (homeTeam === "Real Madrid" ? a - b : b - a)) fail(`${where}: the goal difference does not match the score`);
-    gds.push(gd);
-    if (i >= 10 && c.dropped !== gds[i - 10]) fail(`${where}: drops ${c.dropped}, not the match 10 back`);
-    if (i >= 10 && c.open !== gds.slice(i - 10, i).reduce((x, v) => x + v, 0)) fail(`${where}: the form is not the last 10 matches`);
-  });
-}
 
 if (errors.length) {
   console.error(`check-montecarlo: ${errors.length} problem(s):`);
@@ -173,5 +161,5 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(
-  `check-montecarlo: seeded runs, blocks, spread and candles match; history's 20-year median ${historyMedian.toFixed(4)} (1,629 stretches), the bootstrap's ${median.toFixed(4)} (${((median / historyMedian - 1) * 100).toFixed(1)}% above, 20,000 runs).`,
+  `check-montecarlo: seeded runs, blocks and spread match; history's 20-year median ${historyMedian.toFixed(4)} (1,629 stretches), the bootstrap's ${median.toFixed(4)} (${((median / historyMedian - 1) * 100).toFixed(1)}% above, 20,000 runs).`,
 );

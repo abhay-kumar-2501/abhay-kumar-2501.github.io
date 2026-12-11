@@ -7,7 +7,8 @@ import { FAN_RUNS, POOL_START, RUN_POINTS, RUN_YEARS, prefillPool } from "@/lib/
  * Geometry the fan's still SVG (server HTML) and its canvas (fan-view.ts) share, so the canvas's first paint is the
  * still, pixel for pixel, and the hand-over cannot be seen.
  *
- * - y is a log scale over [$0.125, $32] ($1 about three eighths up, so the fan fills the height), drawn top to bottom as a fraction 0 to 1 of the plot's height. The SVG works
+ * - y is a log scale over [$0.0625, $32] ($1 four ninths up, room under it for the hero's history line, whose 2009 low
+ *   is about $0.11), drawn top to bottom as a fraction 0 to 1 of the plot's height. The SVG works
  *   in a 240 x 400 box (months across, 400 units down) stretched to the plot with non-scaling strokes; the canvas
  *   multiplies the same fractions by its height in pixels.
  * - Stored runs are drawn through their yearly points (21 per run: each segment is one real calendar year of the
@@ -17,7 +18,7 @@ import { FAN_RUNS, POOL_START, RUN_POINTS, RUN_YEARS, prefillPool } from "@/lib/
 
 export const INDEX: readonly number[] = data.index;
 
-export const Y_DOMAIN: [number, number] = [1 / 8, 32];
+export const Y_DOMAIN: [number, number] = [1 / 16, 32];
 /** The SVG box: months across, VH units down. */
 export const VW = 240;
 export const VH = 400;
@@ -49,12 +50,6 @@ export function firstFan(): First {
   return first;
 }
 
-/** The age tier (0 oldest to 3 newest) of a run that is `age` runs old (age 0 is the oldest). */
-export const tierOf = (age: number) => Math.min(3, Math.floor((age * 4) / FAN_RUNS));
-
-/** Alpha weight of a run by the rank (0 to 1) of its ending: 1 in the middle of the spread, 0.3 at the edges. */
-export const rankWeight = (q: number) => 0.3 + 0.7 * (1 - (2 * Math.abs(q - 0.5)) ** 2);
-
 /** Ranks (0 to 1) of `n` endings in `units` (stride `stride`, ending at `offset`); larger units = lower value. */
 export function endingRanks(units: ArrayLike<number>, n: number, stride: number, offset: number): Float32Array {
   const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => units[b * stride + offset] - units[a * stride + offset]);
@@ -64,11 +59,16 @@ export function endingRanks(units: ArrayLike<number>, n: number, stride: number,
 }
 
 /**
- * The lines' finish, shared by the still and the canvas.
- * - Width by age tier: older runs are finer (0.6px to 1px), so the newest read on top without being darker.
- * - Tone by how far a run's ending sits from the middle of the spread, in four bands: the middle in ink, the tails
- *   mixed toward --series-2 (a muted blue) by up to 45% in CIELAB, so the outline of the fan reads as a soft edge.
+ * The lines' finish, shared by the still and the canvas: one ink, one width (0.9px, round joins), no tints. Runs are
+ * grouped in BUCKETS equal bands by the rank of their ending and drawn bucket by bucket (one style change per
+ * bucket, one stroke per run, so overlaps pool like ink), each bucket at `--fan-alpha` times its weight: 1 in the
+ * middle of the spread, falling to 0.45 in the outermost buckets (a single-hue ramp, as a central bank's fan chart).
+ * Then every path fades in from $1: alpha FADE_FLOOR at the start rising to 1 at FADE_TO of the plot's width (a
+ * destination-in gradient on the canvas, a mask in the still), so the knot where all runs meet stays clean.
  */
-export const TIER_WIDTHS = [0.6, 0.75, 0.9, 1] as const;
-export const TONE_MIX = [0, 0.15, 0.3, 0.45] as const;
-export const toneBand = (q: number) => Math.min(3, Math.floor(Math.abs(q - 0.5) * 2 * 4));
+export const FAN_WIDTH = 0.9;
+export const BUCKETS = 6;
+export const bucketOf = (q: number) => Math.min(BUCKETS - 1, Math.floor(q * BUCKETS));
+export const bucketWeight = (b: number) => 1 - 0.55 * (Math.abs(b + 0.5 - BUCKETS / 2) / (BUCKETS / 2 - 0.5)) ** 1.5;
+export const FADE_FLOOR = 0.15;
+export const FADE_TO = 0.2;
