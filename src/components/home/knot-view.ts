@@ -24,7 +24,7 @@ import { INDEX } from "./fan-geometry";
  * The knot's drawing (hero-knot.tsx mounts it): two canvases over one box, the whole frame redrawn each tick (no
  * incremental strokes, so no beading where segments meet).
  *
- * - Main canvas (the box, full bleed, is masked at both screen edges by CSS): the bands (10th to 90th at 0.035, 25th to 75th at 0.045), the lines
+ * - Main canvas (the box, as wide as the page up to 1680px, is masked towards its sides by CSS): the bands (10th to 90th at 0.035, 25th to 75th at 0.045), the lines
  *   (0.75px ink warmed toward the ochre, alpha by rank: 0.26 to 0.10 left, 0.22 to 0.08 right) and the ink dot at Today. Curves are d3
  *   `curveBasis` (a uniform cubic B-spline that passes through both ends) through a point every 4 years, flattened
  *   once per layout so a line can be drawn part of the way.
@@ -52,8 +52,7 @@ const REVEAL = 1.4;
 const GLOW_AT = BUILD + 2.2;
 const GLOW_PASS = 3.5;
 const GLOW_REST = 4;
-/** Inset of the line ends from the box's edges, and the room kept above and below. */
-const INSET = 4;
+/** The room kept above and below. (The ends' inset from the box's sides is the page gutter, given by `resize`.) */
 const ROOM = 10;
 /** Line segments per B-spline piece when flattened. */
 const PER = 24;
@@ -168,6 +167,7 @@ export class KnotView {
   private colors = readColors();
 
   private w = 0;
+  private inset = 0;
   private h = 0;
   private dpr = 1;
   private g: CanvasRenderingContext2D;
@@ -191,10 +191,14 @@ export class KnotView {
 
   /* ---------------------------------------------------------------- inputs */
 
-  /** The box's size in CSS px. Rebuilds the layout and redraws now, at the same `t`. */
-  resize(w: number, h: number) {
+  /**
+   * The box's size in CSS px and the inset of the line ends from its sides (the page gutter, so the labels under the
+   * box sit at the true 20 years ago and 20 years from now). Rebuilds the layout and redraws now, at the same `t`.
+   */
+  resize(w: number, h: number, inset: number) {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    if (w === this.w && h === this.h && dpr === this.dpr && this.lines.length) return;
+    if (w === this.w && h === this.h && inset === this.inset && dpr === this.dpr && this.lines.length) return;
+    this.inset = inset;
     this.w = w;
     this.h = h;
     this.dpr = dpr;
@@ -345,8 +349,8 @@ export class KnotView {
     let most = 0;
     for (const p of [...drawnPast, ...drawnFuture, hi.past, hi.future]) for (const v of p) most = Math.max(most, Math.abs(v));
     const y = scaleLinear<number>({ domain: [-most, most], range: [h - ROOM, ROOM] });
-    const xPast = scaleLinear<number>({ domain: [0, KNOT_YEARS], range: [INSET, cx] });
-    const xFuture = scaleLinear<number>({ domain: [0, KNOT_YEARS], range: [cx, w - INSET] });
+    const xPast = scaleLinear<number>({ domain: [0, KNOT_YEARS], range: [this.inset, cx] });
+    const xFuture = scaleLinear<number>({ domain: [0, KNOT_YEARS], range: [cx, w - this.inset] });
     const curve = (p: KnotPath, side: "past" | "future", step = 4) => {
       const x = side === "past" ? xPast : xFuture;
       const pts: [number, number][] = [];

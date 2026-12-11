@@ -31,7 +31,7 @@
 //     seed's 10,000 runs (their endings equal the pool's); the bands' 10th, 25th, 75th and 90th percentiles at the
 //     far ends, pinned. The hero draws fresh on every load (knot-view.ts seeds from crypto.getRandomValues, never
 //     DEFAULT_SEED), so nothing it draws is pinned; instead, for 20 seeds and 44 and 30 lines: each drawn line (both
-//     sides) lies in its own slice of the 3rd to 97th percentile range, in order; the highlight's past is among the
+//     sides) lies within 0.3 of a slice of its slice's centre in the 3rd to 97th percentile range, in order; the highlight's past is among the
 //     top 10 percent of stretches by climb and its future is a drawn line ending between the 85th and 95th
 //     percentile; the same seed gives the same picks, two seeds give different ones, and across the seeds the
 //     highlight's past varies. The canvas's aria-label states no simulated figure.
@@ -333,14 +333,16 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
     const drawnFuture = pickStratified(f, futureKey, n, rand);
     return { drawnPast, drawnFuture, ...highlight(past, drawnFuture, f, rand) };
   };
-  // Each drawn line sits in its own slice of the KNOT_LO to KNOT_HI range (a rank tolerance of one path either side).
+  // Each drawn line sits within 0.3 of a slice of its slice's centre in the KNOT_LO to KNOT_HI range (a rank
+  // tolerance of one path either side), so neighbours never stack.
   const checkSlices = (label, drawn, key, sorted) => {
     const n = drawn.length;
     const tol = 1.5 / sorted.length;
     drawn.forEach((p, i) => {
       const r = rankIn(sorted, key(p));
-      const lo = KNOT_LO + ((KNOT_HI - KNOT_LO) * i) / n;
-      const hi = KNOT_LO + ((KNOT_HI - KNOT_LO) * (i + 1)) / n;
+      const slice = (KNOT_HI - KNOT_LO) / n;
+      const lo = KNOT_LO + slice * (i + 0.2);
+      const hi = KNOT_LO + slice * (i + 0.8);
       if (r < lo - tol || r > hi + tol) fail(`${label}: line ${i} is at the ${r.toFixed(4)} quantile, outside its slice ${lo.toFixed(4)} to ${hi.toFixed(4)}`);
       if (i > 0 && key(p) < key(drawn[i - 1])) fail(`${label}: line ${i} is out of order`);
     });

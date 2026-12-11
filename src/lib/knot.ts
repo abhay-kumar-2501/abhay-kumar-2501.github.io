@@ -8,7 +8,7 @@
  *   runs, `DEFAULT_SEED` first), as 21 log values from 0. Both sides share one log scale.
  * - What is drawn: `n` lines per side by stratified random sampling of the value at the far end (the start of a past
  *   stretch, the ending of a future): the 3rd to 97th percentile range is cut into `n` equal slices and one path is
- *   picked at random from each, so every visit draws different lines with the same shape. Under them the 10th, 25th,
+ *   picked from each, jittered at random around the slice's centre, so every visit draws different lines with the same shape. Under them the 10th, 25th,
  *   75th and 90th percentile at every year across all stretches or all runs (the bands).
  * - The highlight: one past picked at random from the tenth of stretches that climbed the most into today (those that
  *   start lowest), joined to one of the drawn futures whose ending lies between the 85th and 95th percentile of all
@@ -72,15 +72,22 @@ export function knotRandom(seed: number): () => number {
 /** A random index in [lo, hi) (at least lo). */
 const between = (rand: () => number, lo: number, hi: number) => Math.min(hi - 1, lo + Math.floor(rand() * Math.max(1, hi - lo)));
 
+/** How far a pick may move from its slice's centre, as a share of the slice (either way). */
+const JITTER = 0.3;
+
 /**
  * `n` paths by stratified sampling of `key`, lowest first: the KNOT_LO to KNOT_HI quantile range of the sorted paths
- * cut into `n` equal slices, one path picked at random from each.
+ * cut into `n` equal slices, and from each the path at a random point within JITTER of a slice either side of its
+ * centre, so neighbouring lines never stack and every seed draws a different set.
  */
 export function pickStratified(paths: readonly KnotPath[], key: (p: KnotPath) => number, n: number, rand: () => number): KnotPath[] {
   const sorted = paths.slice().sort((a, b) => key(a) - key(b));
-  const at = (q: number) => Math.round(q * (sorted.length - 1));
-  const edge = (i: number) => at(KNOT_LO + ((KNOT_HI - KNOT_LO) * i) / n);
-  return Array.from({ length: n }, (_, i) => sorted[between(rand, edge(i), i === n - 1 ? edge(n) + 1 : edge(i + 1))]);
+  const last = sorted.length - 1;
+  const slice = (KNOT_HI - KNOT_LO) / n;
+  return Array.from({ length: n }, (_, i) => {
+    const q = KNOT_LO + slice * (i + 0.5 + JITTER * (2 * rand() - 1));
+    return sorted[Math.min(last, Math.max(0, Math.round(q * last)))];
+  });
 }
 
 /** Linear interpolation between order statistics (R7, as montecarlo.ts's quantileOfSorted). */

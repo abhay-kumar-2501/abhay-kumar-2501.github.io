@@ -8,7 +8,7 @@ import { KnotCanvas } from "./knot-canvas";
 const LABEL = `A drawing of fine lines tied at one point in the middle, today. On the left, ${HISTORY.count.toLocaleString("en-US")} past 20-year stretches of U.S. stocks after inflation, since 1871, lined up to end today. On the right, ${RUNS.toLocaleString("en-US")} simulated next 20 years, built from the same history. One gold line joins one of the pasts that climbed the most to one of the futures near the top of the range.`;
 
 /**
- * The Home hero's object, "the knot", under the intro and the fact table, full bleed (edge to edge), the knot (Today) on
+ * The Home hero's object, "the knot", under the intro and the fact table, as wide as the page up to 1680px, the knot (Today) on
  * the page's centre axis: every 20-year stretch of history converging on today from the left, simulated next 20
  * years opening to the right (src/lib/knot.ts, knot-view.ts). No axes, no figures. Under it three labels, the fine
  * print (one paragraph and a native "Read more" disclosure), then "Draw again". Hidden without JavaScript (the
