@@ -46,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script src="/theme.js" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJsonLd }} />
       </head>
-      <body className="flex min-h-dvh flex-col">
+      <body className="@container flex min-h-dvh flex-col">
         <a
           href="#main"
           data-print="hide"

@@ -72,13 +72,14 @@ export function KnotCanvas({ label, children }: { label: string; children: React
   return (
     <>
       <figure>
-        <div ref={box} className="relative h-[250px] sm:h-[360px]">
-          <canvas
-            ref={main}
-            role="img"
-            aria-label={label}
-            className="absolute inset-0 size-full [mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
-          />
+        {/* Full bleed: the box spans the page edge to edge (100cqw of <body>, a size container, so the scrollbar is
+            never included and nothing scrolls sideways), centred on the container, so Today stays on its axis. Both
+            canvases fade into the ground at the screen edges. */}
+        <div
+          ref={box}
+          className="relative ml-[calc(50%-50cqw)] h-[280px] w-[100cqw] [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_86%,transparent)] sm:h-[420px]"
+        >
+          <canvas ref={main} role="img" aria-label={label} className="absolute inset-0 size-full" />
           <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
         </div>
         <p aria-hidden className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-4 px-1 type-caption text-muted-foreground">

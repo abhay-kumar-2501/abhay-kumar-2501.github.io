@@ -6,11 +6,15 @@
  *   21 natural-log values from ln(I[s] / I[s + 240]) to 0.
  * - Right, the future: simulated next 20 years from the fan's block bootstrap (montecarlo.ts, `nextYears`, 10,000
  *   runs, `DEFAULT_SEED` first), as 21 log values from 0. Both sides share one log scale.
- * - What is drawn: `n` lines per side at evenly spaced quantiles (3rd to 97th) of the value at the far end (the start
- *   of a past stretch, the ending of a future), and the 10th, 25th, 75th and 90th percentile at every year across
- *   all stretches or all runs (the bands).
- * - The highlight: the past stretch that starts lowest (the largest rise into today) joined to the drawn future whose
- *   ending is nearest the 90th percentile of all endings.
+ * - What is drawn: `n` lines per side by stratified random sampling of the value at the far end (the start of a past
+ *   stretch, the ending of a future): the 3rd to 97th percentile range is cut into `n` equal slices and one path is
+ *   picked at random from each, so every visit draws different lines with the same shape. Under them the 10th, 25th,
+ *   75th and 90th percentile at every year across all stretches or all runs (the bands).
+ * - The highlight: one past picked at random from the tenth of stretches that climbed the most into today (those that
+ *   start lowest), joined to one of the drawn futures whose ending lies between the 85th and 95th percentile of all
+ *   endings, picked at random.
+ * - Randomness: `knotRandom(seed)`, a small seeded generator, so a seed gives the same picks (the page seeds it from
+ *   crypto.getRandomValues on every load and every "Draw again"; the check script uses fixed seeds).
  *
  * No imports, no React: Node imports this file directly (type stripping) in scripts/check-montecarlo.mjs.
  */
@@ -22,8 +26,10 @@ export const KNOT_LO = 0.03;
 export const KNOT_HI = 0.97;
 /** The bands: the 10th to 90th and the 25th to 75th percentile, in this order (outer low, inner low, inner high, outer high). */
 export const KNOT_BAND_QUANTILES = [0.1, 0.25, 0.75, 0.9] as const;
-/** The highlight's future is the drawn one nearest this percentile of all endings. */
-export const KNOT_HIGHLIGHT_Q = 0.9;
+/** The highlight's past comes from this top share of stretches by climb. */
+export const KNOT_TOP_PAST = 0.1;
+/** The highlight's future is a drawn one ending between these percentiles of all endings. */
+export const KNOT_FUTURE_RANGE = [0.85, 0.95] as const;
 
 /** A path: 21 yearly log values, year 0 to year 20 (for the past, 20 years ago to today). */
 export type KnotPath = Float64Array;
@@ -52,10 +58,29 @@ export function futurePaths(yearly: ArrayLike<number>, runs: number): KnotPath[]
 export const pastKey = (p: KnotPath) => p[0];
 export const futureKey = (p: KnotPath) => p[KNOT_YEARS];
 
-/** `n` paths at evenly spaced quantiles (KNOT_LO to KNOT_HI) of `key`, lowest first. */
-export function pickEven(paths: readonly KnotPath[], key: (p: KnotPath) => number, n: number): KnotPath[] {
+/** A seeded generator of numbers in [0, 1) (mulberry32): the same seed, the same picks. */
+export function knotRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A random index in [lo, hi) (at least lo). */
+const between = (rand: () => number, lo: number, hi: number) => Math.min(hi - 1, lo + Math.floor(rand() * Math.max(1, hi - lo)));
+
+/**
+ * `n` paths by stratified sampling of `key`, lowest first: the KNOT_LO to KNOT_HI quantile range of the sorted paths
+ * cut into `n` equal slices, one path picked at random from each.
+ */
+export function pickStratified(paths: readonly KnotPath[], key: (p: KnotPath) => number, n: number, rand: () => number): KnotPath[] {
   const sorted = paths.slice().sort((a, b) => key(a) - key(b));
-  return Array.from({ length: n }, (_, i) => sorted[Math.round((KNOT_LO + ((KNOT_HI - KNOT_LO) * i) / (n - 1)) * (sorted.length - 1))]);
+  const at = (q: number) => Math.round(q * (sorted.length - 1));
+  const edge = (i: number) => at(KNOT_LO + ((KNOT_HI - KNOT_LO) * i) / n);
+  return Array.from({ length: n }, (_, i) => sorted[between(rand, edge(i), i === n - 1 ? edge(n) + 1 : edge(i + 1))]);
 }
 
 /** Linear interpolation between order statistics (R7, as montecarlo.ts's quantileOfSorted). */
@@ -78,14 +103,19 @@ export function bands(paths: readonly KnotPath[]): KnotPath[] {
 }
 
 /**
- * The highlight: the stretch that starts lowest (the first, if two tie) and the drawn future whose ending is nearest
- * the KNOT_HIGHLIGHT_Q percentile of all `futures`' endings. `target` is that percentile (a log value).
+ * The highlight: a past picked at random from the KNOT_TOP_PAST of `past` that start lowest (climbed the most), and a
+ * future picked at random from the `drawn` ones ending within KNOT_FUTURE_RANGE of all `futures`' endings (`range`, as
+ * log values); if none is drawn there (never with 30 or more lines), the drawn one nearest the middle of the range.
  */
-export function highlight(past: readonly KnotPath[], drawn: readonly KnotPath[], futures: readonly KnotPath[]) {
-  let low = past[0];
-  for (const p of past) if (p[0] < low[0]) low = p;
-  const target = quantile(Float64Array.from(futures, futureKey).sort(), KNOT_HIGHLIGHT_Q);
-  let near = drawn[0];
-  for (const f of drawn) if (Math.abs(futureKey(f) - target) < Math.abs(futureKey(near) - target)) near = f;
-  return { past: low, future: near, target };
+export function highlight(past: readonly KnotPath[], drawn: readonly KnotPath[], futures: readonly KnotPath[], rand: () => number) {
+  const top = past.slice().sort((a, b) => pastKey(a) - pastKey(b));
+  const hiPast = top[between(rand, 0, Math.max(1, Math.round(KNOT_TOP_PAST * top.length)))];
+  const ends = Float64Array.from(futures, futureKey).sort();
+  const range = KNOT_FUTURE_RANGE.map((q) => quantile(ends, q)) as [number, number];
+  const inRange = drawn.filter((f) => futureKey(f) >= range[0] && futureKey(f) <= range[1]);
+  const mid = (range[0] + range[1]) / 2;
+  const hiFuture = inRange.length
+    ? inRange[between(rand, 0, inRange.length)]
+    : drawn.reduce((a, f) => (Math.abs(futureKey(f) - mid) < Math.abs(futureKey(a) - mid) ? f : a));
+  return { past: hiPast, future: hiFuture, range };
 }

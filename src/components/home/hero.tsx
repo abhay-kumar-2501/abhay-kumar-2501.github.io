@@ -16,7 +16,7 @@ const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
  *   résumé button and three text links (LinkedIn and GitHub with their monochrome marks before the word and no
  *   arrow, as in the footer); columns 7 to 12 hold the fact table, top-aligned to the name's cap height (`lg:pt-3`),
  *   its double rule on the button row's bottom edge (its rows share the spare height).
- * - Under both, 48px down, `HeroKnot` (./hero-knot.tsx) across the full container: every past 20-year stretch
+ * - Under both, 48px down, `HeroKnot` (./hero-knot.tsx) full bleed, edge to edge of the viewport: every past 20-year stretch
  *   converging from the left, under the text, on Today, the centre line between columns 6 and 7, and simulated next
  *   20 years opening into the right half, under the fact table. Nothing overlaps the text.
  * - With a photo (PORTRAIT.src, null by default) the portrait (240x300) takes the right column's cap-height line.
