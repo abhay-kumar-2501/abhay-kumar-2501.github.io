@@ -4,19 +4,25 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { prefersReducedMotion, subscribeReducedMotion } from "@/components/charts/motion-gate";
 
-import { KnotView } from "./knot-view";
+import { KnotView, type Frame } from "./knot-view";
 
 /**
  * The knot's client part (hero-knot.tsx places it): a figure with the two canvases (knot-view.ts draws them), the
- * three labels under them and the server-rendered fine print (`children`, the figcaption, last), then "Draw again"
- * after the figure. The view is told the box's size (a ResizeObserver, and a resolution media query so a change of
- * devicePixelRatio, such as moving the window to another screen, re-sizes the bitmaps), whether it is on screen and at least half in view (an IntersectionObserver: the build starts the
+ * three labels and the server-rendered fine print (`children`, the figcaption, last), then "Draw again" after the
+ * figure. From 1024px the box is the hero's whole first screen (the stage, `--stage-h`, set by hero.tsx) behind the
+ * intro, with the labels along its bottom; below that it sits under the intro, the labels under it. Either way it
+ * spans the window edge to edge. The view is told the box's size and its frame (`Frame`: the room the labels take at
+ * the bottom when they sit inside the box, and the intro's box, `[data-knot-clear]` in the same `[data-knot-stage]`,
+ * when the intro overlaps the drawing; re-measured when either resizes and when the fonts load; a resolution media
+ * query re-sizes the bitmaps when devicePixelRatio changes, such as moving the window to another screen), whether it
+ * is on screen and at least half in view (an IntersectionObserver: the build starts the
  * first time it is half in view), whether the tab is visible, the reduced-motion preference and theme flips (a
  * MutationObserver on `data-theme`, so the redraw lands before the next paint). Everything is removed on unmount.
  */
 export function KnotCanvas({ label, children }: { label: string; children: ReactNode }) {
   const bleed = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const labels = useRef<HTMLParagraphElement>(null);
   const main = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const view = useRef<KnotView | null>(null);
@@ -24,7 +30,9 @@ export function KnotCanvas({ label, children }: { label: string; children: React
   useEffect(() => {
     const el = box.current;
     const wide = bleed.current;
-    if (!el || !wide || !main.current || !overlay.current) return;
+    const marks = labels.current;
+    if (!el || !wide || !marks || !main.current || !overlay.current) return;
+    const intro = wide.closest("[data-knot-stage]")?.querySelector<HTMLElement>("[data-knot-clear]") ?? null;
     const v = new KnotView(main.current, overlay.current, prefersReducedMotion());
     view.current = v;
     const root = document.documentElement;
@@ -32,7 +40,17 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     const fit = () => wide.style.setProperty("--page-w", `${root.clientWidth}px`);
     const measure = () => {
       const r = el.getBoundingClientRect();
-      v.resize(r.width, r.height, parseFloat(getComputedStyle(root).getPropertyValue("--gutter")) || 20);
+      const frame: Frame = { top: 10, bottom: 10, clear: null };
+      // The labels inside the box (from 1024px): their strip stays free, with 16px to spare.
+      const m = marks.getBoundingClientRect();
+      if (m.top < r.bottom && m.bottom > r.top) frame.bottom = Math.max(10, r.bottom - m.top + 16);
+      // The intro over the drawing (from 1024px): kept clear, and room under the box's faded top edge.
+      const t = intro?.getBoundingClientRect();
+      if (t && t.width && t.top < r.bottom && t.bottom > r.top) {
+        frame.top = 24;
+        frame.clear = { x0: t.left - r.left, y0: t.top - r.top, x1: t.right - r.left, y1: t.bottom - r.top };
+      }
+      v.resize(r.width, r.height, frame);
     };
     fit();
     measure();
@@ -54,6 +72,10 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     watchDpr();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    if (intro) ro.observe(intro);
+    // The intro's box changes when the web fonts arrive.
+    let live = true;
+    void document.fonts?.ready.then(() => live && measure());
     const io = new IntersectionObserver(
       (entries) => {
         const e = entries[entries.length - 1];
@@ -68,6 +90,7 @@ export function KnotCanvas({ label, children }: { label: string; children: React
     const mo = new MutationObserver(() => v.recolour());
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
+      live = false;
       ro.disconnect();
       rootRo.disconnect();
       window.removeEventListener("resize", fit);
@@ -84,21 +107,27 @@ export function KnotCanvas({ label, children }: { label: string; children: React
   return (
     <>
       <figure>
-        {/* The bleed: as wide as the page (--page-w, set from clientWidth; the container's width until then) up to
-            1680px, centred on the container so Today stays on its axis. The line ends sit one gutter in from its
-            sides, under the labels, and the canvases fade into the ground towards its edges. */}
+        {/* The bleed: the window's width (--page-w, set from clientWidth; the container's width until then), centred
+            on the container so Today stays on its axis; the line ends reach its sides, where the canvases fade into
+            the ground over the last 5 percent (16px to 96px). From 1024px it is the stage: placed at the top of the
+            hero (the nearest positioned ancestor, hero.tsx), behind the intro, `--stage-h` tall, fading at its top
+            and bottom too, with the labels along its bottom edge. */}
         <div
           ref={bleed}
-          className="ml-[calc(50%-var(--knot-w)/2)] w-(--knot-w) [--knot-w:min(var(--page-w,100%),1680px)]"
+          className="ml-[calc(50%-var(--knot-w)/2)] w-(--knot-w) [--knot-w:var(--page-w,100%)] lg:absolute lg:top-0 lg:left-[calc(50%-var(--knot-w)/2)] lg:ml-0 lg:h-(--stage-h)"
         >
           <div
             ref={box}
-            className="relative h-[280px] [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_86%,transparent)] sm:h-[420px] lg:h-[360px]"
+            className="relative h-[320px] [--edge:clamp(16px,5%,96px)] [mask-image:linear-gradient(90deg,transparent,#000_var(--edge),#000_calc(100%-var(--edge)),transparent)] sm:h-[440px] lg:h-full lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(90deg,transparent,#000_var(--edge),#000_calc(100%-var(--edge)),transparent),linear-gradient(180deg,transparent,#000_32px,#000_calc(100%-24px),transparent)]"
           >
             <canvas ref={main} role="img" aria-label={label} className="absolute inset-0 size-full" />
             <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
           </div>
-          <p aria-hidden className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-4 px-gutter type-caption text-muted-foreground">
+          <p
+            ref={labels}
+            aria-hidden
+            className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-4 px-gutter type-caption text-muted-foreground lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:pb-4"
+          >
             <span>20 years ago</span>
             <span>Today</span>
             <span className="text-right">20 years from now</span>

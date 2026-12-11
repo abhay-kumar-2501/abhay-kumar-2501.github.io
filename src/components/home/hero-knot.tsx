@@ -8,9 +8,10 @@ import { KnotCanvas } from "./knot-canvas";
 const LABEL = `A drawing of fine lines tied at one point in the middle, today. On the left, ${HISTORY.count.toLocaleString("en-US")} past 20-year stretches of U.S. stocks after inflation, since 1871, lined up to end today. On the right, ${RUNS.toLocaleString("en-US")} simulated next 20 years, built from the same history. One gold line joins one of the pasts that climbed the most to one of the futures near the top of the range.`;
 
 /**
- * The Home hero's object, "the knot", under the intro, as wide as the page up to 1680px, the knot (Today) on
- * the page's centre axis: every 20-year stretch of history converging on today from the left, simulated next 20
- * years opening to the right (src/lib/knot.ts, knot-view.ts). No axes, no figures. Under it three labels, the fine
+ * The Home hero's object, "the knot", edge to edge across the window (from 1024px the whole first screen, behind the
+ * intro; below that under it), the knot (Today) on the page's centre axis: every 20-year stretch of history
+ * converging on today from the left, simulated next 20 years opening to the right (src/lib/knot.ts, knot-view.ts).
+ * No axes, no figures. Three labels along its bottom (from 1024px) or under it, then the fine
  * print (one paragraph and a native "Read more" disclosure: the bands, how the lines are picked, not a forecast, and a
  * link to the simulation's own section on Work), then "Draw again". Hidden without JavaScript (the
  * drawing is a canvas).
