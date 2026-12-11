@@ -9,7 +9,7 @@ import { EMAIL_HREF } from "@/lib/site";
 export const metadata = pageMetadata({
   title: pageTitle("AI Agents in a Pricing Experiment"),
   description:
-    "As an undergraduate research assistant at Smeal, Abhay Kumar replicated a published adverse-selection experiment in Python, with four AI agents as the sellers.",
+    "In a summer research project, Abhay Kumar replicated a published adverse-selection experiment in Python, with four AI agents as the sellers.",
   path: "/work/agents",
   type: "article",
 });
@@ -87,7 +87,7 @@ export default function Page() {
       >
         <DefinitionList
           items={[
-            { label: "Role", value: "Undergraduate research assistant, Smeal College of Business, Penn State" },
+            { label: "Role", value: "Undergraduate researcher, summer research project" },
             { label: "Timeline", value: "May to Aug 2026" },
             { label: "Tools", value: "Python, AI agents built on large language models" },
             { label: "Scope", value: "Four AI agents, 20+ trials" },

@@ -40,9 +40,12 @@ import { INDEX } from "./fan-geometry";
  *   and the ink dot at Today; then the light that travels along it.
  * - Layout: one log scale both sides, fitted so the drawn lines and the highlight fill the box between the room kept
  *   at its top and bottom (`Frame`); Today where the rise and the fall share the height, and, when the intro sits
- *   over the drawing (from 1024px), at least CLEAR_GAP below the intro's box. Both canvases then have the clear zone
- *   cut out on every frame (the intro's box grown by 20px, then a 48px soft edge, rendered once per layout to an
- *   offscreen mask and applied with one `destination-out` draw), so no line, band or highlight crosses the text.
+ *   over the drawing, held 60 to 65 percent down the box from 1024px, and below the reach of any text zone that
+ *   crosses the centre axis. Both canvases then have the text's zones taken out on every frame (rendered once per
+ *   layout to an offscreen mask and applied with one `destination-out` draw): under the name and the paragraph, one
+ *   block, the drawing keeps a sixth of its ink (12px around it, then a 96px soft edge), so lines may run behind the
+ *   paragraph without competing with it; the button and the two links are cut out fully (each row as one zone, 8px,
+ *   then a 56px soft edge), so the knot rises into the intro as one composition and the text keeps its contrast.
  * - Data: the 10,000 futures and their bands are made on the first resize (in the mount effect, after hydration), so
  *   the first frame shows at once, and again on "Draw again" (a task later, so the press paints first; presses while
  *   one is pending are ignored), each time from a fresh seed (crypto.getRandomValues), so no two visits draw the same
@@ -68,11 +71,16 @@ import { INDEX } from "./fan-geometry";
 const GLOW_PASS = 3.5;
 const GLOW_PASS_MAX = 5;
 const GLOW_REST = 4;
-/** The clear zone around the text: solid this far around its box, then a soft edge this wide. */
-const CLEAR_PAD = 20;
-const CLEAR_FEATHER = 48;
-/** Today sits at least this far below the text's box, so the dot and the lines meeting it stay clear of the soft edge. */
-const CLEAR_GAP = CLEAR_PAD + CLEAR_FEATHER + 12;
+/**
+ * How the drawing is softened under the text: the intro's text block (`soft`) keeps a sixth of the ink, at full
+ * strength this far around it and fading back over a wide edge, so lines may run behind the paragraph but never
+ * compete with it; the action row's button and links (`solid`) are cut out fully, with a shorter soft edge.
+ */
+const SOFT = { strength: 0.84, pad: 12, feather: 96 };
+const SOLID = { strength: 1, pad: 8, feather: 56 };
+/** How far a zone reaches past its text (its pad and soft edge): Today stays 12px further below any zone whose reach
+ * crosses the centre axis, so neither the dot nor the lines meeting it are ever dimmed. */
+const reach = (z: Zone) => (z.soft ? SOFT : SOLID).pad + (z.soft ? SOFT : SOLID).feather;
 /** Line segments per B-spline piece when flattened. */
 const PER = 24;
 /** Slices of the light along its length. */
@@ -88,13 +96,16 @@ type Styles = { dot: string; edge: string; haze: string[]; core: string[] };
 type Picks = { drawnPast: KnotPath[]; drawnFuture: KnotPath[]; hiPast: KnotPath; hiFuture: KnotPath };
 /** A rectangle in the box's CSS px. */
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
+/** A zone the drawing is softened under: `soft` (the text block, a sixth of the ink left) or solid (cut out). */
+export type Zone = Rect & { soft?: boolean };
 /**
  * Where the drawing may go in the box: `top` and `bottom`, the room kept free at its top and bottom (the bottom
- * labels when they sit inside the box); `clear`, the boxes of the text that sits over the drawing (from 1024px the
- * intro's box; below that the action row's links, which the box rises under), kept clear of every line, band and
- * the highlight by a soft-edged mask, with Today placed at least CLEAR_GAP below the lowest of them.
+ * labels when they sit inside the box); `clear`, the zones of the text that sits over the drawing (the name and the
+ * paragraph as one block, soft; the button and the two links, solid), applied as one soft-edged mask, Today kept
+ * below any whose reach crosses the centre axis; `aim`, when set (from 1024px), the band of the box's height, as
+ * fractions from its top, that Today is held in when the data's own balance would put it elsewhere.
  */
-export type Frame = { top: number; bottom: number; clear: Rect[] };
+export type Frame = { top: number; bottom: number; clear: Zone[]; aim?: [number, number] };
 
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -239,7 +250,7 @@ export class KnotView {
     // At most 2x: the stage is the full viewport, and 3x would more than double the pixels for no visible gain.
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const f = this.frameBox;
-    const sameClear = JSON.stringify(frame.clear) === JSON.stringify(f.clear);
+    const sameClear = JSON.stringify([frame.clear, frame.aim]) === JSON.stringify([f.clear, f.aim]);
     const same = w === this.w && h === this.h && dpr === this.dpr && frame.top === f.top && frame.bottom === f.bottom;
     if (same && sameClear && this.lines.length) return;
     this.frameBox = frame;
@@ -401,9 +412,10 @@ export class KnotView {
 
     const cx = w / 2;
     // One log scale both sides, fitted so the drawn lines and the highlight fill the room between `top` and `bottom`:
-    // Today where the rise above it and the fall below it share the height, but never higher than CLEAR_GAP under the
-    // text (the drawing then shrinks to fit below it). The ends reach the box's sides.
-    const { top, bottom, clear } = this.frameBox;
+    // Today where the rise above it and the fall below it share the height, held within `aim` when set, and never
+    // inside the reach of a zone that crosses the centre axis (Today then sits 12px below it, and the drawing shrinks
+    // to fit). The ends reach the box's sides.
+    const { top, bottom, clear, aim } = this.frameBox;
     let up = 1e-6;
     let down = 1e-6;
     for (const p of [...drawnPast, ...drawnFuture, hi.past, hi.future])
@@ -413,9 +425,11 @@ export class KnotView {
       }
     const room = Math.max(1, h - top - bottom);
     let today = top + (room * up) / (up + down);
+    if (aim) today = Math.min(Math.max(today, h * aim[0]), h * aim[1]);
     // The gap under the text wins over keeping a fifth of the room below Today; k then shrinks the drawing to fit.
-    if (clear.length) {
-      const below = Math.max(...clear.map((z) => z.y1)) + CLEAR_GAP;
+    const across = clear.filter((z) => z.x0 - reach(z) < cx && z.x1 + reach(z) > cx);
+    if (across.length) {
+      const below = Math.max(...across.map((z) => z.y1 + reach(z))) + 12;
       today = Math.max(Math.min(today, h - bottom - room * 0.2), below);
     }
     const k = Math.min((today - top) / up, (h - bottom - today) / down);
@@ -481,21 +495,21 @@ export class KnotView {
   }
 
   /**
-   * Render the clear zones once to an offscreen mask (device px, just their bounding box): each text box grown by
-   * CLEAR_PAD, solid, then a soft edge CLEAR_FEATHER wide (a ramp on each side, a radial one at each corner). Painted
-   * source-over, the pieces of overlapping zones combine to 1 - (1 - a1)(1 - a2), so one `destination-out` draw of
-   * the mask leaves exactly what cutting each zone in turn would.
+   * Render the zones once to an offscreen mask (device px, just their bounding box): each grown by its pad at its
+   * strength, then a soft edge `feather` wide (a ramp on each side, a radial one at each corner). Painted source-over,
+   * overlapping pieces combine to 1 - (1 - a1)(1 - a2), so one `destination-out` draw of the mask leaves exactly what
+   * applying each zone in turn would.
    */
   private makeMask() {
     const { clear } = this.frameBox;
     this.mask = null;
     if (!clear.length) return;
     const { dpr } = this;
-    const out = CLEAR_PAD + CLEAR_FEATHER;
-    const x = Math.max(0, Math.floor((Math.min(...clear.map((z) => z.x0)) - out) * dpr));
-    const y = Math.max(0, Math.floor((Math.min(...clear.map((z) => z.y0)) - out) * dpr));
-    const x1 = Math.min(this.main.width, Math.ceil((Math.max(...clear.map((z) => z.x1)) + out) * dpr));
-    const y1 = Math.min(this.main.height, Math.ceil((Math.max(...clear.map((z) => z.y1)) + out) * dpr));
+    const out = reach;
+    const x = Math.max(0, Math.floor(Math.min(...clear.map((z) => z.x0 - out(z))) * dpr));
+    const y = Math.max(0, Math.floor(Math.min(...clear.map((z) => z.y0 - out(z))) * dpr));
+    const x1 = Math.min(this.main.width, Math.ceil(Math.max(...clear.map((z) => z.x1 + out(z))) * dpr));
+    const y1 = Math.min(this.main.height, Math.ceil(Math.max(...clear.map((z) => z.y1 + out(z))) * dpr));
     if (x1 <= x || y1 <= y) return;
     const c = document.createElement("canvas");
     c.width = x1 - x;
@@ -508,21 +522,20 @@ export class KnotView {
     this.maskAt = { x, y };
   }
 
-  private paintZone(g: CanvasRenderingContext2D, z: Rect) {
-    const f = CLEAR_FEATHER;
-    const x0 = z.x0 - CLEAR_PAD;
-    const y0 = z.y0 - CLEAR_PAD;
-    const x1 = z.x1 + CLEAR_PAD;
-    const y1 = z.y1 + CLEAR_PAD;
-    // Fully cut at the zone, nothing cut at the soft edge's far side, eased between.
+  private paintZone(g: CanvasRenderingContext2D, z: Zone) {
+    const { strength: a, pad, feather: f } = z.soft ? SOFT : SOLID;
+    const x0 = z.x0 - pad;
+    const y0 = z.y0 - pad;
+    const x1 = z.x1 + pad;
+    const y1 = z.y1 + pad;
+    // At full strength at the zone, nothing at the soft edge's far side, eased between (a cosine, so neither end of
+    // the edge shows as a line where many strings cross it).
+    const k = (v: number) => `rgba(0,0,0,${(v * a).toFixed(3)})`;
     const ramp = (gr: CanvasGradient) => {
-      gr.addColorStop(0, "rgba(0,0,0,1)");
-      gr.addColorStop(0.35, "rgba(0,0,0,0.8)");
-      gr.addColorStop(0.7, "rgba(0,0,0,0.25)");
-      gr.addColorStop(1, "rgba(0,0,0,0)");
+      for (let i = 0; i <= 8; i++) gr.addColorStop(i / 8, k((1 + Math.cos((Math.PI * i) / 8)) / 2));
       return gr;
     };
-    g.fillStyle = "#000";
+    g.fillStyle = k(1);
     g.fillRect(x0, y0, x1 - x0, y1 - y0);
     g.fillStyle = ramp(g.createLinearGradient(x1, 0, x1 + f, 0));
     g.fillRect(x1, y0, f, y1 - y0);

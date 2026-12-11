@@ -22,8 +22,8 @@ export function HeroKnot({ className }: { className?: string }) {
       <KnotCanvas label={LABEL}>
         <figcaption className="mt-6 max-w-measure type-small text-muted-foreground">
           <p>
-            On the left, the many ways U.S. stocks have moved over 20 years, each lined up to end today. On the right,
-            some of the ways the next 20 years could go. The gold line is one path that rises far.
+            Every line on the left is a 20-year path U.S. stocks have already taken, and all of them meet at today.
+            What comes next is open: on the right are some of the ways it could go, and some rise far.
           </p>
           <details className="mt-1">
             <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">

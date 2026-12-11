@@ -42,8 +42,8 @@ export const CASE_ITEMS: readonly CaseItem[] = [
     title: "AI Agents in a Pricing Experiment",
     summary:
       "I replicated a published adverse-selection experiment in a Python pricing simulation, with four AI agents as the sellers. I implemented the pricing and market rules, then revised the design over 20+ trials after faculty feedback.",
-    byline: "Abhay Kumar, undergraduate research assistant.",
-    setting: "Smeal College of Business",
+    byline: "Abhay Kumar, undergraduate researcher.",
+    setting: "Summer research project",
     dates: formatRange("May 2026", "Aug 2026"),
     meta: ["Python", "agent simulation", "experimental economics"],
   },
