@@ -25,6 +25,7 @@ import {
 import {
   DRY,
   LEAVE,
+  SKIP_FADE_MS,
   MEDIAN_DELAY,
   MEDIAN_DRAW,
   depth,
@@ -151,6 +152,8 @@ export class FanView implements FanViewLike {
   private field = makeBuffer();
   private fieldSmall = makeBuffer();
   private leaving: HTMLCanvasElement | null = null;
+  /** Skip: the pens and drying lines as they were, fading out over SKIP_FADE_MS (wall clock). */
+  private skipped: { canvas: HTMLCanvasElement; start: number } | null = null;
   private colours: Colours = readColours();
 
   /** CSS size of the canvas, the plot's width and the device pixel ratio. */
@@ -287,12 +290,33 @@ export class FanView implements FanViewLike {
     this.rebuildNow();
   }
 
+  beforeSkip() {
+    const s = this.store;
+    if (!this.w || !this.ready || s.launched === 0) return;
+    const snap = this.skipped?.canvas ?? makeBuffer();
+    snap.width = this.canvas.width;
+    snap.height = this.canvas.height;
+    const c = context(snap);
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.clearRect(0, 0, this.w, this.h);
+    // Draw the live layer onto the snapshot instead of the visible canvas.
+    const visible = this.ctx;
+    this.ctx = c;
+    try {
+      this.drawLive(s.t);
+    } finally {
+      this.ctx = visible;
+    }
+    this.skipped = { canvas: snap, start: performance.now() };
+  }
+
   /** Build the whole picture for the store's present state now, and draw it. */
   rebuildNow() {
     if (!this.w) return;
     const s = this.store;
     this.job = null;
     this.fadeStart = null;
+    this.skipped = null;
     this.grads.clear();
     for (const b of [this.front, this.back, this.live, this.field]) {
       b.width = this.canvas.width;
@@ -554,9 +578,13 @@ export class FanView implements FanViewLike {
     // Draw whenever the clock moved since the last frame drawn (so the frame where the run reaches its end, the
     // finished frame, is always drawn), and while anything fades.
     const moved = s.t !== this.drawnT || s.sim !== this.drawnSim;
-    if (this.inView && (moved || this.leavingAlpha() > 0 || this.drawPending || this.job || this.fadeStart !== null)) this.draw(now);
+    if (this.skipped && now - this.skipped.start >= SKIP_FADE_MS) {
+      this.skipped = null;
+      this.drawPending = true;
+    }
+    if (this.inView && (moved || this.leavingAlpha() > 0 || this.drawPending || this.job || this.fadeStart !== null || this.skipped)) this.draw(now);
     this.drawPending = false;
-    return this.job !== null || this.fadeStart !== null;
+    return this.job !== null || this.fadeStart !== null || this.skipped !== null;
   }
 
   private backPicture: Picture | null = null;
@@ -636,8 +664,13 @@ export class FanView implements FanViewLike {
       ctx.drawImage(this.front, 0, 0, w, h);
     }
 
-    // 4. Drying lines and pens (only while the run draws).
+    // 4. Drying lines and pens (only while the run draws); after Skip, the ones in flight fade out.
     if (s.phase === "running" && s.launched > 0) this.drawLive(t);
+    else if (this.skipped) {
+      ctx.globalAlpha = Math.max(0, 1 - (now - this.skipped.start) / SKIP_FADE_MS);
+      ctx.drawImage(this.skipped.canvas, 0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
 
     // 5. The median, drawn once in act 5, then still.
     if (s.medians && t >= p.finishStart + MEDIAN_DELAY) {

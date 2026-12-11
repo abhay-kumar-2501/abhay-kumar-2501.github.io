@@ -44,6 +44,8 @@ export const stepAlpha = (level: number) => STEP_ALPHA[Math.max(0, Math.min(STEP
 export const DRY = 0.5 * PACE;
 /** Run again: the old fan and figures fade out over this while the new first pen starts. */
 export const LEAVE = 0.4 * PACE;
+/** Skip: the pens and drying lines fade out over this (wall-clock ms). */
+export const SKIP_FADE_MS = 200;
 /** Act 5: the median stroke's delay and length (the finished ramp cross-fades in over 600ms, as every rebuild in fan-view.ts). */
 export const MEDIAN_DELAY = 0.3 * PACE;
 export const MEDIAN_DRAW = 0.9 * PACE;
@@ -90,11 +92,22 @@ const EVEN_KNOTS: readonly (readonly [number, number])[] = [
   [600, 1],
 ];
 
+/** Phones: a cap of 60 pens in flight with 0.5s pens allows at most 120 landings a second, so act 3 lands at a
+ *  nearly even rate over a longer act. */
+const PHONE_KNOTS: readonly (readonly [number, number])[] = [
+  [10, 0],
+  [25, 0.05],
+  [50, 0.1],
+  [100, 0.19],
+  [250, 0.46],
+  [600, 1],
+];
+
 const PARAMS: Record<ProfileName, Params> = {
   first: { ready: 0.5, run1: 4.0, rest1: 0.5, act2: 3.4, act2Pen: 1.8, rest2: 0.6, act3: 5.0, act3Pen: [1.4, 0.6], act3Knots: TABLE_KNOTS, act4: 2.6, cap: 170 },
   again: { ready: 0.1, run1: 2.0, rest1: 0.2, act2: 2.0, act2Pen: 1.0, rest2: 0.2, act3: 3.0, act3Pen: [0.7, 0.5], act3Knots: EVEN_KNOTS, act4: 1.6, cap: 140 },
-  phoneFirst: { ready: 0.4, run1: 3.2, rest1: 0.4, act2: 2.6, act2Pen: 1.4, rest2: 0.4, act3: 4.0, act3Pen: [0.8, 0.5], act3Knots: EVEN_KNOTS, act4: 1.8, cap: 110 },
-  phoneAgain: { ready: 0.1, run1: 1.6, rest1: 0.2, act2: 1.6, act2Pen: 0.8, rest2: 0.2, act3: 2.8, act3Pen: [0.6, 0.5], act3Knots: EVEN_KNOTS, act4: 0.5, cap: 150 },
+  phoneFirst: { ready: 0.3, run1: 2.8, rest1: 0.3, act2: 2.0, act2Pen: 1.2, rest2: 0.3, act3: 6.4, act3Pen: [0.6, 0.5], act3Knots: PHONE_KNOTS, act4: 0.7, cap: 60 },
+  phoneAgain: { ready: 0.1, run1: 1.2, rest1: 0.1, act2: 1.0, act2Pen: 0.6, rest2: 0.1, act3: 5.6, act3Pen: [0.55, 0.5], act3Knots: PHONE_KNOTS, act4: 0.3, cap: 60 },
 };
 
 /** Act 4's knots, the same way. */

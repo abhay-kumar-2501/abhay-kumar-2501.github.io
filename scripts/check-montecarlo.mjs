@@ -20,7 +20,7 @@
 //     percentiles within 6% of 1.48 and 10.33 (measured over these seeds: sd 0.045, 0.016 and 0.12).
 //  9. The schedule (src/components/home/fan-schedule.ts), each profile: launch and landing times never decrease;
 //     run 1 lands after its full pen; all 10,000 have landed at the end; every drawn run's pen is at least 0.5s; the
-//     pens in flight stay within the profile's cap; totals 17.8s (first), about 10s (again), 14s (phone), about 8s
+//     pens in flight stay within the profile's cap; totals 17.8s (first), about 10s (again), 14s (phone), under 10s
 //     (phone again); the first run's counts at the checkpoint times are the table's.
 // 10. Still equals finish: the still's 600 runs are the stream's first 600 (prefill), and the still's median (from
 //     full paths at each 12th month) equals the run's (from yearly values); the field's DENSITY_REF is the pinned
@@ -245,7 +245,7 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
 
 // 9. The schedule.
 {
-  const TOTALS = { first: [17.8, 17.8], again: [9.5, 10.5], phoneFirst: [14, 14], phoneAgain: [7.5, 8.5] };
+  const TOTALS = { first: [17.8, 17.8], again: [9.5, 10.5], phoneFirst: [14, 14], phoneAgain: [8, 10] };
   for (const [name, [lo, hi]] of Object.entries(TOTALS)) {
     const p = profile(name);
     for (let i = 1; i < RUNS; i++) {

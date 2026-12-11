@@ -37,7 +37,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useFanView(stage, canvas, { highlight: { width: 1.25, alpha: 1 } });
-  const { landed, sim } = useFanState();
+  const { landed, sim, figures } = useFanState();
   const hydrated = useHydrated();
 
   const [year, setYear] = useState<number | null>(null);
@@ -68,13 +68,8 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     // eslint-disable-next-line react-hooks/exhaustive-deps -- store() and slotOf read the module store
   }, [year, highlight, follow, landed, sim, view]);
 
-  // Every run counted so far, as the hero and the density bar read them (not just the 600 drawn).
-  const pool = useMemo(() => {
-    if (!hydrated) return null;
-    const s = store();
-    return s.landed === 0 ? null : { median: quantileOfSorted(s.endings.slice(0, s.landed).sort(), 0.5), count: s.landed };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `landed` and `sim` change with the store
-  }, [hydrated, landed, sim]);
+  // The median at the latest checkpoint (the hero's end figure), so it changes only when the labels do.
+  const pool = hydrated && figures ? { median: figures.p50, count: figures.n } : null;
 
   const pointAt = (e: PointerEvent<HTMLDivElement>) => {
     const v = view.current;
@@ -229,7 +224,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
               Stop following
             </Button>
           )}
-          <FanRunButton where="explorer" />
+          <FanRunButton explorer />
         </div>
       </div>
 

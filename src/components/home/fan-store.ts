@@ -43,6 +43,8 @@ export interface FanViewLike {
   /** The store jumped (a new simulation, or straight to the finished state): rebuild from it now. `fade` lets the
    *  old picture fade out while the new run starts. */
   reset(fade: boolean): void;
+  /** Skip is about to cancel the pens and drying lines: keep them to fade out. */
+  beforeSkip(): void;
   /** Colours changed (the theme flipped): rebuild now, before the next paint. */
   recolour(): void;
 }
@@ -414,6 +416,7 @@ export class FanStore {
   /** "Skip to the end": the remaining runs are computed in this frame and only the finish plays. */
   skip() {
     if (this.phase === "rest" || this.phase === "finishing") return;
+    if (this.phase === "running") this.views.forEach((v) => v.beforeSkip());
     this.asked = true;
     this.skipped = true;
     this.started = true;

@@ -83,7 +83,7 @@ function Sentence({ saying, median }: { saying: Saying; median: number }) {
  * "Skip to the end" while the run draws (Phosphor FastForward), "Run again" at rest (ArrowClockwise): a ghost button,
  * the one control of the run and its stop (WCAG 2.2.2). Hidden without JavaScript (it would do nothing).
  */
-export function FanRunButton({ className, where }: { className?: string; where?: string }) {
+export function FanRunButton({ className, explorer = false }: { className?: string; explorer?: boolean }) {
   const { phase } = useFanState();
   const hydrated = useHydrated();
   const skip = phase === "idle" || phase === "running";
@@ -96,9 +96,8 @@ export function FanRunButton({ className, where }: { className?: string; where?:
       onClick={() => (skip ? fanStore().skip() : fanStore().runAgain())}
     >
       {skip ? <FastForward weight="bold" aria-hidden /> : <ArrowClockwise weight="bold" aria-hidden />}
-      {skip ? "Skip to the end" : "Run again"}
-      {/* The hero and the explorer each have one; a hidden suffix tells them apart for screen readers. */}
-      {where && <span className="sr-only">{`, ${where}`}</span>}
+      {/* The explorer's own wording, so the page's two buttons never share a name. */}
+      {skip ? (explorer ? "Finish the simulation" : "Skip to the end") : explorer ? "Simulate again" : "Run again"}
     </Button>
   );
 }
@@ -110,7 +109,7 @@ export function FanReadout({ pinned, className }: { pinned: EndFigures; classNam
   const median = figures?.p50 ?? pinned.p50;
   return (
     <div className={className}>
-      <div className="flex h-10 items-center justify-between gap-4">
+      <div className="flex h-11 items-center justify-between gap-4">
         <p aria-hidden className={cn("type-small text-muted-foreground tabular whitespace-nowrap", BEFORE_HYDRATION)} style={shown}>
           {phase === "rest" ? (
             <>
@@ -132,6 +131,8 @@ export function FanReadout({ pinned, className }: { pinned: EndFigures; classNam
       </div>
       <p
         aria-hidden
+        // Two lines at every width: the longest sentence ("Run 212 replayed ... and ended at $5.02.") wraps in the
+        // right half from 768px to about 1150px.
         className={cn("mb-2 min-h-[2lh] type-caption text-muted-foreground tabular", BEFORE_HYDRATION)}
         style={shown}
       >
