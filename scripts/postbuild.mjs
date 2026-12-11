@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Post-build step for the static export in out/ (run by `npm run build` after `next build`). In run order:
-//  0. scripts/check-montecarlo.mjs checks the Home fan's model against pinned seeded values and history.
+//  0. scripts/check-montecarlo.mjs checks the fan's model against pinned seeded values and history.
 //  1. Old share and icon URLs (/resume.pdf, /assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf)
 //     are kept alive by copying the current files there (LEGACY_COPIES); the copies must be byte-identical.
 //  2. Next's internal /_not-found route is deleted (404.html is the one 404 page; the copy would answer 200).
