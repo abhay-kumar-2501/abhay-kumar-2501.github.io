@@ -31,7 +31,7 @@ export function ResumeLink({
 }
 
 /**
- * "Download résumé (PDF)": the one primary button per page (Home hero, Experience header). Downloads the file
+ * "Download résumé (PDF)": the one primary button per page (Home, the end of Experience). Downloads the file
  * as RESUME_FILENAME, with the 20px DownloadSimple icon (bold, to match the 600 label) left of the label.
  * `<ResumeButton className="w-full sm:w-auto" />`
  */

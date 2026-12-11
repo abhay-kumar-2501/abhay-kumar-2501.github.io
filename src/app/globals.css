@@ -36,17 +36,17 @@
   --primary-foreground: oklch(0.975 0.008 85);
   --primary-fill: oklch(0.42 0.072 158);          /* solid green fills (primary button, skip link): = --primary in light */
   --muted: oklch(0.943 0.013 85);                 /* = surface-sunken */
-  --muted-foreground: oklch(0.445 0.016 262);      /* secondary text, metadata, fact table labels */
+  --muted-foreground: oklch(0.445 0.016 262);      /* secondary text, metadata, list labels */
   --accent: oklch(0.235 0.02 262 / 0.06);          /* hover wash on ghost icon buttons and menu items: ink, not green */
   --accent-foreground: oklch(0.235 0.02 262);
-  --border: oklch(0.235 0.02 262 / 0.14);          /* decorative only: row rules, fact table row rules */
+  --border: oklch(0.235 0.02 262 / 0.14);          /* decorative only: row rules */
   --input: oklch(0.235 0.02 262 / 0.55);           /* = border-strong: every control boundary */
   --ring: oklch(0.42 0.072 158);
   --radius: 0.375rem;
 
   /* site tokens */
   --text-subtle: oklch(0.515 0.014 262);          /* tertiary text: footnote numbers, axis ticks, source lines */
-  --border-strong: oklch(0.235 0.02 262 / 0.55);   /* = --input; controls, axes, the fact table's top and double rule */
+  --border-strong: oklch(0.235 0.02 262 / 0.55);   /* = --input; controls, axes, the footer's double rule */
   --surface-raised: oklch(0.985 0.007 85);
   --surface-sunken: oklch(0.943 0.013 85);        /* = --muted */
   --selection: oklch(0.42 0.072 158 / 0.2);
@@ -61,11 +61,11 @@
   --data-neutral: oklch(0.51 0.012 262);          /* secondary series, reference lines */
   --grid: oklch(0.235 0.02 262 / 0.09);            /* gridlines (decorative) */
   --annotation: oklch(0.445 0.016 262);             /* annotation text, leader lines, the holdout split */
-  /* The Home fan's stored runs: the opacity of --foreground for one run in the middle buckets (the tails are fainter,
+  /* The fan's stored runs: the opacity of --foreground for one run in the middle buckets (the tails are fainter,
      fan-geometry.ts). A number, not a colour; the still SVG and the canvas (fan-view.ts) both read it. */
   --fan-alpha: 0.07;
 
-  /* head rule of a ruled table (fact table, definition list): 2px ink, over hairline rows */
+  /* head rule of a ruled list (definition list): 2px ink, over hairline rows */
   --rule-head-width: 2px;
   --rule-head-color: oklch(0.235 0.02 262);       /* = --foreground */
 
@@ -308,7 +308,7 @@
     font-size: 1.125rem;
   }
 }
-/* Labels, nav, buttons (buttons set 600), fact table labels, meta lines, legends. Sans. */
+/* Labels, nav, buttons (buttons set 600), list labels, meta lines, legends. Sans. */
 @utility type-small {
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -383,8 +383,8 @@
 
 /* Hairline rules that run off into space fade out at their open (right) end instead of stopping hard. Drawn on a
    pseudo-element so the mask never touches the content. `rule-t` (::before, top) and `rule-b` (::after, bottom);
-   set --rule-color (default --border), --rule-style/--rule-width (the fact table's double rule: double, 3px) and
-   --rule-fade (length of the fade, default 6rem). Used by the fact table, row lists, definition lists and the footer. */
+   set --rule-color (default --border), --rule-style/--rule-width (the footer's double rule: double, 3px) and
+   --rule-fade (length of the fade, default 6rem). Used by row lists, definition lists and the footer. */
 @utility rule-t {
   position: relative;
   &::before {
@@ -532,8 +532,9 @@
 }
 
 /* =====================================================================
-   MOTION. One system: page changes cross-fade <main> (React <ViewTransition default="page-fade"> in the root
-   layout), the theme switch cross-fades the whole page (src/components/site/theme.tsx adds html.theme-fade),
+   MOTION. One system: page changes move <main> (React <ViewTransition> in the root layout, PageTransition: along
+   the pill a shared-axis slide and fade, "nav-forward" or "nav-back"; any other link a plain cross-fade,
+   "page-fade"; the timings are custom properties on <html> from pill-motion.ts), the theme switch cross-fades the whole page (src/components/site/theme.tsx adds html.theme-fade),
    floating layers fade without travel (src/components/ui). Header and footer never move. Nothing animates on
    scroll. Reduced motion turns all of it off.
    ===================================================================== */
@@ -552,7 +553,7 @@ html[data-theme-switching] *::after {
   pointer-events: none;
 }
 
-/* Page navigation: the root (header, footer, ground) swaps instantly; only <main> fades. The root is left out of
+/* Page navigation: the root (header, footer, ground) swaps instantly; only <main> moves. The root is left out of
    the capture altogether (only the theme fade needs it), so the header and footer stay live and clickable while
    <main> fades; Chrome hit-tests a captured root as <html>. Presses that still land on the root during a
    transition are re-sent by PageTransition (src/components/site/page-transition.tsx). */
@@ -563,14 +564,53 @@ html[data-theme-switching] *::after {
 ::view-transition-new(root) {
   animation: none;
 }
-::view-transition-group(.page-fade) {
+::view-transition-group(.page-fade),
+::view-transition-group(.nav-forward),
+::view-transition-group(.nav-back) {
   animation: none;
 }
 ::view-transition-old(.page-fade) {
-  animation: 120ms ease-out both vt-fade-out;
+  animation: var(--page-fade-out) ease-out both vt-fade-out;
 }
 ::view-transition-new(.page-fade) {
-  animation: 160ms ease-out 40ms both vt-fade-in;
+  animation: var(--page-fade-in) ease-out var(--page-fade-delay) both vt-fade-in;
+}
+/* Along the pill: the old page leaves against the direction of travel, the new one arrives from the travel side. */
+::view-transition-old(.nav-forward) {
+  animation: var(--page-out) var(--page-ease-in) both vt-out-start;
+}
+::view-transition-new(.nav-forward) {
+  animation: var(--page-in) var(--page-ease-out) var(--page-in-delay) both vt-in-end;
+}
+::view-transition-old(.nav-back) {
+  animation: var(--page-out) var(--page-ease-in) both vt-out-end;
+}
+::view-transition-new(.nav-back) {
+  animation: var(--page-in) var(--page-ease-out) var(--page-in-delay) both vt-in-start;
+}
+@keyframes vt-out-start {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--page-shift)));
+  }
+}
+@keyframes vt-out-end {
+  to {
+    opacity: 0;
+    transform: translateX(var(--page-shift));
+  }
+}
+@keyframes vt-in-start {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--page-shift)));
+  }
+}
+@keyframes vt-in-end {
+  from {
+    opacity: 0;
+    transform: translateX(var(--page-shift));
+  }
 }
 /* Theme switch: the whole page cross-fades once. */
 html.theme-fade::view-transition-old(root) {

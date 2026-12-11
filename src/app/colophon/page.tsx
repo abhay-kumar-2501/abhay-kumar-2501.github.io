@@ -47,7 +47,7 @@ export default function Page() {
             {
               label: "Kept in your browser",
               value:
-                "Your theme choice, if you make one (light is the default and dark is your choice; a small script from this site applies it before the page appears). For this visit only: the line you drew in Guess our strategy's result on Home.",
+                "Your theme choice, if you make one (light is the default and dark is your choice; a small script from this site applies it before the page appears). For this visit only: the line you drew in Guess our strategy's result on Work.",
             },
           ]}
         />
@@ -65,10 +65,10 @@ export default function Page() {
             and paragraphs avoid leaving one word alone on the last line.
           </p>
           <p>
-            Under the Home page&apos;s opening is a simulation: each line follows $1 in U.S. stocks for 20 years, made by
+            The drawing on the home page and the fan on Work come from a simulation: each simulated line follows $1 in U.S. stocks for 20 years, made by
             drawing historical calendar years since 1871 at random, after inflation and with dividends reinvested, from Robert
             Shiller&apos;s data. The lines are drawn on a canvas with d3 and visx, and the draws come from pure-rand.{" "}
-            <TextLink href="/#fan">How the fan works</TextLink> explains it and checks it against history.
+            <TextLink href="/work#fan">How the fan works</TextLink> explains it and checks it against history.
           </p>
         </div>
       </Section>

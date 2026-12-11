@@ -54,12 +54,12 @@ export type Currently = {
   studying: readonly string[];
   /** Something ongoing. Optional: About shows a "Working on" row only when it is set. */
   workingOn?: string;
-  /** About's "Open to" row and the Home fact table's "Looking for" row. */
+  /** About's "Open to" row. */
   openTo: string;
 };
 
 /**
- * What I'm doing now. The footer's status line, About's "Currently" and the Home fact table read only this. Update it
+ * What I'm doing now. The footer's status line and About's "Currently" read only this. Update it
  * about once a term, and move asOf forward whenever any of it is checked.
  */
 export const CURRENTLY: Currently = {
@@ -73,7 +73,7 @@ export const CURRENTLY: Currently = {
     "Corporate Economics",
     "Statistical Foundations of Econometrics",
   ],
-  //  The non-breaking hyphen (U+2011) in "full‑time" and the no-break space (U+00A0) in "research jobs" keep each whole; the Home fact table value uses text-wrap: balance.
+  //  The non-breaking hyphen (U+2011) in "full‑time" and the no-break space (U+00A0) in "research jobs" keep each whole.
   openTo: "Internships and full‑time roles, including startup and research jobs",
 };
 
@@ -85,8 +85,10 @@ export function formatMetaDate(iso: string): string {
 
 export type NavItem = { href: string; label: string };
 
-/** Primary navigation, in order. The wordmark is the home link, so Home is not listed. */
+/** Primary navigation, in order: the pill's segments and the phone menu's page rows. The order is also the page
+ *  change's direction (pill-motion.ts, navTransition). */
 export const NAV_ITEMS: readonly NavItem[] = [
+  { href: "/", label: "Home" },
   { href: "/work", label: "Work" },
   { href: "/experience", label: "Experience" },
   { href: "/about", label: "About" },

@@ -15,7 +15,7 @@ import {
   trimSlash,
   type PageSection,
 } from "@/components/site/page-sections";
-import { CLOSE_MS, slideChip, unfold, type Slide, type Unfold } from "@/components/site/pill-motion";
+import { CLOSE_MS, navTransition, slideChip, unfold, type Slide, type Unfold } from "@/components/site/pill-motion";
 import { ResumeLink } from "@/components/site/resume";
 import { ThemeButton } from "@/components/site/theme";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -30,6 +30,12 @@ function currentLevel(pathname: string, href: string): "page" | "section" | null
   return null;
 }
 
+/** The current page's place in NAV_ITEMS (Home 0, Work 1, Experience 2, About 3; a case study is Work's), or -1
+ *  off the pill (the colophon, the 404). */
+export function navIndex(pathname: string): number {
+  return NAV_ITEMS.findIndex((item) => currentLevel(pathname, item.href) !== null);
+}
+
 function ariaCurrent(c: "page" | "section" | null) {
   return c === "page" ? "page" : c === "section" ? "true" : undefined;
 }
@@ -39,19 +45,20 @@ const chip = "border border-border bg-background";
 
 /**
  * Primary navigation from 768px: a calm raised pill (bg-raised, `border-strong` edge since it is a control, fully round) centred in the header,
- * with Work, Experience and About as segments. The current section sits on an inner chip (the page ground with its
+ * with Home, Work, Experience and About as segments. The current section sits on an inner chip (the page ground with its
  * own hairline; 4px padding, so the chip is fully round too) in ink at 600; the others are muted and turn ink on
- * hover. Each label reserves its 600 width, so the pill never changes size and never moves. On Home nothing is
- * selected. On a route change from one segment to another the chip slides across (FLIP on transform only, 200ms,
- * cubic-bezier(0.22, 1, 0.36, 1); pill-motion.ts), and a route change mid-slide continues from where the chip
- * is; never on first load, never under reduced motion. Exact page:
+ * hover. Each label reserves its 600 width, so the pill never changes size and never moves. On the colophon and the
+ * 404 nothing is selected. On a route change from one segment to another the chip slides across (FLIP on transform
+ * only, 260ms, cubic-bezier(0.22, 1, 0.36, 1), the page change's incoming time; pill-motion.ts), and a route change
+ * mid-slide continues from where the chip is; never on first load, never under reduced motion. Each segment passes
+ * the page change's direction (`transitionTypes`, navTransition in pill-motion.ts). Exact page:
  * aria-current="page"; a page below a segment (/work/sentiment): aria-current="true". From 1024px on a case study,
  * a quiet "Go to a section" icon button sits just right of the pill, outside it (absolutely placed, so the pill's
  * size and centre never change): see SectionsButton in page-sections.tsx.
  */
 export function NavPill({ className }: { className?: string }) {
   const pathname = usePathname() ?? "/";
-  const index = NAV_ITEMS.findIndex((item) => currentLevel(pathname, item.href) !== null);
+  const index = navIndex(pathname);
   const sections = hasSections(pathname);
   const listRef = useRef<HTMLUListElement>(null);
   const previous = useRef(index);
@@ -75,6 +82,7 @@ export function NavPill({ className }: { className?: string }) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                transitionTypes={navTransition(index, i)}
                 data-segment
                 aria-current={ariaCurrent(current)}
                 className={cn(
@@ -105,7 +113,6 @@ export function NavPill({ className }: { className?: string }) {
 /** The phone pill's label: the page you are on, or "Menu" where no page name fits (the 404). */
 function pageName(pathname: string): string {
   const path = trimSlash(pathname);
-  if (path === PAGES.home.href) return PAGES.home.title;
   if (path === PAGES.colophon.href) return PAGES.colophon.title;
   for (const item of NAV_ITEMS) if (currentLevel(path, item.href)) return item.label;
   return "Menu";
@@ -289,12 +296,13 @@ export function NavMenu({ className }: { className?: string }) {
         <div ref={bodyRef} className="mt-2">
           <nav aria-label="Primary">
             <ul>
-              {[PAGES.home, ...NAV_ITEMS.map((i) => ({ href: i.href, title: i.label }))].map((item) => {
+              {NAV_ITEMS.map((item, i) => {
                 const current = currentLevel(pathname, item.href);
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      transitionTypes={navTransition(navIndex(pathname), i)}
                       onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ? close() : go(item.href))}
                       aria-current={ariaCurrent(current)}
                       className={cn(
@@ -304,7 +312,7 @@ export function NavMenu({ className }: { className?: string }) {
                           : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                       )}
                     >
-                      {item.title}
+                      {item.label}
                     </Link>
                   </li>
                 );

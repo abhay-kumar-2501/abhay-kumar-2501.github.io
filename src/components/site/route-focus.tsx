@@ -52,7 +52,8 @@ export function RouteFocus() {
       return;
     }
     const active = document.activeElement;
-    if (!active || active === document.body || !active.isConnected || active.closest("footer")) {
+    if (!active || active === document.body || !active.isConnected || active.closest("footer") || active.closest("[inert]")) {
+      // A focused header item that just became inert (the wordmark or Résumé link on Home) loses focus to <body>.
       document.getElementById("main")?.focus({ preventScroll: true });
     }
   }, [pathname]);

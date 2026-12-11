@@ -1,7 +1,7 @@
 /**
  * Copy and figures for the strategy guess. The end figures are read from the last holdout row of
  * src/data/sentiment.json (passed down as props by the server component), so they can never drift from the case
- * study. Nothing here imports the data itself, so the JSON stays out of the Home bundle.
+ * study. Nothing here imports the data itself, so the JSON stays out of the Work bundle.
  */
 import { formatPercent } from "@/lib/sentiment-format";
 
@@ -12,7 +12,7 @@ export type HoldoutEnd = { readonly buyHold: number; readonly strategy: number }
 const actualOf = (end: HoldoutEnd) => Math.round(end.strategy * 10000) / 100;
 
 export const guessPrompt = (end: HoldoutEnd) =>
-  `We trained a model on about 6.5M news stories, then tested it on 522 trading days it had never seen. Buy and hold made ${formatPercent(end.buyHold)}. Where do you think our strategy finished?`;
+  `Buy and hold made ${formatPercent(end.buyHold)}. Where do you think our strategy finished?`;
 
 /** Signed whole-number percent, true minus sign: 20 -> "+20%", -12 -> "−12%", 0 -> "0%". */
 export const pct = (v: number) => formatPercent(v / 100, 0);
@@ -46,11 +46,11 @@ export function answerShown(): boolean {
 }
 
 /**
- * Home's summary of the sentiment case until the call has been made or skipped: the case-study row sits just under
- * the strategy guess and its usual summary prints the answer. Same facts, without the two holdout figures.
+ * Work's summary of the sentiment case until the call has been made or skipped: the case-study row sits above the
+ * strategy guess and its usual summary prints the answer. Same facts, without the two holdout figures.
  */
 export const CASE_SUMMARY_BEFORE_ANSWER =
-  "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500, then ran our Elastic Net strategy on 522 unseen trading days. The result is in the chart above, and the case study explains it.";
+  "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500, then ran our Elastic Net strategy on 522 unseen trading days. The result is in the chart below, and the case study explains it.";
 
 /**
  * One plain sentence on the visitor's call, with its full stop: whether they expected a loss, and how far off they

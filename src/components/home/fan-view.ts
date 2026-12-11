@@ -40,7 +40,7 @@ import type { FanStore, FanViewLike } from "./fan-store";
 
 /**
  * One canvas view of the shared fan (fan-store.ts): the hero or the explorer. Every mark is a function of the store's
- * schedule clock `t`, so a view drawn at any instant (after a resize, a theme switch, a return to Home) shows exactly
+ * schedule clock `t`, so a view drawn at any instant (after a resize, a theme switch, a return to Work) shows exactly
  * what the run shows at that instant.
  *
  * Layers, composited each frame on one visible canvas (device pixel ratio capped at 3):

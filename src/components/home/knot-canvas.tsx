@@ -93,7 +93,7 @@ export function KnotCanvas({ label, children }: { label: string; children: React
         >
           <div
             ref={box}
-            className="relative h-[280px] [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_86%,transparent)] sm:h-[420px]"
+            className="relative h-[280px] [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_86%,transparent)] sm:h-[420px] lg:h-[360px]"
           >
             <canvas ref={main} role="img" aria-label={label} className="absolute inset-0 size-full" />
             <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full" />

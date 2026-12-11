@@ -1,7 +1,6 @@
 import { GithubLogo, LinkedinLogo } from "@phosphor-icons/react/dist/ssr";
 
 import { CopyEmailButton } from "@/components/site/copy-email";
-import { ResumeLink } from "@/components/site/resume";
 import { EMAIL, EMAIL_HREF, GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
 
 /** LinkedIn and GitHub: each leads with its monochrome Phosphor logo, the only brand marks on the site. */
@@ -11,7 +10,7 @@ export const PROFILES = [
 ] as const;
 
 /**
- * A LinkedIn or GitHub link (hero, footer, ContactLinks): the logo before the word (16px, currentColor, aria-hidden,
+ * A LinkedIn or GitHub link (Home, footer, ContactLinks): the logo before the word (16px, currentColor, aria-hidden,
  * 6px gap), no arrow, a new tab said in hidden text. The prose link style unless `className` replaces it.
  */
 export function ProfileLink({
@@ -31,9 +30,9 @@ export function ProfileLink({
 }
 
 /**
- * The contact block that closes Home and About's Contact section: the address as a large green link with Copy email
- * beside it, then LinkedIn and GitHub (ProfileLink) and Résumé (PDF). The sentence above it belongs to the page, so
- * each page keeps its own words and at most one invitation.
+ * The contact block in About's Contact section: the address as a large green link with Copy email beside it, then
+ * LinkedIn and GitHub (ProfileLink). The résumé is in the header and the footer. The sentence above it belongs to
+ * the page, so it keeps its own words and at most one invitation.
  * `<ContactLinks />`
  */
 export function ContactLinks() {
@@ -49,7 +48,6 @@ export function ContactLinks() {
         {PROFILES.map((p) => (
           <ProfileLink key={p.label} profile={p} />
         ))}
-        <ResumeLink />
       </p>
     </>
   );

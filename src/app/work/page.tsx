@@ -3,8 +3,9 @@ import { PAGES } from "@/lib/site";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
 import { NextPage } from "@/components/site/page-end";
-import { CaseList } from "@/components/work/case-list";
 import { ToolList } from "@/components/work/tool-list";
+import { CaseStudies, FanSection } from "@/components/home/sections";
+import { StrategyGuess } from "@/components/home/strategy-guess";
 
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
@@ -13,6 +14,7 @@ export const metadata = pageMetadata({
   path: "/work",
 });
 
+/** Work: the research (case studies), the six tools, the strategy guess and how the Home knot's simulation works. */
 export default function Page() {
   return (
     <>
@@ -21,14 +23,15 @@ export default function Page() {
         lede="Two research projects written up as case studies, and six tools I built."
       />
 
-      {/* The id is the section's old name, kept for old links. */}
-      <Section id="case-studies" title="Research" className="scroll-mt-6">
-        <CaseList />
-      </Section>
+      <CaseStudies />
 
       <Section id="tools" title="Tools" className="scroll-mt-6">
         <ToolList />
       </Section>
+
+      <StrategyGuess />
+
+      <FanSection />
 
       <NextPage href={PAGES.experience.href} title={PAGES.experience.title} />
     </>
