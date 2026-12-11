@@ -56,8 +56,8 @@ import { INDEX } from "./fan-geometry";
  *   The build (`knotSchedule`): at t = 0 the four bands and the Today dot, already there. Then the strings, each drawn
  *   whole from 20 years ago through Today over 1.0s (smoothstep, fastest at Today), the median first and then
  *   alternating outward, starts spread evenly from 0.5s to 2.9s (ending at 3.9s); then the gold string, drawn the
- *   same way from 4.0s to 5.2s, the end of the build. Phones (below 640px): 0.8s a string from 0.4s to 2.1s (ending
- *   at 2.9s), the gold string 3.0s to 4.0s. From 0.7s after the build a soft light passes along the gold string
+ *   same way from 4.0s to 5.2s, the end of the build. Phones (below 640px): 0.7s a string from 0.2s to 1.3s (ending
+ *   at 2.0s), the gold string 2.1s to 2.9s. From 0.7s after the build a soft light passes along the gold string
  *   (3.5s on a highlight up to 1,500px long, up to 5s on longer ones), rests (4s) and repeats. The
  *   light is drawn source-over (a `lighter` blend washes out to white on the ivory ground): a faint 7px ochre haze
  *   and a 2px core of the ochre token lifted in Lab lightness, so it reads as light on the line in both themes.

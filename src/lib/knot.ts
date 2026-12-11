@@ -154,7 +154,7 @@ export const knotDist = (i: number, n: number) => (n > 1 ? Math.abs((2 * i) / (n
 /** The build's timing in seconds: phones (below 640px, 30 strings) and wider screens. */
 const KNOT_BUILD = {
   desktop: { first: 0.5, last: 2.9, draw: 1.0, goldGap: 0.1, gold: 1.2 },
-  phone: { first: 0.4, last: 2.1, draw: 0.8, goldGap: 0.1, gold: 1.0 },
+  phone: { first: 0.2, last: 1.3, draw: 0.7, goldGap: 0.1, gold: 0.8 },
 } as const;
 /** The light's first pass starts this long after the gold string is drawn. */
 export const KNOT_LIGHT_DELAY = 0.7;

@@ -36,8 +36,8 @@
 //     top 10 percent of stretches by climb and its future is a drawn line ending between the 85th and 95th
 //     percentile; the same seed gives the same picks, two seeds give different ones, and across the seeds the
 //     highlight's past varies. The strings join past i to future n - 1 - i. The build: for every line count, the
-//     median string first and the extremes last, alternating outward, starts evenly spaced from 0.5s to 2.9s (0.4s
-//     to 2.1s on phones), the ink done at 3.9s (2.9s), the gold string from 4.0s to 5.2s (3.0s to 4.0s), the light
+//     median string first and the extremes last, alternating outward, starts evenly spaced from 0.5s to 2.9s (0.2s
+//     to 1.3s on phones), the ink done at 3.9s (2.0s), the gold string from 4.0s to 5.2s (2.1s to 2.9s), the light
 //     0.7s later. The canvas's aria-label states no simulated figure.
 import { readFile } from "node:fs/promises";
 
@@ -400,7 +400,7 @@ near("median of 20,000 against history's", median, historyMedian, MEDIAN_TOLERAN
     for (const phone of [false, true]) {
       if (phone && n !== 30) continue;
       const label = `the knot's build (${n} strings${phone ? ", phone" : ""})`;
-      const [first, last, inkEnd, gold0, gold1] = phone ? [0.4, 2.1, 2.9, 3.0, 4.0] : [0.5, 2.9, 3.9, 4.0, 5.2];
+      const [first, last, inkEnd, gold0, gold1] = phone ? [0.2, 1.3, 2.0, 2.1, 2.9] : [0.5, 2.9, 3.9, 4.0, 5.2];
       const b = knotSchedule(n, phone);
       const dists = b.order.map((i) => knotDist(i, n));
       if (new Set(b.order).size !== n) fail(`${label}: the order is not every string once`);
