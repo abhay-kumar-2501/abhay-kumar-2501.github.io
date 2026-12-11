@@ -22,8 +22,8 @@ export function HeroKnot({ className }: { className?: string }) {
       <KnotCanvas label={LABEL}>
         <figcaption className="mt-6 max-w-measure type-small text-muted-foreground">
           <p>
-            On the left, how U.S. stocks reached today, 20 years at a time. On the right, some of the ways the next 20
-            years could go. The gold line is one path that rises far.
+            On the left, the many ways U.S. stocks have moved over 20 years, each lined up to end today. On the right,
+            some of the ways the next 20 years could go. The gold line is one path that rises far.
           </p>
           <details className="mt-1">
             <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
@@ -33,7 +33,7 @@ export function HeroKnot({ className }: { className?: string }) {
               <p>
                 Each line on the left is one 20-year period of the U.S. stock market since 1871, after inflation, placed
                 so that it ends today. Each line on the right is made by a computer, which stitches years from that same
-                history together in a new order. The shaded areas show where most of the lines fall: the darker one
+                history together in a new order. The shaded areas show where most paths fall: the darker one
                 holds the middle half, the lighter one the middle 80 percent. Every visit draws a different set of
                 lines. The gold line joins one past to one possible future. Neither side is a forecast.
               </p>
