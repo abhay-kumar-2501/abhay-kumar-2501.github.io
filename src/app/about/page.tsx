@@ -41,7 +41,7 @@ export default function Page() {
             What draws me to markets is that they never sit still. A lecture I once watched online put it well by comparing finance with physics. In physics, if you drop a ball, it falls the same way every time. In markets, once people start using a pattern, the pattern changes, and you have to adapt again. That&apos;s the part that keeps me interested, and it&apos;s why I chose finance and economics.
           </p>
           <p>
-            It&apos;s also why I like work that ends in a number I can check: if the market keeps changing, I want to test an idea on data it hasn&apos;t seen before I trust it.
+            It&apos;s also why I test my ideas before I trust them. If markets keep changing, an idea has to hold up on data it hasn&apos;t seen yet.
           </p>
         </Prose>
       </Section>
