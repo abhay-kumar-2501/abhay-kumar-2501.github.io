@@ -137,3 +137,42 @@ export function highlight(past: readonly KnotPath[], drawn: readonly KnotPath[],
     : drawn.reduce((a, f) => (Math.abs(futureKey(f) - mid) < Math.abs(futureKey(a) - mid) ? f : a));
   return { past: hiPast, future: hiFuture, range };
 }
+
+/**
+ * The strings: the drawn pasts and futures (both lowest first, as `pickStratified` gives them) joined at today, the
+ * past of rank i to the future of rank n - 1 - i, so the pasts that climbed the most run on into the lowest futures
+ * and the strings cross at today.
+ */
+export function knotStrings<T>(drawnPast: readonly T[], drawnFuture: readonly T[]): [T, T][] {
+  const n = drawnPast.length;
+  return drawnPast.map((p, i) => [p, drawnFuture[n - 1 - i]]);
+}
+
+/** How far rank i of n sits from the middle: 0 at the median, 1 at the extremes. */
+export const knotDist = (i: number, n: number) => (n > 1 ? Math.abs((2 * i) / (n - 1) - 1) : 0);
+
+/** The build's timing in seconds: phones (below 640px, 30 strings) and wider screens. */
+const KNOT_BUILD = {
+  desktop: { first: 0.5, last: 2.9, draw: 1.0, goldGap: 0.1, gold: 1.2 },
+  phone: { first: 0.4, last: 2.1, draw: 0.8, goldGap: 0.1, gold: 1.0 },
+} as const;
+/** The light's first pass starts this long after the gold string is drawn. */
+export const KNOT_LIGHT_DELAY = 0.7;
+
+/**
+ * The build of `n` strings: the median string first, then alternating outward (below, above), the extremes last;
+ * starts spread evenly from `first` to `last`, each string drawn whole over `draw`; then the gold string, from
+ * `goldGap` after the last ink string lands, over `gold`. `start[i]` is the start of the string of rank i; `end` is
+ * the end of the build (the gold string drawn).
+ */
+export function knotSchedule(n: number, phone: boolean) {
+  const s = phone ? KNOT_BUILD.phone : KNOT_BUILD.desktop;
+  const mid = (n - 1) / 2;
+  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+  const start = new Array<number>(n);
+  order.forEach((i, k) => (start[i] = s.first + (n > 1 ? (k / (n - 1)) * (s.last - s.first) : 0)));
+  const inkEnd = s.last + s.draw;
+  const gold0 = inkEnd + s.goldGap;
+  const end = gold0 + s.gold;
+  return { order, start, draw: s.draw, inkEnd, gold0, gold1: end, end, lightAt: end + KNOT_LIGHT_DELAY };
+}

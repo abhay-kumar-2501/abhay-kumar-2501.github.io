@@ -12,7 +12,7 @@ const LABEL = `A drawing of fine lines tied at one point in the middle, today. O
  * intro; below that under it), the knot (Today) on the page's centre axis: every 20-year stretch of history
  * converging on today from the left, simulated next 20 years opening to the right (src/lib/knot.ts, knot-view.ts).
  * No axes, no figures. Three labels along its bottom (from 1024px) or under it, then the fine
- * print (one paragraph and a native "Read more" disclosure: the bands, how the lines are picked, not a forecast, and a
+ * print (one paragraph and a native "Read more" disclosure: what each side shows, the bands, not a forecast, and a
  * link to the simulation's own section on Work), then "Draw again". Hidden without JavaScript (the
  * drawing is a canvas).
  */
@@ -22,9 +22,8 @@ export function HeroKnot({ className }: { className?: string }) {
       <KnotCanvas label={LABEL}>
         <figcaption className="mt-6 max-w-measure type-small text-muted-foreground">
           <p>
-            On the left are 20-year stretches of U.S. stocks after inflation, every one since 1871, lined up so they
-            all end today. On the right are possible next 20 years, each stitched together from those same years. The
-            gold line joins one of the pasts that climbed the most to one of the futures near the top of the range.
+            On the left, how U.S. stocks reached today, 20 years at a time. On the right, some of the ways the next 20
+            years could go. The gold line is one path that rises far.
           </p>
           <details className="mt-1">
             <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
@@ -32,12 +31,12 @@ export function HeroKnot({ className }: { className?: string }) {
             </summary>
             <div className="space-y-3 pb-2">
               <p>
-                The darker band holds the middle half of the outcomes and the lighter band the middle 80 percent; the
-                shading on the left works the same way for the past stretches. The lines are picked at random, one from
-                each slice of the range from near the lowest outcome to near the highest, so each visit draws a
-                different set.
+                Each line on the left is one 20-year period of the U.S. stock market since 1871, after inflation, placed
+                so that it ends today. Each line on the right is made by a computer, which stitches years from that same
+                history together in a new order. The shaded areas show where most of the lines fall: the darker one
+                holds the middle half, the lighter one the middle 80 percent. Every visit draws a different set of
+                lines. The gold line joins one past to one possible future. Neither side is a forecast.
               </p>
-              <p>The gold line is one past and one simulated future. Neither side is a forecast.</p>
               <p>
                 <TextLink href="/work#fan">How the simulation works</TextLink>
               </p>
