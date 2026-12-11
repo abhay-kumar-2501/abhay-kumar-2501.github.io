@@ -23,7 +23,7 @@ type Site = { url: string; name: string };
 
 /**
  * The Experience page's groups: Research, Employment (id `jobs`) and Campus involvement. Employment is the résumé's
- * Experience section, with the research assistant role listed under Research.
+ * Experience section, with the summer research role listed under Research.
  */
 export type Group = "research" | "jobs" | "involvement";
 
@@ -52,10 +52,9 @@ export const ENTRIES: readonly Entry[] = [
     from: "2026-05",
     to: "2026-08",
     dates: dates("2026-05", "2026-08"),
-    org: "Smeal College of Business",
-    role: "Undergraduate Research Assistant",
+    org: "Summer research project",
+    role: "Undergraduate researcher",
     link: { href: "/work/agents", label: "Read the case study" },
-    site: { url: "https://smeal.psu.edu/", name: "Smeal College of Business" },
   },
   {
     id: "r-sentiment",
