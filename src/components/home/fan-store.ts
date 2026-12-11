@@ -4,17 +4,15 @@ import { DEFAULT_SEED, FAN_RUNS, RUNS, RUN_MONTHS, RUN_POINTS, RUN_YEARS, create
 import { BANDS, DENSITY_BINS, FIELD_COLUMNS, INDEX, YEAR_POINTS, bandOf, densityBin, yearlyUnits } from "./fan-geometry";
 import {
   FIGURE_CHECKPOINTS,
-  SAY_EVERY,
   landedAt,
   launchedAt,
-  penProgress,
   profile,
   type Profile,
   type ProfileName,
 } from "./fan-schedule";
 
 /**
- * The fan's one simulation and one clock, shared by every view of it on the page (the hero, the explorer).
+ * The fan's one simulation and one clock, shared by every view of it on the page (today the explorer's).
  *
  * - Clock: `t` in schedule seconds (fan-schedule.ts). Each frame adds min(dt, 100ms) while the clock may run: the
  *   run has started, it is not finished, motion is not reduced, the tab is visible and some view is on screen.
@@ -51,29 +49,18 @@ export interface FanViewLike {
 
 export type Phase = "idle" | "running" | "finishing" | "rest";
 export type Figures = { n: number; p10: number; p50: number; p90: number };
-/** What the readout sentence says (fan-readout.tsx words it). */
-export type Saying =
-  | { kind: "ready" }
-  | { kind: "drawing"; year: number; replay: number }
-  | { kind: "landed"; run: number; years: readonly number[]; ending: number }
-  | { kind: "counting" }
-  | { kind: "sorting" }
-  | { kind: "rest"; median: number };
 
 export type FanSnapshot = {
   phase: Phase;
   landed: number;
   figures: Figures | null;
-  saying: Saying;
   reduced: boolean;
   /** Bumped when a new simulation starts (Run again). */
   sim: number;
-  /** Set when a run the visitor asked for finishes: the sentence the live region announces. */
+  /** Set when a run the visitor asked for finishes: the sentence the explorer's live region announces. */
   announce: string;
 };
 
-/** The first calendar year of the data (block index 0). */
-const FIRST_YEAR = 1871;
 const EMIT_MS = 100;
 const money = (v: number) => `$${v.toFixed(2)}`;
 
@@ -104,13 +91,8 @@ export class FanStore {
   medians: Float64Array | null = null;
 
   private source = createRunSource(INDEX, DEFAULT_SEED);
-  private saying: Saying = { kind: "ready" };
-  private saidAt = -Infinity;
-  private pendingSay = -1;
   /** This simulation was started or skipped by the visitor (its finish is announced). */
   private asked = false;
-  /** This simulation was skipped to the end (its sentence goes straight to the result). */
-  private skipped = false;
   private announce = "";
   private snap: FanSnapshot;
   private dirty = false;
@@ -197,7 +179,6 @@ export class FanStore {
       phase: this.phase,
       landed: this.landed,
       figures: this.figures,
-      saying: this.saying,
       reduced: this.reduced,
       sim: this.sim,
       announce: this.announce,
@@ -280,11 +261,7 @@ export class FanStore {
     this.bands.fill(0);
     this.figures = null;
     this.medians = null;
-    this.saying = { kind: "ready" };
-    this.saidAt = -Infinity;
-    this.pendingSay = -1;
     this.announce = "";
-    this.skipped = false;
   }
 
   /** Take run i from the stream (runs are taken in index order). */
@@ -321,7 +298,7 @@ export class FanStore {
     };
   }
 
-  /** Take and count every run due by `t`, and update what the sentence says. */
+  /** Take and count every run due by `t`. */
   private advance(before: Phase) {
     const p = this.profile;
     const launchTo = Math.max(launchedAt(p, this.t), landedAt(p, this.t));
@@ -333,53 +310,13 @@ export class FanStore {
       this.land(i);
       changed = true;
       if ((FIGURE_CHECKPOINTS as readonly number[]).includes(this.landed)) this.checkpoint(this.landed);
-      if (i < FAN_RUNS && p.ochre[i]) this.pendingSay = i;
     }
     if (this.t >= p.finishStart && !this.medians) this.computeMedians();
-    this.say();
     const phase = this.phase;
     if (phase === "rest" && before !== "rest" && this.asked && this.figures)
       this.announce = `Finished 10,000 runs. The middle one ends at ${money(this.figures.p50)}.`;
     if (phase !== before) this.emit(true);
-    else if (changed || this.saying.kind === "drawing") this.emit();
-  }
-
-  private say() {
-    const p = this.profile;
-    const phase = this.phase;
-    if (phase === "rest") {
-      this.saying = { kind: "rest", median: this.figures?.p50 ?? 0 };
-      return;
-    }
-    if (phase === "finishing") {
-      // After Skip the sentence goes straight to the result (the figures are final already).
-      this.saying = this.skipped && this.figures ? { kind: "rest", median: this.figures.p50 } : { kind: "sorting" };
-      return;
-    }
-    if (this.landed > FAN_RUNS) {
-      this.saying = { kind: "counting" };
-      return;
-    }
-    if (this.landed === 0) {
-      if (this.launched === 0) {
-        this.saying = { kind: "ready" };
-        return;
-      }
-      // Run 1 in flight: the year its pen is drawing (200ms each on the first run).
-      const year = Math.min(RUN_YEARS, Math.floor(penProgress(p, 0, this.t) * RUN_YEARS) + 1);
-      const replay = FIRST_YEAR + this.blocks[year - 1];
-      const s = this.saying;
-      if (s.kind !== "drawing" || s.year !== year) this.saying = { kind: "drawing", year, replay };
-      return;
-    }
-    // Acts 2 and 3: the newest ochre run that landed, at most every SAY_EVERY.
-    if (this.pendingSay >= 0 && (this.t - this.saidAt >= SAY_EVERY || this.pendingSay === 0)) {
-      const i = this.pendingSay;
-      this.pendingSay = -1;
-      this.saidAt = this.t;
-      const years = Array.from(this.blocks.subarray(i * RUN_YEARS, i * RUN_YEARS + 3), (k) => FIRST_YEAR + k);
-      this.saying = { kind: "landed", run: i + 1, years, ending: this.endings[i] };
-    }
+    else if (changed) this.emit();
   }
 
   private computeMedians() {
@@ -399,7 +336,6 @@ export class FanStore {
     while (this.launched < RUNS) this.take(this.launched++);
     while (this.landed < RUNS) this.land(this.landed++);
     this.checkpoint(RUNS);
-    this.pendingSay = -1;
   }
 
   /** Straight to the finished state, without motion. */
@@ -408,7 +344,6 @@ export class FanStore {
     this.started = true;
     this.t = this.profile.total;
     this.computeMedians();
-    this.say();
   }
 
   /* ---------------------------------------------------------------- the visitor's control */
@@ -418,12 +353,10 @@ export class FanStore {
     if (this.phase === "rest" || this.phase === "finishing") return;
     if (this.phase === "running") this.views.forEach((v) => v.beforeSkip());
     this.asked = true;
-    this.skipped = true;
     this.started = true;
     this.drain();
     this.t = Math.max(this.t, this.profile.finishStart);
     this.computeMedians();
-    this.say();
     this.emit(true);
     this.kick();
   }

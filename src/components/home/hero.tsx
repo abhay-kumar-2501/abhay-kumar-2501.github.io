@@ -5,21 +5,20 @@ import { PROFILES, ProfileLink } from "@/components/site/contact";
 import { CopyEmailButton } from "@/components/site/copy-email";
 import { ResumeButton } from "@/components/site/resume";
 import { CASES, EMAIL, EMAIL_HREF, CURRENTLY } from "@/lib/site";
-import { MonteCarloFan } from "./monte-carlo-fan";
+import { HeroKnot } from "./hero-knot";
 
 const [EMAIL_LOCAL, EMAIL_DOMAIN] = EMAIL.split("@");
 
 /**
- * Home hero: everything a first-time reader needs without scrolling, then the fan, on one centre axis.
+ * Home hero: everything a first-time reader needs without scrolling, then the knot, on one centre axis.
  * - From 1024px two halves of the 12-column grid: columns 1 to 6 hold the name, three short sentences (school,
  *   majors, class year; the kind of work he likes; then the two research projects, linked to their case studies), the
  *   résumé button and three text links (LinkedIn and GitHub with their monochrome marks before the word and no
  *   arrow, as in the footer); columns 7 to 12 hold the fact table, top-aligned to the name's cap height (`lg:pt-3`),
  *   its double rule on the button row's bottom edge (its rows share the spare height).
- * - Under both, 48px down, `MonteCarloFan` (./monte-carlo-fan.tsx) across the full container: the past 20 years on
- *   the left half, under the text, joining $1 on the centre line between columns 6 and 7, and the simulated next 20
- *   years opening into the right half, under the fact table, ending with the density bar and end labels on the
- *   container's right edge. So the top row's two halves sit over the chart's two halves.
+ * - Under both, 48px down, `HeroKnot` (./hero-knot.tsx) across the full container: every past 20-year stretch
+ *   converging from the left, under the text, on Today, the centre line between columns 6 and 7, and simulated next
+ *   20 years opening into the right half, under the fact table. Nothing overlaps the text.
  * - With a photo (PORTRAIT.src, null by default) the portrait (240x300) takes the right column's cap-height line.
  * - Below 1024px everything stacks in reading order; a photo sits beside the name (112px from 768px, 96px on a
  *   phone) so the fact table stays on the first screen.
@@ -104,7 +103,7 @@ export function Hero() {
         </div>
       </header>
 
-      <MonteCarloFan className="mt-12" />
+      <HeroKnot className="mt-12" />
     </div>
   );
 }

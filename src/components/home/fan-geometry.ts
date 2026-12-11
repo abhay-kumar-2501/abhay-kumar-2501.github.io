@@ -1,13 +1,13 @@
 import { scaleLog } from "@visx/scale";
 
 import data from "@/data/sp-real-return.json";
-import { FAN_RUNS, RUN_POINTS, RUN_YEARS, prefill } from "@/lib/montecarlo";
+import { RUN_POINTS, RUN_YEARS } from "@/lib/montecarlo";
 
 /**
  * Geometry the fan's still SVG (server HTML) and its canvas (fan-view.ts) share, so the canvas's first paint is the
  * still, pixel for pixel, and the hand-over cannot be seen.
  *
- * - y is a log scale over [$0.0625, $32] ($1 four ninths up, room under it for the hero's history line, whose 2009 low
+ * - y is a log scale over [$0.0625, $32] ($1 four ninths up, room under it kept from the old hero, whose history line's 2009 low
  *   is about $0.11), drawn top to bottom as a fraction 0 to 1 of the plot's height. The SVG works
  *   in a 240 x 400 box (months across, 400 units down) stretched to the plot with non-scaling strokes; the canvas
  *   multiplies the same fractions by its height in pixels.
@@ -34,20 +34,6 @@ export const YEAR_POINTS = RUN_YEARS + 1;
 export function yearlyUnits(runs: Float32Array, n: number, out: Float64Array = new Float64Array(n * YEAR_POINTS)): Float64Array {
   for (let r = 0; r < n; r++) for (let y = 0; y < YEAR_POINTS; y++) out[r * YEAR_POINTS + y] = yUnit(runs[r * RUN_POINTS + 12 * y]);
   return out;
-}
-
-type Pinned = { runs: Float32Array; units: Float64Array };
-let pinned: Pinned | null = null;
-/**
- * The pinned seed's drawn runs (the first FAN_RUNS, in full, with their yearly units): the still frame, which is the
- * first simulation's finished picture. Computed once per page load (about 1ms).
- */
-export function pinnedDrawn(): Pinned {
-  if (!pinned) {
-    const runs = prefill(INDEX, FAN_RUNS);
-    pinned = { runs, units: yearlyUnits(runs, FAN_RUNS) };
-  }
-  return pinned;
 }
 
 /** Ranks (0 to 1) of `n` endings in `units` (stride `stride`, ending at `offset`); larger units = lower value. */

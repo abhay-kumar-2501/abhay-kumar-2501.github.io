@@ -17,7 +17,7 @@ import type { FanView } from "./fan-view";
 import { useFanState, useHydrated } from "./use-fan-view";
 
 /**
- * The density bar beside the hero fan's 20-year edge: where every run counted so far ended, on the fan's own log
+ * The density bar at the explorer fan's 20-year edge: where every run counted so far ended, on the fan's own log
  * scale.
  *
  * - Picture: a soft `--grid` track, no frame. While the first 600 runs land, the canvas draws a rug in it (a 1px

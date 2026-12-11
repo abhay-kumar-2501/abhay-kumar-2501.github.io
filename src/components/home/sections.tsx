@@ -6,7 +6,7 @@ import { CaseList } from "@/components/work/case-list";
 import { TOOLS } from "@/lib/tools";
 import { CASE_SUMMARY_BEFORE_ANSWER, GUESS } from "./guess-content";
 import { AnswerGate } from "./answer-gate";
-import { FanGuides, FanMarks, HISTORY } from "./fan-chrome";
+import { FanGuides, FanMarks, HISTORY, SIM_BAR } from "./fan-chrome";
 import { FanExplorer } from "./fan-explorer";
 
 /**
@@ -61,9 +61,10 @@ export function Tools() {
 }
 
 /**
- * "How the fan works" (id `fan`, last before Contact): the hero's fan explained in plain words, then the full tool
- * (FanExplorer: a second view of the same simulation with reading, following, its button and the check rows against
- * history), a text legend for the reference lines, history's extremes and the source. The figures come from the data.
+ * "How the fan works" (id `fan`, last before Contact): the simulation behind the hero's futures explained in plain
+ * words, then the full tool (FanExplorer: the simulation run in view, with reading, following, the density bar, its
+ * button and the check rows against history), a text legend for the reference lines, history's extremes and the
+ * source. The figures come from the data.
  */
 export function FanSection() {
   const money = (v: number) => `$${v.toFixed(2)}`;
@@ -72,8 +73,8 @@ export function FanSection() {
     <Section title="How the fan works" id="fan">
       <div className="max-w-measure space-y-4">
         <p>
-          The chart at the top of this page is a simulation. Each line follows $1 invested in U.S. stocks for 20 years,
-          with dividends reinvested and inflation taken out.
+          The futures at the top of this page come from this simulation. Each line follows $1 invested in U.S. stocks
+          for 20 years, with dividends reinvested and inflation taken out.
         </p>
         <p>
           I build each run from history. There are {HISTORY.years} calendar years of returns from 1871 to 2025. A run
@@ -95,6 +96,7 @@ export function FanSection() {
             </>
           }
           history={{ historyMedian: HISTORY.median, historyCount: HISTORY.count }}
+          bar={SIM_BAR}
         />
         <figcaption className="mt-4 max-w-measure space-y-1 type-caption text-subtle">
           <p>

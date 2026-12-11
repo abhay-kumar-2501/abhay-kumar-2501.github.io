@@ -9,12 +9,15 @@ import { RUN_MONTHS, RUN_POINTS, RUN_YEARS, RUNS, quantileOfSorted } from "@/lib
 
 import { FanRunButton } from "./fan-readout";
 import { fanStore } from "./fan-store";
-import { FanPlot } from "./monte-carlo-stage";
+import { FanDensityBar, type BarPinned } from "./fan-density-bar";
+import { FanPlot } from "./fan-plot";
 import { dollars, nearestSlot, sortedAt, useFanState, useFanView, useHydrated } from "./use-fan-view";
 
 /**
- * The full tool for the curious visitor (Home's "How the fan works" section): a second view of the same simulation
- * (the hero's runs, clock and button: a run in progress continues here), with the same reference lines.
+ * The full tool for the curious visitor (Home's "How the fan works" section): the page's view of the simulation
+ * (fan-store.ts: it runs once this plot is on screen), with history's reference lines and, in the `--strip` at the
+ * 20-year edge, the density bar (fan-density-bar.tsx: where every run ended, read by hover, tap or keys; a sibling
+ * of the plot, so its pointer and keys never reach the plot's slider).
  *
  * - Read a year: pointer over the fan, a horizontal drag on touch, or Left/Right when focused (Page Up/Down 5 years,
  *   Home/End). A rule snaps to the whole year and the reading line says where the drawn runs are.
@@ -25,7 +28,7 @@ import { dollars, nearestSlot, sortedAt, useFanState, useFanView, useHydrated } 
  * - Leaving the fan, blur or Escape (when not following) clears the reading. A vertical swipe scrolls the page
  *   (`touch-pan-y`, the browser cancels the pointer).
  * - The fan is a `role="slider"` (Year, 0 to 20) whose value text is the reading. No live region.
- * - Check rows: the median of the runs counted so far after 20 years (all 10,000 at rest, as the hero and the density
+ * - Check rows: the median of the runs counted so far after 20 years (all 10,000 at rest, as the density
  *   bar read them) against history's median.
  */
 
@@ -33,11 +36,11 @@ type Copy = { historyMedian: number; historyCount: number };
 
 const TAP_SLOP = 8;
 
-export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: Copy }) {
+export function FanExplorer({ chrome, history, bar }: { chrome: ReactNode; history: Copy; bar: BarPinned }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const view = useFanView(stage, canvas, { highlight: { width: 1.25, alpha: 1 } });
-  const { landed, sim, figures } = useFanState();
+  const view = useFanView(stage, canvas, { highlight: { width: 1.25, alpha: 1 }, rug: true });
+  const { landed, sim, figures, announce } = useFanState();
   const hydrated = useHydrated();
 
   const [year, setYear] = useState<number | null>(null);
@@ -68,7 +71,7 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
     // eslint-disable-next-line react-hooks/exhaustive-deps -- store() and slotOf read the module store
   }, [year, highlight, follow, landed, sim, view]);
 
-  // The median at the latest checkpoint (the hero's end figure), so it changes only when the labels do.
+  // The median at the latest checkpoint, so it changes only at a checkpoint.
   const pool = hydrated && figures ? { median: figures.p50, count: figures.n } : null;
 
   const pointAt = (e: PointerEvent<HTMLDivElement>) => {
@@ -180,33 +183,36 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
 
   return (
     <div>
-      <FanPlot
-        stageRef={stage}
-        canvasRef={canvas}
-        chrome={chrome}
-        tabIndex={0}
-        role="slider"
-        aria-label="Year"
-        aria-valuemin={0}
-        aria-valuemax={RUN_YEARS}
-        aria-valuenow={year ?? undefined}
-        aria-valuetext={spoken ?? "No year read. Left and Right read a year, Up and Down step through the runs, Enter follows a run."}
-        onKeyDown={onKeyDown}
-        onFocus={(e) => {
-          if (e.currentTarget.matches(":focus-visible") && year === null) setYear(RUN_YEARS);
-        }}
-        onBlur={clear}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerLeave={(e) => {
-          if (e.pointerType === "mouse") clear();
-        }}
-        onPointerCancel={() => {
-          press.current = null;
-        }}
-        className="mb-7 h-[260px] touch-pan-y [--strip:0px] sm:h-[320px]"
-      />
+      <div className="relative mb-7 h-[260px] [--strip:16px] sm:h-[320px] sm:[--strip:22px]">
+        <FanPlot
+          stageRef={stage}
+          canvasRef={canvas}
+          chrome={chrome}
+          tabIndex={0}
+          role="slider"
+          aria-label="Year"
+          aria-valuemin={0}
+          aria-valuemax={RUN_YEARS}
+          aria-valuenow={year ?? undefined}
+          aria-valuetext={spoken ?? "No year read. Left and Right read a year, Up and Down step through the runs, Enter follows a run."}
+          onKeyDown={onKeyDown}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(":focus-visible") && year === null) setYear(RUN_YEARS);
+          }}
+          onBlur={clear}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") clear();
+          }}
+          onPointerCancel={() => {
+            press.current = null;
+          }}
+          className="h-full touch-pan-y"
+        />
+        <FanDensityBar view={view} pinned={bar} />
+      </div>
 
       <div className="flex items-start gap-4">
         <p className="min-h-[4lh] flex-1 type-small tabular sm:min-h-[2lh] xl:min-h-[1lh]">
@@ -224,9 +230,13 @@ export function FanExplorer({ chrome, history }: { chrome: ReactNode; history: C
               Stop following
             </Button>
           )}
-          <FanRunButton explorer />
+          <FanRunButton />
         </div>
       </div>
+      {/* Announces only the end of a simulation the visitor asked for. */}
+      <p aria-live="polite" className="sr-only">
+        {announce}
+      </p>
 
       <table className="mt-6 w-full max-w-measure type-small rule-t [--rule-color:var(--rule-head-color)] [--rule-fade:3rem] [--rule-width:var(--rule-head-width)]">
         <caption className="sr-only">The simulation checked against history</caption>

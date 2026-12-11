@@ -84,7 +84,6 @@ const SERVER_SNAPSHOT: FanSnapshot = {
   phase: "rest",
   landed: 10_000,
   figures: null,
-  saying: { kind: "rest", median: 0 },
   reduced: false,
   sim: 0,
   announce: "",
