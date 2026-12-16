@@ -8,7 +8,7 @@ import { FanExplorer } from "./fan-explorer";
 
 /**
  * Work's first section, the research (the two case studies) as citation-style rows (id `case-studies`, the
- * section's old name, kept for old links). The strategy guess sits further down the page and asks for the sentiment
+ * section's old name, kept for old links). The strategy guess is the next section and asks for the sentiment
  * study's result, so this row's summary leaves out the holdout figures until the visitor has made or skipped the
  * call (AnswerGate).
  */

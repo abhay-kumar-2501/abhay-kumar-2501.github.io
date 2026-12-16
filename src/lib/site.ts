@@ -94,10 +94,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/about", label: "About" },
 ];
 
-/** Reading order for the end-of-page "Next:" row. */
+/** Every page but the case studies (CASES), in reading order for the end-of-page "Next:" row. `veritas` is reached
+ *  from its row on Work and is in no "Next:" row or pager. */
 export const PAGES = {
   home: { href: "/", title: "Home" },
   work: { href: "/work", title: "Work" },
+  veritas: { href: "/work/veritas", title: "Why did receivables grow faster than sales?" },
   experience: { href: "/experience", title: "Experience" },
   about: { href: "/about", title: "About" },
   colophon: { href: "/colophon", title: "Colophon" },

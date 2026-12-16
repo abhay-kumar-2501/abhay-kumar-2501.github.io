@@ -1,5 +1,6 @@
 import { pageMetadata, pageTitle } from "@/lib/metadata";
 import { PAGES } from "@/lib/site";
+import { TextLink } from "@/components/content/links";
 import { PageHeader } from "@/components/content/page-header";
 import { Section } from "@/components/content/section";
 import { NextPage } from "@/components/site/page-end";
@@ -10,26 +11,32 @@ import { StrategyGuess } from "@/components/home/strategy-guess";
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
   description:
-    "Work by Abhay Kumar: a news-sentiment study that lost to buy and hold, an AI-agent pricing simulation and six tools, including a merger-savings check.",
+    "Work by Abhay Kumar: a study of news sentiment and the S&P 500, an AI-agent pricing simulation and six tools, including a merger-savings check.",
   path: "/work",
 });
 
-/** Work: the research (case studies), the six tools, the strategy guess and how the Home knot's simulation works. */
+/** Work: the research (case studies), the guess at the sentiment study's result, the six tools and how the Home knot's
+ *  simulation works. */
 export default function Page() {
   return (
     <>
       <PageHeader
         title="Work"
-        lede="Two research projects written up as case studies, and six tools I built."
+        lede={
+          <>
+            Two research projects written up as case studies, and{" "}
+            <TextLink href="#tools" className="whitespace-nowrap">six tools</TextLink> I built.
+          </>
+        }
       />
 
       <CaseStudies />
 
+      <StrategyGuess />
+
       <Section id="tools" title="Tools" className="scroll-mt-6">
         <ToolList />
       </Section>
-
-      <StrategyGuess />
 
       <FanSection />
 

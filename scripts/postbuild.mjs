@@ -15,7 +15,8 @@
 //     top of <head>, a script src is not root-relative, an expected file is missing, a legacy copy differs from
 //     its source, the CSP's frame-src is not 'none' (the site frames nothing), or a page shows a banned
 //     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
-//     site's copy rule; scripts and data blocks are not checked).
+//     site's copy rule; scripts and data blocks are not checked), or a link to an app that sleeps (*.streamlit.app)
+//     is the first link of its tool, has no wake note, or sits outside a tool's links.
 //  6. Staleness warning (never fails the build): when CURRENTLY.asOf (src/lib/site.ts, read from the footer's status
 //     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
 // Every HTML file is read once, gets its CSP, is checked in memory and is written once (files run in parallel).
@@ -36,7 +37,7 @@ const OUT = join(ROOT, "out");
 // Every page route except Home (keep in step with PAGES and CASES in src/lib/site.ts; the sitemap check below
 // fails the build if a sitemap URL has no page here). Each must exist as X.html and as its directory copy
 // X/index.html (step 3).
-const PAGE_ROUTES = ["work", "work/sentiment", "work/agents", "experience", "about", "colophon"];
+const PAGE_ROUTES = ["work", "work/sentiment", "work/agents", "work/veritas", "experience", "about", "colophon"];
 
 const EXPECTED_FILES = [
   "index.html",
@@ -55,6 +56,7 @@ const EXPECTED_FILES = [
   "favicon.svg",
   "apple-touch-icon.png",
   "og.png",
+  "og-sentiment.png",
   // Old URLs kept alive on purpose (links and link previews already out in the world).
   "assets/docs/Abhay_Kumar_Resume.pdf",
   "assets/og.png",
@@ -184,12 +186,37 @@ function checkHtml(html, file) {
     const src = attr(m[1], "src");
     if (src !== null && !src.startsWith("/")) fail(`${file}: non-root-relative script src ${src}`);
   }
+  checkSleepingApps(html, file);
   // Copy rule: none of BANNED in anything a visitor sees or hears (text, <title>, meta descriptions, aria-label,
   // alt, title and placeholder attributes). U+2212 (the minus sign of a number) is allowed.
   for (const { where, text } of visibleStrings(html)) {
     const m = BANNED.exec(text);
     if (m) fail(`${file}: banned character U+${m[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} in ${where} near ${JSON.stringify(text.slice(Math.max(0, m.index - 40), m.index + 10))}`);
   }
+}
+
+// ---------- sleeping apps ----------
+
+// Apps on *.streamlit.app go to sleep and stay asleep until the visitor presses a button, so a visitor must always meet
+// a page that loads first. Every link to one sits in a tool's links (<ToolLinks>: data-tool-links, which holds no
+// nested <div>), after another link and with the note that says what to press (data-wake-note).
+const TOOL_LINKS_RE = /<div\b(?=[^>]*\sdata-tool-links\b)[^>]*>([\s\S]*?)<\/div\s*>/gi;
+const sleeps = (href) => /^(?:https?:)?\/\/(?:[^/?#]*[.@])?streamlit\.app(?=[.:/?#]|$)/i.test(href.trim());
+const linkHrefs = (html) =>
+  [...html.matchAll(/<a\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)].map((m) => decode(attr(m[1], "href") ?? "")).filter(Boolean);
+
+function checkSleepingApps(html, file) {
+  let covered = 0;
+  for (const [, group] of html.matchAll(TOOL_LINKS_RE)) {
+    const hrefs = linkHrefs(group);
+    const asleep = hrefs.filter(sleeps);
+    if (asleep.length === 0) continue;
+    covered += asleep.length;
+    if (sleeps(hrefs[0])) fail(`${file}: ${asleep[0]} goes to sleep and is the first link of its tool; give the tool a fallback in src/lib/tools.ts`);
+    if (!/\sdata-wake-note\b/.test(group)) fail(`${file}: ${asleep[0]} goes to sleep and has no wake note beside it`);
+  }
+  const all = linkHrefs(html).filter(sleeps);
+  if (all.length !== covered) fail(`${file}: ${all.length - covered} link(s) to a sleeping app outside a tool's links; use <ToolLinks>`);
 }
 
 // ---------- visible-text check ----------

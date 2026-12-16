@@ -17,15 +17,16 @@ import { FigureOrder, SentimentNoteList, SentimentNoteRef } from "@/components/s
 import { note } from "@/components/sentiment/notes";
 import { CasePager } from "@/components/site/page-end";
 import { Button } from "@/components/ui/button";
-import { pageMetadata, pageTitle } from "@/lib/metadata";
+import { OG_SENTIMENT, pageMetadata, pageTitle } from "@/lib/metadata";
 import { EMAIL_HREF } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: pageTitle("News Sentiment and the S&P 500"),
   description:
-    "Abhay Kumar and Mohammed Almasbah tested whether daily news sentiment predicts the S&P 500. On 522 unseen trading days the strategy lost 12.95% while buy and hold gained 47.09%.",
+    "Abhay Kumar and Mohammed Almasbah tested whether daily news sentiment predicts the S&P 500, then checked the strategy against buy and hold on 522 trading days the model had never seen.",
   path: "/work/sentiment",
   type: "article",
+  image: OG_SENTIMENT,
 });
 
 const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(subject)}`;
