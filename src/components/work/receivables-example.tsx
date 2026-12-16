@@ -73,7 +73,7 @@ export function ReceivablesExample() {
             </tr>
             <tr className={hairline}>
               <th scope="row" className={rowHead}>
-                Owed by customers at quarter end
+                Owed by customers at quarter end (receivables)
               </th>
               <td className={cell}>${OWED_BEFORE}M</td>
               <td className={cell}>${owed}M</td>

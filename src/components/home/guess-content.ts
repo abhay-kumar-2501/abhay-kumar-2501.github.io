@@ -48,10 +48,11 @@ export function answerShown(): boolean {
 /**
  * Work's summary of the sentiment case until the call has been made or skipped: the case-study row sits in the
  * section just above the strategy guess and its usual summary prints the answer. Same facts, without the two holdout
- * figures.
+ * figures. The server HTML always carries it, so it must stay true with JavaScript off, where the next section prints the
+ * result and there is nothing to guess with.
  */
 export const CASE_SUMMARY_BEFORE_ANSWER =
-  "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500, then ran our Elastic Net strategy on 522 unseen trading days. You can guess the result just below, and the case study explains it.";
+  "We tested whether daily sentiment from about 6.5M news stories predicts the S&P 500, then ran our Elastic Net strategy on 522 unseen trading days. The result is in the next section, and the case study explains it.";
 
 /**
  * One plain sentence on the visitor's call, with its full stop: whether they expected a loss, and how far off they
