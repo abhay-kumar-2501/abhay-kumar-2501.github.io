@@ -38,13 +38,17 @@ const OUT = join(ROOT, "out");
 // fails the build if a sitemap URL has no page here). Each must exist as X.html and as its directory copy
 // X/index.html (step 3).
 const PAGE_ROUTES = ["work", "work/sentiment", "work/agents", "work/veritas", "experience", "about", "colophon"];
+// Tools' own short addresses: front pages no other page links to, so noindex and not in the sitemap (checked below).
+const FRONT_ROUTES = ["veritas", "riverbank"];
 
 const EXPECTED_FILES = [
   "index.html",
   "404.html",
-  ...PAGE_ROUTES.flatMap((route) => [`${route}.html`, `${route}/index.html`]),
+  ...[...PAGE_ROUTES, ...FRONT_ROUTES].flatMap((route) => [`${route}.html`, `${route}/index.html`]),
   "record.html",
   "record/index.html",
+  "meridian.html",
+  "meridian/index.html",
   "CNAME",
   ".nojekyll",
   "robots.txt",
@@ -71,15 +75,17 @@ const LEGACY_COPIES = [
   ["favicon.svg", "assets/favicon.svg"],
 ];
 
-// Old page paths (no extension) that now redirect to a current page: one line each. `label` names the target in the
+// Paths (no extension) that redirect to a current page, old addresses and short ones: one line each. `label` names the target in the
 // page's title and link. Written as X.html and X/index.html so they answer with or without a trailing slash; not in
 // the sitemap.
 const REDIRECTS = [
   { from: "record", to: "/experience", label: "Experience" },
+  // MERIDIAN's site is its own repository, served at /meridian-site/.
+  { from: "meridian", to: "/meridian-site/", label: "MERIDIAN" },
 ];
 
 const redirectHtml = ({ to, label }) => `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><title>Moved to ${label} | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="https://abhay-kumar.com${to}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>This page moved. Go to <a href="${to}">${label}</a>.</p></body></html>
+<html lang="en"><head><meta charset="utf-8"/><title>${label} | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="https://abhay-kumar.com${to}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>Go to <a href="${to}">${label}</a>.</p></body></html>
 `;
 
 const errors = [];
@@ -336,6 +342,12 @@ await Promise.all(
     if (existsSync(at(to)) && !(await readFile(at(from))).equals(await readFile(at(to)))) fail(`out/${to} differs from out/${from}`);
   }),
 );
+
+// The tools' front pages stay out of search engines.
+for (const route of FRONT_ROUTES) {
+  const html = existsSync(at(`${route}.html`)) ? await readFile(at(`${route}.html`), "utf8") : "";
+  if (html && !/<meta name="robots" content="[^"]*noindex/.test(html)) fail(`${route}.html is a tool's front page and must be noindex`);
+}
 
 // 6. CURRENTLY staleness: a warning only. The footer's status line is honest only while CURRENTLY is kept up to date.
 const NOW_MAX_AGE_DAYS = 120;
