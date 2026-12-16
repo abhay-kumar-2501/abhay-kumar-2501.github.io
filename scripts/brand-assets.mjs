@@ -1,20 +1,43 @@
 #!/usr/bin/env node
-// Brand assets: public/favicon.svg, public/apple-touch-icon.png and public/og.png. Run by hand after a design
+// Brand assets: public/favicon.svg, public/apple-touch-icon.png, public/og.png and public/og-sentiment.png. Run by hand after a design
 // change (`node scripts/brand-assets.mjs`); the outputs are committed, the build does not run this.
 //
 // - favicon.svg: "AK" in Baskervville 600 (OFL), drawn as glyph outlines (no font in an SVG favicon), paper-coloured on an ink square.
 // - apple-touch-icon.png (180×180): the same mark, full-bleed (iOS rounds the corners), rasterised with sharp.
-// - og.png (1200×630): name, one line and the real holdout chart (src/data/sentiment.json). The text is set in
-//   Baskervville (name) and Schibsted Grotesk (small text). Only a browser can render them here (sharp's librsvg
-//   ignores @font-face), so the script downloads the two latin woff2 files from Google Fonts (a plain font
-//   request, nothing about the site is sent) and serves a one-off page on 127.0.0.1:4599 that draws the SVG onto
-//   a canvas and posts the PNG back; open that URL in any browser. `--no-og` skips it.
+// - og.png (1200 by 630, every page but one): the name, one line and the Home hero's knot, finished, drawn from the same data
+//   and code (src/lib/knot.ts, src/lib/montecarlo.ts) with a fixed seed, so a rerun gives the same picture.
+// - og-sentiment.png (1200 by 630, the sentiment study): its question, the two authors and the holdout curves
+//   (src/data/sentiment.json) stopped at their last crossing, where neither is ahead. No figures, no result.
+// - The text of both is set in Baskervville (name, question) and Schibsted Grotesk (small text). Only a browser can
+//   render them here (sharp's librsvg ignores @font-face), so the script downloads the two latin woff2 files from
+//   Google Fonts (a plain font request, nothing about the site is sent) and serves a one-off page on 127.0.0.1:4599
+//   that draws each SVG onto a canvas and posts the PNG back; open that URL in any browser. `--no-og` skips them.
+// Colours and shapes follow the site, but strokes and text are larger: previews are often shown about 400px wide.
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { rgb } from "@visx/vendor/d3-color";
+import { interpolateLab } from "@visx/vendor/d3-interpolate";
+import { area, curveBasis, line } from "@visx/vendor/d3-shape";
 import sharp from "sharp";
+
+import {
+  KNOT_YEARS,
+  bands,
+  futureKey,
+  futurePaths,
+  highlight,
+  knotDist,
+  knotLineCount,
+  knotRandom,
+  knotStrings,
+  pastKey,
+  pastStretches,
+  pickStratified,
+} from "../src/lib/knot.ts";
+import { DEFAULT_SEED, RUNS, RUN_YEARS, createRunSource } from "../src/lib/montecarlo.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = join(ROOT, "public");
@@ -24,7 +47,7 @@ const INK = "#191e28";
 const GROUND = "#f8f4ec";
 const MUTED = "#4f545d";
 const BLUE = "#2f5da0";
-const RED = "#a3322c";
+const OCHRE = "#855412";
 
 // ---------- favicon ----------
 // 64-unit square; "AK" in Baskervville at weight 600 (the site's display face and wordmark, SIL OFL), cap height 25, centred. The outlines
@@ -46,22 +69,7 @@ console.log("wrote public/favicon.svg, public/apple-touch-icon.png");
 
 if (process.argv.includes("--no-og")) process.exit(0);
 
-// ---------- og image ----------
-const data = JSON.parse(readFileSync(join(ROOT, "src/data/sentiment.json"), "utf8"));
-const rows = data.holdout.rows; // [year, buy_hold, strategy], growth of $1
-const box = { x: 600, y: 396, w: 430, h: 170 }; // plot; end labels sit to its right (to x = 1120)
-const xs = rows.map((r) => r[0]);
-const ys = rows.flatMap((r) => [r[1], r[2]]);
-const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-const [y0, y1] = [Math.min(...ys, 1), Math.max(...ys)];
-const sx = (v) => box.x + ((v - x0) / (x1 - x0)) * box.w;
-const sy = (v) => box.y + box.h - ((v - y0) / (y1 - y0)) * box.h;
-const line = (col) => rows.map((r, i) => `${i ? "L" : "M"}${sx(r[0]).toFixed(1)} ${sy(r[col]).toFixed(1)}`).join("");
-const last = rows[rows.length - 1];
-const pct = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v * 100).toFixed(2)}%`;
-const bhEnd = last[1] - 1;
-const stEnd = last[2] - 1;
-
+// ---------- share pictures ----------
 // Latin subset of each face, found by its unicode-range (starts at U+0000-00FF) in the Google Fonts CSS.
 async function latinFont(query, family) {
   const css = await (
@@ -81,57 +89,148 @@ const faceCss = `@font-face{font-family:"Baskervville";font-weight:500;src:url(d
 const serif = (size, weight) => `font-family="Baskervville" font-size="${size}" font-weight="${weight}"`;
 const sans = (size, weight) => `font-family="Schibsted Grotesk" font-size="${size}" font-weight="${weight}"`;
 
-const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<defs><style>${faceCss}</style></defs>
-<rect width="1200" height="630" fill="${GROUND}"/>
-<text x="80" y="250" ${serif(112, 500)} fill="${INK}">Abhay Kumar</text>
-<text x="80" y="318" ${sans(36, 400)} fill="${MUTED}">Finance and economics, Penn State, class of 2028</text>
-<text x="${box.x}" y="${box.y - 48}" ${sans(18, 400)} fill="${MUTED}">Our news-sentiment strategy vs buy and hold, 2024 to 2026</text>
-<line x1="${box.x}" x2="${box.x + box.w}" y1="${sy(1).toFixed(1)}" y2="${sy(1).toFixed(1)}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="6 6"/>
-<path d="${line(1)}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-<path d="${line(2)}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/>
-<text x="${box.x + box.w + 14}" y="${(sy(last[1]) + 9).toFixed(1)}" ${sans(26, 600)} fill="${INK}">${pct(bhEnd)}</text>
-<text x="${box.x + box.w + 14}" y="${(sy(last[2]) + 9).toFixed(1)}" ${sans(26, 600)} fill="${RED}">${pct(stEnd)}</text>
-<text x="${box.x + box.w + 14}" y="${(sy(last[1]) - 24).toFixed(1)}" ${sans(20, 400)} fill="${MUTED}">Buy and hold</text>
-<text x="${box.x + box.w + 14}" y="${(sy(last[2]) - 24).toFixed(1)}" ${sans(20, 400)} fill="${MUTED}">Our strategy</text>
+/** The knot's line picks: change it to draw another set. */
+const KNOT_SEED = 2028;
+/** The knot is laid out as on a window W / SCALE wide, so its lines still show in a small preview. */
+const SCALE = 1.6;
+
+const readData = (file) => JSON.parse(readFileSync(join(ROOT, "src/data", file), "utf8"));
+const [W, H] = [1200, 630];
+const svgDoc = (defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs><style>${faceCss}</style>${defs}</defs>
+<rect width="${W}" height="${H}" fill="${GROUND}"/>
+${body}
 </svg>
 `;
 
-const page = `<!doctype html><meta charset="utf-8"><title>og.png</title><body style="margin:0">
-<canvas id="c" width="1200" height="630" style="width:600px"></canvas><p id="s">Rendering…</p>
+/** og.png: the knot as Home finishes it (knot-view.ts: the same picks, joins, curves and colours), under the name. */
+function homeSvg() {
+  const { index } = readData("sp-real-return.json");
+  const yearly = new Float32Array(RUNS * RUN_YEARS);
+  const source = createRunSource(index, DEFAULT_SEED);
+  for (let r = 0; r < RUNS; r++) source.nextYears(yearly, r * RUN_YEARS);
+  const past = pastStretches(index);
+  const future = futurePaths(yearly, RUNS);
+
+  const n = knotLineCount(W / SCALE);
+  const rand = knotRandom(KNOT_SEED);
+  const drawnPast = pickStratified(past, pastKey, n, rand);
+  const drawnFuture = pickStratified(future, futureKey, n, rand);
+  const gold = highlight(past, drawnFuture, future, rand);
+
+  // One log scale both sides, fitted to the drawn lines; Today on the centre axis.
+  const values = [...drawnPast, ...drawnFuture, gold.past, gold.future].flatMap((p) => [...p]);
+  const [up, down] = [Math.max(...values), -Math.min(...values)];
+  const [top, bottom] = [44, 20];
+  const k = (H - top - bottom) / (up + down);
+  const today = top + k * up;
+  const x = (side, year) => (W / 2 / KNOT_YEARS) * year + (side === "future" ? W / 2 : 0);
+  const y = (v) => today - k * v;
+  const years = (step) => Array.from({ length: KNOT_YEARS / step + 1 }, (_, i) => i * step);
+  // Each half its own spline, so every string passes through Today.
+  const half = (p, side, step) => line((t) => x(side, t), (t) => y(p[t])).digits(1).curve(curveBasis)(years(step));
+  const string = (p, f, step) => half(p, "past", step) + half(f, "future", step).replace("M", "L");
+  const band = (env, lo, hi, side) =>
+    area((t) => x(side, t), (t) => y(env[lo][t]), (t) => y(env[hi][t])).digits(1).curve(curveBasis)(years(4));
+
+  const wash = rgb(interpolateLab(INK, OCHRE)(0.2)).formatHex();
+  const washes = [[bands(past), "past"], [bands(future), "future"]]
+    .map(([env, side]) => `<path d="${band(env, 0, 3, side)}" fill-opacity="0.04"/><path d="${band(env, 1, 2, side)}" fill-opacity="0.05"/>`)
+    .join("");
+  const strings = knotStrings(drawnPast, drawnFuture)
+    .map(([p, f], i) => `<path d="${string(p, f, 4)}" stroke-opacity="${(0.34 - 0.18 * knotDist(i, n)).toFixed(3)}"/>`)
+    .join("");
+  const goldPath = string(gold.past, gold.future, 2);
+  // As on Home: the sides fade out, and the strings keep a sixth of their ink behind the text (the gold line passes clear of it).
+  const defs = `<linearGradient id="sides"><stop offset="0" stop-color="#000"/><stop offset="0.05" stop-color="#fff"/><stop offset="0.95" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<filter id="soft" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="26"/></filter>
+<mask id="g" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#sides)"/></mask>
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#sides)"/><rect x="40" y="40" width="640" height="245" fill="#000" fill-opacity="0.84" filter="url(#soft)"/></mask>`;
+  return svgDoc(
+    defs,
+    `<g mask="url(#m)"><g fill="${wash}">${washes}</g>
+<g fill="none" stroke="${wash}" stroke-width="${0.75 * SCALE}" stroke-linejoin="round">${strings}</g></g>
+<g mask="url(#g)" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${goldPath}" stroke="${GROUND}" stroke-opacity="0.85" stroke-width="10"/><path d="${goldPath}" stroke="${OCHRE}" stroke-width="4.5"/></g>
+<circle cx="${W / 2}" cy="${today.toFixed(1)}" r="6" fill="${INK}"/>
+<text x="72" y="142" ${serif(116, 500)} fill="${INK}">Abhay Kumar</text>
+<text ${sans(40, 400)} fill="${MUTED}"><tspan x="76" y="222">Finance and economics,</tspan><tspan x="76" y="272">Penn State, class of 2028</tspan></text>`,
+  );
+}
+
+/** og-sentiment.png: the study's question, and both holdout curves up to the last day they cross. */
+function sentimentSvg() {
+  const { rows } = readData("sentiment.json").holdout; // [year, buy_hold, strategy], growth of $1
+  const ahead = (r) => Math.sign(r[1] - r[2]);
+  const stop = rows.findLastIndex((r, i) => i > 0 && ahead(r) !== ahead(rows[i - 1]));
+  const a = rows[stop - 1];
+  const b = rows[stop];
+  // Where the two lines meet between those two days: both curves end on this one point.
+  const f = (a[2] - a[1]) / (a[2] - a[1] + b[1] - b[2]);
+  const at = (c) => a[c] + f * (b[c] - a[c]);
+  const shown = [...rows.slice(0, stop), [at(0), at(1), at(1)]];
+  const plot = { x0: 80, x1: 730, y0: 560, y1: 362 };
+  const ys = shown.flatMap((r) => [r[1], r[2]]);
+  const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
+  const x = (v) => plot.x0 + ((v - rows[0][0]) / (at(0) - rows[0][0])) * (plot.x1 - plot.x0);
+  const y = (v) => plot.y0 - ((v - lo) / (hi - lo)) * (plot.y0 - plot.y1);
+  const curve = (c) => line((r) => x(r[0]), (r) => y(r[c])).digits(1)(shown);
+  const key = (ty, colour, label) =>
+    `<line x1="810" x2="858" y1="${ty - 12}" y2="${ty - 12}" stroke="${colour}" stroke-width="6"/><text x="878" y="${ty}" ${sans(36, 400)} fill="${INK}">${label}</text>`;
+  return svgDoc(
+    "",
+    `<text ${serif(84, 500)} fill="${INK}"><tspan x="76" y="134">Can news sentiment</tspan><tspan x="76" y="228">beat buy and hold?</tspan></text>
+<text x="80" y="298" ${sans(36, 400)} fill="${MUTED}">Abhay Kumar and Mohammed Almasbah</text>
+<line x1="80" x2="1120" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="${MUTED}" stroke-width="2" stroke-dasharray="8 8"/>
+<g fill="none" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="${curve(1)}" stroke="${INK}"/><path d="${curve(2)}" stroke="${BLUE}"/></g>
+${key(430, INK, "Buy and hold")}${key(486, BLUE, "Our strategy")}`,
+  );
+}
+
+const PICTURES = { "og.png": homeSvg(), "og-sentiment.png": sentimentSvg() };
+
+const page = `<!doctype html><meta charset="utf-8"><title>Share pictures</title><body style="margin:0">
+<p id="s">Rendering...</p>
 <script type="module">
-const svg = await (await fetch("/og.svg")).text();
 for (const [name, b64, weight] of [["Baskervville", "${serifB64}", "500"], ["Schibsted Grotesk", "${sansB64}", "400 600"]]) {
   const ff = new FontFace(name, "url(data:font/woff2;base64," + b64 + ")", { weight });
   await ff.load();
   document.fonts.add(ff);
 }
-const img = new Image();
-img.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-await img.decode();
-await new Promise((r) => setTimeout(r, 300));
-const c = document.getElementById("c");
-c.getContext("2d").drawImage(img, 0, 0);
-const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-await fetch("/og.png", { method: "POST", body: blob });
-document.getElementById("s").textContent = "Saved public/og.png. You can close this tab.";
+for (const name of ${JSON.stringify(Object.keys(PICTURES))}) {
+  const svg = await (await fetch("/svg/" + name)).text();
+  const img = new Image();
+  img.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  await img.decode();
+  await new Promise((r) => setTimeout(r, 300));
+  const c = Object.assign(document.createElement("canvas"), { width: ${W}, height: ${H} });
+  c.style.cssText = "display:block;width:600px;margin-bottom:16px";
+  document.body.append(c);
+  c.getContext("2d").drawImage(img, 0, 0);
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  await fetch("/" + name, { method: "POST", body: blob });
+}
+document.getElementById("s").textContent = "Saved the share pictures to public/. You can close this tab.";
 </script>`;
 
+const waiting = new Set(Object.keys(PICTURES));
 const server = createServer((req, res) => {
+  const name = req.url.split("/").pop();
   if (req.method === "GET" && req.url === "/") return res.writeHead(200, { "content-type": "text/html" }).end(page);
-  if (req.method === "GET" && req.url === "/og.svg") return res.writeHead(200, { "content-type": "image/svg+xml" }).end(ogSvg);
-  if (req.method === "POST" && req.url === "/og.png") {
+  if (req.method === "GET" && req.url === `/svg/${name}` && Object.hasOwn(PICTURES, name))
+    return res.writeHead(200, { "content-type": "image/svg+xml" }).end(PICTURES[name]);
+  if (req.method === "POST" && req.url === `/${name}` && Object.hasOwn(PICTURES, name)) {
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", async () => {
       const png = await sharp(Buffer.concat(chunks)).png({ compressionLevel: 9, palette: true, quality: 95 }).toBuffer();
-      writeFileSync(join(PUBLIC, "og.png"), png);
+      writeFileSync(join(PUBLIC, name), png);
       res.writeHead(204).end();
-      console.log(`wrote public/og.png (${png.length} bytes)`);
-      server.close();
+      console.log(`wrote public/${name} (${png.length} bytes)`);
+      waiting.delete(name);
+      if (!waiting.size) server.close();
     });
     return;
   }
   res.writeHead(404).end();
 });
-server.listen(4599, "127.0.0.1", () => console.log("open http://127.0.0.1:4599/ in a browser to render og.png"));
+server.listen(4599, "127.0.0.1", () => console.log("open http://127.0.0.1:4599/ in a browser to render the share pictures"));
