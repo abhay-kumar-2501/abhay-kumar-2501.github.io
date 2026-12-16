@@ -8,10 +8,11 @@ Built with Next.js as a static export. Every push to `main`, and a scheduled reb
 ## Pages
 | URL | Source |
 |---|---|
-| `/` | `src/app/page.tsx` (home, with "Guess our strategy's result") |
-| `/work` | `src/app/work/page.tsx` |
+| `/` | `src/app/page.tsx` (home) |
+| `/work` | `src/app/work/page.tsx` (research, "Guess our strategy's result", tools, how the fan works) |
 | `/work/sentiment` | `src/app/work/sentiment/page.tsx` (News Sentiment and the S&P 500) |
 | `/work/agents` | `src/app/work/agents/page.tsx` (AI Agents in a Pricing Experiment) |
+| `/work/veritas` | `src/app/work/veritas/page.tsx` (a worked example of one VERITAS check, which always loads) |
 | `/experience` | `src/app/experience/page.tsx` (Experience) |
 | `/about` | `src/app/about/page.tsx` |
 | `/colophon` | `src/app/colophon/page.tsx` |
@@ -35,5 +36,6 @@ every pull request.
   as are `/assets/og.png` and `/assets/favicon.svg` for old link previews.
 - Favicon, apple-touch-icon and share image: `node scripts/brand-assets.mjs` (see the comment at its top).
 - Email, LinkedIn and the résumé label: `src/lib/site.ts`.
-- Tools (names and site links): `src/lib/tools.ts`.
+- Tools (names and site links): `src/lib/tools.ts`. Tie-Out and VERITAS run on Streamlit, which puts them to sleep when nobody uses them, so each
+  needs a `fallback` page that always loads and comes first; the type check and the build fail without one.
 - What I am doing now (courses, "Open to", the footer's "Open to opportunities" line): the `CURRENTLY` object in `src/lib/site.ts`. Update it about once a term and move `asOf` forward whenever any of it is checked; the build warns when it is more than 120 days old.

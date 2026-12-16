@@ -16,7 +16,7 @@ import { NoScriptAnswer } from "./guess-answer";
 import { GUESS, GUESS_EVENT, GUESS_STORAGE_KEY, guessPrompt, pct, pctWords, guessFeedback, type HoldoutEnd } from "./guess-content";
 
 /**
- * the strategy guess, a section on Work (id `guess`), after the tools. One question on the actual
+ * the strategy guess, a section on Work (id `guess`), after the research and before the tools. One question on the actual
  * holdout: the visitor draws where the strategy went, then sees what actually happened.
  * - Layout from 1024px: chart and caption in columns 1 to 8; instruction or result, slider and buttons in 9 to 12,
  *   top-aligned to the plot. Below that, one column: chart, controls, caption.
@@ -110,7 +110,7 @@ export function StrategyGuessClient({ rows, end }: { rows: readonly HoldoutRow[]
   // Saving: commit points (check, skip, start over: `revealed` or `prev` changes) save at once; drawing and the
   // slider, which change the state on every pointer sample or key repeat, save once the input has rested for
   // 250ms, and whatever is pending is saved when the section unmounts or the page is hidden. GUESS_EVENT fires only
-  // when what AnswerGate reads (revealed, prev) changes: the case-study row under this section shows its figures once
+  // when what AnswerGate reads (revealed, prev) changes: the case-study row above this section shows its figures once
   // the call has been made or skipped (answer-gate.tsx).
   const savedJson = useRef<string | null>(null);
   const savedGate = useRef<string | null>(null);
