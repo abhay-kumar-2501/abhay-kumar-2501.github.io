@@ -16,8 +16,9 @@ Built with Next.js as a static export. Every push to `main`, and a scheduled reb
 | `/experience` | `src/app/experience/page.tsx` (Experience) |
 | `/about` | `src/app/about/page.tsx` |
 | `/colophon` | `src/app/colophon/page.tsx` |
+| `/veritas`, `/riverbank` | `src/components/work/tool-front-page.tsx` (short addresses for two tools hosted elsewhere; not linked from any page, noindex, not in the sitemap) |
 
-The old `/record` URL is an alias: `scripts/postbuild.mjs` writes a redirect page there that sends visitors to `/experience`, keeping any `#hash` (`public/record-redirect.js`, with a meta refresh when scripts are off).
+Two addresses forward: the old `/record` to `/experience`, and `/meridian` to `/meridian-site/`. `scripts/postbuild.mjs` (`REDIRECTS`) writes a redirect page for each, keeping any `#hash` (`public/record-redirect.js`, with a meta refresh when scripts are off).
 
 Conventions for anyone editing the code are in `AGENTS.md`.
 
