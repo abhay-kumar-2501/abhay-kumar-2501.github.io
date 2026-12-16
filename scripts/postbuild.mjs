@@ -56,6 +56,7 @@ const EXPECTED_FILES = [
   "favicon.svg",
   "apple-touch-icon.png",
   "og.png",
+  "og-sentiment.png",
   // Old URLs kept alive on purpose (links and link previews already out in the world).
   "assets/docs/Abhay_Kumar_Resume.pdf",
   "assets/og.png",
