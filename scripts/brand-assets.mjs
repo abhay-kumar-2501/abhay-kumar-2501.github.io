@@ -214,11 +214,12 @@ document.getElementById("s").textContent = "Saved the share pictures to public/.
 
 const waiting = new Set(Object.keys(PICTURES));
 const server = createServer((req, res) => {
-  const name = req.url.split("/").pop();
+  // The name comes from our own list, never from the request.
+  const name = Object.keys(PICTURES).find((n) => req.url === `/${n}` || req.url === `/svg/${n}`);
   if (req.method === "GET" && req.url === "/") return res.writeHead(200, { "content-type": "text/html" }).end(page);
-  if (req.method === "GET" && req.url === `/svg/${name}` && Object.hasOwn(PICTURES, name))
+  if (req.method === "GET" && name && req.url === `/svg/${name}`)
     return res.writeHead(200, { "content-type": "image/svg+xml" }).end(PICTURES[name]);
-  if (req.method === "POST" && req.url === `/${name}` && Object.hasOwn(PICTURES, name)) {
+  if (req.method === "POST" && name && req.url === `/${name}`) {
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", async () => {

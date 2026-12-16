@@ -206,9 +206,8 @@ const linkHrefs = (html) =>
   [...html.matchAll(/<a\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)].map((m) => decode(attr(m[1], "href") ?? "")).filter(Boolean);
 
 function checkSleepingApps(html, file) {
-  const page = html.replace(SCRIPT_RE, "").replace(/<!--[\s\S]*?-->/g, "");
   let covered = 0;
-  for (const [, group] of page.matchAll(TOOL_LINKS_RE)) {
+  for (const [, group] of html.matchAll(TOOL_LINKS_RE)) {
     const hrefs = linkHrefs(group);
     const asleep = hrefs.filter(sleeps);
     if (asleep.length === 0) continue;
@@ -216,7 +215,7 @@ function checkSleepingApps(html, file) {
     if (sleeps(hrefs[0])) fail(`${file}: ${asleep[0]} goes to sleep and is the first link of its tool; give the tool a fallback in src/lib/tools.ts`);
     if (!/\sdata-wake-note\b/.test(group)) fail(`${file}: ${asleep[0]} goes to sleep and has no wake note beside it`);
   }
-  const all = linkHrefs(page).filter(sleeps);
+  const all = linkHrefs(html).filter(sleeps);
   if (all.length !== covered) fail(`${file}: ${all.length - covered} link(s) to a sleeping app outside a tool's links; use <ToolLinks>`);
 }
 
