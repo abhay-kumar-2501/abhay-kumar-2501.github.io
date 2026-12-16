@@ -271,10 +271,6 @@ const at = (p) => join(OUT, p);
 
 // 1. Old URLs serve the same files as their current ones: copied here, so public/ holds the only copy to update and
 // the two can never drift apart. (Sources are never destinations, so the copies are independent.)
-for (const route of FRONT_ROUTES) {
-  const html = existsSync(at(`${route}.html`)) ? await readFile(at(`${route}.html`), "utf8") : "";
-  if (html && !/<meta name="robots" content="[^"]*noindex/.test(html)) fail(`${route}.html is a tool's front page and must be noindex`);
-}
 await Promise.all(
   LEGACY_COPIES.map(async ([from, to]) => {
     await mkdir(dirname(at(to)), { recursive: true });
@@ -346,6 +342,12 @@ await Promise.all(
     if (existsSync(at(to)) && !(await readFile(at(from))).equals(await readFile(at(to)))) fail(`out/${to} differs from out/${from}`);
   }),
 );
+
+// The tools' front pages stay out of search engines.
+for (const route of FRONT_ROUTES) {
+  const html = existsSync(at(`${route}.html`)) ? await readFile(at(`${route}.html`), "utf8") : "";
+  if (html && !/<meta name="robots" content="[^"]*noindex/.test(html)) fail(`${route}.html is a tool's front page and must be noindex`);
+}
 
 // 6. CURRENTLY staleness: a warning only. The footer's status line is honest only while CURRENTLY is kept up to date.
 const NOW_MAX_AGE_DAYS = 120;
