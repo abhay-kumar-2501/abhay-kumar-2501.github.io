@@ -43,6 +43,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - Every push to `main` deploys the live site, so work on a branch and open a pull request.
 - When a change alters a convention, update this file or the matching conventions file in the same pull request.
+- Keep this file under 200 lines and well under 32 KiB: Codex stops reading project instructions there, and long files are followed less closely. Detail for one area goes in `docs/conventions/`.
 
 ## Read before you change
 
