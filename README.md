@@ -20,7 +20,7 @@ Built with Next.js as a static export. Every push to `main`, and a scheduled reb
 
 Two addresses forward: the old `/record` to `/experience`, and `/meridian` to `/meridian-site/`. `scripts/postbuild.mjs` (`REDIRECTS`) writes a redirect page for each, keeping any `#hash` (`public/record-redirect.js`, with a meta refresh when scripts are off).
 
-Conventions for anyone editing the code are in `AGENTS.md`.
+Conventions for anyone editing the code are in `AGENTS.md`; the detail for each area is in `docs/conventions/`.
 
 ## Run locally
 ```bash
