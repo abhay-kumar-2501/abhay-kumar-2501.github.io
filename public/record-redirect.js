@@ -1,4 +1,4 @@
-/* record-redirect.js: loaded by the redirect pages (REDIRECTS in scripts/postbuild.mjs: /record, /meridian) as a plain
+/* record-redirect.js: loaded by the redirect pages (REDIRECTS in scripts/postbuild.mjs) as a plain
    <script src> in <head>, allowed by script-src 'self'. The target is the page's canonical link, which comes before
    this script; location.replace keeps the query and the #hash that a meta refresh would drop. A target on this
    site stays relative (so local previews work); one hosted elsewhere uses its full address. Must

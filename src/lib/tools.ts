@@ -15,8 +15,7 @@ export type ToolId = "tie-out" | "lookthrough" | "veritas" | "meridian" | "river
 type SleepingUrl = `https://${string}.streamlit.app/`;
 type AlwaysUpUrl =
   | `https://abhay-kumar.com/${string}`
-  | "https://riverbank-ashen.vercel.app/"
-  | "https://blue-sky-alibi.pages.dev/";
+  | "https://riverbank-ashen.vercel.app/";
 
 /** The one note shown beside every link to a sleeping app: what the visitor will see and what to press. */
 export const WAKE_NOTE =
@@ -86,7 +85,7 @@ const TOOLS: readonly Tool[] = [
     id: "blue-sky-alibi",
     name: "Blue Sky Alibi",
     year: 2026,
-    open: "https://blue-sky-alibi.pages.dev/",
+    open: "https://abhay-kumar.com/blue-sky-alibi/",
     sentence:
       "It compares the flight delays U.S. airlines gave weather as the reason for with the weather reports from both airports, at the 30 busiest U.S. airports.",
   },

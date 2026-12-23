@@ -84,6 +84,8 @@ const REDIRECTS = [
   { from: "meridian", to: "/meridian-site/", label: "MERIDIAN" },
   // Hosted elsewhere, so `to` is a full address. Unlisted on purpose: do not link it from any page or the sitemap.
   { from: "approach-atlas", to: "https://approach-atlas.pages.dev/", label: "Approach Atlas" },
+  // Hosted on Cloudflare Pages; Work links to this address (the tool registry in src/lib/tools.ts).
+  { from: "blue-sky-alibi", to: "https://blue-sky-alibi.pages.dev/", label: "Blue Sky Alibi" },
 ];
 
 const redirectHtml = ({ to, label }) => `<!DOCTYPE html>
