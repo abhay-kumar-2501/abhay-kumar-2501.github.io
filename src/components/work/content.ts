@@ -89,6 +89,13 @@ export const TOOL_ITEMS: readonly ToolItem[] = [
     stack: ["TypeScript", "Census data", "static site"],
   },
   {
+    id: "blue-sky-alibi",
+    type: "Data story",
+    detail:
+      "It shows, by airline and by airport, where the airline gave weather as the reason while both airports reported clear conditions. The delay causes come from the Bureau of Transportation Statistics.",
+    stack: ["Python", "DuckDB", "Observable Plot", "static site"],
+  },
+  {
     id: "riverbank",
     type: "Poker odds tool",
     detail: "Its odds come from 30,000 simulated deals, within 0.6 points at a 95% margin. On 10,000 decisions from recorded games its advice matched the player's move 73.2% of the time, slightly below 74.1% without its learned layer.",

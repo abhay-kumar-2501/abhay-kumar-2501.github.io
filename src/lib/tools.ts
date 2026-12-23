@@ -5,7 +5,7 @@
  */
 import { PAGES } from "./site";
 
-export type ToolId = "tie-out" | "lookthrough" | "veritas" | "meridian" | "riverbank" | "flight-deck";
+export type ToolId = "tie-out" | "lookthrough" | "veritas" | "meridian" | "riverbank" | "flight-deck" | "blue-sky-alibi";
 
 /**
  * Tools on Streamlit's free hosting go to sleep when nobody uses them and stay asleep until a visitor presses a
@@ -13,7 +13,10 @@ export type ToolId = "tie-out" | "lookthrough" | "veritas" | "meridian" | "river
  * checks the built pages as well. Every other host is listed in AlwaysUpUrl: add a new one only if it answers at once.
  */
 type SleepingUrl = `https://${string}.streamlit.app/`;
-type AlwaysUpUrl = `https://abhay-kumar.com/${string}` | "https://riverbank-ashen.vercel.app/";
+type AlwaysUpUrl =
+  | `https://abhay-kumar.com/${string}`
+  | "https://riverbank-ashen.vercel.app/"
+  | "https://blue-sky-alibi.pages.dev/";
 
 /** The one note shown beside every link to a sleeping app: what the visitor will see and what to press. */
 export const WAKE_NOTE =
@@ -36,7 +39,7 @@ export type Tool = Destination & {
   sentence: string;
   /**
    * The year it was built, shown beside the name. Not on the résumé: the year its GitHub repository was created
-   * (all six between Nov 18 and Dec 1, 2026; MERIDIAN from its private source repo).
+   * (all in 2026; MERIDIAN and Blue Sky Alibi from their private source repos).
    */
   year: number;
 };
@@ -78,6 +81,14 @@ const TOOLS: readonly Tool[] = [
     open: "https://abhay-kumar.com/meridian-site/",
     sentence:
       "It maps 970 types of business county by county: how many there are, how much revenue one brings in and the towns it rates highest for buying one.",
+  },
+  {
+    id: "blue-sky-alibi",
+    name: "Blue Sky Alibi",
+    year: 2026,
+    open: "https://blue-sky-alibi.pages.dev/",
+    sentence:
+      "It compares the flight delays U.S. airlines gave weather as the reason for with the weather reports from both airports, at the 30 busiest U.S. airports.",
   },
   {
     id: "riverbank",
