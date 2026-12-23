@@ -82,10 +82,12 @@ const REDIRECTS = [
   { from: "record", to: "/experience", label: "Experience" },
   // MERIDIAN's site is its own repository, served at /meridian-site/.
   { from: "meridian", to: "/meridian-site/", label: "MERIDIAN" },
+  // Hosted elsewhere, so `to` is a full address. Unlisted on purpose: do not link it from any page or the sitemap.
+  { from: "approach-atlas", to: "https://approach-atlas.pages.dev/", label: "Approach Atlas" },
 ];
 
 const redirectHtml = ({ to, label }) => `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><title>${label} | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="https://abhay-kumar.com${to}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>Go to <a href="${to}">${label}</a>.</p></body></html>
+<html lang="en"><head><meta charset="utf-8"/><title>${label} | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="${new URL(to, "https://abhay-kumar.com").href}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>Go to <a href="${to}">${label}</a>.</p></body></html>
 `;
 
 const errors = [];
