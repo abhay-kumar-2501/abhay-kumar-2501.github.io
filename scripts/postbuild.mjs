@@ -85,11 +85,52 @@ const REDIRECTS = [
   // Hosted elsewhere, so `to` is a full address. Unlisted on purpose: do not link it from any page or the sitemap.
   { from: "approach-atlas", to: "https://approach-atlas.pages.dev/", label: "Approach Atlas" },
   // Hosted on Cloudflare Pages; Work links to this address (the tool registry in src/lib/tools.ts).
-  { from: "blue-sky-alibi", to: "https://blue-sky-alibi.pages.dev/", label: "Blue Sky Alibi" },
+  {
+    from: "blue-sky-alibi",
+    to: "https://blue-sky-alibi.pages.dev/",
+    label: "Blue Sky Alibi",
+    // Link previews read this page, not the target, so it carries the project's own share tags (copied word for word
+    // from blue-sky-alibi.pages.dev; the picture stays hot-linked there so it follows the project's card).
+    share: {
+      title: "Blue Sky Alibi",
+      description:
+        "Flight delays where the airline gave weather as the reason, checked against the weather reports from both airports.",
+      url: "https://abhay-kumar.com/blue-sky-alibi/",
+      image: "https://blue-sky-alibi.pages.dev/share-card.png",
+      imageAlt:
+        "Blue Sky Alibi. The delay code said weather. Both airports reported clear conditions. About 14 in every 100 weather delays were clear at both airports.",
+    },
+  },
 ];
 
-const redirectHtml = ({ to, label }) => `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><title>${label} | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="${new URL(to, "https://abhay-kumar.com").href}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>Go to <a href="${to}">${label}</a>.</p></body></html>
+const esc = (v) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+// Share tags for a redirect whose target has its own preview (REDIRECTS `share`); empty otherwise.
+const shareTags = (m) =>
+  m
+    ? [
+        ["name", "description", m.description],
+        ["property", "og:title", m.title],
+        ["property", "og:description", m.description],
+        ["property", "og:site_name", m.title],
+        ["property", "og:type", "article"],
+        ["property", "og:url", m.url],
+        ["property", "og:image", m.image],
+        ["property", "og:image:type", "image/png"],
+        ["property", "og:image:width", "1200"],
+        ["property", "og:image:height", "630"],
+        ["property", "og:image:alt", m.imageAlt],
+        ["name", "twitter:card", "summary_large_image"],
+        ["name", "twitter:title", m.title],
+        ["name", "twitter:description", m.description],
+        ["name", "twitter:image", m.image],
+        ["name", "twitter:image:alt", m.imageAlt],
+      ]
+        .map(([k, n, v]) => `<meta ${k}="${n}" content="${esc(v)}"/>`)
+        .join("")
+    : "";
+
+const redirectHtml = ({ to, label, share }) => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><title>${share ? share.title : `${label} | Abhay Kumar`}</title>${shareTags(share)}<meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="${new URL(to, "https://abhay-kumar.com").href}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>Go to <a href="${to}">${label}</a>.</p></body></html>
 `;
 
 const errors = [];
