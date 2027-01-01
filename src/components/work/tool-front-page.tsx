@@ -15,7 +15,7 @@ import { ToolLinks } from "./tool-links";
 export function ToolFrontPage({ id }: { id: ToolId }) {
   const { tool, item } = entry(id);
   return (
-    <PageHeader title={tool.name} lede={tool.sentence}>
+    <PageHeader title={tool.name} lede={tool.sentence} meta="A personal project by Abhay Kumar.">
       <p className="max-w-measure">{item.detail}</p>
       <div className="mt-6">
         <ToolLinks tool={tool} source={item.source} />

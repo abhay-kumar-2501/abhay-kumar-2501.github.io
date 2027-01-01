@@ -11,7 +11,7 @@ import { StrategyGuess } from "@/components/home/strategy-guess";
 export const metadata = pageMetadata({
   title: pageTitle("Work"),
   description:
-    "Work by Abhay Kumar: a study of news sentiment and the S&P 500, an AI-agent pricing simulation and seven tools, including a merger-savings check.",
+    "Work by Abhay Kumar: a study of news sentiment and the S&P 500, an AI-agent pricing simulation and seven personal projects, including a savings check on a demo merger.",
   path: "/work",
 });
 
@@ -25,7 +25,7 @@ export default function Page() {
         lede={
           <>
             Two research projects written up as case studies, and{" "}
-            <TextLink href="#tools" className="whitespace-nowrap">seven tools</TextLink> I built.
+            <TextLink href="#tools" className="whitespace-nowrap">seven personal projects</TextLink> I built.
           </>
         }
       />
@@ -34,7 +34,7 @@ export default function Page() {
 
       <StrategyGuess />
 
-      <Section id="tools" title="Tools" className="scroll-mt-6">
+      <Section id="tools" title="Personal projects" className="scroll-mt-6">
         <ToolList />
       </Section>
 
