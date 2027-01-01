@@ -12,7 +12,7 @@ It governs `src/app/**/page.tsx`, `src/components/work/*`, `src/components/exper
 - The rest of Home's layout is in `home-knot.md`.
 
 ## Work
-- In order: Research (`case-studies`), Guess our strategy's result (`guess`, right after the study it is about), Tools (`tools`, all six; "six tools" in the lede links to it), How the fan works (`fan`), then Next: Experience.
+- In order: Research (`case-studies`), Guess our strategy's result (`guess`, right after the study it is about), Personal projects (`tools`, all seven; "seven personal projects" in the lede links to it), How the fan works (`fan`), then Next: Experience.
 - Research keeps the id `case-studies` for old links and sets the two case studies like citations (`byline` on `Row`).
 
 ## The guess
@@ -53,11 +53,11 @@ It governs `src/app/**/page.tsx`, `src/components/work/*`, `src/components/exper
 - A warning is a reason to ask, not an accusation: no real company and no score.
 
 ## Short addresses
-- `/veritas` and `/riverbank` (`src/components/work/tool-front-page.tsx`) are short addresses for the two tools hosted elsewhere: the name, the registry sentence, Work's detail line and `ToolLinks`, nothing typed twice.
+- `/veritas` and `/riverbank` (`src/components/work/tool-front-page.tsx`) are short addresses for the two tools hosted elsewhere: the name, the registry sentence, a line saying it is a personal project, Work's detail line and `ToolLinks`, nothing typed twice.
 - No page links to them. They are noindex, outside `PAGES` and the sitemap, and listed in `FRONT_ROUTES` in postbuild.
 - They never say an app is waking: only the visitor's press on the host's page does that.
 - `/meridian` forwards to `/meridian-site/` (`REDIRECTS` in postbuild).
-- The other tools' addresses are their own repositories' Pages sites.
+- `/blue-sky-alibi` forwards to `blue-sky-alibi.pages.dev` and carries that project's share tags; `/approach-atlas` forwards to `approach-atlas.pages.dev`, unlisted (no page or sitemap links to it). The other tools' addresses are their own repositories' Pages sites.
 
 ## Apps that sleep, in full
 - Tie-Out and VERITAS run on `*.streamlit.app`, which puts an unused app to sleep until a visitor presses a button.

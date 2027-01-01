@@ -9,16 +9,16 @@ Built with Next.js as a static export. Every push to `main`, and a scheduled reb
 | URL | Source |
 |---|---|
 | `/` | `src/app/page.tsx` (home) |
-| `/work` | `src/app/work/page.tsx` (research, "Guess our strategy's result", tools, how the fan works) |
+| `/work` | `src/app/work/page.tsx` (research, "Guess our strategy's result", personal projects, how the fan works) |
 | `/work/sentiment` | `src/app/work/sentiment/page.tsx` (News Sentiment and the S&P 500) |
 | `/work/agents` | `src/app/work/agents/page.tsx` (AI Agents in a Pricing Experiment) |
 | `/work/veritas` | `src/app/work/veritas/page.tsx` (a worked example of one VERITAS check, which always loads) |
 | `/experience` | `src/app/experience/page.tsx` (Experience) |
 | `/about` | `src/app/about/page.tsx` |
 | `/colophon` | `src/app/colophon/page.tsx` |
-| `/veritas`, `/riverbank` | `src/components/work/tool-front-page.tsx` (short addresses for two tools hosted elsewhere; not linked from any page, noindex, not in the sitemap) |
+| `/veritas`, `/riverbank` | `src/components/work/tool-front-page.tsx` (short addresses for two projects hosted elsewhere; not linked from any page, noindex, not in the sitemap) |
 
-Two addresses forward: the old `/record` to `/experience`, and `/meridian` to `/meridian-site/`. `scripts/postbuild.mjs` (`REDIRECTS`) writes a redirect page for each, keeping any `#hash` (`public/record-redirect.js`, with a meta refresh when scripts are off).
+Some addresses forward, such as the old `/record` to `/experience` and `/meridian` to `/meridian-site/`. `scripts/postbuild.mjs` (`REDIRECTS`) writes a redirect page for each, keeping any `#hash` (`public/record-redirect.js`, with a meta refresh when scripts are off).
 
 Conventions for anyone editing the code are in `AGENTS.md`; the detail for each area is in `docs/conventions/`.
 

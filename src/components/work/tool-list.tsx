@@ -4,7 +4,7 @@ import { TOOL_ITEMS, type ToolItem } from "./content";
 import { ToolLinks } from "./tool-links";
 
 /**
- * The six tools, each listed once, as rows: the name and year, the registry sentence with its detail, then its links
+ * The seven tools, each listed once, as rows: the name and year, the registry sentence with its detail, then its links
  * (ToolLinks). From 1024px the kind of tool sits in the facts column at the right, with the meta line (stack and load
  * note) under it; below that the meta line follows the text.
  */

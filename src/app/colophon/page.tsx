@@ -42,7 +42,7 @@ export default function Page() {
             {
               label: "Third parties",
               value:
-                "None. The typefaces are served from this site, so nothing is requested from Google, and the pages make no requests to other servers. The tools are on their own sites, reached by ordinary links. The site runs no analytics and no trackers.",
+                "None. The typefaces are served from this site, so nothing is requested from Google, and the pages make no requests to other servers. The projects are on their own sites, reached by ordinary links. The site runs no analytics and no trackers.",
             },
             {
               label: "Kept in your browser",

@@ -29,7 +29,7 @@ export default function Page() {
       <Section title="Background" id="background">
         <Prose>
           <p>
-            I always wanted to study in the U.S. I picked Penn State for its business program and its school spirit. It also helped that blue is my favorite color.
+            I came to the U.S. to study finance and economics together, alongside people from all over the world. I picked Penn State for its business program and its school spirit. It also helped that blue is my favorite color.
           </p>
           <p>Now I study finance at the Smeal College of Business and economics in the College of the Liberal Arts.</p>
         </Prose>

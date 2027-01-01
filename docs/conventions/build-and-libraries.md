@@ -22,7 +22,7 @@ It governs `next.config.ts`, `package.json`, `knip.json`, `src/app/robots.ts`, `
 ## Postbuild's lists (`scripts/postbuild.mjs`)
 - `PAGE_ROUTES`: every page route except Home. Update it with `PAGES` and `CASES`; the build fails if a sitemap URL is missing from it.
 - `FRONT_ROUTES`: the tools' short addresses (`veritas`, `riverbank`). They must be noindex and stay out of the sitemap.
-- `REDIRECTS`: old or short paths that forward to a current page (`record` to `/experience`, `meridian` to `/meridian-site/`), written as `X.html` and `X/index.html`.
+- `REDIRECTS`: old or short paths that forward to a current page (`record` to `/experience`, `meridian` to `/meridian-site/`, `approach-atlas` and `blue-sky-alibi` to their `pages.dev` sites), written as `X.html` and `X/index.html`.
 
 ## "Updated Month YYYY"
 - Comes from `process.env.SITE_UPDATED`, the HEAD commit date, set in `next.config.ts`.
