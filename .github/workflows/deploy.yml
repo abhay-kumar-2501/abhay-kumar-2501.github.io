@@ -2,10 +2,9 @@
 # Requires Settings > Pages > Source = "GitHub Actions" (not changed by this file).
 # `npm run build` = next build + scripts/postbuild.mjs (CSP hashing, punctuation check and self-check; fails the job
 # on any problem). Pull requests run lint, typecheck and the build as a check; only main is deployed.
-# An hourly scheduled run rebuilds and redeploys main: `npm run build` first fetches Real Madrid's league matches
-# (scripts/fetch-madrid.mjs, which keeps the committed snapshot if the fetch fails) for the candles behind Home's
-# Contact section, and the rebuild also keeps the Experience timeline's "now" current. Nothing is committed: the
-# footer's "Updated" date is the last commit date, which a rebuild does not change.
+# A monthly scheduled run rebuilds and redeploys main, which keeps the build-time dates (the Experience timeline's
+# "now") current. Nothing is committed: the footer's "Updated" date is the last commit date, which a rebuild does not
+# change.
 name: Deploy to GitHub Pages
 
 on:
@@ -13,7 +12,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 6 1 * *"
   workflow_dispatch:
 
 permissions:

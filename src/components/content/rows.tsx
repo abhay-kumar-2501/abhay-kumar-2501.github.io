@@ -41,7 +41,7 @@ function Byline({ children }: { children: ReactNode }) {
  * One row: a reading column (title, text, actions) and, from 1024px, a facts column on the right. Title is h4 size
  * (never h2). Optional pieces:
  * - `end`: the first line of the facts column (columns 8 to 12 at 1024px, 9 to 12 from 1280px, the same columns as
- *   the Home fact table, so on Home the rows' facts line up under it): role and dates, or the kind of tool, in ink (meta under it stays muted). Ranges never
+ *   on every list, so the facts line up from one list to the next): role and dates, or the kind of tool, in ink (meta under it stays muted). Ranges never
  *   break. Under the title below 1024px. Left-aligned like everything else.
  * - `meta`: comma-joined metadata (use <MetaLine> or a string): under `end` in the facts column from 1024px, under
  *   the text below that (and always under the text when there is no `end`, or with `metaUnderText`: the case

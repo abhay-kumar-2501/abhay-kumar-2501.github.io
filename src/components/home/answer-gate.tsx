@@ -10,7 +10,7 @@ function subscribe(onChange: () => void) {
 }
 
 /**
- * Shows `before` until the visitor has made or skipped the strategy guess in this tab, then `after`. Home uses it on
+ * Shows `before` until the visitor has made or skipped the strategy guess in this tab, then `after`. Work uses it on
  * the sentiment case-study row, whose usual summary prints the answer. The server (and a visit without JavaScript)
  * renders `before`; on the client it reads sessionStorage, again on each save of the call (`GUESS_EVENT`).
  */
