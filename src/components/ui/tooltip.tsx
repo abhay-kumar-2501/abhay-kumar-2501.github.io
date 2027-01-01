@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Tooltip: only for icon-only buttons and chart read-outs, never to hide copy.
- * Raised surface, 1px border-strong, 8px radius, caption text, fades 150ms in / 100ms out after a 300ms delay, no arrow.
+ * Raised surface, 1px border-strong, 6px radius, caption text, fades 150ms in / 100ms out after a 300ms delay, no arrow.
  * The provider lives in the root layout.
  */
 function TooltipProvider({

@@ -24,7 +24,7 @@ import { dollars, nearestSlot, sortedAt, useFanState, useFanView, useHydrated } 
  * - Inspect a run: the drawn run nearest the pointer at that year (smallest difference in log value; none left of
  *   year 2) is drawn at 1.25px ink. Keyboard: Up/Down step through the runs by value at that year.
  * - Follow a run: click, tap or Enter pins the highlighted run (with a dot at the read year); a second click on it,
- *   Escape or "Stop following" releases it, and so does "Run again".
+ *   Escape or "Stop following" releases it, and so does "Simulate again".
  * - Leaving the fan, blur or Escape (when not following) clears the reading. A vertical swipe scrolls the page
  *   (`touch-pan-y`, the browser cancels the pointer).
  * - The fan is a `role="slider"` (Year, 0 to 20) whose value text is the reading. No live region.
