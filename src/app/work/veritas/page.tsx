@@ -9,7 +9,7 @@ import { toolById } from "@/lib/tools";
 export const metadata = pageMetadata({
   title: pageTitle(PAGES.veritas.title),
   description:
-    "One check from VERITAS, Abhay Kumar's SEC filing checker, worked through with illustrative figures: what a jump in receivables can mean and what it doesn't prove.",
+    "One check from VERITAS, Abhay Kumar's personal project on SEC filings, worked through with illustrative figures: what a jump in receivables can mean and what it doesn't prove.",
   path: PAGES.veritas.href,
   type: "article",
 });
@@ -32,7 +32,7 @@ export default function Page() {
       <PageHeader
         title={PAGES.veritas.title}
         back={{ href: PAGES.work.href, label: "Back to Work" }}
-        lede="VERITAS compares what a company's management says in its SEC filings with the company's own numbers. This is one of its checks, worked through."
+        lede="VERITAS is a personal project of mine. It compares what a company's management says in its SEC filings with the company's own numbers. This is one of its checks, worked through."
         meta="Illustrative figures for a fictional company, over a 90-day quarter."
       >
         <ReceivablesExample />
