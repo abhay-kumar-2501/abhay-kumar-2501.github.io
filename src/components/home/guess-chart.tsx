@@ -509,11 +509,9 @@ export function GuessChart({
             {t.label}
           </span>
         ))}
-        <span
-          className={cn("absolute -translate-x-full pr-2 leading-none whitespace-nowrap text-muted-foreground", HALO)}
-          style={{ left: px(cutX), top: 6 }}
-        >
-          Seen by the model
+        {/* Right-aligned to the cut, but never past the chart's left edge (`safe`: on a phone it starts at the edge). */}
+        <span className="absolute left-0 flex justify-end-safe pr-2" style={{ width: px(cutX), top: 6 }}>
+          <span className={cn("leading-none whitespace-nowrap text-muted-foreground", HALO)}>Seen by the model</span>
         </span>
         <span
           className={cn("absolute pl-2 leading-none whitespace-nowrap text-muted-foreground", HALO)}

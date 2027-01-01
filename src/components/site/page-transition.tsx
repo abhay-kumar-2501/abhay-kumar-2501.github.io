@@ -108,14 +108,21 @@ function useClickThroughTransitions() {
   }, []);
 }
 
+/** The class for each transition type: links along the pill pass "nav-forward" or "nav-back" (navTransition in
+ *  pill-motion.ts) and get the shared-axis move; every other navigation gets the plain cross-fade. */
+const PAGE_CLASS = { "nav-forward": "nav-forward", "nav-back": "nav-back", default: "page-fade" } as const;
+
 /**
- * Page changes cross-fade <main> (globals.css, "MOTION": 120ms out, 160ms in after 40ms). When the document is
- * hidden (background tab, a collapsed embedded view) the boundary's class becomes "none", so React starts no
- * View Transition: a hidden document cannot run one, and React would otherwise wait on a frame that never comes
- * and delay the route commit.
+ * Page changes move <main> (globals.css, "MOTION"; timings in pill-motion.ts, PAGE_MOTION_VARS). Along the pill the
+ * old page fades out over 140ms moving 12px against the direction of travel and the new one fades in over 260ms
+ * from 12px on the travel side, after 60ms; any other link cross-fades (120ms out, 160ms in after 40ms). Back and
+ * Forward run no transition (Next skips view transitions on history traversal). When the document is hidden
+ * (background tab, a collapsed embedded view) the boundary's class becomes "none", so React starts no View
+ * Transition: a hidden document cannot run one, and React would otherwise wait on a frame that never comes and
+ * delay the route commit.
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   const visible = useSyncExternalStore(subscribe, getVisible, getServerVisible);
   useClickThroughTransitions();
-  return <ViewTransition default={visible ? "page-fade" : "none"}>{children}</ViewTransition>;
+  return <ViewTransition default={visible ? PAGE_CLASS : "none"}>{children}</ViewTransition>;
 }

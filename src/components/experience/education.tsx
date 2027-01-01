@@ -1,65 +1,14 @@
-import { DefinitionList } from "@/components/content/definition-list";
-import { CURRENTLY } from "@/lib/site";
-
-import { HONORS } from "./data";
-
-/** Education: the degrees, dates, honors and coursework, as a label and value list. */
-
-/** The honors in one comma-joined line, from HONORS, with the Dean's List semesters as a range. */
-const [DEANS_LIST, ...AWARDS] = HONORS;
-const HONORS_LINE = [`${DEANS_LIST} (Fall 2024 to Spring 2026)`, ...AWARDS].join(", ");
-
-function Lines({ items }: { items: readonly React.ReactNode[] }) {
-  return (
-    <ul className="space-y-1">
-      {items.map((item, i) => (
-        <li key={i}>{item}</li>
-      ))}
-    </ul>
-  );
-}
-
+/**
+ * Education in one line: the degrees, the university, the expected graduation and the GPA. The colleges are named
+ * on About; the honors, the coursework and the skills are on the résumé.
+ */
 export function Education() {
   return (
-    <div>
-      <h3 className="type-h3">The Pennsylvania State University</h3>
-      <p className="mt-1 text-muted-foreground">University Park, PA</p>
-      <DefinitionList
-        className="mt-6"
-        items={[
-          {
-            label: "Degrees",
-            value: (
-              <Lines
-                items={[
-                  "B.S. Finance, Smeal College of Business",
-                  "B.S. Economics, College of the Liberal Arts (STEM-designated)",
-                ]}
-              />
-            ),
-          },
-          { label: "Graduation", value: <span className="tabular">May 2028 (expected)</span> },
-          { label: "Cumulative GPA", value: <span>3.99 of 4.00</span> },
-          { label: "Honors", value: <span className="tabular">{HONORS_LINE}</span> },
-          {
-            label: "Coursework",
-            value: (
-              <Lines
-                items={[
-                  "Corporation Finance",
-                  "Financial Management of the Business Enterprise",
-                  "Security Analysis and Portfolio Management",
-                  "Data Science for Finance",
-                  "Strategy",
-                  "Lean Six Sigma",
-                ]}
-              />
-            ),
-          },
-          // The next term's courses are CURRENTLY.studying, the same list About shows.
-          { label: CURRENTLY.term, value: <Lines items={CURRENTLY.studying} /> },
-        ]}
-      />
-    </div>
+    <p className="max-w-measure">
+      {/* No-break spaces keep each degree and the GPA whole on a phone. */}
+      B.S.{" "}Finance and B.S.{" "}Economics, The Pennsylvania State University,{" "}
+      <span className="whitespace-nowrap tabular">May 2028 (expected)</span>,{" "}
+      <span className="whitespace-nowrap tabular">GPA 3.99 of 4.00</span>
+    </p>
   );
 }

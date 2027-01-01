@@ -3,8 +3,9 @@ import { Area, Line, LinePath } from "@visx/shape";
 
 import {
   GUIDE_PERCENTILES,
-  blockCount,
+  RUNS,
   RUN_MONTHS,
+  blockCount,
   RUN_POINTS,
   RUN_YEARS,
   historicalGuides,
@@ -14,20 +15,19 @@ import {
 } from "@/lib/montecarlo";
 import { cn } from "@/lib/utils";
 
-import { INDEX, VH, VW, Y_DOMAIN } from "./fan-geometry";
+import { BANDS, DENSITY_BINS, INDEX, VH, VW, Y_DOMAIN, bandOf, densityBin } from "./fan-geometry";
 
 const GRID = [0.25, 4, 16];
 const money = (v: number) => (v < 1 ? `$${v.toFixed(2)}` : `$${v}`);
 
 /**
  * The fan's static chrome, server-rendered (no client JS): the reference lines of history's 1,629 real 20-year
- * stretches and the scale's marks. Shared by the hero and the explorer, both of which place it over their canvas.
+ * stretches and the scale's marks, placed over the explorer's canvas; and the density bar's pinned counts.
  *
  * Reference lines (visx SVG over the canvas, stretched to the plot with non-scaling strokes): 5% and 95% at
  * `--border-strong` 0.55, dash 1 4; 25% and 75% the same, dash 1 2; the median 1px `--annotation`, dash 5 3. Grid: a
  * solid `--border-strong` hairline at 0.6 on $1; `--grid` hairlines on $4 and $16.
- * Marks (HTML, caption type, a paper halo): $1 at the left on its line; $4 and $16 at the right end of theirs, left of
- * the landing strip; Median under the right end of its dashed line; Start, 10 years and 20 years under the plot.
+ * Marks (HTML, caption type, a paper halo): $1, $0.25, $4 and $16 at the left on their lines; Median under the right end of its dashed line; Start, 10 years and 20 years under the plot.
  */
 
 const GUIDES = historicalGuides(INDEX);
@@ -43,17 +43,22 @@ export const HISTORY = {
   p95: quantileOfSorted(STRETCHES, 0.95),
 };
 
-/** The model's own spread after 20 years, from 20,000 seeded runs computed at build (for the hidden description). */
-const MANY = 20_000;
-const ENDINGS = (() => {
-  const runs = prefill(INDEX, MANY);
-  return Float64Array.from({ length: MANY }, (_, r) => runs[r * RUN_POINTS + RUN_MONTHS]).sort();
+/**
+ * The density bar's counts for the server HTML and hydration: the fine bins and reading bands of the pinned seed's
+ * 10,000 endings (the first simulation a visitor sees ends on them; in the browser the bar reads the store).
+ */
+export const SIM_BAR = (() => {
+  const runs = prefill(INDEX, RUNS);
+  const fine = new Array<number>(DENSITY_BINS).fill(0);
+  const bands = new Array<number>(BANDS).fill(0);
+  for (let r = 0; r < RUNS; r++) {
+    const v = runs[r * RUN_POINTS + RUN_MONTHS];
+    const b = densityBin(v);
+    if (b >= 0) fine[b] += 1;
+    bands[bandOf(v)] += 1;
+  }
+  return { fine, bands };
 })();
-export const MODEL = {
-  median: quantileOfSorted(ENDINGS, 0.5),
-  p5: quantileOfSorted(ENDINGS, 0.05),
-  p95: quantileOfSorted(ENDINGS, 0.95),
-};
 
 const yUnits = scaleLog<number>({ domain: Y_DOMAIN, range: [VH, 0] });
 const yPercent = scaleLog<number>({ domain: Y_DOMAIN, range: [100, 0] });
@@ -82,7 +87,6 @@ export function FanGuides() {
     >
       {/* History's middle half and middle 9 in 10 as faint ink washes. */}
       {[
-
           [0, 4, 0.035],
           [1, 3, 0.045],
         ].map(([lo, hi, a]) => (
@@ -137,7 +141,7 @@ export function FanMarks() {
         </span>
       ))}
       {/* Median under the right end of the dashed line ($4 sits just above it). */}
-      <span className={cn(MARK, "right-[calc(var(--strip)+4px)] pt-1")} style={{ top: top(GUIDES[2][RUN_YEARS]) }}>
+      <span className={cn(MARK, "right-[calc(var(--strip)+8px)] pt-1")} style={{ top: top(GUIDES[2][RUN_YEARS]) }}>
         Median
       </span>
       {/* Years under the plot. */}

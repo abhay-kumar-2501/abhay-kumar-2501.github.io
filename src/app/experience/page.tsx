@@ -6,8 +6,6 @@ import { NextPage } from "@/components/site/page-end";
 import { ResumeButton } from "@/components/site/resume";
 import { Education } from "@/components/experience/education";
 import { ExperienceList } from "@/components/experience/experience-list";
-import { Skills } from "@/components/experience/skills";
-import { ExperienceTimeline } from "@/components/experience/timeline";
 
 export const metadata = pageMetadata({
   title: pageTitle("Experience"),
@@ -22,15 +20,9 @@ export default function Page() {
       <PageHeader
         title="Experience"
         lede="Education, research, employment and campus involvement since I started at Penn State in 2024."
-      >
-        <div data-print="hide">
-          <ResumeButton />
-        </div>
-      </PageHeader>
+      />
 
-      <ExperienceTimeline />
-
-      {/* Section ids (edu-h, time-h, notes-h) are kept: other pages link to them. */}
+      {/* Section ids (edu-h, time-h, jobs, involvement, notes-h) are kept: other pages link to them. */}
       <Section id="edu-h" title="Education" className="scroll-mt-6">
         <Education />
       </Section>
@@ -48,9 +40,13 @@ export default function Page() {
         <ExperienceList group="involvement" />
       </Section>
 
-      <Section id="notes-h" title="Skills" className="scroll-mt-6">
-        <Skills />
-      </Section>
+      {/* notes-h (once Skills) is now the closing line: the résumé holds the honors, coursework and skills. */}
+      <div id="notes-h" className="mt-section scroll-mt-6">
+        <p className="max-w-measure">The full details are in my résumé.</p>
+        <div data-print="hide" className="mt-6">
+          <ResumeButton />
+        </div>
+      </div>
 
       <NextPage href={PAGES.about.href} title={PAGES.about.title} />
     </>

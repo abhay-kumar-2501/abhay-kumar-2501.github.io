@@ -17,15 +17,16 @@ import { FigureOrder, SentimentNoteList, SentimentNoteRef } from "@/components/s
 import { note } from "@/components/sentiment/notes";
 import { CasePager } from "@/components/site/page-end";
 import { Button } from "@/components/ui/button";
-import { pageMetadata, pageTitle } from "@/lib/metadata";
+import { OG_SENTIMENT, pageMetadata, pageTitle } from "@/lib/metadata";
 import { EMAIL_HREF } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: pageTitle("News Sentiment and the S&P 500"),
   description:
-    "Abhay Kumar and Mohammed Almasbah tested whether daily news sentiment predicts the S&P 500. On 522 unseen trading days the strategy lost 12.95% while buy and hold gained 47.09%.",
+    "Abhay Kumar and Mohammed Almasbah tested whether daily news sentiment predicts the S&P 500, then checked the strategy against buy and hold on 522 trading days the model had never seen.",
   path: "/work/sentiment",
   type: "article",
+  image: OG_SENTIMENT,
 });
 
 const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(subject)}`;
@@ -34,7 +35,7 @@ const mail = (subject: string) => `${EMAIL_HREF}?subject=${encodeURIComponent(su
 const METHOD: readonly { title: string; text: string; note?: number }[] = [
   {
     title: "About 6.5M stories, and one return a day",
-    text: `US-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. Most of the work here was making the news dates and the trading dates line up.`,
+    text: `U.S.-economy news from Alexandria Technology's AE@USA feed, 2000 to 2023, lined up against daily S&P 500 close-to-close returns. Most of the work here was making the news dates and the trading dates line up.`,
     note: 1,
   },
   {
@@ -102,9 +103,9 @@ export default function Page() {
   return (
     <FigureOrder>
       <PageHeader
-        title="News Sentiment and the S&P 500"
+        title={"News Sentiment and the S&P\u00a0500"}
         back={{ href: "/work", label: "Back to Work" }}
-        lede="Can the tone of daily news predict the next day's S&P 500 return?"
+        lede={"Can the tone of daily news predict the next day's S&P\u00a0500 return?"}
       >
         <MutedParagraph>
           The model looked skilled in the 2019 to 2023 validation period, then lost to the index on days it had never seen. The main thing I

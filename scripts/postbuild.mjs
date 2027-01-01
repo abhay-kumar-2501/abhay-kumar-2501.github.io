@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Post-build step for the static export in out/ (run by `npm run build` after `next build`). In run order:
-//  0. scripts/check-montecarlo.mjs checks the Home fan's model against pinned seeded values and history.
+//  0. scripts/check-montecarlo.mjs checks the fan's model against pinned seeded values and history.
 //  1. Old share and icon URLs (/resume.pdf, /assets/og.png, /assets/favicon.svg, /assets/docs/Abhay_Kumar_Resume.pdf)
 //     are kept alive by copying the current files there (LEGACY_COPIES); the copies must be byte-identical.
 //  2. Next's internal /_not-found route is deleted (404.html is the one 404 page; the copy would answer 200).
@@ -15,7 +15,8 @@
 //     top of <head>, a script src is not root-relative, an expected file is missing, a legacy copy differs from
 //     its source, the CSP's frame-src is not 'none' (the site frames nothing), or a page shows a banned
 //     punctuation character in its visible text, title, description or an aria-label/alt/title attribute (the
-//     site's copy rule; scripts and data blocks are not checked).
+//     site's copy rule; scripts and data blocks are not checked), or a link to an app that sleeps (*.streamlit.app)
+//     is the first link of its tool, has no wake note, or sits outside a tool's links.
 //  6. Staleness warning (never fails the build): when CURRENTLY.asOf (src/lib/site.ts, read from the footer's status
 //     line's data-now-as-of attribute in out/index.html) is more than 120 days old.
 // Every HTML file is read once, gets its CSP, is checked in memory and is written once (files run in parallel).
@@ -27,7 +28,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CSP_POLICY_TEMPLATE, buildCsp } from "./csp.mjs";
-// 0. The Home fan's model check runs first (imported for its side effect; it exits non-zero on a miss).
+// 0. The fan's model check runs first (imported for its side effect; it exits non-zero on a miss).
 import "./check-montecarlo.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,14 +37,18 @@ const OUT = join(ROOT, "out");
 // Every page route except Home (keep in step with PAGES and CASES in src/lib/site.ts; the sitemap check below
 // fails the build if a sitemap URL has no page here). Each must exist as X.html and as its directory copy
 // X/index.html (step 3).
-const PAGE_ROUTES = ["work", "work/sentiment", "work/agents", "experience", "about", "colophon"];
+const PAGE_ROUTES = ["work", "work/sentiment", "work/agents", "work/veritas", "experience", "about", "colophon"];
+// Tools' own short addresses: front pages no other page links to, so noindex and not in the sitemap (checked below).
+const FRONT_ROUTES = ["veritas", "riverbank"];
 
 const EXPECTED_FILES = [
   "index.html",
   "404.html",
-  ...PAGE_ROUTES.flatMap((route) => [`${route}.html`, `${route}/index.html`]),
+  ...[...PAGE_ROUTES, ...FRONT_ROUTES].flatMap((route) => [`${route}.html`, `${route}/index.html`]),
   "record.html",
   "record/index.html",
+  "meridian.html",
+  "meridian/index.html",
   "CNAME",
   ".nojekyll",
   "robots.txt",
@@ -55,6 +60,7 @@ const EXPECTED_FILES = [
   "favicon.svg",
   "apple-touch-icon.png",
   "og.png",
+  "og-sentiment.png",
   // Old URLs kept alive on purpose (links and link previews already out in the world).
   "assets/docs/Abhay_Kumar_Resume.pdf",
   "assets/og.png",
@@ -69,15 +75,62 @@ const LEGACY_COPIES = [
   ["favicon.svg", "assets/favicon.svg"],
 ];
 
-// Old page paths (no extension) that now redirect to a current page: one line each. `label` names the target in the
+// Paths (no extension) that redirect to a current page, old addresses and short ones: one line each. `label` names the target in the
 // page's title and link. Written as X.html and X/index.html so they answer with or without a trailing slash; not in
 // the sitemap.
 const REDIRECTS = [
   { from: "record", to: "/experience", label: "Experience" },
+  // MERIDIAN's site is its own repository, served at /meridian-site/.
+  { from: "meridian", to: "/meridian-site/", label: "MERIDIAN" },
+  // Hosted elsewhere, so `to` is a full address. Unlisted on purpose: do not link it from any page or the sitemap.
+  { from: "approach-atlas", to: "https://approach-atlas.pages.dev/", label: "Approach Atlas" },
+  // Hosted on Cloudflare Pages; Work links to this address (the tool registry in src/lib/tools.ts).
+  {
+    from: "blue-sky-alibi",
+    to: "https://blue-sky-alibi.pages.dev/",
+    label: "Blue Sky Alibi",
+    // Link previews read this page, not the target, so it carries the project's own share tags (copied word for word
+    // from blue-sky-alibi.pages.dev; the picture stays hot-linked there so it follows the project's card).
+    share: {
+      title: "Blue Sky Alibi",
+      description:
+        "Flight delays where the airline gave weather as the reason, checked against the weather reports from both airports.",
+      url: "https://abhay-kumar.com/blue-sky-alibi/",
+      image: "https://blue-sky-alibi.pages.dev/share-card.png",
+      imageAlt:
+        "Blue Sky Alibi. The delay code said weather. Both airports reported clear conditions. About 14 in every 100 weather delays were clear at both airports.",
+    },
+  },
 ];
 
-const redirectHtml = ({ to, label }) => `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><title>Moved to ${label} | Abhay Kumar</title><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="https://abhay-kumar.com${to}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>This page moved. Go to <a href="${to}">${label}</a>.</p></body></html>
+const esc = (v) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+// Share tags for a redirect whose target has its own preview (REDIRECTS `share`); empty otherwise.
+const shareTags = (m) =>
+  m
+    ? [
+        ["name", "description", m.description],
+        ["property", "og:title", m.title],
+        ["property", "og:description", m.description],
+        ["property", "og:site_name", m.title],
+        ["property", "og:type", "article"],
+        ["property", "og:url", m.url],
+        ["property", "og:image", m.image],
+        ["property", "og:image:type", "image/png"],
+        ["property", "og:image:width", "1200"],
+        ["property", "og:image:height", "630"],
+        ["property", "og:image:alt", m.imageAlt],
+        ["name", "twitter:card", "summary_large_image"],
+        ["name", "twitter:title", m.title],
+        ["name", "twitter:description", m.description],
+        ["name", "twitter:image", m.image],
+        ["name", "twitter:image:alt", m.imageAlt],
+      ]
+        .map(([k, n, v]) => `<meta ${k}="${n}" content="${esc(v)}"/>`)
+        .join("")
+    : "";
+
+const redirectHtml = ({ to, label, share }) => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><title>${share ? share.title : `${label} | Abhay Kumar`}</title>${shareTags(share)}<meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><link rel="canonical" href="${new URL(to, "https://abhay-kumar.com").href}"/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/><script src="/record-redirect.js"></script><noscript><meta http-equiv="refresh" content="0; url=${to}"/></noscript></head><body><p>Go to <a href="${to}">${label}</a>.</p></body></html>
 `;
 
 const errors = [];
@@ -184,12 +237,37 @@ function checkHtml(html, file) {
     const src = attr(m[1], "src");
     if (src !== null && !src.startsWith("/")) fail(`${file}: non-root-relative script src ${src}`);
   }
+  checkSleepingApps(html, file);
   // Copy rule: none of BANNED in anything a visitor sees or hears (text, <title>, meta descriptions, aria-label,
   // alt, title and placeholder attributes). U+2212 (the minus sign of a number) is allowed.
   for (const { where, text } of visibleStrings(html)) {
     const m = BANNED.exec(text);
     if (m) fail(`${file}: banned character U+${m[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} in ${where} near ${JSON.stringify(text.slice(Math.max(0, m.index - 40), m.index + 10))}`);
   }
+}
+
+// ---------- sleeping apps ----------
+
+// Apps on *.streamlit.app go to sleep and stay asleep until the visitor presses a button, so a visitor must always meet
+// a page that loads first. Every link to one sits in a tool's links (<ToolLinks>: data-tool-links, which holds no
+// nested <div>), after another link and with the note that says what to press (data-wake-note).
+const TOOL_LINKS_RE = /<div\b(?=[^>]*\sdata-tool-links\b)[^>]*>([\s\S]*?)<\/div\s*>/gi;
+const sleeps = (href) => /^(?:https?:)?\/\/(?:[^/?#]*[.@])?streamlit\.app(?=[.:/?#]|$)/i.test(href.trim());
+const linkHrefs = (html) =>
+  [...html.matchAll(/<a\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)].map((m) => decode(attr(m[1], "href") ?? "")).filter(Boolean);
+
+function checkSleepingApps(html, file) {
+  let covered = 0;
+  for (const [, group] of html.matchAll(TOOL_LINKS_RE)) {
+    const hrefs = linkHrefs(group);
+    const asleep = hrefs.filter(sleeps);
+    if (asleep.length === 0) continue;
+    covered += asleep.length;
+    if (sleeps(hrefs[0])) fail(`${file}: ${asleep[0]} goes to sleep and is the first link of its tool; give the tool a fallback in src/lib/tools.ts`);
+    if (!/\sdata-wake-note\b/.test(group)) fail(`${file}: ${asleep[0]} goes to sleep and has no wake note beside it`);
+  }
+  const all = linkHrefs(html).filter(sleeps);
+  if (all.length !== covered) fail(`${file}: ${all.length - covered} link(s) to a sleeping app outside a tool's links; use <ToolLinks>`);
 }
 
 // ---------- visible-text check ----------
@@ -309,6 +387,12 @@ await Promise.all(
     if (existsSync(at(to)) && !(await readFile(at(from))).equals(await readFile(at(to)))) fail(`out/${to} differs from out/${from}`);
   }),
 );
+
+// The tools' front pages stay out of search engines.
+for (const route of FRONT_ROUTES) {
+  const html = existsSync(at(`${route}.html`)) ? await readFile(at(`${route}.html`), "utf8") : "";
+  if (html && !/<meta name="robots" content="[^"]*noindex/.test(html)) fail(`${route}.html is a tool's front page and must be noindex`);
+}
 
 // 6. CURRENTLY staleness: a warning only. The footer's status line is honest only while CURRENTLY is kept up to date.
 const NOW_MAX_AGE_DAYS = 120;

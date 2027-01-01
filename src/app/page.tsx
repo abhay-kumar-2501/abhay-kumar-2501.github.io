@@ -1,28 +1,22 @@
 import { pageMetadata } from "@/lib/metadata";
 import { SITE_NAME } from "@/lib/site";
-import { NextPage } from "@/components/site/page-end";
 import { Hero } from "@/components/home/hero";
-import { StrategyGuess } from "@/components/home/strategy-guess";
-import { CaseStudies, Contact, FanSection, Tools } from "@/components/home/sections";
+import { MovedSections } from "@/components/home/moved-sections";
 
 export const metadata = pageMetadata({
   title: SITE_NAME,
   description:
-    "Abhay Kumar is a finance and economics student at Penn State, class of 2028. His work so far includes a news sentiment study and AI-agent pricing research at Penn State's Smeal College of Business.",
+    "Abhay Kumar is a finance and economics student at Penn State, class of 2028. His work so far includes a news sentiment study and a summer research project on AI-agent pricing.",
   path: "/",
 });
 
-/** Home: who he is and the first-glance facts (hero and fact table), then one result to try, the research (case studies), the tools, how the hero's fan works and a contact close. */
+/** Home: one screen. Who he is (name, lede, résumé button, LinkedIn and GitHub), then the knot. Old links to the
+ *  sections that used to follow it (/#fan, /#contact) are sent on to their new pages (MovedSections). */
 export default function Page() {
   return (
     <>
       <Hero />
-      <StrategyGuess />
-      <CaseStudies />
-      <Tools />
-      <FanSection />
-      <Contact />
-      <NextPage href="/work" title="Work" />
+      <MovedSections />
     </>
   );
 }

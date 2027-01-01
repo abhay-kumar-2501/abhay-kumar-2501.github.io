@@ -1,19 +1,18 @@
 import { type ReactNode } from "react";
 
 import { DefinitionList } from "@/components/content/definition-list";
-import { TextLink } from "@/components/content/links";
 import { PageHeader } from "@/components/content/page-header";
 import { Prose } from "@/components/content/prose";
 import { Section } from "@/components/content/section";
 import { ContactLinks } from "@/components/site/contact";
 import { NextPage } from "@/components/site/page-end";
 import { pageMetadata, pageTitle } from "@/lib/metadata";
-import { CASES, LOCATION, CURRENTLY, PAGES, formatMetaDate } from "@/lib/site";
+import { LOCATION, CURRENTLY, PAGES, formatMetaDate } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: pageTitle("About"),
   description:
-    "About Abhay Kumar, a Penn State finance and economics student: where he studies, what he does outside class and how to reach him.",
+    "About Abhay Kumar, a Penn State finance and economics student: why he chose finance, his work in campus dining, his interests and what's next.",
   path: "/about",
 });
 
@@ -25,27 +24,80 @@ export default function Page() {
   return (
     <>
       {/* Portrait slot: when a photo is supplied, place it beside the header (columns 9-12, 4:5). Nothing is rendered until then. */}
-      <PageHeader title="About" lede="I study finance and economics at Penn State, manage shifts in campus dining and build small tools in my spare time." />
+      <PageHeader title="About" lede="I grew up in India and came to Penn State to study finance and economics. This page has a bit more about me than my résumé does." />
 
       <Section title="Background" id="background">
         <Prose>
           <p>
-            My two majors are in two different colleges: finance at Smeal, economics in the College of the Liberal Arts. The
-            work I enjoy most ends in a number I can check: testing a trading strategy on past data, reading a company filing or building a staff schedule.
+            I came to the U.S. to study finance and economics together, alongside people from all over the world. I picked Penn State for its business program and its school spirit. It also helped that blue is my favorite color.
+          </p>
+          <p>Now I study finance at the Smeal College of Business and economics in the College of the Liberal Arts.</p>
+        </Prose>
+      </Section>
+
+      <Section title="Why finance" id="markets">
+        <Prose>
+          <p>
+            What draws me to markets is that they never sit still. A lecture I once watched online put it well by comparing finance with physics. In physics, if you drop a ball, it falls the same way every time. In markets, once people start using a pattern, the pattern changes, and you have to adapt again. That&apos;s the part that keeps me interested, and it&apos;s why I chose finance and economics.
           </p>
           <p>
-            In a class project, a teammate and I tested whether news sentiment predicts the S&amp;P&nbsp;500. Our strategy lost
-            to buy and hold on days the model had never seen, and working out why is most of{" "}
-            <TextLink href={CASES[0].href}>the case study</TextLink>. Over the summer I was a research assistant at
-            Smeal, replicating a published adverse-selection experiment with AI agents as the sellers. On my own I
-            build small tools and put them online. There are six so far, from a county-by-county business map to a poker odds tool, and
-            they&apos;re all on the <TextLink href={`${PAGES.work.href}#tools`}>Work page</TextLink>.
+            It&apos;s also why I test my ideas before I trust them. If markets keep changing, an idea has to hold up on data it hasn&apos;t seen yet.
           </p>
+        </Prose>
+      </Section>
+
+      <Section title="At work" id="dining">
+        <Prose>
           <p>
-            I also work as a senior student manager at a campus dining facility with about 250 staff, where I run shifts
-            and build the weekly schedules from demand forecasts and labor costs. It&apos;s the most hands-on work with
-            costs I&apos;ve done so far. Outside that I&apos;ve mentored first-year students through LEAP and prepared tax
-            returns as a Volunteer Income Tax Assistance (VITA) volunteer.
+            I manage shifts in campus dining, and the part I enjoy most is the people. In one shift I might talk with someone having a rough day, someone in a hurry and someone who wants things done just so. Working out how to talk with each of them keeps the job interesting. It&apos;s a lot like markets: read what&apos;s in front of you and adjust.
+          </p>
+        </Prose>
+      </Section>
+
+      {/* Interests, in the résumé's order and naming. The id is the section's old name. */}
+      <Section title="Interests" id="outside-class">
+        <DefinitionList
+          items={[
+            {
+              label: "Aviation",
+              value: (
+                <Line>
+                  I&apos;ve loved planes since I was a kid. As a teenager I opened Flightradar24 whenever one flew over. At airports I still walk the whole terminal to see which aircraft are at the gates.
+                </Line>
+              ),
+            },
+            {
+              label: "The Weeknd",
+              value: (
+                <Line>
+                  I found The Weeknd during lockdown through &quot;Blinding Lights,&quot; then went through every album. I like how each record picks up where the last one left off, and the ideas he puts into his music and his shows.
+                </Line>
+              ),
+            },
+            {
+              label: "Chipotle",
+              value: (
+                <Line>
+                  Chipotle is right across the street from campus, so it&apos;s become my usual stop between classes. My order: light white rice, double chicken, both beans, fajita veggies, extra corn and extra cheese.
+                </Line>
+              ),
+            },
+            {
+              label: "Soccer",
+              value: (
+                <Line>
+                  I played soccer growing up and through high school. I play center midfield for fun and follow Real Madrid. I started watching for Cristiano Ronaldo and stayed for the late comebacks, like Sergio Ramos&apos;s header in the 2014 final. They taught me that it isn&apos;t over until it&apos;s over.
+                </Line>
+              ),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="What's next" id="next">
+        <Prose>
+          <p>
+            I&apos;m still working out where to start. Markets and wealth management interest me, and so does consulting: management, economic and litigation work. Longer term, I&apos;d like to work in venture capital and, one day, help build something that lasts and gives people good jobs.
           </p>
         </Prose>
       </Section>
@@ -61,6 +113,7 @@ export default function Page() {
         }
       >
         <DefinitionList
+          className="max-w-measure"
           items={[
             {
               label: CURRENTLY.term,
@@ -74,14 +127,6 @@ export default function Page() {
             { label: "Open to", value: <Line>{CURRENTLY.openTo}</Line> },
           ]}
         />
-      </Section>
-
-      {/* Interests, in the résumé's order; names only, so every item is treated the same. The id is the section's old name. */}
-      <Section title="Interests" id="outside-class">
-        <Prose>
-          <p>Aviation, The Weeknd, Chipotle, Soccer.</p>
-          <p>I play center midfield for fun and follow Real Madrid.</p>
-        </Prose>
       </Section>
 
       <Section title="Contact" id="contact">
